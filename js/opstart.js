@@ -1,9 +1,8 @@
-// Opstart (0.126.0): bij het openen het logo van de studio (Carolus Black Games). De eerste keer staat
+// Opstart (0.126.0, 0.130.0: elke start): bij het openen het logo van de studio (Carolus Black Games) met
 // "Tap to begin" eronder; na de tik begint het intro (beelden/intro/intro.mp4: eerst 4 s waaiende mist
 // rond het logo en een poort die dichtslaat, dan het verhaal) met Skip. Daarna het beginscherm van main.js.
 // Gewoon script (geen module), zodat het logo meteen staat terwijl het spel op de achtergrond laadt.
 (function () {
-  var GEZIEN = 'burcht-banier.introGezien';
   var GEEN_TITEL = 'burcht-banier.geenTitel';
   var LOGO_TIJD = 2600; // ms dat het logo blijft staan (na te lezen)
   var START = 1.0; // s: hier begint het filmpje na de tik
@@ -15,8 +14,8 @@
   try { if (window.sessionStorage.getItem(GEEN_TITEL) === '1') overslaan = true; } catch (fout) { /* geen geheugen */ }
   if (overslaan) { dek.remove(); return; }
 
+  // Karel (0.130.0): het intro komt bij elke start, niet alleen de eerste keer.
   var gezien = false;
-  try { gezien = window.localStorage.getItem(GEZIEN) === '1'; } catch (fout) { /* geen geheugen: dan zie je het intro */ }
 
   var studio = document.getElementById('opstart-studio');
   var tik = document.getElementById('opstart-tik');
@@ -62,7 +61,6 @@
     fase = 'film';
     clearTimeout(klok);
     tik.hidden = true;
-    try { window.localStorage.setItem(GEZIEN, '1'); } catch (fout) { /* dan zie je hem volgende keer weer */ }
     // Het filmpje begint met hetzelfde logo, nu met waaiende mist en een poort die dichtslaat.
     // Vanaf 1 s, want daarvoor komt het beeld uit het zwart en het stilstaande logo staat er al.
     try { video.currentTime = START; } catch (fout) { /* dan van het begin */ }

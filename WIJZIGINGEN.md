@@ -1583,3 +1583,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.129.1
 - Level 9: het ijsmeer loopt door tot de linkerrand van de kaart (`totRand: 10`, grillige oever). Minder schotsen op het grote meer. Het bosje voor de houthakker staat nu rechtsonder van je burcht.
+## 0.130.0: intro bij elke start, zonder openingstekst
+- Karels wens: het filmpje komt bij elke start (logo met "Tap to begin", tik, mist en poort, verhaal, Skip), niet meer alleen de eerste keer. `burcht-banier.introGezien` wordt niet meer gebruikt.
+- De tekst "In the vale of Aldervale, / banners decide who rules." is uit het eerste shot van het intro (intro.mp4 opnieuw gemonteerd, 31 s, 4,9 MB).
+- Test `tests/opstart130.mjs` (12, vervangt opstart126). Groen: bovenbalk125, proloog35, heldenles125, test_stap17.

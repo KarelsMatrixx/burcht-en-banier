@@ -35,21 +35,17 @@ await p.waitForTimeout(1000);
 check('na Skip is de opstart weg', await p.evaluate(() => !document.getElementById('opstart')));
 check('beginscherm zichtbaar en Campaign te tikken', await zichtbaar(p, '#titel-campagne'));
 await p.screenshot({ path: '/home/claude/opstart-5-titel.png' });
-check('intro gemarkeerd als gezien', await p.evaluate(() => localStorage.getItem('burcht-banier.introGezien') === '1'));
-// Tweede keer: logo, dan meteen het beginscherm.
+// Tweede keer (0.130.0): weer logo met Tap to begin, en na de tik weer het filmpje.
 await p.reload();
-await p.waitForTimeout(1200);
-await p.waitForFunction(() => { const l = document.getElementById('opstart-logo'); return l && !l.hidden; }, null, { timeout: 1500 }).catch(() => {});
+await p.waitForTimeout(1500);
 check('tweede keer: weer het logo', await zichtbaar(p, '#opstart-logo'));
-check('tweede keer: geen Tap to begin', !(await zichtbaar(p, '#opstart-tik')));
-await p.waitForTimeout(2600);
-check('tweede keer: daarna het beginscherm', await p.evaluate(() => !document.getElementById('opstart')) && await zichtbaar(p, '#titel-campagne'));
-// Een tik op het logo slaat het over.
-await p.reload();
-await p.waitForTimeout(900);
+check('tweede keer: weer Tap to begin', await zichtbaar(p, '#opstart-tik'));
 await p.mouse.click(420, 200);
 await p.waitForTimeout(1500);
-check('tik op het logo slaat het over', await p.evaluate(() => !document.getElementById('opstart')));
+check('tweede keer: weer het filmpje', await p.evaluate(() => { const v = document.getElementById('opstart-video'); return !v.paused && v.currentTime > 1.2; }));
+await p.click('#opstart-skip');
+await p.waitForTimeout(1000);
+check('tweede keer: na Skip het beginscherm', await p.evaluate(() => !document.getElementById('opstart')) && await zichtbaar(p, '#titel-campagne'));
 // Met een echte webdriver (alle andere tests) komt de opstart niet.
 const p2 = await (await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' })).newPage();
 await p2.goto(`http://localhost:${POORT}/`);
