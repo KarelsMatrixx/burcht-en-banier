@@ -159,7 +159,7 @@ async function start() {
   let bewaren = false;   // pas aan als het spel helemaal is opgebouwd
   const bewaar = () => {
     if (!bewaren) return;
-    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar };
+    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldStand() };
     if (opslag.bewaar(stand) || bewaarFoutGemeld) return;
     bewaarFoutGemeld = true;
     ui.toonMelding('Saving does not work here. Your progress is lost when you close the game.', { soort: 'uitleg', toon: true });
@@ -286,6 +286,7 @@ async function start() {
     legerLesKlaar = !!bewaard.legerLes;   // de legerles net zo (de acht man staan al in je bewaarde leger)
     if (teruggezet) ui.toonMelding(`Your castle is back: ${teruggezet} ${teruggezet === 1 ? 'building' : 'buildings'}.`, { soort: 'uitleg' });
     leger.zetStand(bewaard.leger);
+    leger.zetHeldStand(bewaard.held);   // een held per spel; telt hij nog af, dan komt hij later terug
     strijd.zetStand(bewaard.strijd);
   } else {
     strijd.maakRoodKoning();
@@ -298,10 +299,7 @@ async function start() {
   // "Start over" niet terug en verlies je meteen weer ("Your king fell during attack 0").
   leger.zetKoningThuis(koningVak);
   if (!strijd.uitslag()) leger.zetKoning(koningVak);
-  // Rutger the Mad (0.109.0): na White Dike (level 8) vecht hij als held voor jou, vanaf level 9.
-  if (!bewaard && modus.soort === 'campagne' && missie && missie.id > 8 && mag('rutger') && regels.soldaten.rutger && !strijd.uitslag()) {
-    if (leger.geef('rutger', koningVak, 8)) ui.toonMelding('Rutger the Mad fights at your side. Tap him to give him orders.', { soort: 'leger' });
-  }
+  // Helden (0.127.0): je begint zonder held; je koopt er een in de heldenzaal (in level 9 is Rutger gratis).
   bewaren = true;
 
   // Alles wat de tekenlaag moet weten. doel = waar je soldaten heen stuurt
@@ -554,11 +552,14 @@ async function start() {
       open: true,
       regels: [
         gebouw.leidtOp === 'held' ? `${gebouw.naam}. Gold: ${economie.voorraad.goud}. A hero takes no army place and no peasant.` : `${gebouw.naam}. Army places: ${leger.plekken()} of ${leger.max}. Gold: ${economie.voorraad.goud}. Idle peasants: ${Math.max(0, volk.vrij)}.`,
-        kazerneBericht || (gebouw.leidtOp === 'held' ? (leger.held() ? `${leger.soorten[leger.held().soldaat.sleutel].naam} is your hero now. Only one hero at a time: if he falls, you can call a new one.` : 'Call one hero for gold. Only one hero at a time: if he falls, you can call a new one.') : gebouw.leidtOp === 'mystiek' ? 'Mystic soldiers cost gold, copper and two idle peasants.' : gebouw.leidtOp === 'belegering' ? 'Siege gear costs gold, planks and one idle peasant. Ladder bearers are trained at the barracks.' : gebouw.leidtOp === 'stal' ? 'A mounted knight costs gold, copper, wheat and one idle peasant. Each stable holds five horses and needs a horse keeper.' : 'A soldier costs gold and one idle peasant.'),
+        kazerneBericht || (gebouw.leidtOp === 'held' ? (leger.heldStand() ? (leger.held() ? `${leger.soorten[leger.heldStand().sleutel].naam} is your hero. One hero per game: if he falls, he returns here after 3 minutes.` : `${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns here in ${klok(leger.heldTerugOver())}.`) : 'Call one hero for gold. One hero per game, so choose well: if he falls, he returns here after 3 minutes.') : gebouw.leidtOp === 'mystiek' ? 'Mystic soldiers cost gold, copper and two idle peasants.' : gebouw.leidtOp === 'belegering' ? 'Siege gear costs gold, planks and one idle peasant. Ladder bearers are trained at the barracks.' : gebouw.leidtOp === 'stal' ? 'A mounted knight costs gold, copper, wheat and one idle peasant. Each stable holds five horses and needs a horse keeper.' : 'A soldier costs gold and one idle peasant.'),
       ],
-      knoppen: Object.values(leger.soorten).filter((def) => mag(def.sleutel) && (def.kazerne || 'klassiek') === (gebouw.leidtOp === true ? 'klassiek' : gebouw.leidtOp)).map((def) => ({ sleutel: def.sleutel, naam: def.naam, kost: economie.kostTekst(def.kosten), kan: !leger.waaromNiet(def.sleutel), ...(def.held ? heldKaart(def) : {}) })),
+      knoppen: Object.values(leger.soorten).filter((def) => mag(def.sleutel) && (def.kazerne || 'klassiek') === (gebouw.leidtOp === true ? 'klassiek' : gebouw.leidtOp)).map((def) => ({ sleutel: def.sleutel, naam: def.naam, kost: economie.kostTekst(def.kosten), kan: !leger.waaromNiet(def.sleutel, heldOpties(def.sleutel)) && !(def.held && heldenLes && heldenLes.actief() && def.sleutel !== 'rutger'), ...(def.held ? heldKaart(def) : {}) })),
     });
   };
+  // Level 9 (heldenles): Rutger is gratis. In de les mag alleen Rutger.
+  const heldGratis = (sleutel) => !!(missie && missie.heldenLes && sleutel === 'rutger');
+  const heldOpties = (sleutel) => ({ gratis: heldGratis(sleutel) });
   // Heldenzaal (0.125.0): wat een kaartje van een held toont (portret, poppetje, uitleg, prijs).
   const heldKaart = (def) => {
     let figuur = null;
@@ -569,8 +570,8 @@ async function start() {
       figuur,
       ability: def.ability ? `${def.ability.naam} (every ${def.ability.wacht} s)` : '',
       uitleg: def.uitleg || {},
-      prijs: def.kosten && def.kosten.goud ? `${def.kosten.goud} gold` : economie.kostTekst(def.kosten),
-      waarom: leger.waaromNiet(def.sleutel),
+      prijs: heldGratis(def.sleutel) ? 'free' : def.kosten && def.kosten.goud ? `${def.kosten.goud} gold` : economie.kostTekst(def.kosten),
+      waarom: heldenLes && heldenLes.actief() && def.sleutel !== 'rutger' ? 'first Rutger, Bartholt says' : leger.waaromNiet(def.sleutel, heldOpties(def.sleutel)),
     };
   };
   const sluitKazerne = () => {
@@ -580,7 +581,8 @@ async function start() {
   };
   ui.opKazerneSluit(sluitKazerne);
   ui.opOpleiden((sleutel) => {
-    const reden = leger.leidOp(sleutel, kazerneVak);
+    if (heldenLes && heldenLes.actief() && leger.soorten[sleutel] && leger.soorten[sleutel].held && sleutel !== 'rutger') { geluid.speel('ui_denied'); return; }   // heldenles: eerst Rutger
+    const reden = leger.leidOp(sleutel, kazerneVak, heldOpties(sleutel));
     if (reden) geluid.speel('ui_denied');
     else {
       const soort = leger.soorten[sleutel];
@@ -1055,9 +1057,17 @@ async function start() {
   const tijd = (seconden) => `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
   let vijandInBeeld = false;
   const heerNaam = missie ? missie.heer : 'Red';
+  // Een held per spel (0.127.0): sneuvelt hij, dan meldt het spel wanneer hij terugkomt.
+  let heldLeefde = !!leger.held();
+  leger.opHeldTerug = (e) => {
+    ui.toonMelding(`${leger.soorten[e.soldaat.sleutel].naam} is back at the Hall of Heroes.`, { soort: 'leger' });
+    if (kazerneVak >= 0) toonKazerne();
+  };
   naStrijd = () => {
     // Helden (0.125.0): de passieve oogst van Brandt en de aftelling op de abilityknop.
     const held = leger.held();
+    if (heldLeefde && !held && leger.heldStand()) ui.toonMelding(`${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns at the Hall of Heroes in 3 minutes.`, { soort: 'leger' });
+    heldLeefde = !!held;
     economie.zetOogst(held ? leger.soorten[held.soldaat.sleutel].oogst : null);
     const heldGekozen = held && held.gekozen ? held : null;
     ui.toonHeld(heldGekozen ? strijd.heldStand(heldGekozen) : null);

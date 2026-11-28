@@ -122,14 +122,11 @@ check('level gewonnen', (await p.evaluate(() => window.spel.strijd.uitslag())) =
 await p.screenshot({ path: '/home/claude/werk/g-winst.png' });
 check('geen fouten in level 8', fouten.length === 0, fouten.join(' | '));
 
-// Level 9: Rutger als held
+// Level 9: je begint zonder held (0.127.0); Rutger koop je in de heldenzaal (heldenles125, helden125)
 fouten.length = 0;
 await startLevel(9, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-const held = await p.evaluate(() => { const r = window.spel.leger.soldaten().find((e) => e.soldaat.sleutel === 'rutger'); return r ? { leven: r.leven, team: r.team } : null; });
-check('level 9: Rutger vecht voor jou', held && held.leven === 3000, JSON.stringify(held));
-await p.evaluate(() => { const r = window.spel.leger.soldaten().find((e) => e.soldaat.sleutel === 'rutger'); const c = window.spel.camera; c.kijkNaar((r.x - r.y) * 32, (r.x + r.y) * 16); c.zoom = 2.2; });
-await p.waitForTimeout(800);
-await p.screenshot({ path: '/home/claude/werk/g-held.png' });
+const held = await p.evaluate(() => window.spel.leger.soldaten().some((e) => e.soldaat.sleutel === 'rutger'));
+check('level 9: nog geen Rutger bij de start', held === false);
 check('geen fouten in level 9', fouten.length === 0, fouten.join(' | '));
 console.log(`\n${goed} goed, ${fout} fout`);
 await b.close(); srv.kill();

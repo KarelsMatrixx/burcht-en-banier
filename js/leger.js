@@ -122,6 +122,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     e.levenMax = def.leven;
     e.leven = Number.isFinite(leven) ? Math.max(1, Math.min(def.leven, Math.round(leven))) : def.leven;
     soldaten.push(e);
+    if (def.held) { heldGekocht = sleutel; heldTerug = 0; }   // een held per spel (0.127.0)
     return e;
   }
 
@@ -156,6 +157,13 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   const boerenVan = (def) => (def.held ? 0 : def.boeren || 1);
   // De levende held van de speler, of null. Er loopt er maar een tegelijk.
   const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held) || null;
+  // Een held per spel (0.127.0): wie je kocht, blijft je held. Sneuvelt hij, dan komt hij na
+  // CONFIG.held.terugNa seconden terug bij de heldenzaal (of de burcht). Telt in rekenstappen.
+  let heldGekocht = null;
+  let heldTerug = 0;
+  const TERUG = Math.round(((CONFIG.held && CONFIG.held.terugNa) || 180) * stappenPerSeconde);
+  const klokTekst = (st) => { const s = Math.ceil(st / stappenPerSeconde); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  let opHeldTerug = () => {};
   // Een steenwachter neemt twee plekken in het leger in, de rest een.
   function plekken() {
     let n = 0;
@@ -187,13 +195,14 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   // Lege tekst als je deze soldaat kunt opleiden, anders de reden.
-  function waaromNiet(sleutel) {
+  function waaromNiet(sleutel, opties = {}) {
     const def = soorten[sleutel];
     if (!def) return 'that soldier does not exist';
     if (def.koning) return 'there is only one king';
-    if (def.held) {
-      const h = held();
-      if (h) return `${soorten[h.soldaat.sleutel].naam} is already your hero. Only one hero at a time`;
+    if (def.held && heldGekocht) {
+      const naam = soorten[heldGekocht].naam;
+      if (held()) return `${naam} is already your hero. Only one hero per game`;
+      return `${naam} is your hero and returns in ${klokTekst(heldTerug)}. Only one hero per game`;
     }
     // Een ruiter heeft een stal met een paardenboer nodig: perStal paarden per stal.
     if (def.perStal) {
@@ -211,7 +220,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
         ? `your army is full (${grens} places). Each barracks holds ${perKazerne}: build another barracks`
         : `your army is full (${grens} places)`;
     }
-    const tekort = economie.tekort(def.kosten);
+    const tekort = opties.gratis ? '' : economie.tekort(def.kosten);
     if (tekort) return tekort;
     const boeren = boerenVan(def);
     if (boeren && economie.bevolking().vrij < boeren) return boeren > 1 ? `he costs ${boeren} idle peasants` : 'there is no idle peasant';
@@ -220,8 +229,8 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
 
   // Leidt een soldaat op bij de kazerne op dit vak. Geeft een lege tekst
   // terug als het gelukt is, anders de reden.
-  function leidOp(sleutel, kazerneVak) {
-    const reden = waaromNiet(sleutel);
+  function leidOp(sleutel, kazerneVak, opties = {}) {
+    const reden = waaromNiet(sleutel, opties);
     if (reden) return reden;
     let vak = -1;
     if (soorten[sleutel].hoog) {
@@ -234,7 +243,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
       vak = plekBij(kazerneVak, 4);
     }
     if (vak < 0) return 'there is no room next to this building';
-    economie.betaal(soorten[sleutel].kosten);
+    if (!opties.gratis) economie.betaal(soorten[sleutel].kosten);
     for (let i = boerenVan(soorten[sleutel]); i > 0; i--) economie.boerWeg();
     maak(sleutel, vak);
     opVerandering();
@@ -603,7 +612,23 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   // Eén rekenstap: wie zijn route kwijt is (er is gebouwd), zoekt een nieuwe.
+  // De gesneuvelde held telt af en komt terug bij de heldenzaal, anders bij de burcht.
+  function heldStap() {
+    if (!heldGekocht || heldTerug <= 0 || held()) return;
+    if (--heldTerug > 0) return;
+    let thuis = -1;
+    for (let i = 0; i < N && thuis < 0; i++) if (kaart.eigenaar[i] === EIGENAAR_SPELER && kaart.object[i] === OBJECT.HELDENZAAL) thuis = i;
+    if (thuis < 0) thuis = koningThuis;
+    const vak = thuis >= 0 ? plekBij(thuis, 8) : -1;
+    if (vak < 0) { heldTerug = stappenPerSeconde; return; }   // geen plek: over een seconde opnieuw
+    const e = maak(heldGekocht, vak);
+    opVerandering();
+    opLeger();
+    opHeldTerug(e);
+  }
+
   function stap() {
+    heldStap();
     paardenOpErf();
     schikOpTorens();
     for (const e of soldaten) {
@@ -631,6 +656,15 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   // --- Bewaren en terugzetten ---------------------------------------------------------
   // Per soldaat: wie het is, waar hij staat en hoeveel leven hij nog heeft.
   // Staat hij op de muur, dan komt er een 1 achter.
+  // De held van dit spel: wie, en hoeveel seconden nog tot hij terugkomt (0.127.0).
+  const heldStand = () => (heldGekocht ? { sleutel: heldGekocht, terug: Math.ceil(heldTerug / stappenPerSeconde) } : null);
+  function zetHeldStand(st) {
+    if (!st || !Object.prototype.hasOwnProperty.call(soorten, st.sleutel) || !soorten[st.sleutel].held) return;
+    heldGekocht = st.sleutel;
+    if (held()) { heldTerug = 0; return; }
+    const sec = Number(st.terug);
+    heldTerug = Number.isFinite(sec) && sec > 0 ? Math.min(TERUG, Math.round(sec * stappenPerSeconde)) : 1;
+  }
   const bewaarStand = () => soldaten.filter((e) => !e.dood).map((e) => {
     const regel = [e.soldaat.sleutel, Math.floor(e.x), Math.floor(e.y), Math.max(1, Math.round(e.leven))];
     if (e.opMuur || e.houdt) regel.push(e.opMuur ? 1 : 0);
@@ -669,6 +703,8 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   function herstel() {
     for (const e of soldaten) eenheden.verwijder(e);
     soldaten.length = 0;
+    heldGekocht = null;
+    heldTerug = 0;
     if (koningThuis >= 0) zetKoning(koningThuis);   // de koning staat weer bij de burcht
     opLeger();
   }
@@ -697,13 +733,18 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     if (plek < 0) return;
     soldaten.splice(plek, 1);
     eenheden.verwijder(e);
+    if (soorten[e.soldaat.sleutel].held && heldGekocht === e.soldaat.sleutel && !held()) heldTerug = TERUG;   // hij komt terug
     opVerandering();
     opLeger();
   }
 
   return {
     gekozenHoog: () => gekozen().some(isHoog),
-    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, vind, kies, stuur, stap,
+    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand,
+    vergeetHeld: () => { heldGekocht = null; heldTerug = 0; },   // alleen voor tests
+    heldTerugOver: () => (heldGekocht && !held() ? Math.ceil(heldTerug / stappenPerSeconde) : 0),
+    set opHeldTerug(f) { opHeldTerug = f || (() => {}); },
+    vind, kies, stuur, stap,
     kiesAlles: () => kies(soldaten.filter((e) => !isKoning(e))),
     zetKoning, geef,
     // Een soldaat of machine op een exact vak neerzetten (de ingenieur bouwt zo een trebuchet).

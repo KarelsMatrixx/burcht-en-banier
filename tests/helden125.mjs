@@ -1,4 +1,5 @@
 // 0.125.0: de heldenzaal (Hall of Heroes) met vier helden en hun abilities.
+// 0.127.0: geen gratis held bij de start; een held per spel; gesneuveld = na 3 minuten terug.
 // node tests/helden125.mjs
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
@@ -37,14 +38,15 @@ await p.evaluate(() => { window.spel.ui.verbergVerhaal(); });
 const in9 = await p.evaluate(() => [...document.querySelectorAll('button')].some((k) => /Hall of Heroes/.test(k.textContent)));
 check('level 9: Hall of Heroes in het bouwmenu', in9);
 
-// Rutger staat gratis klaar; de heldenzaal laat geen tweede held toe
+// Je begint zonder held (0.127.0)
 const r1 = await p.evaluate(() => {
-  const { leger } = window.spel;
+  const { leger, economie } = window.spel;
+  economie.voorraad.goud = 5000;
   const h = leger.held();
-  return { held: h && h.soldaat.sleutel, waarom: leger.waaromNiet('mechteld') };
+  return { held: h && h.soldaat.sleutel, stand: leger.heldStand(), waarom: leger.waaromNiet('mechteld') };
 });
-check('level 9: Rutger is je held', r1.held === 'rutger', JSON.stringify(r1));
-check('tweede held geweigerd', /Only one hero/.test(r1.waarom), r1.waarom);
+check('level 9: geen held bij de start', !r1.held && !r1.stand, JSON.stringify(r1));
+check('level 9: een held kopen mag', r1.waarom === '', r1.waarom);
 
 // De heldenzaal bouwen en aantikken: het paneel toont de vier helden
 const zaal = await p.evaluate(() => {
@@ -86,14 +88,14 @@ check('heldenzaal: vier helden met portret en poppetje', paneel.length === 4 && 
 await p.click('.held-kaart[data-held="mechteld"]');
 await p.waitForTimeout(300);
 const info = await p.evaluate(() => ({ tekst: document.querySelector('.held-info').textContent, koop: document.getElementById('held-koop').textContent, kanniet: document.getElementById('held-koop').classList.contains('kanniet') }));
-check('uitleg ability en Buy met prijs', /Wind Volley/.test(info.tekst) && /Always:/.test(info.tekst) && /Buy Mechteld · 1250 gold/.test(info.koop) && info.kanniet, JSON.stringify(info));
+check('uitleg ability en Buy met prijs', /Wind Volley/.test(info.tekst) && /Always:/.test(info.tekst) && /Buy Mechteld · 1250 gold/.test(info.koop) && !info.kanniet, JSON.stringify(info));
+const rutgerPrijs = await p.evaluate(() => document.querySelector('.held-kaart[data-held="rutger"] small').textContent);
+check('level 9: Rutger gratis', rutgerPrijs === 'free', rutgerPrijs);
 await p.screenshot({ path: '/home/claude/125-zaal.png' });
 
-// Rutger sneuvelt; daarna kun je opnieuw een held kopen
+// Mechteld kopen via het paneel
 await p.evaluate(async (z) => {
   const { leger, economie } = window.spel;
-  leger.held().dood = true;
-  await new Promise((r) => setTimeout(r, 600));
   economie.voorraad.goud = 5000;
   const plek = leger.plekken(); const vrij = economie.bevolking().vrij;
   window.__koop = { plek, vrij };
@@ -113,7 +115,7 @@ const koop = await p.evaluate(() => {
 check('Mechteld gekocht', koop.fout === '' && koop.na.held === 'mechteld', JSON.stringify(koop));
 check('kost 1250 goud', koop.na.goud === 3750, koop.na.goud);
 check('geen legerplek en geen boer', koop.na.plek === koop.plek && koop.na.vrij === koop.vrij, JSON.stringify(koop));
-check('daarna geen tweede held', /Only one hero/.test(koop.tweede), koop.tweede);
+check('daarna geen tweede held', /Only one hero per game/.test(koop.tweede), koop.tweede);
 
 // Het paneel van de heldenzaal (tik via de kaart is lastig: toon het via de knoppen in de DOM na een tik)
 // Windvlaag: vijanden bij Mechteld
@@ -153,11 +155,30 @@ const knop = await p.evaluate(() => { const k = document.getElementById('knop-he
 check('abilityknop zichtbaar met wachttijd', !knop.hidden && /Wind Volley \d+s/.test(knop.tekst) && knop.wacht, JSON.stringify(knop));
 await p.screenshot({ path: '/home/claude/125-knop.png' });
 
+// Mechteld sneuvelt: geen nieuwe held, ze komt na 3 minuten terug bij de zaal (0.127.0)
+const dood = await p.evaluate(async () => {
+  const { leger } = window.spel;
+  leger.held().dood = true;
+  await new Promise((r) => setTimeout(r, 700));
+  return { held: !!leger.held(), stand: leger.heldStand(), waarom: leger.waaromNiet('brandt') };
+});
+check('na sneuvelen: 3 minuten wachten', !dood.held && dood.stand && dood.stand.terug >= 178 && dood.stand.terug <= 180, JSON.stringify(dood));
+check('na sneuvelen: geen andere held', /returns in 2:5\d|returns in 3:00/.test(dood.waarom) && /one hero per game/i.test(dood.waarom), dood.waarom);
+const terug = await p.evaluate(async (z) => {
+  const { leger } = window.spel;
+  leger.zetHeldStand({ sleutel: 'mechteld', terug: 1 });
+  await new Promise((r) => setTimeout(r, 1800));
+  const h = leger.held();
+  return { held: h && h.soldaat.sleutel, leven: h && h.leven, max: h && h.levenMax, afstand: h ? Math.hypot(h.x - z.x, h.y - z.y) : null };
+}, zaal);
+check('Mechteld terug bij de zaal, vol leven', terug.held === 'mechteld' && terug.leven === terug.max && terug.afstand < 9, JSON.stringify(terug));
+
 // Brandt: oogst sneller en Snare
 const brandt = await p.evaluate(async (z) => {
   const { leger, strijd, economie, kaart } = window.spel;
   leger.held().dood = true;
   await new Promise((r) => setTimeout(r, 600));
+  leger.vergeetHeld();   // test: een andere held proberen
   economie.voorraad.goud = 5000;
   const f = leger.leidOp('brandt', z.vak);
   await new Promise((r) => setTimeout(r, 1300));
@@ -181,6 +202,7 @@ const lam = await p.evaluate(async (z) => {
   const { leger, strijd, economie } = window.spel;
   leger.held().dood = true;
   await new Promise((r) => setTimeout(r, 600));
+  leger.vergeetHeld();   // test: een andere held proberen
   economie.voorraad.goud = 5000;
   const f = leger.leidOp('lambrecht', z.vak);
   await new Promise((r) => setTimeout(r, 300));
@@ -202,6 +224,7 @@ const rut = await p.evaluate(async (z) => {
   const { leger, strijd, economie, kaart } = window.spel;
   leger.held().dood = true;
   await new Promise((r) => setTimeout(r, 600));
+  leger.vergeetHeld();   // test: een andere held proberen
   economie.voorraad.goud = 5000;
   const f = leger.leidOp('rutger', z.vak);
   const h = leger.held();
@@ -209,7 +232,7 @@ const rut = await p.evaluate(async (z) => {
   const st = strijd.heldStand(h);
   return { f, goud: economie.voorraad.goud, r, st };
 }, zaal);
-check('Rutger gekocht voor 2000', rut.f === '' && rut.goud === 3000, JSON.stringify(rut));
+check('Rutger gekocht (direct, zonder les: 2000)', rut.f === '' && rut.goud === 3000, JSON.stringify(rut));
 check('Berserker actief', rut.r === '' && rut.st.actief && rut.st.wacht >= 89, JSON.stringify(rut));
 
 
@@ -223,6 +246,18 @@ if (await zichtbaar('#verhaalbeeld-verder')) await p.click('#verhaalbeeld-verder
 await p.waitForTimeout(1500);
 const na = await p.evaluate(() => { const h = window.spel.leger.held(); return h && h.soldaat.sleutel; });
 check('na herladen is Rutger nog je held', na === 'rutger', na);
+
+// Rutger sneuvelt, herladen: hij blijft weg en telt verder af (0.127.0)
+await p.evaluate(async () => { window.spel.leger.held().dood = true; await new Promise((r) => setTimeout(r, 2500)); });
+await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1'));
+await p.reload();
+await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
+await p.waitForTimeout(1500);
+if (await zichtbaar('#verhaalbeeld-verder')) await p.click('#verhaalbeeld-verder');
+await p.waitForTimeout(800);
+const na2 = await p.evaluate(() => ({ held: !!window.spel.leger.held(), stand: window.spel.leger.heldStand(), waarom: window.spel.leger.waaromNiet('mechteld') }));
+check('na herladen: gesneuvelde Rutger telt af', !na2.held && na2.stand && na2.stand.sleutel === 'rutger' && na2.stand.terug > 150 && na2.stand.terug < 180, JSON.stringify(na2));
+check('na herladen: geen tweede held', /one hero per game/i.test(na2.waarom), na2.waarom);
 
 check('geen paginafouten', fouten.length === 0, fouten.slice(0, 3).join(' | '));
 console.log(`\n${goed} goed, ${fout} fout`);

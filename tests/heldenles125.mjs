@@ -1,4 +1,4 @@
-// 0.125.0: heldenles in level 9 (Mourngate): Rutger gratis, Berserker, de heldenzaal.
+// 0.125.0: heldenles in level 9 (Mourngate). Volgorde 0.127.0: eerst de heldenzaal, dan Rutger kopen (gratis), dan Berserker.
 // node tests/heldenles125.mjs
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
@@ -51,30 +51,8 @@ const fase = () => p.evaluate(() => window.spel.heldenLes && window.spel.heldenL
 await startLevel(9, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
 check('kaartje 1 van Bartholt', await kaartOpen());
 const k1 = await p.evaluate(() => document.getElementById('gids-kaart').textContent);
-check('kaartje: Rutger gratis', /costs you nothing/.test(k1), k1.slice(0, 80));
-const gratis = await p.evaluate(() => { const h = window.spel.leger.held(); return h && h.soldaat.sleutel; });
-check('Rutger staat er gratis', gratis === 'rutger', gratis);
-const klok1 = await p.evaluate(() => JSON.stringify(window.spel.strijd.stand().klok || window.spel.strijd.stand()));
-await tikOp('#gids-kaart button');
-await p.waitForTimeout(1400);
-check('fase kies', (await fase()) === 'kies', await fase());
-// Hamer is dicht: bouwen mag nog niet
-const bouwDicht = await p.evaluate(() => { const b = document.querySelectorAll('#bouw-knoppen [data-sleutel]'); return [...b].every((k) => k.classList.contains('tut-dicht') || k.hidden || k.disabled); });
-check('bouwbalk dicht tijdens kies', bouwDicht);
-// Rutger aantikken via de gouden plek
-await p.evaluate(() => { const r = window.spel.leger.held(); const c = window.spel.camera; c.kijkNaar((r.x - r.y) * 32, (r.x + r.y) * 16); });
-await p.waitForTimeout(500);
-await p.screenshot({ path: '/home/claude/les1.png' });
-const rp = await p.evaluate(async () => { const r = window.spel.leger.held(); const c = window.spel.camera; const sc = c.wereldNaarScherm((r.x - r.y) * 32, (r.x + r.y) * 16 - 14); const q = document.querySelector('canvas').getBoundingClientRect(); return { x: q.left + sc.x, y: q.top + sc.y }; });
-await p.touchscreen.tap(rp.x, rp.y);
-await p.waitForTimeout(700);
-check('Rutger gekozen, fase ability', (await fase()) === 'ability', await fase());
-check('abilityknop Berserker zichtbaar', await zichtbaar('#knop-held'), await p.evaluate(() => document.getElementById('knop-held').textContent));
-check('gids wijst naar Berserker', /Berserker/.test(await zin()), await zin());
-await p.screenshot({ path: '/home/claude/les2.png' });
-await tikOp('#knop-held');
-check('kaartje over de heldenzaal', await kaartOpen());
-check('Berserker gebruikt', await p.evaluate(() => window.spel.strijd.heldStand(window.spel.leger.held()).wacht > 0));
+check('kaartje: eerst een heldenzaal', /Hall of Heroes/.test(k1), k1.slice(0, 80));
+check('geen held bij de start', await p.evaluate(() => !window.spel.leger.held() && !window.spel.leger.heldStand()));
 const voor = await p.evaluate(() => ({ ...window.spel.economie.voorraad }));
 await tikOp('#gids-kaart button');
 await p.waitForTimeout(1200);
@@ -91,8 +69,39 @@ check('zaal kostte de speler niets', na.planken === voor.planken && na.steen ===
 await kijk(zaal);
 await tikOp('#gids-plek');
 await p.waitForTimeout(700);
-check('heldenpaneel open', await zichtbaar('.held-kaart'));
+check('heldenpaneel open, fase koop', (await zichtbaar('.held-kaart')) && (await fase()) === 'koop', await fase());
+check('gids: Buy', /Buy/.test(await zin()), await zin());
+const koopTekst = await p.evaluate(() => document.getElementById('held-koop').textContent);
+check('Buy Rutger gratis', /Buy Rutger · free/.test(koopTekst), koopTekst);
+await p.screenshot({ path: '/home/claude/les1.png' });
+// een andere held mag nog niet
+await tikOp('.held-kaart[data-held="mechteld"]');
+await tikOp('#held-koop');
+check('Mechteld geweigerd in de les', await p.evaluate(() => !window.spel.leger.held()));
+await tikOp('.held-kaart[data-held="rutger"]');
+const goud0 = await p.evaluate(() => window.spel.economie.voorraad.goud);
+await tikOp('#held-koop');
+await p.waitForTimeout(500);
+const gekocht = await p.evaluate(() => { const h = window.spel.leger.held(); return h && h.soldaat.sleutel; });
+check('Rutger gekocht', gekocht === 'rutger', gekocht);
+check('Rutger kostte niets', (await p.evaluate(() => window.spel.economie.voorraad.goud)) === goud0);
+check('kaartje: Rutger staat klaar', await kaartOpen());
+await tikOp('#gids-kaart button');
+await p.waitForTimeout(1400);
+check('fase kies', (await fase()) === 'kies', await fase());
+await p.evaluate(() => { const r = window.spel.leger.held(); const c = window.spel.camera; c.kijkNaar((r.x - r.y) * 32, (r.x + r.y) * 16); });
+await p.waitForTimeout(500);
+const rp = await p.evaluate(async () => { const r = window.spel.leger.held(); const c = window.spel.camera; const sc = c.wereldNaarScherm((r.x - r.y) * 32, (r.x + r.y) * 16 - 14); const q = document.querySelector('canvas').getBoundingClientRect(); return { x: q.left + sc.x, y: q.top + sc.y }; });
+await p.touchscreen.tap(rp.x, rp.y);
+await p.waitForTimeout(700);
+check('Rutger gekozen, fase ability', (await fase()) === 'ability', await fase());
+check('abilityknop Berserker zichtbaar', await zichtbaar('#knop-held'), await p.evaluate(() => document.getElementById('knop-held').textContent));
+await p.screenshot({ path: '/home/claude/les2.png' });
+await tikOp('#knop-held');
 check('slotkaartje', await kaartOpen());
+const kSlot = await p.evaluate(() => document.getElementById('gids-kaart').textContent);
+check('slotkaartje: drie minuten, een per spel', /three minutes/.test(kSlot) && /only one/.test(kSlot), kSlot.slice(0, 120));
+check('Berserker gebruikt', await p.evaluate(() => window.spel.strijd.heldStand(window.spel.leger.held()).wacht > 0));
 await p.screenshot({ path: '/home/claude/les3.png' });
 await tikOp('#gids-kaart button');
 await p.waitForTimeout(500);

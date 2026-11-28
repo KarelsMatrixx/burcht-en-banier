@@ -3,7 +3,7 @@
 // van de code hoeft te zijn.
 
 export const CONFIG = {
-  versie: '0.126.0',
+  versie: '0.127.0',
   stap: 46,
   verhaalbeeldSeconden: 10,   // zo lang staat het verhaalbeeld voor een level in beeld, daarna komt de knop "Continue to level"
 
@@ -34,6 +34,8 @@ export const CONFIG = {
   // Hoe vaak per seconde het spel rekent. Tekenen gaat vaker en vloeit
   // tussen de rekenstappen door.
   spel: { stappenPerSeconde: 10 },
+  // Helden (0.127.0): een gesneuvelde held komt na zoveel seconden terug bij de heldenzaal (of de burcht).
+  held: { terugNa: 180 },
 
   // Bouwen: hoe lang één stuk muur in één keer mag zijn (in tegels).
   bouw: { langsteLijn: 40 },

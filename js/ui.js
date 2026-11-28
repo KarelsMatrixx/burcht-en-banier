@@ -381,7 +381,12 @@ export function maakUi() {
     poppetjes.set(k.sleutel, url);
     return url;
   }
+  // Spooktik (0.127.0): de tik die de zaal opent, kan als klik op een kaartje of Buy belanden. Die negeren we even.
+  let heldenSinds = 0;
+  const spooktik = () => performance.now() - heldenSinds < 450;
   function toonHelden(balk, helden) {
+    if (!balk.classList.contains('helden') || el('legerpaneel').dataset.heldOpen !== '1') heldenSinds = performance.now();
+    el('legerpaneel').dataset.heldOpen = '1';
     balk.classList.add('helden');
     balk.dataset.teken = '';
     if (!helden.some((k) => k.sleutel === heldKeus)) heldKeus = (helden.find((k) => k.kan) || helden[0]).sleutel;
@@ -398,7 +403,7 @@ export function maakUi() {
       const pop = poppetjeVan(k);
       if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; beelden.append(f); }
       kaart.append(beelden, maak('span', 'held-naam', k.naam), maak('small', '', k.prijs));
-      kaart.addEventListener('click', () => { heldKeus = k.sleutel; toonHelden(balk, helden); });
+      kaart.addEventListener('click', () => { if (spooktik()) return; heldKeus = k.sleutel; toonHelden(balk, helden); });
       rij.append(kaart);
     }
     const info = maak('div', 'held-info');
@@ -407,7 +412,7 @@ export function maakUi() {
     const koop = maak('button', 'held-koop' + (kies.kan ? '' : ' kanniet'), `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}`);
     koop.type = 'button';
     koop.id = 'held-koop';
-    koop.addEventListener('click', () => leidOp(kies.sleutel));
+    koop.addEventListener('click', () => { if (!spooktik()) leidOp(kies.sleutel); });
     info.append(koop);
     if (!kies.kan && kies.waarom) info.append(maak('div', 'held-waarom', `Not now: ${kies.waarom}.`));
     balk.replaceChildren(rij, info);
@@ -894,7 +899,7 @@ export function maakUi() {
     // knoppen = [{ sleutel, naam, kost, kan }] (kan = false: dof).
     toonKazerne({ open, regels = [], knoppen = [] }) {
       el('legerpaneel').hidden = !open;
-      if (!open) return;
+      if (!open) { el('legerpaneel').dataset.heldOpen = ''; return; }
       klapVolk(false);
       el('handelpaneel').hidden = true;
       el('havenpaneel').hidden = true;
@@ -908,6 +913,7 @@ export function maakUi() {
       // Heldenzaal (0.125.0): kaartjes met portret en poppetje, daaronder de uitleg en Buy.
       if (knoppen.length && knoppen[0].held) { toonHelden(balk, knoppen); return; }
       balk.classList.remove('helden');
+      el('legerpaneel').dataset.heldOpen = '';
       const teken = knoppen.map((k) => k.sleutel).join();
       if (balk.dataset.teken !== teken) {
         balk.dataset.teken = teken;

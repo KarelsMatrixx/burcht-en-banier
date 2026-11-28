@@ -1544,3 +1544,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - sw.js laat .mp4 met rust (de video wordt in stukken opgehaald; die kan de cache niet bewaren).
 - Test `tests/opstart126.mjs` (13). Groen: bovenbalk125, test_stap17, proloog35, menu70, helden125, heldenles125. gedraaid77 en test_stap15 waren al rood.
 - NIET op een iPhone gezien. Logotijd, wind- en poortvolume en de teksten "Tap to begin" en "Skip" na te lezen.
+
+## 0.127.0: heldenles in een nieuwe volgorde; een held per spel, die na 3 minuten terugkomt
+- Karels wens (28 november): in de les van level 9 eerst de heldenzaal bouwen en daarna de held kopen; je hebt hem niet vanaf het begin. Een gesneuvelde held komt na drie minuten terug. Je kunt maar één held per spel kopen.
+- De gratis Rutger bij de start van level 9 en later is weg (main.js). In level 9 kost Rutger in de heldenzaal niets ("free"); in latere levels 2000 goud.
+- Heldenles (js/heldenles.js), nieuwe volgorde: kaartje van Bartholt (verslagen heren dienen je, eerst een zaal; hij brengt planken en steen), zaal bouwen, zaal aantikken, Rutger kopen (andere helden geweigerd zolang de les loopt), kaartje, Rutger aantikken, Berserker, slotkaartje (een held per spel, na drie minuten terug). Sluit je het paneel zonder te kopen, dan vraagt de gids opnieuw de zaal te tikken.
+- Een held per spel (js/leger.js): wie je kocht blijft je held; een andere kopen kan niet meer ("returns in m:ss. Only one hero per game"). Sneuvelt hij, dan komt hij na `CONFIG.held.terugNa` (180 s) met vol leven terug bij de heldenzaal, of bij de burcht als die er niet is. Meldingen bij sneuvelen en terugkomst. De aftelling wordt bewaard (`held` in de opslag). Start over wist de held.
+- Spooktik: de tik die de zaal opende, kwam soms als klik op een heldkaartje terecht (in de test koos hij zo Lambrecht). Kaartjes en Buy negeren nu klikken in de eerste 0,45 s na openen (js/ui.js). Dat voorkomt ook een per ongeluk gekochte held.
+- Tests: heldenles125 (22) en helden125 (32) aangepast en groen; golven109 verwacht in level 9 geen Rutger meer. Groen: berserker110, bouwlos121, haven106, bouwles124, legerles121, selectie, hud35, bovenbalk125, handelles116, proloog35, opstart126, test_stap15, test_stap17.
+- Na te lezen: Engelse teksten van Bartholt en meldingen. Niet op een iPhone gezien. Het gidswolkje bij Buy valt deels over de uitleg van Rutger. Het zaalpaneel telt niet live af (alleen als je het opnieuw opent).
