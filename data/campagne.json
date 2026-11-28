@@ -1151,9 +1151,9 @@
     "y": 48.9
    },
    "speelbaar": true,
-   "intro": "A great mountain fort closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. The Silent Folk send two seers with you to find it.",
+   "intro": "A fort on a frozen lake closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. Snowstorms come down without warning and blind you. Mother Gesina sends her last two seers: they see through the storm. The ice carries your men, not your siege engines.",
    "beeld": "beelden/verhaal/level09.webp",
-   "verhaal": "The Mourngate closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and he keeps part of his army hidden. The Silent Folk send a seer to reveal it. Beyond these walls waits the duke.",
+   "verhaal": "The Mourngate closes the last road to Blackmark. Marshal Falconer holds it from a fort on a frozen lake, and he keeps part of his army hidden. Mother Gesina sends her last two seers with Karel: they see through snow and stone. Beyond these walls waits the duke.",
    "uit": "Falconer kneels in the snow. \"He told me you would kill him out of revenge. I believed him.\" Then Reinout steps out of the trees with a few men. \"I served as a page in Mournkeep. There is a back gate in the outer ring. Let me open it for you.\"",
    "wessel": "A drawing of two banners side by side.",
    "beloning": [
@@ -1229,6 +1229,13 @@
     "wachters": 14
    },
    "kasteel": "valkennest",
+   "storm": {
+    "eerste": 150,
+    "elke": 170,
+    "duur": 45,
+    "waarschuw": 12,
+    "zicht": 3
+   },
    "reserve": {
     "leger": {
      "ridder": 8,
@@ -1245,9 +1252,9 @@
     },
     "zieners": 2,
     "teksten": {
-     "zieners": "Two seers of the Silent Folk join you at your keep. They see what hides.",
+     "zieners": "Two seers of the Silent Folk join you at your keep. Gesina sent her last two. Keep them alive.",
      "ontdekt": "Your seer sees soldiers hidden on the flank of the fort! Falconer's reserve.",
-     "aanval": "Now, Guard! Out of the trees and into their flank!"
+     "aanval": "Now, Guard! Out of the snow and into their flank!"
     }
    },
    "berichten": [
@@ -1255,7 +1262,25 @@
      "bij": "tijd",
      "waarde": 8,
      "wie": "bartholt",
+     "tekst": "Mother Gesina sent her last two seers with you, Sire. Up here the snow comes down without warning, and then you see only what stands next to your own men. A seer sees far through the storm. But there are only two. If they fall, every storm leaves you blind."
+    },
+    {
+     "bij": "tijd",
+     "waarde": 35,
+     "wie": "bartholt",
+     "tekst": "And mind the lake, Sire. The ice carries a man, but not a ram or a tower. Send your siege engines over the bridges."
+    },
+    {
+     "bij": "tijd",
+     "waarde": 70,
+     "wie": "bartholt",
      "tekst": "Falconer never shows all his men, Sire. Send a seer ahead before you storm the fort, or his reserve will fall on your flank."
+    },
+    {
+     "bij": "tijd",
+     "waarde": 110,
+     "wie": "bartholt",
+     "tekst": "See the black tower above his keep, Sire? Falconer's falcons nest there. They are his eyes when the snow comes. A trebuchet on the shore could bring it down."
     },
     {
      "bij": "aanval",

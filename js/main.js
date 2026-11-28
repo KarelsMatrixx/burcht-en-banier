@@ -46,6 +46,7 @@ import { maakBevrijding } from './bevrijding.js';
 import { maakGevangene } from './gevangene.js';
 import { SOORT } from './eenheden.js';
 import { maakIjs } from './ijs.js';
+import { maakStorm } from './storm.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
@@ -316,6 +317,7 @@ async function start() {
     schepen: () => [...haven.schepen(), ...visserij.schepen(), ...(doel && doel.schepen ? doel.schepen() : []), ...(zeeleven ? zeeleven.schepen() : [])],
     zee: null,
     ijs: null,
+    storm: null,
     ladders: () => strijd.ladders(),
   };
 
@@ -1417,6 +1419,12 @@ async function start() {
     missie, kaart, eenheden, leger, strijd, wegvinder,
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
   }) : null;
+  // Level 9: af en toe een sneeuwstorm (js/storm.js); alleen je zieners kijken erdoorheen.
+  const storm = missie && missie.storm ? maakStorm(missie.storm, {
+    opMelding: (t, wie) => (wie === 'bartholt' ? ui.toonVerhaal({ naam: 'Bartholt', portret: 'bartholt', tekst: t }) : ui.toonMelding(t, { soort: 'uitleg' })),
+  }) : null;
+  if (storm) { strijd.zetStorm(storm); staat.storm = storm; }
+  let zienersLaatst = -1;   // hoeveel zieners er de vorige keer leefden
   let beeldOpen = false;   // het verhaalbeeld staat in beeld: het spel wacht
   const GEZIEN = 'burcht-banier.beeldGezien';   // welk level zijn verhaalbeeld al heeft gehad: bij heropenen niet nog eens
   const toonLevelBeeld = () => {
@@ -1817,6 +1825,13 @@ async function start() {
       if (zeeleven) zeeleven.stap(dt);
       if (hinderlaag && !strijd.uitslag()) hinderlaag.stap(dt);
       if (reserve) reserve.stap(dt);
+      if (storm && !lesLoopt() && !strijd.uitslag()) storm.stap(dt);
+      // Een ziener gesneuveld (level 9): dat moet je weten, want dan zie je minder in de storm.
+      if (storm) {
+        const n = leger.soldaten().filter((e) => !e.dood && e.soldaat.sleutel === 'ziener').length;
+        if (zienersLaatst > n) ui.toonMelding(n ? 'A seer has fallen. Only one can still see through the storm.' : 'Your last seer has fallen. From now on every storm leaves you blind.', { soort: 'vijand' });
+        zienersLaatst = n;
+      }
       if (sluipers) sluipers.stap(dt);
       slachting.stap(dt);
     },

@@ -587,6 +587,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Een sluipmoordenaar die al even niet heeft geslagen, zie je pas van dichtbij.
   const verborgenVoor = (a, d) => {
     if (a.onzichtbaar) return true;   // de verborgen reserve van rood (level 9)
+    if (a.stormVerborgen && d > 1.6) return true;   // in de sneeuwstorm (level 9): niet gezien, alleen van vlakbij te raken
     if (a.gezienDoorZiener) return false;   // een ziener van de andere kant ziet hem
     const ka = krijgVan(a);
     return !!(ka && ka.def.verborgen && stapNr >= (ka.gezienTot || 0) && d > ka.def.verborgen);
@@ -3137,6 +3138,34 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   // De ziener (beloning van level 9): een sluipmoordenaar of saboteur van de andere kant
   // binnen zijn zicht kan zich niet meer verbergen.
+  // --- Sneeuwstorm (level 9, js/storm.js) ---------------------------------------------------
+  // Tijdens de storm ziet de speler een man van rood alleen binnen het zicht van een eigen soldaat,
+  // of binnen het zienerbereik van een ziener. Rood ziet wel (de valken van Falconer).
+  // Haal je zijn valkentoren neer, dan is Falconer net zo blind: dan ziet hij jouw mannen alleen nog vlak bij de zijne.
+  let storm = null;
+  const valkVak = kaart.object.indexOf(OBJECT.VALKENTOREN);
+  let valkenWeg = valkVak < 0;
+  function zichtbaarVoor(e, ogen, zicht) {
+    for (const a of ogen) {
+      const r = krijgVan(a).def.ziener || zicht;
+      if (Math.abs(a.x - e.x) <= r && Math.abs(a.y - e.y) <= r && Math.hypot(a.x - e.x, a.y - e.y) <= r) return true;
+    }
+    return false;
+  }
+  function stormZicht() {
+    const blind = !!(storm && storm.blind());
+    const zicht = storm ? storm.zicht() : 0;
+    if (!valkenWeg && kaart.object[valkVak] !== OBJECT.VALKENTOREN) {
+      valkenWeg = true;
+      opMelding("The falcon tower falls and Falconer's falcons scatter. In the storm he is now as blind as you.");
+    }
+    const mijnOgen = blind ? leger.lijst.filter((a) => !a.dood) : null;
+    for (const e of vijanden) e.stormVerborgen = blind && !e.dood && !zichtbaarVoor(e, mijnOgen, zicht);
+    const roodBlind = blind && valkenWeg;
+    const zijnOgen = roodBlind ? vijanden.filter((a) => !a.dood) : null;
+    for (const e of leger.lijst) e.stormVerborgen = roodBlind && !e.dood && !zichtbaarVoor(e, zijnOgen, zicht);
+  }
+
   function zienerZicht() {
     for (const [mijn, ander] of [[leger.lijst, vijanden], [vijanden, leger.lijst]]) {
       const zieners = mijn.filter((a) => !a.dood && krijgVan(a).def.ziener);
@@ -3353,7 +3382,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     moordStap();
     jagerStap();
     if (stapNr % stappen(0.5) === 0 && vijanden.some((e) => e.reserveWacht)) reserveZicht();
-    if (stapNr % stappen(0.5) === 0) zienerZicht();   // in de proloog staat er geen kasteel van rood
+    if (stapNr % stappen(0.5) === 0) zienerZicht();
+    if (storm && stapNr % stappen(0.5) === 0) stormZicht();   // in de proloog staat er geen kasteel van rood
     brandStap();
     ruimOp();
     if (R.proloog) {
@@ -3397,6 +3427,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     let beste = null;
     let afstand = Infinity;
     for (const e of vijanden) {
+      if (e.stormVerborgen) continue;   // in de storm niet te zien, dus ook niet aan te tikken
       const dx = Math.abs(wx - (e.x - e.y) * HB);
       const dy = wy - ((e.x + e.y) * HH - 16 - (e.hoogte || 0));
       if (dx > 12 + marge || dy < -22 - marge || dy > 20 + marge) continue;
@@ -3659,6 +3690,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       const terug = new Set(roodWeg);
       roodWeg.clear();
+      valkenWeg = valkVak < 0;   // level 9: de valkentoren staat er weer
       opKaart(terug);
     } else {
       opKaart(new Set());
@@ -3673,6 +3705,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   zetWachters(null);   // rood begint met een wachter op elk stuk muur
 
   return {
+    zetStorm: (s) => { storm = s; },
     zetSchild: (schild, instort, katapult = 0) => { schildDeel = schild > 0 && schild < 1 ? schild : 1; instortDeel = instort > 0 ? Math.min(1, instort) : 0; katapultExtra = katapult > 0 ? Math.min(6, katapult) : 0; },
     beschermKoning: (aan) => { koningBeschermd = !!aan; },
     // Level 10: het gevecht staken. Iedereen blijft staan waar hij staat, niemand vecht nog.
@@ -3806,7 +3839,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       return null;
     },
     herbouwVak(vak) {
-      if (!roodWeg.has(vak) || inBurcht(vak, rood) || kaart.object[vak] !== OBJECT.GEEN) return false;
+      if (!roodWeg.has(vak) || inBurcht(vak, rood) || kaart.object[vak] !== OBJECT.GEEN || roodOrigineel.get(vak) === OBJECT.VALKENTOREN) return false;   // de valken komen niet terug
       kaart.object[vak] = roodOrigineel.get(vak);
       kaart.eigenaar[vak] = ROOD;
       roodWeg.delete(vak);

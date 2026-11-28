@@ -1564,3 +1564,13 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Verborgen reserve van Falconer (campagne.json level 9): afstand 14, kant -1,5, op de oostflank van het plateau; op de nieuwe kaart viel hij anders aan de kaartrand.
 - Tests: nieuw `tests/ijs128.mjs` (12). Groen: level9_75, kaart31, hoog70, belegering_poort50, helden125, heldenles125. kaartvorm34 en veldheer38 waren al rood (zonder dit werk dezelfde fouten).
 - Nog niet gedaan (ronde 2): sneeuwstorm met zicht alleen voor de zieners, Bartholt legt de zieners uit, het verhaal van Gesina, de valken als ogen van Falconer, moeilijkheid. Wakken worden niet bewaard (na laden is het meer heel). Tikken houdt nog geen rekening met de terrashoogte; schaduwen vallen plat. De tekst van de reserve ("Out of the trees") past niet meer: er staan geen bomen. NIET op een iPhone gezien.
+
+## 0.128.1: level 9 ronde 2: sneeuwstorm, zieners, valken
+- Sneeuwstorm (nieuw: js/storm.js; campagne.json level 9 `storm`): eerste na 150 s, daarna elke 170 s, 45 s op volle kracht, 6 s op- en aflopen. Bartholt waarschuwt 12 s van tevoren. Tijden zijn een schatting van Claude.
+- In de storm (strijd.js stormZicht, verborgenVoor): je ziet een man van rood alleen binnen 3 tegels van een eigen soldaat, of binnen 10 tegels van een ziener. Wat je niet ziet, kun je niet aantikken en niet beschieten (ook je burcht niet), behalve van vlakbij (1,6 tegel).
+- Tekenen (tekenaar.js tekenStorm): een witte wand over het scherm met heldere plekken rond je soldaten en een groot gat rond je zieners, plus jagende sneeuw.
+- Valken: Falconer ziet in de storm wel, dankzij zijn valkentoren. De valkentoren is nu van rood en aan te vallen (een trebuchet haalt hem vanaf de oever, bereik 28). Valt hij, dan is ook rood blind in de storm, en hij bouwt hem niet terug.
+- Zieners: melding als er een sneuvelt ("Only one can still see through the storm" / "From now on every storm leaves you blind").
+- Teksten (CONCEPT, door Karel na te lezen): intro en verhaal (Gesina stuurt haar laatste twee zieners; "a seer" rechtgezet naar twee), melding bij aankomst van de zieners, drie nieuwe berichten van Bartholt (zieners op 8 s, het ijs op 35 s, de reserve op 70 s, de valkentoren op 110 s), reservetekst "Out of the snow".
+- Tests: nieuw `tests/storm128.mjs` (12). Groen: ijs128, level9_75, kaart31, hoog70, belegering_poort50, helden125, heldenles125, golven109, proloog35, test_stap15, test_stap17 (versie in de test bijgewerkt; die stond in 0.128.0 nog op 0.127.0).
+- Nog open: moeilijkheid van level 9 (sterkte), wakken en storm worden niet bewaard, echt ijs- en stormgeluid.

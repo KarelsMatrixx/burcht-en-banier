@@ -18,6 +18,7 @@ import { maakSfeer, tekenSchaduw } from './sfeer.js';
 import { maakLandschap } from './landschap.js';
 import { wereldNaarRaster, HALVE_BREEDTE, HALVE_HOOGTE, TEGEL_HOOGTE } from './iso.js';
 import { tekenLadderOp } from './kunst.js';
+import { SOORT } from './eenheden.js';
 
 // De ruiter van Ottger met Wessel (proloog): bruin paard, stalen harnas, rode mantel (naar Karel: niet zwart). Getekend rond (0, 0) = de grond onder het paard, kijkend naar rechts.
 function tekenRuiter(ctx, galop, nu) {
@@ -585,6 +586,65 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     return terrasPat;
   }
 
+  // Sneeuwstorm: een doek zo groot als het scherm. Wit met een vleug blauw; waar je mannen staan
+  // wordt een gat gesneden (zicht in tegels), bij een ziener een groot gat (zijn zienerbereik).
+  let stormDoek = null;
+  function tekenStorm(sterkte, zicht, t, eenheden) {
+    if (!stormDoek || stormDoek.width !== canvas.width || stormDoek.height !== canvas.height) {
+      stormDoek = document.createElement('canvas');
+      stormDoek.width = canvas.width;
+      stormDoek.height = canvas.height;
+    }
+    const d = stormDoek.getContext('2d');
+    d.setTransform(1, 0, 0, 1, 0, 0);
+    d.globalCompositeOperation = 'source-over';
+    d.clearRect(0, 0, stormDoek.width, stormDoek.height);
+    d.fillStyle = `rgba(226, 233, 242, ${0.86 * sterkte})`;
+    d.fillRect(0, 0, stormDoek.width, stormDoek.height);
+    d.globalCompositeOperation = 'destination-out';
+    const schaal = basis[0];
+    for (const e of eenheden) {
+      if (e.team !== 0 || e.dood || e.klimt) continue;
+      const r = (e.soort === SOORT.ZIENER ? 10 : zicht) * HALVE_BREEDTE * schaal * 1.05;
+      const wx = (e.x - e.y) * HALVE_BREEDTE;
+      const wy = (e.x + e.y) * HALVE_HOOGTE - (e.hoogte || 0);
+      const px = basis[0] * wx + basis[4];
+      const py = basis[3] * wy + basis[5];
+      if (px < -r || py < -r || px > stormDoek.width + r || py > stormDoek.height + r) continue;
+      d.save();
+      d.translate(px, py);
+      d.scale(1, 0.55);
+      const g = d.createRadialGradient(0, 0, r * 0.45, 0, 0, r);
+      g.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      d.fillStyle = g;
+      d.beginPath();
+      d.arc(0, 0, r, 0, Math.PI * 2);
+      d.fill();
+      d.restore();
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(stormDoek, 0, 0);
+    // Jagende sneeuw: schuine strepen die over het scherm waaien, overal (ook in je zicht)
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * sterkte})`;
+    ctx.lineWidth = Math.max(1, W / 900);
+    ctx.beginPath();
+    for (let i = 0; i < 160; i++) {
+      const z = ((i * 7919) % 1000) / 1000;
+      const snel = 0.35 + z * 0.65;
+      const x = (((i * 3571) % W) + t * 900 * snel) % (W + 200) - 100;
+      const y = (((i * 1597) % H) + t * 260 * snel + Math.sin(t * 2 + i) * 12) % H;
+      const L = (18 + z * 30) * (W / 1700);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - L, y - L * 0.28);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function teken(staat, tussenstand) {
     const hekNuTijd = performance.now();
     hekDt = hekTijd ? Math.min(0.1, (hekNuTijd - hekTijd) / 1000) : 0;
@@ -988,7 +1048,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       for (let k = 0; k < aantal; k++) {
         const i = rij[k];
         const e = eenheden[i];
-        if (e.hoogte > 0) continue;
+        if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar) continue;
         const s = soldaten[e.soort][e.team];
         tekenSchaduw(ctx, basis, kiesBeeld(e, i, s), s.b, s.h, plekX[i] - s.ax, plekY[i] - s.ay, plekY[i]);
       }
@@ -1044,7 +1104,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.ellipse(plekX[i], plekY[i], 11, 5.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (e.onzichtbaar) continue;   // de verborgen reserve van rood (level 9): niet te zien
+        if (e.onzichtbaar || (e.stormVerborgen && e.team !== 0)) continue;   // de verborgen reserve van rood en wie in de sneeuwstorm niet te zien is (level 9)
         const plaatje = kiesBeeld(e, i, s);
         // Een houthakker sleept zijn boom achter zich aan.
         const sleep = sleeptBoom(e) && !(e.werk.wacht > 0) ? sleepRichting(e) : null;
@@ -1576,6 +1636,9 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     }
 
     nabewerking.toepassen(ctx, canvas);
+
+    // De sneeuwstorm (level 9): een witte wand over alles, met heldere plekken rond je eigen mannen.
+    if (staat.storm && staat.storm.sterkte() > 0) tekenStorm(staat.storm.sterkte(), staat.storm.zicht(), t, staat.eenheden);
 
     // Rutgers schreeuw boven alles (zeeleven).
     if (staat.zee) { ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]); staat.zee.tekenBoven(ctx); }

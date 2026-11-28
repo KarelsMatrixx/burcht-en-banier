@@ -632,7 +632,8 @@ export function maakKaart(recept) {
       const i = y * breedte + x;
       const soort = object[i];
       const kern = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
-      const vesting = soort === OBJECT.MUUR || soort === OBJECT.TOREN || soort === OBJECT.WACHTTOREN || soort === OBJECT.MOORDGATENTOREN || soort === OBJECT.POORT;
+      // De valkentoren (level 9) is ook van hem: je kunt hem aanvallen (de valken zijn zijn ogen in de storm).
+      const vesting = soort === OBJECT.MUUR || soort === OBJECT.TOREN || soort === OBJECT.WACHTTOREN || soort === OBJECT.MOORDGATENTOREN || soort === OBJECT.POORT || soort === OBJECT.VALKENTOREN;
       if (vesting || (kern && (soort === OBJECT.BURCHT || soort === OBJECT.BANIER_ROOD))) eigenaar[i] = 2;
     }
   }
