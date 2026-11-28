@@ -175,7 +175,7 @@ async function start() {
   };
 
   // Level 9: het bevroren meer rond het Valkennest (js/ijs.js).
-  const ijs = kaart.ijs ? maakIjs({ kaart, eenheden, opKaart: kaartGewijzigd }) : null;
+  const ijs = kaart.ijs || (kaart.ijsMeren && kaart.ijsMeren.length) ? maakIjs({ kaart, eenheden, opKaart: kaartGewijzigd }) : null;
 
   let haven = null;            // havens (js/haven.js), zodra de economie er is
   let havenLes = null;         // de havenles van level 8 (js/havenles.js)
@@ -441,7 +441,7 @@ async function start() {
   ui.maakBouwbalk(
     groepen,
     [
-      ...Object.values(bouwwerken).filter((werk) => mag(werk.sleutel)).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
+      ...Object.values(bouwwerken).filter((werk) => mag(werk.sleutel) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
       { sleutel: SLOOP, naam: 'Demolish' },
     ],
     kiesBouw,

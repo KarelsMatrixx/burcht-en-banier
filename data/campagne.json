@@ -1144,7 +1144,8 @@
    "heer": "Marshal Evert Falconer",
    "portret": "valkenier",
    "profiel": "zwaar",
-   "kaart": "rouwpoort",
+   "geenBouw": ["kopermijn"],
+      "kaart": "rouwpoort",
    "landschap": "sneeuw",
    "punt": {
     "x": 84.1,

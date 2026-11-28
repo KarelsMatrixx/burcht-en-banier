@@ -1574,3 +1574,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Teksten (CONCEPT, door Karel na te lezen): intro en verhaal (Gesina stuurt haar laatste twee zieners; "a seer" rechtgezet naar twee), melding bij aankomst van de zieners, drie nieuwe berichten van Bartholt (zieners op 8 s, het ijs op 35 s, de reserve op 70 s, de valkentoren op 110 s), reservetekst "Out of the snow".
 - Tests: nieuw `tests/storm128.mjs` (12). Groen: ijs128, level9_75, kaart31, hoog70, belegering_poort50, helden125, heldenles125, golven109, proloog35, test_stap15, test_stap17 (versie in de test bijgewerkt; die stond in 0.128.0 nog op 0.127.0).
 - Nog open: moeilijkheid van level 9 (sterkte), wakken en storm worden niet bewaard, echt ijs- en stormgeluid.
+
+## 0.129.0
+- Level 9: links van je burcht een ijsmeer met open water, drijvende ijsschotsen en aangevroren oeverijs. Een geul loopt naar de kaartrand; daar bouw je een haven en varen je schepen. Rood krijgt hier geen haven (`alleenJij`).
+- Level 9: geen kopererts op de kaart en geen kopermijn in het bouwmenu (`geenBouw`). Koper koop je via de haven (18 goud per 10).
+- Level 9: de akkers die bij de start naast je burcht lagen zijn weg (`geenAkkers`).
+- Nieuwe test: tests/ijsmeer129.mjs (13).

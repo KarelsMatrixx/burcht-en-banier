@@ -41,13 +41,104 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
 
   const nu = () => performance.now();
 
+  // Het ijsmeer bij jouw haven (kaart.ijsMeren, level 9): open water met drijvende schotsen en
+  // aangevroren ijs langs de oever. Alleen beeld: schepen varen er gewoon door.
+  const nat = (x, y) => x >= 0 && y >= 0 && x < B && y < H && kaart.grond[y * B + x] === 3;   // GROND.WATER
+  const meerSchotsen = [];   // { x, y, maat, draai, fase, punten }
+  const oeverIjs = [];       // { x, y, dx, dy, zaad }: water naast land, met de richting van het land
+  for (const [m, meer] of (kaart.ijsMeren || []).entries()) {
+    const g = rnd(4100 + m * 13);
+    const gezien = new Set();
+    const bereik = meer.straal + 8;
+    for (let y = Math.floor(meer.y - bereik); y <= Math.ceil(meer.y + bereik); y++) {
+      for (let x = Math.floor(meer.x - bereik); x <= Math.ceil(meer.x + bereik); x++) {
+        if (!nat(x, y) || gezien.has(y * B + x)) continue;
+        // Alleen het bekken en de geul: dichtbij het midden, of op de lijn van de geul.
+        const rx = x + 0.5 - meer.x;
+        const ry = y + 0.5 - meer.y;
+        const langs = rx * meer.nx + ry * meer.ny;
+        const dwars = Math.abs(rx * meer.ny - ry * meer.nx) / Math.hypot(meer.nx, meer.ny);
+        if (Math.hypot(rx, ry) > meer.straal + 0.8 && !(langs > 0 && dwars < 2.2)) continue;
+        gezien.add(y * B + x);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!nat(x + dx, y + dy) && x + dx >= 0 && y + dy >= 0 && x + dx < B && y + dy < H) oeverIjs.push({ x, y, dx, dy, zaad: (x * 31 + y * 17 + dx * 5 + dy * 3) >>> 0 });
+        }
+        if (g() < 0.55) {
+          const punten = [];
+          const n = 5 + Math.floor(g() * 3);
+          for (let k = 0; k < n; k++) punten.push(0.65 + g() * 0.45);
+          meerSchotsen.push({ x: x + 0.2 + g() * 0.6, y: y + 0.2 + g() * 0.6, maat: 0.16 + g() * 0.26, draai: g() * Math.PI * 2, fase: g() * 1000, punten });
+        }
+      }
+    }
+  }
+
+  function tekenMeer(ctx, links, boven, rechts, onder, t) {
+    // Aangevroren ijs langs de oever: een witte, grillige zoom aan de landkant van het water.
+    for (const o of oeverIjs) {
+      const cx = wx(o.x + 0.5, o.y + 0.5);
+      const cy = wy(o.x + 0.5, o.y + 0.5);
+      if (cx < links - 40 || cx > rechts + 40 || cy < boven - 30 || cy > onder + 30) continue;
+      const g = rnd(o.zaad);
+      const diep = 0.22 + g() * 0.18;
+      // De rand van de tegel aan de landkant, en een stukje het water in
+      const ax = o.x + 0.5 + o.dx * 0.5;
+      const ay = o.y + 0.5 + o.dy * 0.5;
+      const zx = o.dy !== 0 ? 1 : 0;   // langs de rand
+      const zy = o.dx !== 0 ? 1 : 0;
+      ctx.fillStyle = 'rgba(226, 238, 246, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(wx(ax - zx * 0.55, ay - zy * 0.55), wy(ax - zx * 0.55, ay - zy * 0.55));
+      const n = 4;
+      for (let k = 0; k <= n; k++) {
+        const l = -0.5 + k / n;
+        const d = diep * (0.6 + g() * 0.8);
+        const px = ax + zx * l - o.dx * d;
+        const py = ay + zy * l - o.dy * d;
+        ctx.lineTo(wx(px, py), wy(px, py));
+      }
+      ctx.lineTo(wx(ax + zx * 0.55, ay + zy * 0.55), wy(ax + zx * 0.55, ay + zy * 0.55));
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Drijvende schotsen die langzaam rondtollen en deinen
+    for (const s of meerSchotsen) {
+      const px = s.x + Math.sin((t + s.fase * 7) / 5200) * 0.18;
+      const py = s.y + Math.cos((t + s.fase * 5) / 6100) * 0.18;
+      const sx = wx(px, py);
+      const sy = wy(px, py) + Math.sin(t / 800 + s.fase) * 0.5;
+      if (sx < links - 30 || sx > rechts + 30 || sy < boven - 20 || sy > onder + 20) continue;
+      const draai = s.draai + Math.sin((t + s.fase * 3) / 9000) * 0.4;
+      const pad = (dy) => {
+        ctx.beginPath();
+        s.punten.forEach((r, k) => {
+          const h = draai + (k / s.punten.length) * Math.PI * 2;
+          const m = s.maat * r;
+          const qx = wx(px + Math.cos(h) * m, py + Math.sin(h) * m);
+          const qy = wy(px + Math.cos(h) * m, py + Math.sin(h) * m) + dy + Math.sin(t / 800 + s.fase) * 0.5;
+          if (k === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
+        });
+        ctx.closePath();
+      };
+      ctx.fillStyle = 'rgba(70, 110, 135, 0.55)';   // de kant onder water
+      pad(1.6);
+      ctx.fill();
+      ctx.fillStyle = '#e9f2f8';
+      pad(0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(160, 195, 215, 0.8)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+  }
+
   function stap(dt) {
     const lijst = eenheden.lijst;
     for (let i = 0; i < lijst.length; i++) {
       const e = lijst[i];
       if (e.dood || e.verdronken || !ZWAAR.has(e.soort)) continue;
       const vak = Math.floor(e.y) * B + Math.floor(e.x);
-      if (!kaart.ijs[vak]) {
+      if (!kaart.ijs || !kaart.ijs[vak]) {
         if (e._ijs) { e._ijs = 0; const k = kraken.findIndex((q) => q.e === e); if (k >= 0) kraken.splice(k, 1); }
         continue;
       }
@@ -151,6 +242,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   // Plat op het ijs: de wakken en de scheuren. Onder alles wat rechtop staat.
   function tekenVlak(ctx, links, boven, rechts, onder) {
     const t = nu();
+    if (meerSchotsen.length || oeverIjs.length) tekenMeer(ctx, links, boven, rechts, onder, t);
     for (const w of wakken) {
       const cx = wx(w.x, w.y);
       const cy = wy(w.x, w.y);

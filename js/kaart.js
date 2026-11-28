@@ -643,9 +643,11 @@ export function maakKaart(recept) {
   //      Muren, torens en alles van een eigenaar blijven staan. Bij rood komt er een haven
   //      als decor aan de kade (met een schip, js/haven.js). Jouw haven bouw je zelf.
   const havenBekkens = [];
+  const ijsMeren = [];   // havens met drijvende ijsschotsen (js/ijs.js tekent ze)
   for (const h of r.havens || []) {
     for (const kant of [0, 1]) {
       if (kant === 0 && h.alleenRood) continue;   // een haven alleen voor rood (Rutger heeft er veel)
+      if (kant === 1 && h.alleenJij) continue;    // een haven alleen bij jou (level 9: het ijsmeer links van je burcht)
       const t = kant === 0 ? 1 : -1;
       const mx = start[kant].x + t * h.dx;
       const my = start[kant].y + t * h.dy;
@@ -672,6 +674,7 @@ export function maakKaart(recept) {
         if (al) break;
       }
       havenBekkens.push({ kant, x: Math.round(mx), y: Math.round(my) });
+      if (h.schotsen) ijsMeren.push({ x: mx, y: my, straal, nx, ny });
     }
   }
   // De rode haven: op de vrije oever van zijn bekken, zo dicht mogelijk bij zijn burcht.
@@ -1628,7 +1631,7 @@ export function maakKaart(recept) {
       if (Math.hypot(x - m.x, y - m.y) <= grens) ijs[i] = 1;
     }
   }
-  return { breedte, hoogte, zaad, ijs, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
+  return { breedte, hoogte, zaad, ijs, ijsMeren, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
 }
 
 export function binnenKaart(kaart, x, y) {

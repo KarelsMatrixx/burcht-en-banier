@@ -587,7 +587,26 @@
     0.2,
     0.8
    ],
-   "nest": {"plateau": 16, "meer": 26, "bruggen": ["voor", "links"], "voet": 0, "brugHoogte": 7, "terrassen": [[9, 44], [5, 80]]},
+   "nest": {
+    "plateau": 16,
+    "meer": 26,
+    "bruggen": [
+     "voor",
+     "links"
+    ],
+    "voet": 0,
+    "brugHoogte": 7,
+    "terrassen": [
+     [
+      9,
+      44
+     ],
+     [
+      5,
+      80
+     ]
+    ]
+   },
    "vorm": {
     "soort": "pas",
     "breed": 0.3,
@@ -602,19 +621,27 @@
      "straal": 2.6
     },
     {
-     "soort": "IJZER",
-     "dx": 6,
-     "dy": 9,
-     "straal": 2.2
-    },
-    {
      "soort": "BOOM",
      "dx": -9,
      "dy": 4,
      "straal": 3.4
     }
    ],
-   "midden": []
+   "midden": [],
+   "geenAkkers": true,
+   "havens": [
+    {
+     "dx": -9,
+     "dy": 8,
+     "straal": 4.2,
+     "naar": [
+      -1,
+      1
+     ],
+     "alleenJij": true,
+     "schotsen": true
+    }
+   ]
   },
   "rouwburcht": {
    "naam": "Blackmark",
