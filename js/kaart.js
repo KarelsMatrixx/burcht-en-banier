@@ -45,6 +45,8 @@ export const OBJECT = {
   DIJK: 57,      // de witte dijk langs het water bij het Vikingdorp (White Dike), decor
   VISSERSHUT: 58, // vissershut aan het water (vanaf level 8): een bootje vist voedsel (js/visserij.js)
   HELDENZAAL: 59, // heldenzaal (beloning level 8): hier roep je een held, een verslagen heer (js/helden.js)
+  VALKENTOREN: 60, // de valkentoren van Falconer (level 9), decor
+  VALKBEELD: 61,   // zilveren valk op een sokkel (level 9), decor
 };
 
 // Namen waarmee de tekenlaag het juiste plaatje opzoekt in data/assets.json.
@@ -56,7 +58,7 @@ export const OBJECT_ASSET = [
   'kasteel.muur', 'kasteel.toren', 'kasteel.poort', 'kasteel.burcht',
   'kasteel.banier_blauw', 'kasteel.banier_rood', 'kasteel.wachttoren',
   'dorp.huis', 'dorp.hut', 'dorp.tent', 'dorp.hooiberg', 'dorp.put', 'dorp.vaten',
-  'werk.houthakker', 'werk.steengroeve', 'werk.boomgaard', 'dorp.woning', 'leger.kazerne', 'dorp.voorraadkamer', 'werk.zagerij', 'werk.tarweveld', 'werk.bakkerij', 'werk.kopermijn', 'leger.magiertoren', 'dorp.vlaggen', 'werk.loods', 'dorp.cel', 'dorp.cel_open', 'dorp.kerk', 'leger.stal', 'dorp.mijngang', 'dorp.steenhouwer', 'dorp.smederij', 'dorp.ijzerpoort', 'dorp.kampvuur', 'dorp.jagerstent', 'leger.belegering', 'dorp.graf', 'werk.sluis', 'dorp.raaftoren', 'dorp.kraan', 'dorp.werkbank', 'dorp.houtstapel', 'dorp.ramgeraamte', 'dorp.hamervlag', 'dorp.steiger', 'kasteel.moordgatentoren', 'dorp.archieftoren', 'dorp.haven', 'werk.hopveld', 'dorp.kroeg', 'dorp.langhuis', 'dorp.runensteen', 'dorp.dijk', 'werk.vissershut', 'leger.heldenzaal',
+  'werk.houthakker', 'werk.steengroeve', 'werk.boomgaard', 'dorp.woning', 'leger.kazerne', 'dorp.voorraadkamer', 'werk.zagerij', 'werk.tarweveld', 'werk.bakkerij', 'werk.kopermijn', 'leger.magiertoren', 'dorp.vlaggen', 'werk.loods', 'dorp.cel', 'dorp.cel_open', 'dorp.kerk', 'leger.stal', 'dorp.mijngang', 'dorp.steenhouwer', 'dorp.smederij', 'dorp.ijzerpoort', 'dorp.kampvuur', 'dorp.jagerstent', 'leger.belegering', 'dorp.graf', 'werk.sluis', 'dorp.raaftoren', 'dorp.kraan', 'dorp.werkbank', 'dorp.houtstapel', 'dorp.ramgeraamte', 'dorp.hamervlag', 'dorp.steiger', 'kasteel.moordgatentoren', 'dorp.archieftoren', 'dorp.haven', 'werk.hopveld', 'dorp.kroeg', 'dorp.langhuis', 'dorp.runensteen', 'dorp.dijk', 'werk.vissershut', 'leger.heldenzaal', 'dorp.valkentoren', 'dorp.valkbeeld',
 ];
 
 const GROND_TEKST = ['grass', 'grass', 'sand', 'water', 'earth', 'farmland'];
@@ -266,7 +268,7 @@ export async function laadKastelen() {
     if (o.materiaal && !materialen[o.materiaal]) throw new Error(`kastelen.json: ${naam} kent geen materiaal ${o.materiaal}`);
     if (!Array.isArray(o.ringen) || !o.ringen.length) throw new Error(`kastelen.json: ${naam} heeft geen ringen`);
     for (const r of o.ringen) {
-      if (!(r.maat >= 2 && r.maat <= 10)) throw new Error(`kastelen.json: ${naam} heeft een ring met maat ${r.maat} (3 tot 10)`);
+      if (!(r.maat >= 2 && r.maat <= 12)) throw new Error(`kastelen.json: ${naam} heeft een ring met maat ${r.maat} (2 tot 12)`);
       for (const p of r.poorten || []) if (!['voor', 'achter', 'links', 'rechts'].includes(p)) throw new Error(`kastelen.json: ${naam} kent geen poort ${p}`);
     }
   }
@@ -578,7 +580,7 @@ export function maakKaart(recept) {
       }
       // Decor binnen en buiten de muren (detailronde): [naam, dx, dy] in dezelfde maat als de ringen.
       // Alleen op een lege tegel zonder water; het pad naar de poort blijft vrij omdat het ontwerp dat bewaakt.
-      const DECOR = { tent: OBJECT.TENT, hooiberg: OBJECT.HOOIBERG, put: OBJECT.PUT, vaten: OBJECT.VATEN, huis: OBJECT.HUIS, hut: OBJECT.HUT, boom: OBJECT.BOOM, steen: OBJECT.STEEN, vlaggen: OBJECT.VLAGGEN, mijn: OBJECT.MIJNGANG, houwer: OBJECT.STEENHOUWER, smederij: OBJECT.SMEDERIJ, ijzerpoort: OBJECT.IJZERPOORT, jagerstent: OBJECT.JAGERSTENT, kampvuur: OBJECT.KAMPVUUR, kraan: OBJECT.KRAAN, werkbank: OBJECT.WERKBANK, houtstapel: OBJECT.HOUTSTAPEL, ramgeraamte: OBJECT.RAMGERAAMTE, hamervlag: OBJECT.HAMERVLAG, steiger: OBJECT.STEIGER, stal: OBJECT.STAL, kerk: OBJECT.KERK, graf: OBJECT.GRAF, raaftoren: OBJECT.RAAFTOREN, archieftoren: OBJECT.ARCHIEFTOREN, langhuis: OBJECT.LANGHUIS, runensteen: OBJECT.RUNENSTEEN, kroeg: OBJECT.KROEG, hopveld: OBJECT.HOPVELD };
+      const DECOR = { tent: OBJECT.TENT, hooiberg: OBJECT.HOOIBERG, put: OBJECT.PUT, vaten: OBJECT.VATEN, huis: OBJECT.HUIS, hut: OBJECT.HUT, boom: OBJECT.BOOM, steen: OBJECT.STEEN, vlaggen: OBJECT.VLAGGEN, mijn: OBJECT.MIJNGANG, houwer: OBJECT.STEENHOUWER, smederij: OBJECT.SMEDERIJ, ijzerpoort: OBJECT.IJZERPOORT, jagerstent: OBJECT.JAGERSTENT, kampvuur: OBJECT.KAMPVUUR, kraan: OBJECT.KRAAN, werkbank: OBJECT.WERKBANK, houtstapel: OBJECT.HOUTSTAPEL, ramgeraamte: OBJECT.RAMGERAAMTE, hamervlag: OBJECT.HAMERVLAG, steiger: OBJECT.STEIGER, stal: OBJECT.STAL, kerk: OBJECT.KERK, graf: OBJECT.GRAF, raaftoren: OBJECT.RAAFTOREN, archieftoren: OBJECT.ARCHIEFTOREN, langhuis: OBJECT.LANGHUIS, runensteen: OBJECT.RUNENSTEEN, kroeg: OBJECT.KROEG, hopveld: OBJECT.HOPVELD, valkentoren: OBJECT.VALKENTOREN, valkbeeld: OBJECT.VALKBEELD };
       // Moerasplekjes midden in het kamp ([dx, dy]): water op een lege tegel buiten de burcht.
       for (const [dx, dy] of ontwerp.water || []) {
         const i = plek(dx, dy);
@@ -765,6 +767,126 @@ export function maakKaart(recept) {
         if (d > ver) { ver = d; paar = d > 0 ? [a, c] : [a]; }
       }
       for (const p of paar) dijkPoorten.push(p.k);
+    }
+  }
+
+  // 5a3. Het valkennest (level 9, recept r.nest): het fort van rood staat op een rotsplateau midden in
+  //      een bevroren meer, met stenen bruggen naar de poorten van de buitenste ring. Binnen het plateau
+  //      lopen terrassen omhoog: de hoogte (lift, in wereldpixels) is alleen beeld; muren en poorten
+  //      bepalen waar je kunt lopen. nest.terrassen: [[tot, lift], ...] met tot = afstand (in ringmaat).
+  const lift = r.nest ? new Uint8Array(aantal) : null;
+  let trap = null;
+  let klif = null;
+  if (r.nest) {
+    const n = r.nest;
+    const m = start[1];
+    const plateau = n.plateau || 13;
+    const meer = n.meer || 22;
+    const brugBreed = n.brugBreed || 1;   // halve breedte: 1 = drie tegels
+    const bruggen = (n.bruggen || ['voor']).map((k) => POORTPLEK[k] || POORTPLEK.voor);
+    const plek = (dx, dy) => {
+      const x = m.x - dx;
+      const y = m.y - dy;
+      return x >= 0 && y >= 0 && x < breedte && y < hoogte ? y * breedte + x : -1;
+    };
+    const opBrug = (dx, dy) => bruggen.some(([px, py]) => (px ? Math.sign(dx) === px && Math.abs(dy) <= brugBreed : Math.sign(dy) === py && Math.abs(dx) <= brugBreed));
+    for (let dy = -meer - 3; dy <= meer + 3; dy++) {
+      for (let dx = -meer - 3; dx <= meer + 3; dx++) {
+        const i = plek(dx, dy);
+        if (i < 0) continue;
+        const x = m.x - dx;
+        const y = m.y - dy;
+        const rafel = (grof(x, y) - 0.5) * 4 + (fijn(x, y) - 0.5) * 2;
+        const d = Math.hypot(dx, dy);
+        const cheb = Math.max(Math.abs(dx), Math.abs(dy));
+        if (d <= plateau + rafel * 0.35 || cheb <= omvang + 1) {
+          // Op het plateau: kale rots met sneeuw, geen bomen.
+          if (!eigenaar[i] && (object[i] === OBJECT.BOOM || object[i] === OBJECT.STEEN || object[i] === OBJECT.IJZER)) object[i] = OBJECT.GEEN;
+          if (grond[i] === GROND.WATER || grond[i] === GROND.ZAND) grond[i] = GROND.GRAS_DONKER;
+          let h = n.voet ?? 12;
+          for (const [tot, hoog] of n.terrassen || []) if (cheb <= tot) h = hoog;
+          lift[i] = h;
+        } else if (d <= meer + rafel) {
+          if (opBrug(dx, dy)) {
+            grond[i] = GROND.AARDE;
+            object[i] = OBJECT.GEEN;
+            lift[i] = n.brugHoogte || 6;
+          } else {
+            grond[i] = GROND.WATER;
+            object[i] = OBJECT.GEEN;
+          }
+        } else if (d <= meer + rafel + 2.5 && object[i] === OBJECT.GEEN && toeval() < 0.35 && !opBrug(dx, dy)) {
+          object[i] = OBJECT.STEEN;   // stenen langs de oever
+        }
+      }
+    }
+    // Vanaf het eind van elke brug een weg naar jouw kant: rotsen en bomen weg, zodat de brug
+    // aansluit op de pas (anders maakt 5c een doorwaadbare plek dwars door het meer).
+    for (const [px, py] of bruggen) {
+      let k = plateau;
+      while (k < meer + 8 && plek(px * k, py * k) >= 0 && (lift[plek(px * k, py * k)] || grond[plek(px * k, py * k)] === GROND.WATER)) k++;
+      let x = m.x - px * k;
+      let y = m.y - py * k;
+      for (let stap = 0; stap < 40; stap++) {
+        let vrijRij = true;
+        for (let ty = -1; ty <= 1; ty++) for (let tx = -1; tx <= 1; tx++) {
+          const nx = Math.round(x) + tx;
+          const ny = Math.round(y) + ty;
+          if (nx < 0 || ny < 0 || nx >= breedte || ny >= hoogte) continue;
+          const j = ny * breedte + nx;
+          if (lift[j]) continue;
+          if (object[j] === OBJECT.STEEN || object[j] === OBJECT.BOOM) { object[j] = OBJECT.GEEN; vrijRij = false; }
+          if (grond[j] === GROND.WATER || grond[j] === GROND.ZAND) { grond[j] = GROND.GRAS; vrijRij = false; }
+        }
+        if (vrijRij && stap > 6) break;
+        const ex = eigen.x - x;
+        const ey = eigen.y - y;
+        const L = Math.hypot(ex, ey) || 1;
+        x += ex / L;
+        y += ey / L;
+      }
+    }
+    // Trappen: de tegel voor elke poort van een ring op een terras ligt halverwege en is begaanbaar.
+    // De andere randtegels van een terras (met een lagere buur) zijn een rotswand: daar loop je niet.
+    trap = new Uint8Array(aantal);
+    klif = new Uint8Array(aantal);
+    for (const ring of ringen) {
+      const terras = (n.terrassen || []).find(([tot]) => tot === ring.maat + 1);
+      if (!terras) continue;
+      for (const k of ring.poorten || ['voor']) {
+        const [px, py] = POORTPLEK[k] || POORTPLEK.voor;
+        const i = plek(px * (ring.maat + 1), py * (ring.maat + 1));
+        if (i < 0) continue;
+        trap[i] = 1;
+        const buiten = plek(px * (ring.maat + 2), py * (ring.maat + 2));
+        const laag = buiten >= 0 ? lift[buiten] : 0;
+        lift[i] = Math.round((terras[1] + laag) / 2);
+        grond[i] = GROND.AARDE;
+        object[i] = OBJECT.GEEN;
+      }
+    }
+    for (let i = 0; i < aantal; i++) {
+      if (!lift[i] || trap[i]) continue;
+      const x = i % breedte;
+      const y = (i - x) / breedte;
+      for (let dy = -1; dy <= 1 && !klif[i]; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= breedte || ny >= hoogte) continue;
+          const j = ny * breedte + nx;
+          if (lift[i] - lift[j] > 12 && !trap[j]) { klif[i] = 1; break; }
+        }
+      }
+    }
+    // De bruggen lopen door tot aan de poorten: een pad van aarde over het plateau.
+    for (const [px, py] of bruggen) {
+      for (let k = omvang + 1; k <= plateau + 2; k++) {
+        for (let t = -brugBreed; t <= brugBreed; t++) {
+          const i = plek(px * k + (px ? 0 : t), py * k + (py ? 0 : t));
+          if (i >= 0 && grond[i] !== GROND.WATER) { grond[i] = GROND.AARDE; if (!eigenaar[i]) object[i] = OBJECT.GEEN; }
+        }
+      }
     }
   }
 
@@ -1492,7 +1614,20 @@ export function maakKaart(recept) {
     { team: 1, midden: start[1], routes: r.zonderRood ? [] : [...ringen.slice().reverse().flatMap((ring) => routesRond(start[1], -1, ring.maat, ring.rond)), ...tolRoutes.filter((rt) => rt.length > 1)] },
   ];
 
-  return { breedte, hoogte, zaad, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
+  // Level 9: het bevroren meer rond het Valkennest. Soldaten lopen erover, zwaar belegeringstuig zakt erdoor (js/ijs.js).
+  let ijs = null;
+  if (r.nest) {
+    ijs = new Uint8Array(aantal);
+    const m = start[1];
+    const grens = (r.nest.meer || 26) + 4;
+    for (let i = 0; i < aantal; i++) {
+      if (grond[i] !== GROND.WATER) continue;
+      const x = i % breedte;
+      const y = (i - x) / breedte;
+      if (Math.hypot(x - m.x, y - m.y) <= grens) ijs[i] = 1;
+    }
+  }
+  return { breedte, hoogte, zaad, ijs, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
 }
 
 export function binnenKaart(kaart, x, y) {
@@ -1502,6 +1637,8 @@ export function binnenKaart(kaart, x, y) {
 // Korte omschrijving van een tegel in gewoon Nederlands, voor in beeld.
 OBJECT_TEKST[OBJECT.MOORDGATENTOREN] = 'murder-hole tower';
 OBJECT_TEKST[OBJECT.ARCHIEFTOREN] = 'archive tower';
+OBJECT_TEKST[OBJECT.VALKENTOREN] = 'falcon tower';
+OBJECT_TEKST[OBJECT.VALKBEELD] = 'falcon statue';
 export function beschrijfTegel(kaart, x, y) {
   const i = y * kaart.breedte + x;
   const wat = OBJECT_TEKST[kaart.object[i]];

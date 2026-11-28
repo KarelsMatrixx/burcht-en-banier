@@ -1228,7 +1228,7 @@
     },
     "wachters": 14
    },
-   "kasteel": "bergfort",
+   "kasteel": "valkennest",
    "reserve": {
     "leger": {
      "ridder": 8,
@@ -1237,8 +1237,8 @@
      "zwaardvechter": 4,
      "banierdrager": 1
     },
-    "afstand": 15,
-    "kant": 1.5,
+    "afstand": 14,
+    "kant": -1.5,
     "los": {
      "naderen": 8,
      "tijd": 540

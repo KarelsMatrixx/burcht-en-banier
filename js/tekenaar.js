@@ -515,6 +515,76 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   }
 
   // tussenstand: 0 tot 1, hoe ver we zijn tussen twee rekenstappen.
+  // Patronen voor de terrassen van level 9: sneeuw, een platgetreden pad, rots en keien van de brug.
+  // Eén keer gemaakt; ze liggen vast in de wereld, dus naast elkaar lopen ze naadloos door.
+  let terrasPat = null;
+  function terrasPatronen() {
+    if (terrasPat) return terrasPat;
+    const maak = (b, h, vul) => {
+      const c = document.createElement('canvas');
+      c.width = b; c.height = h;
+      const g = c.getContext('2d');
+      vul(g, b, h);
+      return ctx.createPattern(c, 'repeat');
+    };
+    let zaad = 7;
+    const rnd = () => { zaad = (zaad * 16807) % 2147483647; return zaad / 2147483647; };
+    const vlekken = (g, b, h, n, kleuren, rMin, rMax) => {
+      for (let k = 0; k < n; k++) {
+        g.fillStyle = kleuren[Math.floor(rnd() * kleuren.length)];
+        const r = rMin + rnd() * (rMax - rMin);
+        const x = rnd() * b; const y = rnd() * h;
+        for (const [ox, oy] of [[0, 0], [b, 0], [-b, 0], [0, h], [0, -h]]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.55, 0, 0, Math.PI * 2); g.fill(); }
+      }
+    };
+    terrasPat = {
+      sneeuw: maak(128, 64, (g, b, h) => {
+        g.fillStyle = '#e4e9f0'; g.fillRect(0, 0, b, h);
+        vlekken(g, b, h, 40, ['rgba(200, 210, 225, 0.35)', 'rgba(255, 255, 255, 0.55)', 'rgba(185, 198, 216, 0.25)'], 4, 14);
+        vlekken(g, b, h, 50, ['rgba(160, 172, 190, 0.35)', 'rgba(255, 255, 255, 0.9)'], 0.5, 1.4);
+      }),
+      pad: maak(128, 64, (g, b, h) => {
+        g.fillStyle = '#9d958a'; g.fillRect(0, 0, b, h);
+        vlekken(g, b, h, 30, ['rgba(120, 112, 102, 0.45)', 'rgba(178, 170, 160, 0.4)'], 3, 9);
+        vlekken(g, b, h, 90, ['rgba(80, 74, 68, 0.55)', 'rgba(200, 194, 186, 0.6)'], 0.6, 1.6);
+        vlekken(g, b, h, 6, ['rgba(232, 237, 244, 0.55)'], 2, 5);
+        vlekken(g, b, h, 40, ['rgba(236, 240, 246, 0.7)'], 0.4, 1.1);
+      }),
+      rots: maak(64, 64, (g, b, h) => {
+        g.fillStyle = '#353943'; g.fillRect(0, 0, b, h);
+        // Lagen in de rots, licht golvend.
+        for (let y = 3; y < h; y += 7 + Math.floor(rnd() * 5)) {
+          g.strokeStyle = 'rgba(20, 22, 28, 0.55)'; g.lineWidth = 1.2;
+          g.beginPath();
+          for (let x = 0; x <= b; x += 8) g.lineTo(x, y + Math.sin((x / b) * Math.PI * 2) * 1.5);
+          g.stroke();
+          g.strokeStyle = 'rgba(110, 116, 128, 0.35)'; g.lineWidth = 0.8;
+          g.beginPath();
+          for (let x = 0; x <= b; x += 8) g.lineTo(x, y + 1.3 + Math.sin((x / b) * Math.PI * 2) * 1.5);
+          g.stroke();
+        }
+        vlekken(g, b, h, 40, ['rgba(90, 96, 108, 0.45)', 'rgba(22, 24, 30, 0.45)'], 1, 4);
+        g.strokeStyle = 'rgba(15, 16, 20, 0.6)'; g.lineWidth = 1;
+        for (let k = 0; k < 5; k++) { const x = rnd() * b; const y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + 6 + rnd() * 8); g.stroke(); }
+      }),
+      keien: maak(32, 16, (g, b, h) => {
+        g.fillStyle = '#5c5751'; g.fillRect(0, 0, b, h);
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+          const x = k * 8 + (r % 2) * 4; const y = r * 4;
+          g.fillStyle = ['#8a837b', '#7b746c', '#958e85'][Math.floor(rnd() * 3)];
+          for (const ox of [0, b]) { g.beginPath(); g.ellipse(x + 3.5 - ox, y + 2, 3.4, 1.6, 0, 0, Math.PI * 2); g.fill(); }
+        }
+        vlekken(g, b, h, 3, ['rgba(236, 240, 246, 0.8)'], 1.5, 3);
+      }),
+      brugWand: maak(32, 32, (g, b, h) => {
+        g.fillStyle = '#4a4540'; g.fillRect(0, 0, b, h);
+        g.fillStyle = '#6a645d';
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) g.fillRect(k * 11 + (r % 2) * 5 + 1, r * 8 + 1, 9, 6);
+      }),
+    };
+    return terrasPat;
+  }
+
   function teken(staat, tussenstand) {
     const hekNuTijd = performance.now();
     hekDt = hekTijd ? Math.min(0.1, (hekNuTijd - hekTijd) / 1000) : 0;
@@ -861,10 +931,20 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         continue;
       }
       plekX[i] = wx;
-      plekY[i] = wy - e.hoogte - (e.sprongH || 0);
+      // Terrassen (level 9): wie op een hoger stuk staat, staat hoger. Zacht bijgesteld, zodat een
+      // soldaat die door een poort omhoog loopt niet verspringt.
+      let til = 0;
+      if (kaart.lift) {
+        const doelTil = kaart.lift[Math.floor(y) * kaart.breedte + Math.floor(x)] || 0;
+        e._til = e._til === undefined ? doelTil : e._til + (doelTil - e._til) * 0.25;
+        til = e._til;
+      }
+      plekY[i] = wy - e.hoogte - (e.sprongH || 0) - til;
       // Wie op een muur staat, wordt getekend na het stuk muur waar hij
       // naartoe loopt. Anders zakt hij er tijdens het lopen even achter.
       diepte[i] = x + y + (e.hoogte > 0 ? 1 : 0);
+      // Op een terras: na het blok van zijn eigen tegel, anders verdwijnt hij erin.
+      if (til > 0) diepte[i] = Math.max(diepte[i], Math.floor(x) + Math.floor(y) + 1);
       zichtbaar[aantal++] = i;
     }
     const rij = zichtbaar.subarray(0, aantal);
@@ -946,6 +1026,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
 
     // Zeeleven (0.112.0): walvissen, meeuwen, mist en de kist op het eilandje, op het water.
     if (staat.zee) staat.zee.teken(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);
+    if (staat.ijs) staat.ijs.tekenVlak(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);   // wakken en scheuren (level 9)
     if (staat.vissers) staat.vissers.teken(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);   // netten en kringen van de vissersbootjes
 
     // --- Ronde 2: alles wat rechtop staat, van achter naar voren ---------------
@@ -1043,13 +1124,139 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       }
     };
 
+    // Terrassen (level 9, kaart.lift): een tegel die hoger ligt is een blok rots met een bovenvlak van
+    // sneeuw (of aarde, op een pad) en een rotswand naar voren waar de buurtegel lager ligt.
+    const tekenTerras = (x, y) => {
+      const B = kaart.breedte;
+      const i = y * B + x;
+      const L = kaart.lift[i];
+      if (!L) return;
+      const wx = (x - y) * HALVE_BREEDTE;
+      const wy = (x + y) * HALVE_HOOGTE;
+      if (wx < zichtLinks || wx > zichtRechts || wy < zichtBoven - 100 || wy > zichtOnder) return;
+      const pat = terrasPatronen();
+      const onderL = y + 1 < kaart.hoogte ? kaart.lift[i + B] : 0;   // buur linksvoor
+      const onderR = x + 1 < B ? kaart.lift[i + 1] : 0;              // buur rechtsvoor
+      const brug = kaart.grond[i] === GROND.AARDE && L <= 8;
+      const trapHier = !!(kaart.trap && kaart.trap[i]);
+      const toe = tegelToeval(x, y, 11);
+      const HB = HALVE_BREEDTE;
+      const HH = HALVE_HOOGTE;
+      // Een wand naar voren: van de rand van het bovenvlak omlaag tot de hoogte van de buur.
+      const wand = (links, Lb) => {
+        const ax = links ? -HB : 0;
+        const ay = links ? HH : 2 * HH;
+        const bx = links ? 0 : HB;
+        const by = links ? 2 * HH : HH;
+        ctx.beginPath();
+        ctx.moveTo(wx + ax, wy + ay - L);
+        ctx.lineTo(wx + bx, wy + by - L);
+        ctx.lineTo(wx + bx, wy + by - Lb);
+        ctx.lineTo(wx + ax, wy + ay - Lb);
+        ctx.closePath();
+        ctx.fillStyle = brug ? pat.brugWand : pat.rots;
+        ctx.fill();
+        if (trapHier) {
+          // Een trap: treden van licht steen, elk een stukje lager.
+          const n = Math.max(2, Math.round((L - Lb) / 5));
+          for (let k = 0; k < n; k++) {
+            const t0 = L - ((L - Lb) * k) / n;
+            const t1 = L - ((L - Lb) * (k + 1)) / n;
+            ctx.fillStyle = k % 2 ? '#8e8a85' : '#a7a29b';
+            ctx.beginPath();
+            ctx.moveTo(wx + ax, wy + ay - t0);
+            ctx.lineTo(wx + bx, wy + by - t0);
+            ctx.lineTo(wx + bx, wy + by - t1);
+            ctx.lineTo(wx + ax, wy + ay - t1);
+            ctx.closePath();
+            ctx.fill();
+          }
+          return;
+        }
+        // Licht van links: de linkerwand iets lichter, de rechter donkerder; onderaan donker.
+        const gr = ctx.createLinearGradient(0, wy + HH - L, 0, wy + 2 * HH - Lb);
+        gr.addColorStop(0, links ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.18)');
+        gr.addColorStop(1, links ? 'rgba(0, 0, 0, 0.32)' : 'rgba(0, 0, 0, 0.45)');
+        ctx.fillStyle = gr;
+        ctx.fill();
+        if (!brug) {
+          // Sneeuw die over de rand hangt, met een paar druppels naar beneden.
+          ctx.fillStyle = 'rgba(238, 243, 248, 0.95)';
+          ctx.beginPath();
+          ctx.moveTo(wx + ax, wy + ay - L);
+          ctx.lineTo(wx + bx, wy + by - L);
+          const golf = (f) => 2 + 3 * Math.abs(Math.sin((toe * 9 + f) * 5.3));
+          for (let k = 4; k >= 0; k--) {
+            const f = k / 4;
+            ctx.lineTo(wx + ax + (bx - ax) * f, wy + ay + (by - ay) * f - L + golf(f + (links ? 0 : 0.5)));
+          }
+          ctx.closePath();
+          ctx.fill();
+          // IJspegels hier en daar.
+          if (toe > 0.55) {
+            ctx.fillStyle = 'rgba(214, 232, 246, 0.85)';
+            for (let k = 0; k < 3; k++) {
+              const f = 0.2 + k * 0.28 + toe * 0.05;
+              const px = wx + ax + (bx - ax) * f;
+              const py = wy + ay + (by - ay) * f - L + 3;
+              ctx.beginPath();
+              ctx.moveTo(px - 1.2, py);
+              ctx.lineTo(px + 1.2, py);
+              ctx.lineTo(px, py + 4 + ((toe * 17 + k) % 1) * 6);
+              ctx.fill();
+            }
+          }
+        }
+      };
+      if (onderL < L) wand(true, onderL);
+      if (onderR < L) wand(false, onderR);
+      // Het bovenvlak.
+      const g = kaart.grond[i];
+      ctx.beginPath();
+      ctx.moveTo(wx, wy - L);
+      ctx.lineTo(wx + HB, wy + HH - L);
+      ctx.lineTo(wx, wy + 2 * HH - L);
+      ctx.lineTo(wx - HB, wy + HH - L);
+      ctx.closePath();
+      ctx.fillStyle = brug ? pat.keien : g === GROND.AARDE ? pat.pad : pat.sneeuw;
+      // Het patroon schuift mee met de hoogte, zodat de stenen op het vlak blijven liggen.
+      ctx.save();
+      ctx.translate(0, -L);
+      ctx.fill();
+      ctx.restore();
+      // Een brug: lage borstwering aan de kant waar geen brug of land meer is.
+      if (brug) {
+        const naast = (nx, ny) => nx >= 0 && ny >= 0 && nx < B && ny < kaart.hoogte && (kaart.lift[ny * B + nx] > 0 || kaart.grond[ny * B + nx] !== GROND.WATER);
+        const rand = (px, py, qx, qy) => {
+          ctx.fillStyle = '#6f6962';
+          ctx.beginPath(); ctx.moveTo(px, py - L); ctx.lineTo(qx, qy - L); ctx.lineTo(qx, qy - L - 5); ctx.lineTo(px, py - L - 5); ctx.fill();
+          ctx.fillStyle = '#e9eef3';
+          ctx.beginPath(); ctx.moveTo(px, py - L - 5); ctx.lineTo(qx, qy - L - 5); ctx.lineTo(qx, qy - L - 6.5); ctx.lineTo(px, py - L - 6.5); ctx.fill();
+        };
+        if (!naast(x - 1, y)) rand(wx - HB, wy + HH, wx, wy);
+        if (!naast(x, y - 1)) rand(wx, wy, wx + HB, wy + HH);
+        if (!naast(x + 1, y)) rand(wx + HB, wy + HH, wx, wy + 2 * HH);
+        if (!naast(x, y + 1)) rand(wx, wy + 2 * HH, wx - HB, wy + HH);
+      }
+    };
+
     const scherven = [];
+    // Belegeringstuig dat door het ijs zakt (level 9): tussen de rest door, op diepte.
+    const zinkBeeld = (soort, team, kijkt) => {
+      const s = soldaten[soort] && soldaten[soort][team];
+      if (!s) return null;
+      return { beeld: (kijkt < 0 ? s.links : s.rechts)[0], b: s.b, h: s.h, ax: s.ax, ay: s.ay };
+    };
+    const zinkers = staat.ijs && staat.ijs.begin() ? staat.ijs : null;
+    if (zinkers) zinkers.tekenZinkersTot(ctx, -Infinity, zinkBeeld);
     // Een object staat midden op zijn tegel: diepte x + y + 1.
     for (let som = minX + minY; som <= maxX + maxY; som++) {
       tekenEenhedenTot(som + 1);
       tekenSchepenTot(som + 1);
+      if (zinkers) zinkers.tekenZinkersTot(ctx, som + 1, zinkBeeld);
       const vanX = Math.max(minX, som - maxY);
       const totX = Math.min(maxX, som - minY);
+      if (kaart.lift) for (let x = vanX; x <= totX; x++) tekenTerras(x, som - x);
       for (let x = vanX; x <= totX; x++) {
         const y = som - x;
         let o = objectBeeld[y * kaart.breedte + x];
@@ -1059,7 +1266,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         }
         if (!o) continue;
         const wx = (x - y) * HALVE_BREEDTE;
-        const wy = som * HALVE_HOOGTE;
+        const wy = som * HALVE_HOOGTE - (kaart.lift ? kaart.lift[y * kaart.breedte + x] : 0);
         if (wx < zichtLinks || wx > zichtRechts || wy < zichtBoven || wy > zichtOnder) continue;
         const dx = o.spreiding ? (tegelToeval(x, y, 1) - 0.5) * 2 * o.spreiding : 0;
         const dy = o.spreiding ? (tegelToeval(x, y, 2) - 0.5) * o.spreiding : 0;
@@ -1099,6 +1306,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     }
     tekenEenhedenTot(Infinity);
     tekenSchepenTot(Infinity);
+    if (zinkers) zinkers.tekenZinkersTot(ctx, Infinity, zinkBeeld);
     for (const [sx, sy] of scherven) tekenZegel(sx, sy, 0, false);
     for (const teken of oliestralen) teken();
 

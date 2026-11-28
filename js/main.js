@@ -45,6 +45,7 @@ import { maakLoodsen } from './loodsen.js';
 import { maakBevrijding } from './bevrijding.js';
 import { maakGevangene } from './gevangene.js';
 import { SOORT } from './eenheden.js';
+import { maakIjs } from './ijs.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
@@ -171,6 +172,9 @@ async function start() {
     tekenaar.kiesPlaatjes();
     eenheden.kaartVeranderd(vakken);
   };
+
+  // Level 9: het bevroren meer rond het Valkennest (js/ijs.js).
+  const ijs = kaart.ijs ? maakIjs({ kaart, eenheden, opKaart: kaartGewijzigd }) : null;
 
   let haven = null;            // havens (js/haven.js), zodra de economie er is
   let havenLes = null;         // de havenles van level 8 (js/havenles.js)
@@ -311,6 +315,7 @@ async function start() {
     vissers: visserij,
     schepen: () => [...haven.schepen(), ...visserij.schepen(), ...(doel && doel.schepen ? doel.schepen() : []), ...(zeeleven ? zeeleven.schepen() : [])],
     zee: null,
+    ijs: null,
     ladders: () => strijd.ladders(),
   };
 
@@ -1388,6 +1393,7 @@ async function start() {
     onderweg: () => (doel && doel.stand ? doel.stand().onderweg : 0),
   }) : null;
   staat.zee = zeeleven;
+  staat.ijs = ijs;
   // Je poorten gaan vanzelf dicht als er vijandelijke soldaten dichtbij komen (js/poortwacht.js).
   const poortwacht = maakPoortwacht({
     kaart, wegvinder, vijanden: () => strijd.vijanden(), kaartGewijzigd: (v) => kaartGewijzigd(v),
@@ -1784,6 +1790,7 @@ async function start() {
       leger.stap();
       // Havenles: zolang Bartholt de haven uitlegt, staat de oorlog stil (geen klok in een les).
       if (!lesLoopt()) strijd.stap();
+      if (ijs && !lesLoopt()) ijs.stap(dt);
       haven.stap(dt);
       visserij.stap(dt);
       havenTik += dt;

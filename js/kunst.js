@@ -4314,6 +4314,112 @@ export function tekenRaaftoren(naam, def) {
   return { beeld: doek, b, h, ax: b / 2, ay: h };
 }
 
+// --- Valkennest (level 9) ------------------------------------------------------------
+
+// Een zilveren valk met gespreide of gevouwen vleugels (s = schaal), kijkend naar links.
+function valk(ctx, x, y, s, open, kleur = '#c9ced6') {
+  const donker = tint(kleur, -0.35);
+  if (open) {
+    vlak(ctx, [[x, y], [x - 11 * s, y - 7 * s], [x - 9 * s, y - 2 * s], [x - 13 * s, y - 1 * s], [x - 2 * s, y + 2 * s]], donker);
+    vlak(ctx, [[x, y], [x + 11 * s, y - 8 * s], [x + 9 * s, y - 3 * s], [x + 13 * s, y - 2 * s], [x + 2 * s, y + 2 * s]], kleur);
+  }
+  ovaal(ctx, x, y + 1 * s, 2.4 * s, 4 * s, kleur);
+  ovaal(ctx, x - 0.8 * s, y - 3.6 * s, 1.8 * s, 1.7 * s, kleur);
+  vlak(ctx, [[x - 2.4 * s, y - 3.8 * s], [x - 4 * s, y - 3 * s], [x - 2.2 * s, y - 2.6 * s]], '#d8b040');
+  if (!open) vlak(ctx, [[x + 1.5 * s, y - 1 * s], [x + 3 * s, y + 5 * s], [x - 0.5 * s, y + 4 * s]], donker);
+  vlak(ctx, [[x - 1.2 * s, y + 4.6 * s], [x + 1.2 * s, y + 4.6 * s], [x + 0.6 * s, y + 8 * s], [x - 0.6 * s, y + 8 * s]], donker);
+}
+
+// De valkentoren van Falconer: een hoge zwarte toren met zilveren banden, een open valkenkamer
+// bovenin met rekken, en een grote zilveren valk op de spits.
+export function tekenValkentoren(naam, def) {
+  const b = TB + 12;
+  const h = TH + 210;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const voet = h - 1 - HH;
+  const steen = def.kleur || '#34353d';
+  const zilver = '#c9ced6';
+  const r = 18;
+  const hoog = 150;
+  ovaal(ctx, cx + 4, voet + 2, r + 9, 9, 'rgba(0,0,0,0.32)');
+  // Brede voet, iets wijder dan de schacht
+  ctx.fillStyle = tint(steen, -0.05);
+  ctx.fillRect(cx - r - 3, voet - 18, (r + 3) * 2, 18);
+  ovaal(ctx, cx, voet, r + 3, (r + 3) * 0.5, tint(steen, -0.05));
+  ovaal(ctx, cx, voet - 18, r + 3, (r + 3) * 0.5, tint(steen, 0.06));
+  // Schacht
+  ctx.fillStyle = steen;
+  ctx.fillRect(cx - r, voet - hoog, r * 2, hoog - 18);
+  const g = ctx.createLinearGradient(cx - r - 3, 0, cx + r + 3, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(255,255,255,0.14)');
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - r - 3, voet - hoog, (r + 3) * 2, hoog + r * 0.5);
+  for (let y = 24; y < hoog - 30; y += 7) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.ellipse(cx, voet - y, r, r * 0.5, 0, 0.15, Math.PI - 0.15); ctx.stroke();
+  }
+  // Zilveren banden
+  for (const y of [40, 96]) {
+    ctx.strokeStyle = zilver; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, voet - y, r + 0.5, (r + 0.5) * 0.5, 0, 0.05, Math.PI - 0.05); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.ellipse(cx, voet - y - 0.8, r + 0.5, (r + 0.5) * 0.5, 0, 0.6, 1.6); ctx.stroke();
+  }
+  // Smalle ramen
+  for (const [x, y] of [[-6, 62], [5, 74], [-2, 116]]) vlak(ctx, [[cx + x - 1.6, voet - y], [cx + x - 1.6, voet - y - 8], [cx + x, voet - y - 10], [cx + x + 1.6, voet - y - 8], [cx + x + 1.6, voet - y]], '#111116');
+  // Rouwlaken met zilveren valk over de schacht
+  vlak(ctx, [[cx - 7, voet - 132], [cx + 7, voet - 132], [cx + 7, voet - 104], [cx, voet - 98], [cx - 7, voet - 104]], '#141418');
+  lijn(ctx, cx - 8, voet - 132, cx + 8, voet - 132, zilver, 1.4);
+  valk(ctx, cx, voet - 118, 0.75, true);
+  // Open valkenkamer bovenaan: zuiltjes met donker erachter
+  const kamer = voet - hoog;
+  ovaal(ctx, cx, kamer, r + 3, (r + 3) * 0.5, tint(steen, 0.1));
+  ctx.fillStyle = '#0d0d11';
+  ctx.fillRect(cx - r + 2, kamer - 22, (r - 2) * 2, 22);
+  for (let i = 0; i < 6; i++) {
+    const x = cx - r + 2 + i * ((r * 2 - 4) / 5);
+    blok(ctx, x - 1.6, kamer - 22, 3.2, 22, i < 3 ? tint(steen, -0.1) : tint(steen, 0.15));
+  }
+  // Valken op een stok in de kamer
+  lijn(ctx, cx - 10, kamer - 8, cx + 10, kamer - 8, '#5a4630', 1.2);
+  valk(ctx, cx - 5, kamer - 13, 0.55, false);
+  valk(ctx, cx + 5, kamer - 13, 0.55, false, '#8a8070');
+  // Dakrand en spits
+  ovaal(ctx, cx, kamer - 22, r + 4, (r + 4) * 0.5, tint(steen, 0.12));
+  vlak(ctx, [[cx - r - 2, kamer - 23], [cx, kamer - 62], [cx + r + 2, kamer - 23]], '#24252c');
+  vlak(ctx, [[cx, kamer - 62], [cx + r + 2, kamer - 23], [cx + 4, kamer - 21]], '#34353e');
+  // Sneeuw op het dak
+  vlak(ctx, [[cx - r + 2, kamer - 28], [cx - 4, kamer - 46], [cx - 2, kamer - 40], [cx - r + 6, kamer - 26]], 'rgba(236,241,247,0.85)');
+  // De grote zilveren valk op de spits, vleugels gespreid
+  lijn(ctx, cx, kamer - 62, cx, kamer - 68, zilver, 1.4);
+  valk(ctx, cx, kamer - 74, 1.25, true);
+  // Deur
+  vlak(ctx, [[cx - 2, voet + 8], [cx - 2, voet - 10], [cx + 3, voet - 14], [cx + 8, voet - 10], [cx + 8, voet + 6]], '#2a2018');
+  for (const y of [-6, -1, 3]) lijn(ctx, cx - 2, voet + y, cx + 8, voet + y - 1.6, zilver, 0.8);
+  return { beeld: doek, b, h, ax: b / 2, ay: h };
+}
+
+// Een zilveren valkbeeld op een zwarte sokkel (langs de wegen van het valkennest).
+export function tekenValkbeeld(naam, def) {
+  const b = TB;
+  const h = TH + 46;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const voet = h - 1 - HH;
+  ovaal(ctx, cx + 3, voet + 1, 12, 5, 'rgba(0,0,0,0.3)');
+  // Sokkel
+  vlak(ctx, [[cx - 8, voet], [cx, voet + 4], [cx, voet - 14], [cx - 8, voet - 18]], '#2c2d34');
+  vlak(ctx, [[cx, voet + 4], [cx + 8, voet], [cx + 8, voet - 18], [cx, voet - 14]], '#3e3f48');
+  vlak(ctx, [[cx - 8, voet - 18], [cx, voet - 22], [cx + 8, voet - 18], [cx, voet - 14]], '#55565f');
+  lijn(ctx, cx - 8, voet - 6, cx, voet - 2, '#c9ced6', 0.8);
+  lijn(ctx, cx, voet - 2, cx + 8, voet - 6, '#c9ced6', 0.8);
+  // Sneeuw op de sokkel
+  vlak(ctx, [[cx - 6, voet - 18.5], [cx, voet - 21], [cx + 5, voet - 18.5], [cx, voet - 16]], 'rgba(238,242,247,0.9)');
+  valk(ctx, cx, voet - 30, 1.15, true);
+  return { beeld: doek, b, h, ax: b / 2, ay: h };
+}
+
 // --- Haven, hop en kroeg (0.106.0, level 8) ----------------------------------------
 
 // Een haven: een houten steiger op palen aan het water, met een klein pakhuis van planken,

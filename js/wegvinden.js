@@ -172,7 +172,7 @@ export function maakWegvinder(kaart) {
     const basis = hoog ? beeld - HOOG : beeld;
     const team = basis === BREEK ? 1 : basis;
     for (let i = 0; i < N; i++) {
-      const land = kaart.grond[i] !== GROND.WATER;
+      const land = kaart.grond[i] !== GROND.WATER || !!(kaart.ijs && kaart.ijs[i]);   // bevroren meer (level 9): begaanbaar
       // Een poort die open staat is een doorgang, ook voor de vijand: doe je hem niet dicht, dan lopen
       // de soldaten van rood er gewoon doorheen. Een poort die dicht is (dicht) is een muur, voor iedereen.
       // De poorten van rood zelf zijn voor jou geen doorgang.
@@ -180,7 +180,7 @@ export function maakWegvinder(kaart) {
       const eigenPoort = !hoog && kaart.object[i] === OBJECT.POORT && !dicht.has(i) && (kaart.eigenaar[i] === team + 1 || (team === 1 && kaart.eigenaar[i] === 1));
       // Wat de speler heeft gebouwd, kan de vijand kapotmaken.
       const breekbaar = basis === BREEK && kaart.eigenaar[i] === 1 && !(hoog && kaart.object[i] === OBJECT.POORT);
-      vrij[i] = land && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar) ? 1 : 0;
+      vrij[i] = land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar) ? 1 : 0;
     }
     gebied.fill(0);
     const stapel = new Int32Array(N);
@@ -230,6 +230,9 @@ export function maakWegvinder(kaart) {
     kosten[start] = 0;
     gezien[start] = zoektocht;
     duw(start, schat(sx, sy, dx, dy));
+    // Level 9: rood kent zijn meer en blijft op de bruggen. Het ijs telt voor hem zwaar; alleen als er
+    // echt geen andere weg is, gaat hij eroverheen.
+    const ijsZwaar = kaart.ijs && team % HOOG !== 0 ? kaart.ijs : null;
 
     while (hoopAantal > 0) {
       const vak = pak();
@@ -248,7 +251,7 @@ export function maakWegvinder(kaart) {
         if (!vrij[buur] || klaar[buur] === zoektocht) continue;
         // Niet schuin langs de hoek van een obstakel snijden.
         if (r >= 4 && (!vrij[y * B + nx] || !vrij[ny * B + x])) continue;
-        const nieuw = totHier + (r >= 4 ? SCHUIN : 1);
+        const nieuw = totHier + (r >= 4 ? SCHUIN : 1) * (ijsZwaar && ijsZwaar[buur] ? 8 : 1);
         if (gezien[buur] !== zoektocht || nieuw < kosten[buur]) {
           gezien[buur] = zoektocht;
           kosten[buur] = nieuw;

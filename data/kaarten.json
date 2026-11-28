@@ -577,8 +577,8 @@
   },
   "rouwpoort": {
    "naam": "The Mourngate",
-   "breedte": 64,
-   "hoogte": 64,
+   "breedte": 80,
+   "hoogte": 80,
    "zaad": 9909,
    "water": 0.14,
    "zand": 0.22,
@@ -587,6 +587,7 @@
     0.2,
     0.8
    ],
+   "nest": {"plateau": 16, "meer": 26, "bruggen": ["voor", "links"], "voet": 0, "brugHoogte": 7, "terrassen": [[9, 44], [5, 80]]},
    "vorm": {
     "soort": "pas",
     "breed": 0.3,

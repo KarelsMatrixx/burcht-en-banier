@@ -818,6 +818,7 @@
    },
    "materiaal": "grijs"
   },
+  "valkennest": {"naam": "Falcon's Nest", "ringen": [{"maat": 4, "poorten": ["voor"]}, {"maat": 8, "poorten": ["links"]}, {"maat": 12, "poorten": ["voor", "links"]}], "materiaal": "kool", "decor": [["valkentoren", 2, -2], ["valkbeeld", -2, -2], ["valkbeeld", -2, 2], ["valkbeeld", 7, 3], ["valkbeeld", 7, -3], ["valkbeeld", 11, 3], ["valkbeeld", 11, -3], ["valkbeeld", 3, 11], ["valkbeeld", -3, 11]]},
   "bergfort": {
    "naam": "Mountain fort",
    "ringen": [

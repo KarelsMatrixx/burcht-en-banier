@@ -717,7 +717,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   const pijl = (x1, y1, h1, x2, y2, h2, steen = false) =>
     effect({ soort: 'pijl', steen, x1, y1, h1, x2, y2, h2, duur: (steen ? 400 : 130) + 45 * Math.hypot(x2 - x1, y2 - y1) });
-  const val = (e) => effect({ soort: 'val', x: e.x, y: e.y, team: e.team, duur: 1500 });
+  const val = (e) => e.verdronken ? null : effect({ soort: 'val', x: e.x, y: e.y, team: e.team, duur: 1500 });
   // Een rookwolkje (Bartholt verschijnt of verdwijnt)
   const rook = (x, y) => effect({ soort: 'rook', x, y, duur: 800 });
   // Een ruiter galoppeert langs een route (lijst van [x, y]) en draagt Wessel weg (proloog)

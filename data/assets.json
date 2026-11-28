@@ -72,6 +72,8 @@
     "werk.hopveld":   { "vorm": "hopveld", "rank": "#4f8a3a", "bel": "#b8d878", "hoogte": 40, "sprite": "" },
     "dorp.kroeg":     { "vorm": "kroeg", "wand": "#d8c49a", "daken": ["#7a3a2a"], "hoogte": 28, "sprite": "" },
     "dorp.raaftoren": { "vorm": "raaftoren", "kleur": "#4a4850", "hoogte": 146, "sprite": "" },
+    "dorp.valkentoren": { "vorm": "valkentoren", "kleur": "#34353d", "hoogte": 150, "sprite": "" },
+    "dorp.valkbeeld": { "vorm": "valkbeeld", "hoogte": 40, "sprite": "" },
     "dorp.graf":      { "vorm": "graf", "kleur": "#8d8a86", "hoogte": 10, "sprite": "" },
     "dorp.kerk":      { "vorm": "kerk", "hoogte": 80, "sprite": "" },
     "dorp.cel":       { "vorm": "cel", "hoogte": 28, "sprite": "" },
