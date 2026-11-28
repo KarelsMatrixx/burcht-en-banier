@@ -673,8 +673,26 @@ export function maakKaart(recept) {
         nat(x, y); nat(x + (nx ? 0 : 1), y + (nx ? 1 : 0));
         if (al) break;
       }
+      // totRand (level 9): het meer loopt door tot de linkerrand van de kaart. Alles links van
+      // een grillige oeverlijn wordt water (op het scherm links is x - y klein).
+      const vakken = [];
+      if (h.totRand) {
+        const s0 = start[kant].x - start[kant].y;
+        for (let y = 0; y < hoogte; y++) {
+          for (let x = 0; x < breedte; x++) {
+            const d = x + y;
+            const grens = h.totRand + 1.3 * Math.sin(d * 0.41 + 0.7) + 0.9 * Math.sin(d * 0.19 + 2.1);
+            if (t * (x - y - s0) > -grens) continue;
+            const i = y * breedte + x;
+            if (eigenaar[i]) continue;
+            grond[i] = GROND.WATER;
+            object[i] = OBJECT.GEEN;
+            vakken.push(i);
+          }
+        }
+      }
       havenBekkens.push({ kant, x: Math.round(mx), y: Math.round(my) });
-      if (h.schotsen) ijsMeren.push({ x: mx, y: my, straal, nx, ny });
+      if (h.schotsen) ijsMeren.push({ x: mx, y: my, straal, nx, ny, vakken });
     }
   }
   // De rode haven: op de vrije oever van zijn bekken, zo dicht mogelijk bij zijn burcht.

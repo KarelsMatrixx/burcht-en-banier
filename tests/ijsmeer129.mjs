@@ -34,7 +34,7 @@ const r = await p.evaluate(() => {
     const x = i % B, y = (i - x) / B;
     if (K.grond[i] === 5 && Math.abs(x - st.x) < 20 && Math.abs(y - st.y) < 20) akker++;
     if (K.object[i] === 3) erts++;
-    if (K.grond[i] === 3 && Math.hypot(x - (st.x - 9), y - (st.y + 8)) < 4) water++;
+    if (K.grond[i] === 3 && Math.hypot(x - (st.x - 8), y - (st.y + 6)) < 3) water++;
   }
   // Een havenplek aan het meer
   let plek = null;
@@ -43,7 +43,7 @@ const r = await p.evaluate(() => {
 });
 check('geen akkers bij je burcht', r.akker === 0, r.akker);
 check('geen kopererts op de kaart', r.erts === 0, r.erts);
-check('open water links van je burcht', r.water > 25, r.water);
+check('open water links van je burcht', r.water > 20, r.water);
 check('een ijsmeer', r.meren === 1, r.meren);
 check('haven bouwbaar aan het meer', !!r.plek, JSON.stringify(r.plek));
 await p.tap('#knop-hamer').catch(() => {});
@@ -70,11 +70,13 @@ check('koper te koop via het schip', !h.fout && h.order === 'koper', JSON.string
 check('rood krijgt hier geen haven', h.rood === 0, h.rood);
 await p.evaluate(() => window.spel.haven.stap(121));
 check('koper komt binnen', await p.evaluate(() => window.spel.economie.voorraad.koper >= 10), await p.evaluate(() => window.spel.economie.voorraad.koper));
-await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0], x = st.x - 6, y = st.y + 5; s.camera.kijkNaar((x - y) * 32, (x + y) * 16); });
+await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0], x = st.x - 4, y = st.y + 5; s.camera.kijkNaar((x - y) * 32, (x + y) * 16); });
 if (await p.isVisible('#missie-begin')) await p.tap('#missie-begin');
-await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0], x = st.x - 6, y = st.y + 5; s.camera.kijkNaar((x - y) * 32, (x + y) * 16); });
+await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0], x = st.x - 4, y = st.y + 5; s.camera.kijkNaar((x - y) * 32, (x + y) * 16); });
 await p.evaluate(() => { const s = window.spel; if (s.heldenLes && s.heldenLes.actief()) s.heldenLes.sla(); });
 await p.waitForTimeout(6000);
+await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0], x = st.x - 7, y = st.y + 6; s.camera.zetZoom(0.01); s.camera.kijkNaar((x - y) * 32, (x + y) * 16); });
+await p.waitForTimeout(800);
 await p.screenshot({ path: '/home/claude/werk/ijsmeer.png' });
 check('geen paginafouten', fouten.length === 0, fouten.join(' | '));
 console.log(`ijsmeer129: ${ok} goed, ${fout} fout`);

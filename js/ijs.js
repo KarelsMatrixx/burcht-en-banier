@@ -49,21 +49,22 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   for (const [m, meer] of (kaart.ijsMeren || []).entries()) {
     const g = rnd(4100 + m * 13);
     const gezien = new Set();
-    const bereik = meer.straal + 8;
-    for (let y = Math.floor(meer.y - bereik); y <= Math.ceil(meer.y + bereik); y++) {
-      for (let x = Math.floor(meer.x - bereik); x <= Math.ceil(meer.x + bereik); x++) {
+    const meerVak = new Set(meer.vakken || []);
+    const bereik = meerVak.size ? Math.max(B, H) : meer.straal + 8;
+    for (let y = Math.max(0, Math.floor(meer.y - bereik)); y <= Math.min(H - 1, Math.ceil(meer.y + bereik)); y++) {
+      for (let x = Math.max(0, Math.floor(meer.x - bereik)); x <= Math.min(B - 1, Math.ceil(meer.x + bereik)); x++) {
         if (!nat(x, y) || gezien.has(y * B + x)) continue;
         // Alleen het bekken en de geul: dichtbij het midden, of op de lijn van de geul.
         const rx = x + 0.5 - meer.x;
         const ry = y + 0.5 - meer.y;
         const langs = rx * meer.nx + ry * meer.ny;
         const dwars = Math.abs(rx * meer.ny - ry * meer.nx) / Math.hypot(meer.nx, meer.ny);
-        if (Math.hypot(rx, ry) > meer.straal + 0.8 && !(langs > 0 && dwars < 2.2)) continue;
+        if (!meerVak.has(y * B + x) && Math.hypot(rx, ry) > meer.straal + 0.8 && !(langs > 0 && dwars < 2.2)) continue;
         gezien.add(y * B + x);
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           if (!nat(x + dx, y + dy) && x + dx >= 0 && y + dy >= 0 && x + dx < B && y + dy < H) oeverIjs.push({ x, y, dx, dy, zaad: (x * 31 + y * 17 + dx * 5 + dy * 3) >>> 0 });
         }
-        if (g() < 0.55) {
+        if (g() < (meerVak.size ? 0.33 : 0.55)) {
           const punten = [];
           const n = 5 + Math.floor(g() * 3);
           for (let k = 0; k < n; k++) punten.push(0.65 + g() * 0.45);

@@ -622,8 +622,8 @@
     },
     {
      "soort": "BOOM",
-     "dx": -9,
-     "dy": 4,
+     "dx": 6,
+     "dy": 9,
      "straal": 3.4
     }
    ],
@@ -631,15 +631,16 @@
    "geenAkkers": true,
    "havens": [
     {
-     "dx": -9,
-     "dy": 8,
-     "straal": 4.2,
+     "dx": -8,
+     "dy": 6,
+     "straal": 3.2,
      "naar": [
       -1,
       1
      ],
      "alleenJij": true,
-     "schotsen": true
+     "schotsen": true,
+     "totRand": 10
     }
    ]
   },

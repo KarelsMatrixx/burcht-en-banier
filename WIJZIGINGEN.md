@@ -1580,3 +1580,6 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Level 9: geen kopererts op de kaart en geen kopermijn in het bouwmenu (`geenBouw`). Koper koop je via de haven (18 goud per 10).
 - Level 9: de akkers die bij de start naast je burcht lagen zijn weg (`geenAkkers`).
 - Nieuwe test: tests/ijsmeer129.mjs (13).
+
+## 0.129.1
+- Level 9: het ijsmeer loopt door tot de linkerrand van de kaart (`totRand: 10`, grillige oever). Minder schotsen op het grote meer. Het bosje voor de houthakker staat nu rechtsonder van je burcht.
