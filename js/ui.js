@@ -380,7 +380,6 @@ export function maakUi() {
   // --- Heldenzaal (0.125.0) ------------------------------------------------------------
   // Bovenaan een kaartje per held (portret, poppetje, naam); tik je er een aan, dan zie je
   // eronder wat hij kan en de knop Buy met de prijs.
-  let heldKeus = null;
   let heldWasWacht = false;   // de abilityknop: was hij aan het aftellen?
   const poppetjes = new Map();   // sleutel -> dataURL van het poppetje (een keer gemaakt)
   function poppetjeVan(k) {
@@ -397,41 +396,71 @@ export function maakUi() {
     poppetjes.set(k.sleutel, url);
     return url;
   }
-  // Spooktik (0.127.0): de tik die de zaal opent, kan als klik op een kaartje of Buy belanden. Die negeren we even.
+  // Spooktik (0.127.0): de tik die het paneel opent, kan als klik op een kaartje of de koopknop belanden. Die negeren we even.
   let heldenSinds = 0;
   const spooktik = () => performance.now() - heldenSinds < 450;
-  function toonHelden(balk, helden) {
-    if (!balk.classList.contains('helden') || el('legerpaneel').dataset.heldOpen !== '1') heldenSinds = performance.now();
-    el('legerpaneel').dataset.heldOpen = '1';
+  const keuzes = {};   // per soort paneel (held of soldaat) de laatst gekozen sleutel
+  // Kaartjes (0.125.0 heldenzaal, 0.134.0 alle kazernes): bovenaan per eenheid een kaartje met
+  // (portret en) poppetje, naam en prijs; daaronder wat de gekozene kan en de koopknop.
+  // Bij gelijke kaartjes worden alleen teksten en klassen bijgewerkt, zodat geen tik verloren gaat.
+  function toonKaarten(balk, lijst, held) {
+    const paneel = el('legerpaneel');
+    if (paneel.dataset.kaartOpen !== '1') heldenSinds = performance.now();
+    paneel.dataset.kaartOpen = '1';
+    paneel.dataset.heldOpen = held ? '1' : '';
     balk.classList.add('helden');
-    balk.dataset.teken = '';
-    if (!helden.some((k) => k.sleutel === heldKeus)) heldKeus = (helden.find((k) => k.kan) || helden[0]).sleutel;
-    const kies = helden.find((k) => k.sleutel === heldKeus);
+    const soort = held ? 'held' : 'soldaat';
+    let keus = keuzes[soort];
+    if (!lijst.some((k) => k.sleutel === keus)) keus = keuzes[soort] = (lijst.find((k) => k.kan) || lijst[0]).sleutel;
+    const kies = lijst.find((k) => k.sleutel === keus);
+    const teken = soort + ':' + lijst.map((k) => k.sleutel).join() + ':' + keus;
     const maak = (tag, klas, tekst) => { const d = document.createElement(tag); if (klas) d.className = klas; if (tekst !== undefined) d.textContent = tekst; return d; };
-    const rij = maak('div', 'held-rij');
-    for (const k of helden) {
-      const kaart = maak('button', 'held-kaart' + (k.sleutel === heldKeus ? ' actief' : ''));
-      kaart.type = 'button';
-      kaart.dataset.held = k.sleutel;
-      const beelden = maak('div', 'held-beelden');
-      const img = maak('img', 'held-portret'); img.src = k.portret; img.alt = '';
-      beelden.append(img);
-      const pop = poppetjeVan(k);
-      if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; beelden.append(f); }
-      kaart.append(beelden, maak('span', 'held-naam', k.naam), maak('small', '', k.prijs));
-      kaart.addEventListener('click', () => { if (spooktik()) return; heldKeus = k.sleutel; toonHelden(balk, helden); });
-      rij.append(kaart);
+    if (balk.dataset.teken !== teken) {
+      balk.dataset.teken = teken;
+      const rij = maak('div', 'held-rij' + (held ? '' : ' soldaten'));
+      for (const k of lijst) {
+        const kaart = maak('button', 'held-kaart' + (k.sleutel === keus ? ' actief' : ''));
+        kaart.type = 'button';
+        if (held) kaart.dataset.held = k.sleutel; else kaart.dataset.soldaat = k.sleutel;
+        const beelden = maak('div', 'held-beelden');
+        if (k.portret) { const img = maak('img', 'held-portret'); img.src = k.portret; img.alt = ''; beelden.append(img); }
+        const pop = poppetjeVan(k);
+        if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; beelden.append(f); }
+        kaart.append(beelden, maak('span', 'held-naam', k.naam), maak('small', 'held-prijs'));
+        kaart.addEventListener('click', () => { if (spooktik()) return; keuzes[soort] = k.sleutel; toonKaarten(balk, lijst, held); });
+        rij.append(kaart);
+      }
+      const info = maak('div', 'held-info');
+      const regels = maak('div', 'held-regels');
+      const koop = maak('button', 'held-koop');
+      koop.type = 'button';
+      koop.id = held ? 'held-koop' : 'leger-koop';
+      koop.addEventListener('click', () => { if (!spooktik()) leidOp(keuzes[soort]); });
+      info.append(regels, koop, maak('div', 'held-waarom'));
+      balk.replaceChildren(rij, info);
+      const kaartjes = rij.querySelectorAll('.held-kaart');
+      const gekozen = kaartjes[lijst.indexOf(kies)];
+      if (gekozen && gekozen.scrollIntoView && !held) gekozen.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    const info = maak('div', 'held-info');
-    info.append(maak('div', 'held-ability', `Ability: ${kies.ability}. ${kies.uitleg.ability || ''}`));
-    info.append(maak('div', 'held-passief', `Always: ${kies.uitleg.passief || ''}`));
-    const koop = maak('button', 'held-koop' + (kies.kan ? '' : ' kanniet'), `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}`);
-    koop.type = 'button';
-    koop.id = 'held-koop';
-    koop.addEventListener('click', () => { if (!spooktik()) leidOp(kies.sleutel); });
-    info.append(koop);
-    if (!kies.kan && kies.waarom) info.append(maak('div', 'held-waarom', `Not now: ${kies.waarom}.`));
-    balk.replaceChildren(rij, info);
+    // Teksten en klassen bijwerken
+    const kaartjes = balk.querySelectorAll('.held-kaart');
+    lijst.forEach((k, i) => {
+      const kaart = kaartjes[i];
+      if (!kaart) return;
+      kaart.classList.toggle('kanniet', !k.kan);
+      kaart.querySelector('.held-prijs').textContent = held ? k.prijs : k.kort || k.kost;
+    });
+    const regels = balk.querySelector('.held-regels');
+    const zinnen = held
+      ? [['held-ability', `Ability: ${kies.ability}. ${kies.uitleg.ability || ''}`], ['held-passief', `Always: ${kies.uitleg.passief || ''}`]]
+      : [['held-naamregel', kies.naam], ['held-ability', kies.tip], ['held-stats', kies.stats], ['held-passief', kies.kosten]];
+    regels.replaceChildren(...zinnen.filter(([, t]) => t).map(([klas, t]) => maak('div', klas, t)));
+    const koop = balk.querySelector('.held-koop');
+    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : `Train ${kies.naam} · ${kies.kost}`;
+    koop.classList.toggle('kanniet', !kies.kan);
+    const waarom = balk.querySelector('.held-waarom');
+    waarom.textContent = !kies.kan && kies.waarom ? `Not now: ${kies.waarom}.` : '';
+    waarom.hidden = !waarom.textContent;
   }
 
   return {
@@ -915,7 +944,7 @@ export function maakUi() {
     // knoppen = [{ sleutel, naam, kost, kan }] (kan = false: dof).
     toonKazerne({ open, regels = [], knoppen = [] }) {
       el('legerpaneel').hidden = !open;
-      if (!open) { el('legerpaneel').dataset.heldOpen = ''; return; }
+      if (!open) { el('legerpaneel').dataset.heldOpen = ''; el('legerpaneel').dataset.kaartOpen = ''; return; }
       klapVolk(false);
       el('handelpaneel').hidden = true;
       el('havenpaneel').hidden = true;
@@ -926,27 +955,9 @@ export function maakUi() {
         el('leger-tekst').appendChild(p);
       }
       const balk = el('leger-opleiden');
-      // Heldenzaal (0.125.0): kaartjes met portret en poppetje, daaronder de uitleg en Buy.
-      if (knoppen.length && knoppen[0].held) { toonHelden(balk, knoppen); return; }
-      balk.classList.remove('helden');
-      el('legerpaneel').dataset.heldOpen = '';
-      const teken = knoppen.map((k) => k.sleutel).join();
-      if (balk.dataset.teken !== teken) {
-        balk.dataset.teken = teken;
-        balk.replaceChildren();
-        for (const { sleutel, naam } of knoppen) {
-          const knop = document.createElement('button');
-          knop.type = 'button';
-          knop.dataset.soldaat = sleutel;
-          knop.append(naam, document.createElement('small'));
-          knop.addEventListener('click', () => leidOp(sleutel));
-          balk.appendChild(knop);
-        }
-      }
-      knoppen.forEach((k, i) => {
-        balk.children[i].lastChild.textContent = k.kost;
-        balk.children[i].classList.toggle('kanniet', !k.kan);
-      });
+      // Alle kazernes (0.134.0): kaartjes met poppetje, daaronder wat hij kan, stats en de knop Train (of Buy).
+      if (knoppen.length) toonKaarten(balk, knoppen, !!knoppen[0].held);
+      else { balk.classList.remove('helden'); balk.dataset.teken = ''; balk.replaceChildren(); }
     },
     // Het paneel van de voorraadkamer: verkopen voor goud.
     //   knoppen = [{ sleutel, naam, kost, kan }]

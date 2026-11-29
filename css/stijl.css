@@ -1618,3 +1618,15 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .held-ability { color: #f3d37a; }
 .held-waarom { opacity: 0.8; font-size: 0.9em; }
 #leger-opleiden .held-koop { align-self: flex-start; padding: 4px 14px; border-color: #d4a83a; font-weight: bold; }
+/* 0.134.0: ook de gewone kazernes, siege en mystiek met kaartjes. Veel soldaten: de rij schuift opzij. */
+.held-rij.soldaten { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+.held-rij.soldaten::-webkit-scrollbar { display: none; }
+#leger-opleiden .held-rij.soldaten .held-kaart { flex: 0 0 68px; }
+.held-rij.soldaten .held-beelden { height: 44px; }
+.held-rij.soldaten .held-figuur { max-height: 44px; max-width: 60px; object-fit: contain; }
+#leger-opleiden .held-kaart.kanniet { opacity: 0.55; }
+#leger-opleiden .held-koop.kanniet { opacity: 0.5; }
+.held-naamregel { font-weight: bold; }
+.held-stats { opacity: 0.9; font-size: 0.95em; }
+.held-prijs { font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#legerpaneel { max-height: calc(100% - max(8px, var(--sa-top)) - 64px); overflow-y: auto; }

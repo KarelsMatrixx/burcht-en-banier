@@ -327,6 +327,7 @@
  },
  "soldaten": {
   "ridder": {
+   "tip": "A sturdy foot soldier with sword and shield. The backbone of your army in close combat.",
    "naam": "Knight",
    "meervoud": "Knights",
    "soort": "RIDDER",
@@ -378,6 +379,7 @@
    "kazerne": "klassiek"
   },
   "boogschutter": {
+   "tip": "Shoots arrows from a distance, best from a wall or tower. Weak up close.",
    "naam": "Archer",
    "meervoud": "Archers",
    "soort": "BOOGSCHUTTER",
@@ -415,6 +417,7 @@
    "kazerne": "klassiek"
   },
   "ram": {
+   "tip": "Batters gates and walls. Its roof stops most arrows, but it cannot fight soldiers.",
    "naam": "Battering Ram",
    "meervoud": "Battering Rams",
    "soort": "RAM",
@@ -434,6 +437,7 @@
    "kazerne": "belegering"
   },
   "ladder": {
+   "tip": "Carries a ladder to an enemy wall, so your soldiers can climb onto it.",
    "naam": "Ladder Bearer",
    "meervoud": "Ladder Bearers",
    "soort": "LADDER",
@@ -452,6 +456,7 @@
    "kazerne": "klassiek"
   },
   "katapult": {
+   "tip": "Hurls stones at walls and towers from far away. Slow, and it cannot hit soldiers.",
    "naam": "Catapult",
    "meervoud": "Catapults",
    "soort": "KATAPULT",
@@ -471,6 +476,7 @@
    "kazerne": "belegering"
   },
   "ingenieur": {
+   "tip": "Builds ballistas on your walls and trebuchets on the ground. Weak in a fight.",
    "naam": "Siege Engineer",
    "meervoud": "Siege Engineers",
    "soort": "INGENIEUR",
@@ -546,6 +552,7 @@
    "kazerne": "geen"
   },
   "toren": {
+   "tip": "A rolling tower. Pushed against an enemy wall, it lets your soldiers climb on top.",
    "naam": "Siege Tower",
    "meervoud": "Siege Towers",
    "soort": "TOREN",

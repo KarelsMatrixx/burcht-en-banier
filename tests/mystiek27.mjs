@@ -23,10 +23,10 @@ check('magiertoren staat', (await p.evaluate(([x, y]) => window.spel.kaart.objec
 await p.waitForTimeout(400);
 sp = await p.evaluate(([x, y]) => { const s = window.spel; const w = window.__iso.rasterNaarWereld(x + 0.5, y + 0.5); return s.camera.wereldNaarScherm(w.x, w.y + 4); }, plek);
 await p.touchscreen.tap(sp.x, sp.y); await p.waitForTimeout(300);
-const kn = await p.$$eval('#leger-opleiden button', (k) => k.map((x) => x.dataset.soldaat));
+const kn = await p.$$eval('#leger-opleiden [data-soldaat]', (k) => k.map((x) => x.dataset.soldaat));
 check('paneel: sluip, vlam en heler (de steenwachter is geen opleidbare soldaat meer, 0.79.0)', ['sluipmoordenaar', 'vlammenwever', 'heler'].every((n) => kn.includes(n)) && !kn.includes('steenwachter'), kn.join());
 const boer0 = await p.evaluate(() => window.spel.economie.bevolking().vrij);
-await p.tap('#leger-opleiden button[data-soldaat="sluipmoordenaar"]');
+await p.tap('#leger-opleiden button[data-soldaat="sluipmoordenaar"]'); await p.waitForTimeout(500); await p.tap('#leger-koop');
 const boer1 = await p.evaluate(() => window.spel.economie.bevolking().vrij);
 check('sluip kost 2 boeren', boer0 - boer1 === 2, `${boer0} -> ${boer1}`);
 await p.screenshot({ path: '/home/claude/stap27-paneel.png' });

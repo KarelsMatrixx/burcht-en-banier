@@ -740,7 +740,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
 
   return {
     gekozenHoog: () => gekozen().some(isHoog),
-    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand,
+    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand, plekkenVan, boerenVan,
     vergeetHeld: () => { heldGekocht = null; heldTerug = 0; },   // alleen voor tests
     heldTerugOver: () => (heldGekocht && !held() ? Math.ceil(heldTerug / stappenPerSeconde) : 0),
     set opHeldTerug(f) { opHeldTerug = f || (() => {}); },

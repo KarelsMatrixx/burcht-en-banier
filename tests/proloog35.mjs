@@ -113,7 +113,7 @@ const plekMidden = await p.evaluate(() => { const r = document.getElementById('g
 await p.touchscreen.tap(plekMidden[0], plekMidden[1]); await p.waitForTimeout(500);
 check('kazerne aangetikt: opleidpaneel open', await p.isVisible('#legerpaneel'));
 check('gids wijst een opleidknop aan', /train a soldier/i.test(await p.textContent('#gids-zin')), await p.textContent('#gids-zin'));
-for (let k = 0; k < 2; k++) { await p.tap('#leger-opleiden button:not(.kanniet)').catch(() => {}); await p.waitForTimeout(400); }
+for (let k = 0; k < 2; k++) { await p.tap('#leger-koop:not(.kanniet)').catch(() => {}); await p.waitForTimeout(400); }
 const getraind = await p.evaluate(() => window.spel.leger.soldaten().length);
 if (!(await st()).klaar) await p.evaluate(([x, y]) => window.spel.leger.zetStand([['ridder', x, y, 50, 0], ['boogschutter', x + 1, y, 40, 0]]), vrij[i]);
 await volgende();

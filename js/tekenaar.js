@@ -1786,5 +1786,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     return asset && asset.varianten ? asset.varianten.indexOf(objectBeeld[i]) : -1;
   };
 
-  return { zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
+  // Het poppetje van een soldaat (blauw, naar rechts) voor de kaartjes in de kazerne (0.134.0).
+  const figuurVan = (nr) => {
+    const a = soldaten[nr] && soldaten[nr][0];
+    if (!a) return null;
+    return (a.rechts && a.rechts[0]) || a.beeld || (a.varianten && a.varianten[0]) || null;
+  };
+  return { figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
 }

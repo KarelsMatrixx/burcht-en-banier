@@ -1621,3 +1621,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Level 9: het open water van het meer bij je haven is nu diep koud blauw met golfjes, zodat je het meteen onderscheidt van het ijs (js/ijs.js tekenWater).
 - Level 9: in het open water zwemmen zeehonden met een kielzog en duiken soms even onder. Ongeveer een op de drie keer zwemt er een naar de ijsrand van de oever, gaat daar 12 tot 37 seconden liggen en glijdt dan terug het water in (js/ijs.js zwemmers). Start over zet ze terug.
 - Nieuwe test: tests/weer133.mjs (6); tests/ijsmeer129.mjs uitgebreid naar 16 controles.
+
+## 0.134.0: alle kazernes met kaartjes (poppetje, vaardigheid, stats, Train)
+- Karels wens (29 november): alle barakken zoals de heldenzaal: het poppetje, wat hij kan, de stats, en kopen met een knop. Ook voor siege, mystiek (en de stal).
+- In elke kazerne staat bovenaan een rij kaartjes met het poppetje (blauw, uit tekenaar.js `figuurVan`), de naam en de goudprijs ("+" als er meer kost). Veel soldaten: de rij schuift opzij. Tik een kaartje: eronder staan de naam, wat hij kan (de `tip`), Life, Damage (en tegen muren), Range, Speed, de volle kosten met boeren en legerplaatsen, en de knop "Train … · prijs". Kan het niet, dan staat erbij waarom. Train blijft staan, dus vaker tikken = meer soldaten.
+- Nieuwe Engelse uitleg (na te lezen) voor Knight, Archer, Battering Ram, Ladder Bearer, Catapult, Siege Engineer en Siege Tower; die hadden er nog geen.
+- ui.js: `toonKaarten` voor helden en soldaten samen; bij een gelijke rij worden alleen teksten bijgewerkt, zodat geen tik verloren gaat. De spooktik-bescherming geldt nu voor alle kazernes. Het legerpaneel schuift als het te hoog wordt.
+- Les (gids.js, soort opleiden): de gids wijst nu Train aan, of een kaartje dat je kunt betalen.
+- Tests aangepast: proloog35, mystiek27, campagne30, siege52 (kaartjes en Train). Groen: proloog35, mystiek27, legerles121, ronde37, helden125, heldenles125, hud35, selectie, bovenbalk125, bouwles124, handelles116, golven109, test_stap15, test_stap17. campagne30 (8 fout) en siege52 (4 fout, golven level 4) faalden vóór deze versie al precies zo.
+- Na te lezen: de Engelse teksten; niet op een iPhone gezien (paneelhoogte in liggende stand, schuiven van de rij).

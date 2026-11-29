@@ -111,8 +111,11 @@ export function maakGids({ plekNaarScherm = null, tegelMaat = { breedte: 64, hoo
     if (doel.soort === 'opleiden') {
       const paneel = el('legerpaneel');
       if (zichtbaar(paneel)) {
+        // 0.134.0: kaartjes; de knop Train leidt de gekozen soldaat op. Kan die niet, wijs dan een kaartje aan dat wel kan.
+        const train = el('leger-koop');
+        if (train && !train.classList.contains('kanniet')) return { e: train, tekst: 'Tap Train to train a soldier.' };
         const knop = el('leger-opleiden').querySelector('[data-soldaat]:not(.kanniet)') || el('leger-opleiden').querySelector('[data-soldaat]');
-        if (knop) return { e: knop, tekst: 'Tap to train a soldier.' };
+        if (knop) return { e: knop, tekst: 'Pick a soldier you can pay for, then Train to train a soldier.' };
       }
       // Soldaten leid je op bij de kazerne: tik het gebouw zelf aan (het zwaard opent alleen de selectiebalk).
       return { e: null, tekst: 'Tap your barracks on the map (the golden spot) to train soldiers.' };
