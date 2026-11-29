@@ -3337,6 +3337,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const e of leger.lijst) e.bereikKeer = 0;
     const held = heldVan(SPELER);
     if (!held) return;
+    if (held.berserkActief && !(held.berserkTot > stapNr)) held.berserkActief = false;   // de rode gloed gaat uit
     const def = krijgVan(held).def;
     const aura = def.aura;
     if (aura && aura.schutterBereik) {
@@ -3360,7 +3361,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.heldKlaar > stapNr) return `${a.naam} is not ready yet`;
     if (a.soort === 'berserker') {
       e.berserkTot = stapNr + stappen(a.duur);
+      e.berserkActief = true;
       bloed(e.x, e.y, (e.hoogte || 0) + 10, false);
+      effect({ soort: 'gloed', e, h: e.hoogte || 0, duur: a.duur * 4000 });
+      geluid.speel('horn_attack', { x: e.x, y: e.y });
       geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
     } else if (a.soort === 'windvlaag') {
       // Op haar doelwit, anders de dichtstbijzijnde vijand binnen haar bereik.
@@ -3372,27 +3376,45 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       if (!doel) return 'no enemy within her range';
       const geraakt = vijandenBinnen(doel.x, doel.y, a.straal, e.team);
-      geraakt.forEach((v, i) => {
-        pijl(e.x, e.y, (e.hoogte || 0) + 14, v.x + (i % 3 - 1) * 0.2, v.y, (v.hoogte || 0) + 6);
-        raak(v, Math.max(1, Math.round(a.schade * dekkingVan(v))), e);
-      });
-      geluid.speel('arrow_release', { x: e.x, y: e.y });
+      // Eerst een windvlaag naar het doel, dan de pijlenregen in een boog, en een cirkel waar hij inslaat.
+      effect({ soort: 'pijl', wind: true, x1: e.x, y1: e.y, h1: (e.hoogte || 0) + 14, x2: doel.x, y2: doel.y, h2: (doel.hoogte || 0) + 8, duur: 160 + 45 * Math.hypot(doel.x - e.x, doel.y - e.y) });
+      for (let i = 0; i < 9; i++) {
+        const hoek = i * 2.4;
+        const r = (i % 3) * 0.8;
+        effect({ soort: 'pijl', x1: e.x, y1: e.y, h1: (e.hoogte || 0) + 14, x2: doel.x + Math.cos(hoek) * r, y2: doel.y + Math.sin(hoek) * r, h2: (doel.hoogte || 0) + 2, duur: 420 + i * 40 + 45 * Math.hypot(doel.x - e.x, doel.y - e.y) });
+      }
+      effect({ soort: 'inslag', x: doel.x, y: doel.y, h: doel.hoogte || 0, straal: a.straal, duur: 900 });
+      geraakt.forEach((v) => raak(v, Math.max(1, Math.round(a.schade * dekkingVan(v))), e));
+      geluid.speel('amb_wind', { x: e.x, y: e.y, duur: 1500, volume: 2.5 });
+      for (let i = 0; i < 4; i++) setTimeout(() => geluid.speel('arrow_release', { x: e.x, y: e.y }), i * 110);
     } else if (a.soort === 'noodherstel') {
       const lijst = beschadigdBinnen(e.x, e.y, a.straal, 1);
       if (!lijst.length) return 'nothing of yours nearby is damaged';
-      for (const { s, max } of lijst) s.leven = Math.min(max, s.leven + max * a.deel);
+      for (const { s, max } of lijst) {
+        s.leven = Math.min(max, s.leven + max * a.deel);
+      }
+      for (const { vak } of lijst) {
+        effect({ soort: 'vonken', x: (vak % B) + 0.5, y: Math.floor(vak / B) + 0.5, h: 18, duur: 1200 });
+      }
       balkenBij();
-      geluid.speel('build_place', { x: e.x, y: e.y });
+      geluid.speel('stone_chisel', { x: e.x, y: e.y });
+      setTimeout(() => geluid.speel('stone_chisel', { x: e.x, y: e.y }), 300);
+      geluid.speel('heal', { x: e.x, y: e.y });
     } else if (a.soort === 'valstrik') {
       const lijst = vijandenBinnen(e.x, e.y, a.straal, e.team);
       if (!lijst.length) return 'no enemy close enough';
       for (const v of lijst) {
         v.vastTot = stapNr + stappen(a.duur);
         effect({ soort: 'klap', x: v.x, y: v.y, h: (v.hoogte || 0) + 4, duur: 300 });
+        effect({ soort: 'strik', x: v.x, y: v.y, h: v.hoogte || 0, duur: a.duur * 1000 });
       }
-      geluid.speel('order_move', { x: e.x, y: e.y });
+      geluid.speel('ladder_place', { x: e.x, y: e.y });   // voorlopig: een knallend touw bestaat nog niet
+      geluid.speel('hay_fork', { x: e.x, y: e.y });
     } else return 'unknown ability';
     e.heldKlaar = stapNr + stappen(a.wacht);
+    // Voor elke held: een gouden ring en de naam van de ability boven zijn hoofd.
+    effect({ soort: 'heldring', e, h: e.hoogte || 0, straal: a.straal || 2.5, duur: 900 });
+    effect({ soort: 'heldtekst', e, h: e.hoogte || 0, tekst: `${a.naam}!`, kleur: a.soort === 'berserker' ? '#ff8a6a' : '#f3d37a', duur: 1600 });
     return '';
   }
   // Voor de knop: naam, seconden tot klaar, en of hij nu werkt (Berserker).
@@ -3830,7 +3852,14 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     vijanden: aanvallers,
     alleVijanden: () => vijanden,
     // Een held van rood op een plek, ook als het leger van rood vol is (Rutger, js/golven.js).
-    maakHeld(sleutel, vak) { if (!soorten[sleutel] || vak < 0) return null; const e = maakVijand(sleutel, vak); opVerandering(); opStand(); return e; },
+    maakHeld(sleutel, vak) {
+      if (!soorten[sleutel] || vak < 0) return null;
+      const e = maakVijand(sleutel, vak);
+      // Als eindbaas (Rutger in level 8) houdt een held zijn oude kracht (0.133.0, def.baas).
+      const baas = soorten[sleutel].baas;
+      if (e && baas) { e.krijg.def = { ...e.krijg.def, ...baas }; if (baas.leven) { e.levenMax = baas.leven; e.leven = baas.leven; } }
+      opVerandering(); opStand(); return e;
+    },
     wachters: () => vijanden.filter((e) => e.wachter !== undefined),
     torenPosten: () => vijanden.filter((e) => e.torenPost && !e.dood),
     lijfwachten: () => vijanden.filter((e) => e.lijfwacht && !e.dood),

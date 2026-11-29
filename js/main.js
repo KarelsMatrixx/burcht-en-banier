@@ -854,6 +854,8 @@ async function start() {
     } else {
       const def = leger.soorten[h.soldaat.sleutel];
       ui.toonMelding(HELD_ZIN[def.ability.soort] || `${def.ability.naam}!`, { soort: 'leger' });
+      // Rutger: een korte schok van het beeld (0.133.0)
+      if (def.ability.soort === 'berserker') { const c = document.querySelector('canvas'); if (c) { c.classList.remove('schok'); void c.offsetWidth; c.classList.add('schok'); setTimeout(() => c.classList.remove('schok'), 320); } }
     }
     naLeger();
   });

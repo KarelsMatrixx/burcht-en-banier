@@ -134,7 +134,7 @@ const wind = await p.evaluate(async () => {
   return { r, voor, na, nog, wacht: strijd.heldStand(h).wacht, zonder };
 });
 check('Wind Volley raakt vijanden', wind.r === '' && wind.na.every((l, i) => l < wind.voor[i]), JSON.stringify(wind));
-check('Wind Volley wacht 60 s', wind.wacht >= 59 && wind.wacht <= 60, wind.wacht);
+check('Wind Volley wacht 75 s', wind.wacht >= 74 && wind.wacht <= 75, wind.wacht);
 check('tweede keer: nog niet klaar', /not ready/.test(wind.nog), wind.nog);
 
 // Aura: een boogschutter bij Mechteld schiet 20% verder
@@ -146,7 +146,7 @@ const aura = await p.evaluate(async () => {
   const met = strijd.bereikVan(e);
   return { met, basis: leger.soorten.boogschutter.bereik };
 });
-check('aura: schutter 20% verder', Math.abs(aura.met - aura.basis * 1.2) < 0.01, JSON.stringify(aura));
+check('aura: schutter 15% verder', Math.abs(aura.met - aura.basis * 1.15) < 0.01, JSON.stringify(aura));
 
 // De knop: kies Mechteld, de knop toont de wachttijd
 await p.evaluate(() => { const { leger } = window.spel; leger.kies([leger.held()]); });
@@ -193,7 +193,7 @@ const brandt = await p.evaluate(async (z) => {
   return { f, goud: economie.voorraad.goud, oogst, leeg, r, vast: v.vastTot > 0, bewoog: Math.hypot(v.x - x0, v.y - y0), hLeven: [l0, h.leven] };
 }, zaal);
 check('Brandt gekocht voor 750', brandt.f === '' && brandt.goud === 4250, JSON.stringify(brandt));
-check('oogst boomgaard 25% sneller, hout niet', brandt.oogst.fruit === 0.8 && brandt.oogst.hout === 1, JSON.stringify(brandt.oogst));
+check('oogst boomgaard 15% sneller, hout niet', brandt.oogst.fruit === 0.87 && brandt.oogst.hout === 1, JSON.stringify(brandt.oogst));
 check('Snare zonder vijand geweigerd', /no enemy/.test(brandt.leeg), brandt.leeg);
 check('Snare zet vijand vast', brandt.r === '' && brandt.vast && brandt.bewoog < 0.05, JSON.stringify(brandt));
 
@@ -216,7 +216,7 @@ const lam = await p.evaluate(async (z) => {
   const later = strijd.bouwSchade(z.vak);
   return { f, voor, na, later, uitslag: strijd.uitslag(), afstand: Math.hypot(leger.held().x - z.x, leger.held().y - z.y) };
 }, zaal);
-check('Quick Repair herstelt 40%', lam.f === '' && lam.voor && lam.na && Math.abs(lam.na.leven - lam.voor.leven - lam.voor.max * 0.4) < 1, JSON.stringify(lam));
+check('Quick Repair herstelt 30%', lam.f === '' && lam.voor && lam.na && Math.abs(lam.na.leven - lam.voor.leven - lam.voor.max * 0.3) < 1, JSON.stringify(lam));
 check('Lambrecht herstelt ook langzaam', lam.later && lam.later.leven > lam.na.leven, JSON.stringify(lam));
 
 // Rutger kopen: 2000, Berserker verdubbelt zijn schade
@@ -233,7 +233,12 @@ const rut = await p.evaluate(async (z) => {
   return { f, goud: economie.voorraad.goud, r, st };
 }, zaal);
 check('Rutger gekocht (direct, zonder les: 2000)', rut.f === '' && rut.goud === 3000, JSON.stringify(rut));
-check('Berserker actief', rut.r === '' && rut.st.actief && rut.st.wacht >= 89, JSON.stringify(rut));
+check('Berserker actief', rut.r === '' && rut.st.actief && rut.st.wacht >= 119, JSON.stringify(rut));
+// 0.133.0: wat je ziet en hoort: gouden ring, naam boven de held, rode gloed
+const fx = await p.evaluate(() => window.spel.strijd.effecten.filter((f) => ['heldring', 'heldtekst', 'gloed'].includes(f.soort)).map((f) => f.soort + (f.tekst ? ':' + f.tekst : '')));
+check('effecten Berserker', fx.includes('heldring') && fx.includes('heldtekst:Berserker!') && fx.includes('gloed'), JSON.stringify(fx));
+const rl = await p.evaluate(() => { const h = window.spel.leger.held(); return { leven: h.levenMax, zwaai: window.spel.regels.soldaten.rutger.zwaaiAantal }; });
+check('Rutger als held 1500 leven, 3 extra', rl.leven === 1500 && rl.zwaai === 3, JSON.stringify(rl));
 
 
 // Opslaan en laden: de held blijft

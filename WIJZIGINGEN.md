@@ -1606,3 +1606,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Level 9: ijsvissers op het bevroren meer rond het nest (weg als er soldaten komen) en zeehonden op de schotsen bij je haven (js/ijs.js).
 - Level 9: sporen in de sneeuw (js/sporen.js): voetstappen, hoefjes en wielsporen die in 45 seconden dichtsneeuwen, in de storm vier keer zo snel.
 - Nieuwe test: tests/leven132.mjs (13). tests/ijs128.mjs rekent nu vanaf het nest in plaats van vaste tegels.
+
+## 0.133.0: zien en horen als een held zijn ability gebruikt; helden zwakker
+- Karels wens (29 november): bij een ability iets horen en zien; de helden waren te sterk. Rutger als eindbaas van level 8 blijft even sterk als eerst.
+- Voor elke held: een gouden ring die uitdijt en de naam van de ability boven zijn hoofd ("Berserker!"). De knop licht op bij gebruik; is de ability weer klaar, dan klinkt een korte ting en pulseert de knop.
+- Rutger, Berserker: hoorn en kreet, een rode gloed zolang het duurt, een korte schok van het beeld. Mechteld, Wind Volley: een korte windstoot (geluid.js kan nu een stuk van een lang geluid spelen, `opt.duur`), windkrullen naar het doel, negen pijlen in een boog en een lichte cirkel waar ze inslaan. Lambrecht, Quick Repair: hamerslagen, de heal-klank en gouden vonken boven elk hersteld bouwwerk. Brandt, Snare: een touw om de voeten van elke gevangene zolang hij vastzit; geluid voorlopig ladder_place en hay_fork (een knallend touw bestaat nog niet).
+- Balans (data/economie.json, schattingen): Rutger 3000 → 1500 leven, schade 45 → 34, raakt 3 in plaats van 4 extra, Berserker 8 s (was 10) en wacht 120 s (was 90). Mechteld 700 → 400 leven, schade 26 → 20, schutters 15% verder (was 20%), Wind Volley 30 schade (was 40) en wacht 75 s (was 60). Lambrecht herstel 0,8%/s (was 1,5%), Quick Repair 30% (was 40%) en wacht 120 s (was 90). Brandt oogst 15% sneller (was 25%), Snare 5 s (was 6) en wacht 75 s (was 60). Prijzen en terugkomst na 3 minuten ongewijzigd.
+- Eindbaas: nieuw veld `baas` bij rutger (3000 leven, schade 45, 4 extra); strijd.maakHeld past dat toe als hij als vijand verschijnt.
+- Tests: helden125 (36, met balans en effecten), heldenles125 (22), golven109 (17, eindbaas 3000). Groen: berserker110, bouwlos121, haven106, bouwles124, legerles121, selectie, hud35, bovenbalk125, handelles116, proloog35, zeeleven112, test_stap15, test_stap17.
+- Na te lezen: niet op een iPhone gezien (schok, ring en tekst op het kleine scherm, volume van de wind). Alle balansgetallen zijn schattingen; nog niet echt tegen een level gespeeld.

@@ -381,6 +381,7 @@ export function maakUi() {
   // Bovenaan een kaartje per held (portret, poppetje, naam); tik je er een aan, dan zie je
   // eronder wat hij kan en de knop Buy met de prijs.
   let heldKeus = null;
+  let heldWasWacht = false;   // de abilityknop: was hij aan het aftellen?
   const poppetjes = new Map();   // sleutel -> dataURL van het poppetje (een keer gemaakt)
   function poppetjeVan(k) {
     if (poppetjes.has(k.sleutel)) return poppetjes.get(k.sleutel);
@@ -1109,7 +1110,12 @@ export function maakUi() {
     toonHeld(stand) {
       const knop = el('knop-held');
       knop.hidden = !stand;
-      if (!stand) return;
+      if (!stand) { heldWasWacht = false; return; }
+      // Weer klaar (0.133.0): een korte ting en de knop pulseert even.
+      const klaar = !stand.actief && !(stand.wacht > 0);
+      if (klaar && heldWasWacht) { geluid.speel('unit_unlocked'); knop.classList.remove('klaar'); void knop.offsetWidth; knop.classList.add('klaar'); }
+      heldWasWacht = stand.actief || stand.wacht > 0;
+      if (stand.actief && !knop.classList.contains('actief')) { knop.classList.remove('gebruikt'); void knop.offsetWidth; knop.classList.add('gebruikt'); }
       knop.textContent = stand.actief ? `${stand.naam}!` : stand.wacht > 0 ? `${stand.naam} ${stand.wacht}s` : stand.naam;
       knop.classList.toggle('actief', !!stand.actief);
       knop.classList.toggle('wacht', !stand.actief && stand.wacht > 0);

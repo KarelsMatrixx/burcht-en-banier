@@ -182,13 +182,20 @@ function maakGeluid() {
       v.connect(effecten);
       const wacht = Math.max(0, (opt.wacht || 0) / 1000);
       const basis = (g.volume === undefined ? 1 : g.volume) * (opt.volume === undefined ? 1 : opt.volume);
-      const k = { prio, gevecht: !!g.gevecht, bron, v, basis, x: opt.x, y: opt.y, start: nu, eind: nu + (wacht + buf.duration / snel) * 1000 };
+      // opt.duur (0.133.0): alleen een stukje van een lang geluid (de wind), met een korte uitloop.
+      const lengte = opt.duur ? Math.min(buf.duration, opt.duur / 1000) : buf.duration;
+      const k = { prio, gevecht: !!g.gevecht, bron, v, basis, x: opt.x, y: opt.y, start: nu, eind: nu + (wacht + lengte / snel) * 1000 };
       klinkt.add(k);
       gestart++;
       maxKlonk = Math.max(maxKlonk, klinkt.size);
       spelend++;
       bron.onended = () => { spelend--; klinkt.delete(k); v.disconnect(); };
-      bron.start(ctx.currentTime + wacht);
+      if (opt.duur) {
+        const t0 = ctx.currentTime + wacht;
+        v.gain.setValueAtTime(v.gain.value, t0 + Math.max(0, lengte / snel - 0.4));
+        v.gain.linearRampToValueAtTime(0.0001, t0 + lengte / snel);
+        bron.start(t0, 0, lengte);
+      } else bron.start(ctx.currentTime + wacht);
     } catch (e) { /* een geluid minder */ }
   }
 

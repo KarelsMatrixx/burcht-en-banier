@@ -1598,6 +1598,13 @@ button.actief .knop-lijn { color: #3a2614; }
 #knop-held { border-color: #d4a83a; color: #f3d37a; font-weight: bold; }
 #knop-held.wacht { opacity: 0.55; color: inherit; }
 #knop-held.actief { box-shadow: 0 0 8px #f3d37a; }
+/* 0.133.0: de knop licht op als je hem gebruikt, en pulseert als hij weer klaar is */
+#knop-held.gebruikt { animation: held-gebruikt 0.5s ease-out; }
+#knop-held.klaar { animation: held-klaar 0.6s ease-in-out 2; }
+@keyframes held-gebruikt { 0% { background: #f3d37a; color: #2b1d0e; box-shadow: 0 0 18px #f3d37a; } 100% { } }
+@keyframes held-klaar { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); box-shadow: 0 0 14px #f3d37a; } }
+canvas.schok { animation: beeld-schok 0.3s linear; }
+@keyframes beeld-schok { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-3px, 2px); } 40% { transform: translate(3px, -2px); } 60% { transform: translate(-2px, -1px); } 80% { transform: translate(2px, 1px); } }
 /* Heldenzaal (0.125.0): kaartjes met portret en poppetje, daaronder uitleg en Buy */
 #leger-opleiden.helden { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: 1; min-width: 0; }
 .held-rij { display: flex; gap: 6px; }

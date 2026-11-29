@@ -759,6 +759,66 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         const f = effecten[i];
         if (nu - f.van >= f.duur) continue;
         effecten[over++] = f;
+        // Helden (0.133.0): wat op de grond ligt, onder de eenheden: de gouden ring, Rutgers rode gloed, de strik van Brandt
+        if (f.soort === 'heldring' || f.soort === 'gloed' || f.soort === 'strik' || f.soort === 'inslag') {
+          const t = Math.min(1, (nu - f.van) / f.duur);
+          const fx = f.e ? f.e.x : f.x;
+          const fy = f.e ? f.e.y : f.y;
+          if (f.e && (f.e.dood || (f.soort === 'gloed' && !f.e.berserkActief))) continue;
+          const wx0 = (fx - fy) * HALVE_BREEDTE;
+          const wy0 = (fx + fy) * HALVE_HOOGTE - (f.h || 0);
+          if (f.soort === 'heldring') {
+            for (let k = 0; k < 2; k++) {
+              const u = Math.min(1, t * 1.25 - k * 0.25);
+              if (u <= 0) continue;
+              const r = 6 + u * (f.straal || 3) * HALVE_BREEDTE;
+              ctx.strokeStyle = `rgba(243, 211, 122, ${0.9 * (1 - u)})`;
+              ctx.lineWidth = 2.4 - k;
+              ctx.beginPath();
+              ctx.ellipse(wx0, wy0, r, r / 2, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          } else if (f.soort === 'inslag') {
+            ctx.strokeStyle = `rgba(235, 245, 255, ${0.8 * (1 - t)})`;
+            ctx.fillStyle = `rgba(200, 225, 255, ${0.18 * (1 - t)})`;
+            const r = (f.straal || 3) * HALVE_BREEDTE * (0.6 + 0.4 * t);
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(wx0, wy0, r, r / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (f.soort === 'gloed') {
+            const puls = 0.75 + 0.25 * Math.sin(nu / 120);
+            const g = ctx.createRadialGradient(wx0, wy0 - 14, 2, wx0, wy0 - 14, 26);
+            g.addColorStop(0, `rgba(255, 50, 25, ${0.6 * puls})`);
+            g.addColorStop(1, 'rgba(255, 40, 20, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(wx0, wy0 - 14, 26, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = `rgba(255, 70, 40, ${0.7 * puls})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(wx0, wy0, 13, 6.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            // De strik: een bruin touw in een lus om de voeten, met een knoop; vervaagt aan het eind
+            const a = Math.min(1, (1 - t) * 6);
+            ctx.strokeStyle = `rgba(120, 82, 40, ${a})`;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(wx0, wy0, 8, 4, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(190, 150, 90, ${a})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) { const h = k * 1.05; ctx.moveTo(wx0 + Math.cos(h) * 8, wy0 + Math.sin(h) * 4); ctx.lineTo(wx0 + Math.cos(h + 0.5) * 5, wy0 + Math.sin(h + 0.5) * 2.5); }
+            ctx.stroke();
+            ctx.fillStyle = `rgba(90, 60, 30, ${a})`;
+            ctx.fillRect(wx0 + 6, wy0 - 1, 3, 3);
+          }
+          continue;
+        }
         if (f.soort === 'plas' || f.soort === 'lijk') {
           const wx0 = (f.x - f.y) * HALVE_BREEDTE;
           const wy0 = (f.x + f.y) * HALVE_HOOGTE;
@@ -1541,6 +1601,41 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.fillStyle = `rgba(${170 + Math.floor(r2 * 50)}, 14, 14, ${1 - t * t})`;
           const gr = f.groot ? 2.1 : 1.6;
           ctx.fillRect(px - gr / 2, py - gr / 2, gr, gr);
+        }
+      }
+      // Helden (0.133.0): de naam van de ability boven de held, en gouden vonken boven herstelde bouwwerken
+      for (let i = 0; i < effecten.length; i++) {
+        const f = effecten[i];
+        if (f.soort !== 'heldtekst' && f.soort !== 'vonken') continue;
+        const t = Math.min(1, Math.max(0, (nu - f.van) / f.duur));
+        const fx = f.e ? f.e.x : f.x;
+        const fy = f.e ? f.e.y : f.y;
+        const wx = (fx - fy) * HALVE_BREEDTE;
+        const wy = (fx + fy) * HALVE_HOOGTE - (f.h || 0);
+        if (f.soort === 'heldtekst') {
+          const op = t < 0.15 ? t / 0.15 : 1;
+          ctx.globalAlpha = op * Math.min(1, (1 - t) * 3);
+          ctx.font = 'bold 9px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(20, 12, 6, 0.9)';
+          const y = wy - 38 - t * 10;
+          ctx.strokeText(f.tekst, wx, y);
+          ctx.fillStyle = f.kleur || '#f3d37a';
+          ctx.fillText(f.tekst, wx, y);
+          ctx.globalAlpha = 1;
+          ctx.textAlign = 'start';
+          continue;
+        }
+        for (let j = 0; j < 12; j++) {
+          const toeval = Math.sin(f.van * 0.017 + j * 9.17) * 43758.5453;
+          const r1 = toeval - Math.floor(toeval);
+          const r2 = (toeval * 5.13) - Math.floor(toeval * 5.13);
+          const px = wx + (r1 - 0.5) * 30;
+          const py = wy - 10 - r2 * 16 - t * 22;
+          const fl = 0.5 + 0.5 * Math.sin(nu / 60 + j);
+          ctx.fillStyle = `rgba(255, ${200 + Math.floor(fl * 50)}, 110, ${(1 - t) * (0.5 + 0.5 * fl)})`;
+          ctx.fillRect(px - 1, py - 1, 2, 2);
         }
       }
       // De ruiter van de Rouwbanier met Wessel over zijn zadel (proloog)
