@@ -45,6 +45,18 @@ export function maakUi() {
 
   el('versie').textContent = `step ${CONFIG.stap} · v${CONFIG.versie}`;
 
+  // Alle portretten meteen bij de start laden en uitpakken (0.130.1), zodat
+  // Bartholt en de helden direct te zien zijn als een kaartje of de heldenzaal
+  // opengaat. De Image-objecten blijven bewaard, dan gooit de browser ze niet weg.
+  const PORTRETTEN = ['aleid', 'bartholt', 'brandt', 'everhard', 'gesina', 'hademar', 'ingeborg', 'karel', 'karel_boos', 'karel_rouw', 'lambrecht', 'ludolf', 'mechteld', 'ottger', 'ottger_boos', 'ottger_verdriet', 'reinout', 'rutger', 'valkenier', 'wessel', 'wessel_bang', 'wessel_blij'];
+  const portretVoorraad = PORTRETTEN.map((naam) => {
+    const img = new Image();
+    img.src = `beelden/portretten/${naam}.jpg`;
+    if (img.decode) img.decode().catch(() => {});
+    return img;
+  });
+  window.__portretten = portretVoorraad;
+
   // Een portret in een <img>: { portret } is de bestandsnaam in beelden/portretten.
   function zetPortret(id, wie) {
     const img = el(id);
@@ -108,7 +120,10 @@ export function maakUi() {
 
   // Het portret in de adviseur: de verteller, of wie er net praat.
   function zetAdviseur(portret) {
-    el('adviseur-portret').src = `beelden/portretten/${portret || 'bartholt'}.jpg`;
+    // Alleen wisselen als het een ander portret is: steeds dezelfde src zetten laat het rondje even leeg.
+    const img = el('adviseur-portret');
+    const nieuw = `beelden/portretten/${portret || 'bartholt'}.jpg`;
+    if (img.getAttribute('src') !== nieuw) img.src = nieuw;
   }
   function zetTeller() {
     el('adviseur-teller').hidden = ongelezen === 0 || !el('logboek').hidden;
