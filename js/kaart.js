@@ -280,7 +280,7 @@ export async function laadKaarten() {
   if (!antwoord.ok) throw new Error('Kon data/kaarten.json niet laden.');
   const k = await antwoord.json();
   for (const [naam, r] of Object.entries(k.kaarten)) {
-    if (!(r.breedte >= 40 && r.hoogte >= 40 && r.breedte <= 96 && r.hoogte <= 96)) throw new Error(`kaarten.json: kaart ${naam} moet tussen 40 en 96 tegels groot zijn`);
+    if (!(r.breedte >= 40 && r.hoogte >= 40 && r.breedte <= 128 && r.hoogte <= 128)) throw new Error(`kaarten.json: kaart ${naam} moet tussen 40 en 128 tegels groot zijn`);
     for (const v of [...(r.vindplaatsen || []), ...(r.midden || [])]) if (v.soort !== 'WATER' && OBJECT[v.soort] === undefined) throw new Error(`kaarten.json: kaart ${naam} kent geen ${v.soort}`);
   }
   return k.kaarten;
@@ -797,6 +797,7 @@ export function maakKaart(recept) {
   //      lopen terrassen omhoog: de hoogte (lift, in wereldpixels) is alleen beeld; muren en poorten
   //      bepalen waar je kunt lopen. nest.terrassen: [[tot, lift], ...] met tot = afstand (in ringmaat).
   const lift = r.nest ? new Uint8Array(aantal) : null;
+  const kampvuren = [];
   let trap = null;
   let klif = null;
   if (r.nest) {
@@ -837,7 +838,7 @@ export function maakKaart(recept) {
             grond[i] = GROND.WATER;
             object[i] = OBJECT.GEEN;
           }
-        } else if (d <= meer + rafel + 2.5 && object[i] === OBJECT.GEEN && toeval() < 0.35 && !opBrug(dx, dy)) {
+        } else if (d <= meer + rafel + 2.5 && object[i] === OBJECT.GEEN && toeval() < (n.oeverStenen ?? 0.35) && !opBrug(dx, dy)) {
           object[i] = OBJECT.STEEN;   // stenen langs de oever
         }
       }
@@ -908,6 +909,37 @@ export function maakKaart(recept) {
           const i = plek(px * k + (px ? 0 : t), py * k + (py ? 0 : t));
           if (i >= 0 && grond[i] !== GROND.WATER) { grond[i] = GROND.AARDE; if (!eigenaar[i]) object[i] = OBJECT.GEEN; }
         }
+      }
+    }
+    // Kampvuren (nest.vuren): op het plateau rond het fort, en aan het eind van elke brug op het land.
+    // Bij elk vuur zet js/strijd.js soldaten van rood (rood.vuurGarnizoen).
+    const vuurOp = (x, y) => {
+      for (let ver = 0; ver <= 2; ver++) {
+        for (let dy = -ver; dy <= ver; dy++) for (let dx = -ver; dx <= ver; dx++) {
+          const vx = Math.round(x) + dx;
+          const vy = Math.round(y) + dy;
+          if (vx < 2 || vy < 2 || vx >= breedte - 2 || vy >= hoogte - 2) continue;
+          const i = vy * breedte + vx;
+          if (eigenaar[i] || grond[i] === GROND.WATER || grond[i] === GROND.AARDE || object[i] !== OBJECT.GEEN || klif[i] || trap[i]) continue;
+          if (opBrug(m.x - vx, m.y - vy) && Math.hypot(m.x - vx, m.y - vy) > plateau - 2) continue;
+          object[i] = OBJECT.KAMPVUUR;
+          kampvuren.push({ x: vx, y: vy });
+          return;
+        }
+      }
+    };
+    const vuren = n.vuren || 0;
+    for (let k = 0; k < vuren; k++) {
+      const hoek = ((k + 0.5) / vuren) * Math.PI * 2;
+      const straal = (omvang + 2 + plateau - 2) / 2;
+      vuurOp(m.x + Math.cos(hoek) * straal, m.y + Math.sin(hoek) * straal);
+    }
+    if (vuren) {
+      for (const [px, py] of bruggen) {
+        let k = plateau;
+        while (k < meer + 8 && plek(px * k, py * k) >= 0 && (lift[plek(px * k, py * k)] || grond[plek(px * k, py * k)] === GROND.WATER)) k++;
+        // Naast de weg, niet erop
+        vuurOp(m.x - px * (k + 2) + (px ? 0 : 3), m.y - py * (k + 2) + (py ? 0 : 3));
       }
     }
   }
@@ -1649,7 +1681,7 @@ export function maakKaart(recept) {
       if (Math.hypot(x - m.x, y - m.y) <= grens) ijs[i] = 1;
     }
   }
-  return { breedte, hoogte, zaad, ijs, ijsMeren, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
+  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
 }
 
 export function binnenKaart(kaart, x, y) {

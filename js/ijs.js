@@ -74,6 +74,122 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
     }
   }
 
+  // Zeehonden op de grootste schotsen van het meer bij je haven.
+  const zeehonden = meerSchotsen.slice().sort((a, b) => b.maat - a.maat).slice(0, 5).filter((s) => s.maat > 0.3);
+  for (const s of zeehonden) s.zeehond = { kijk: s.fase % 2 > 1 ? 1 : -1, fase: s.fase };
+
+  // IJsvissers op het bevroren meer rond het nest: een wak, een man op een krukje met een hengel en een
+  // paar vissen op het ijs. Komt er een soldaat te dichtbij, dan pakken ze hun spullen en zijn weg.
+  const vissers = [];
+  if (kaart.ijs) {
+    const g = rnd(5300);
+    const kandidaat = [];
+    for (let i = 0; i < kaart.ijs.length; i++) {
+      if (!kaart.ijs[i]) continue;
+      const x = i % B;
+      const y = (i - x) / B;
+      let rand = true;   // niet vlak naast land of een brug, maar ook niet ver van de oever
+      for (let dy = -1; dy <= 1 && rand; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * B + x + dx; if (j < 0 || j >= kaart.ijs.length || !kaart.ijs[j]) { rand = false; break; } }
+      if (rand) kandidaat.push(i);
+    }
+    for (let poging = 0; poging < 400 && vissers.length < 5 && kandidaat.length; poging++) {
+      const i = kandidaat[Math.floor(g() * kandidaat.length)];
+      const x = (i % B) + 0.5;
+      const y = Math.floor(i / B) + 0.5;
+      if (vissers.some((v) => Math.hypot(v.x - x, v.y - y) < 9)) continue;
+      vissers.push({ x, y, vak: i, kijk: g() < 0.5 ? -1 : 1, fase: g() * 10, weg: 0, vissen: 1 + Math.floor(g() * 3) });
+    }
+  }
+  function vissersStap(dt) {
+    for (const v of vissers) {
+      if (v.weg >= 1) continue;
+      const dichtbij = !kaart.ijs[v.vak] || eenheden.lijst.some((e) => !e.dood && Math.abs(e.x - v.x) < 3.5 && Math.abs(e.y - v.y) < 3.5);
+      if (dichtbij || v.weg > 0) v.weg = Math.min(1, v.weg + dt * 0.8);
+    }
+  }
+  function tekenVissers(ctx, links, boven, rechts, onder, t) {
+    for (const v of vissers) {
+      if (v.weg >= 1) continue;
+      const sx = wx(v.x, v.y);
+      const sy = wy(v.x, v.y);
+      if (sx < links - 40 || sx > rechts + 40 || sy < boven - 40 || sy > onder + 40) continue;
+      ctx.save();
+      ctx.globalAlpha = 1 - v.weg;
+      // Het wak
+      ctx.fillStyle = '#25485e';
+      ctx.beginPath();
+      ctx.ellipse(sx + v.kijk * 9, sy + 2, 5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(240, 248, 252, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Vissen op het ijs
+      for (let k = 0; k < v.vissen; k++) {
+        ctx.fillStyle = '#9fb0bd';
+        ctx.beginPath();
+        ctx.ellipse(sx - v.kijk * (6 + k * 3), sy + 4 + (k % 2) * 2, 2.4, 0.9, 0.3 * v.kijk, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Krukje en de visser: bontmuts, bruine mantel, gebogen rug
+      ctx.fillStyle = '#5a3d24';
+      ctx.fillRect(sx - 2, sy - 3, 4, 3);
+      ctx.fillStyle = '#6b4a2e';
+      ctx.beginPath();
+      ctx.moveTo(sx - 4, sy - 2);
+      ctx.quadraticCurveTo(sx - 4 - v.kijk, sy - 12, sx + v.kijk * 1.5, sy - 13);
+      ctx.lineTo(sx + 4, sy - 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2b99a';
+      ctx.beginPath();
+      ctx.arc(sx + v.kijk * 2, sy - 15, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d9d2c4';
+      ctx.fillRect(sx + v.kijk * 2 - 2.6, sy - 18.4, 5.2, 2.4);
+      // De hengel, met een tikje beweging
+      const tik = Math.sin(t / 700 + v.fase) * 1.2;
+      ctx.strokeStyle = '#3a2a1a';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sx + v.kijk * 3, sy - 9);
+      ctx.lineTo(sx + v.kijk * 10, sy - 15 + tik);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(230, 230, 230, 0.7)';
+      ctx.lineWidth = 0.4;
+      ctx.beginPath();
+      ctx.moveTo(sx + v.kijk * 10, sy - 15 + tik);
+      ctx.lineTo(sx + v.kijk * 9.5, sy + 1);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function tekenZeehond(ctx, ox, oy, z, t) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(1.6, 1.6);
+    const sx = 0;
+    const sy = 0;
+    const k = z.kijk;
+    const kop = Math.sin(t / 1300 + z.fase) * 1.5;
+    ctx.fillStyle = '#6f747a';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy - 2, 6, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5c6167';
+    ctx.beginPath();   // staartvinnen
+    ctx.moveTo(sx - k * 5, sy - 2);
+    ctx.lineTo(sx - k * 9, sy - 4);
+    ctx.lineTo(sx - k * 9, sy);
+    ctx.fill();
+    ctx.fillStyle = '#7b8087';
+    ctx.beginPath();   // kop
+    ctx.arc(sx + k * 5.5, sy - 4 - kop, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1d1f22';
+    ctx.fillRect(sx + k * 6.4 - 0.4, sy - 4.8 - kop, 0.9, 0.9);
+    ctx.restore();
+  }
+
   function tekenMeer(ctx, links, boven, rechts, onder, t) {
     // Aangevroren ijs langs de oever: een witte, grillige zoom aan de landkant van het water.
     for (const o of oeverIjs) {
@@ -130,10 +246,12 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
       ctx.strokeStyle = 'rgba(160, 195, 215, 0.8)';
       ctx.lineWidth = 0.6;
       ctx.stroke();
+      if (s.zeehond) tekenZeehond(ctx, sx, sy + Math.sin(t / 800 + s.fase) * 0.5, s.zeehond, t);
     }
   }
 
   function stap(dt) {
+    if (vissers.length) vissersStap(dt);
     const lijst = eenheden.lijst;
     for (let i = 0; i < lijst.length; i++) {
       const e = lijst[i];
@@ -244,6 +362,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   function tekenVlak(ctx, links, boven, rechts, onder) {
     const t = nu();
     if (meerSchotsen.length || oeverIjs.length) tekenMeer(ctx, links, boven, rechts, onder, t);
+    if (vissers.length) tekenVissers(ctx, links, boven, rechts, onder, t);
     for (const w of wakken) {
       const cx = wx(w.x, w.y);
       const cy = wy(w.x, w.y);
@@ -359,6 +478,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   }
 
   return {
+    vissers, zeehonden,
     stap,
     breek,
     tekenVlak,

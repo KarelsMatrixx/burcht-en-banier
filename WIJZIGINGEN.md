@@ -1598,3 +1598,11 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Elke heer in zijn eigen karakter (Reinout schuldig, Mechteld trots, Hademar rekent, Brandt jaagt, Aleid commandeert, Lambrecht bouwt, Everhard stempelt, Falconer zwijgt en dient, Ottger rouwt). Alle Engelse teksten van Claude: na te lezen.
 - Bijwerking: in een level dat nu al loopt kunnen de vaste berichten van Bartholt en Karel (berichtenAltijd) één keer opnieuw komen.
 - Test `tests/heren131.mjs` (27). tests/verhaal31.mjs geeft dezelfde 5 fouten als zonder deze wijziging (briefing, al eerder kapot).
+## 0.132.0
+- Level 9: begint met 100 hout en 50 steen (`begin`).
+- Level 9: kaart twee keer zo groot (80x80 naar 113x113, oppervlakte x2), de pas veel breder: ongeveer de helft minder rotsen; minder stenen langs de oever van het nest (`nest.oeverStenen`). Grens voor kaartgrootte nu 128.
+- Level 9: zeven kampvuren (op het plateau en aan het eind van elke brug), bij elk vuur twee ridders, een bijlridder, een kruisboog en een vaandeldrager (`rood.vuurGarnizoen`, js/strijd.js). Ze warmen zich en kijken naar het vuur, en vechten als je dichtbij komt. Op het erf van het fort twintig man (`slotGarnizoen`) en meer wachters op de muren (20).
+- Level 9: vier valken cirkelen boven de valkentoren (js/valken.js). Om de 22 tot 36 seconden duikt er een op een groep van jou; dan komt het garnizoen in de buurt erop af. Valt de toren, dan vliegen ze weg.
+- Level 9: ijsvissers op het bevroren meer rond het nest (weg als er soldaten komen) en zeehonden op de schotsen bij je haven (js/ijs.js).
+- Level 9: sporen in de sneeuw (js/sporen.js): voetstappen, hoefjes en wielsporen die in 45 seconden dichtsneeuwen, in de storm vier keer zo snel.
+- Nieuwe test: tests/leven132.mjs (13). tests/ijs128.mjs rekent nu vanaf het nest in plaats van vaste tegels.

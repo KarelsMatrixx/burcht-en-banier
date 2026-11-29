@@ -1087,6 +1087,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     // Zeeleven (0.112.0): walvissen, meeuwen, mist en de kist op het eilandje, op het water.
     if (staat.zee) staat.zee.teken(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);
     if (staat.ijs) staat.ijs.tekenVlak(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);   // wakken en scheuren (level 9)
+    if (staat.sporen) staat.sporen.teken(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);   // sporen in de sneeuw (level 9)
     if (staat.vissers) staat.vissers.teken(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder);   // netten en kringen van de vissersbootjes
 
     // --- Ronde 2: alles wat rechtop staat, van achter naar voren ---------------
@@ -1634,6 +1635,8 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         }
       }
     }
+
+    if (staat.valken) staat.valken.teken(ctx, t);   // de valken van Falconer, boven alles uit (level 9)
 
     nabewerking.toepassen(ctx, canvas);
 

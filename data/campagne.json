@@ -1498,7 +1498,10 @@
    "heer": "Marshal Evert Falconer",
    "portret": "valkenier",
    "profiel": "zwaar",
-   "geenBouw": ["kopermijn"],
+   "begin": { "hout": 100, "steen": 50 },
+      "valken": true,
+      "sporen": true,
+      "geenBouw": ["kopermijn"],
       "kaart": "rouwpoort",
    "landschap": "sneeuw",
    "punt": {
@@ -1581,7 +1584,9 @@
      "soort": "zwaardvechter",
      "aantal": 3
     },
-    "wachters": 14
+    "wachters": 20,
+   "vuurGarnizoen": { "ridder": 2, "kruisboog": 1, "bijlridder": 1, "banierdrager": 1 },
+   "slotGarnizoen": { "zwaardvechter": 6, "ridder": 6, "kruisboog": 6, "banierdrager": 2 }
    },
    "kasteel": "valkennest",
    "storm": {

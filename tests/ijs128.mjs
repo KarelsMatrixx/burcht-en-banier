@@ -34,11 +34,11 @@ const r1 = await p.evaluate(() => {
   const vk = (t) => w.willekeurigVak(Math.random, sp, 12, t);
   const a = vk(1), c = vk(0);
   const rood = w.zoekPad(m.x - 14, m.y, a % B, Math.floor(a / B), 1);
-  const speler = w.zoekPad(c % B, Math.floor(c / B), 45, 28, 0);
+  const speler = w.zoekPad(c % B, Math.floor(c / B), m.x - 19, m.y + 12, 0);
   const zet = (sl, x, y) => { const e = s.leger.geef(sl, y * B + x, 2); if (!e) return null; e.x = x + 0.5; e.y = y + 0.5; e.vorigeX = e.x; e.vorigeY = e.y; return e; };
   const ga = (e, x, y) => { if (!e) return; e.pad = w.zoekPad(Math.floor(e.x), Math.floor(e.y), x, y, 0); e.stap = 0; };
-  const ram = zet('ram', 39, 33), tor = zet('toren', 37, 30), man = zet('ridder', 40, 34);
-  window.__ijsTest = { ram, tor, man, ga };
+  const ram = zet('ram', m.x - 25, m.y + 17), tor = zet('toren', m.x - 27, m.y + 14), man = zet('ridder', m.x - 24, m.y + 18);
+  window.__ijsTest = { ram, tor, man, ga, m };
   return { n, rood: rood && rood.filter((v) => k.ijs[v]).length, roodLen: rood && rood.length, speler: speler && speler.filter((v) => k.ijs[v]).length, ram: !!ram, tor: !!tor, man: !!man };
 });
 check('er is ijs', r1.n > 200, r1.n);
@@ -47,7 +47,7 @@ check('rood blijft van het ijs', r1.rood === 0, r1.rood);
 check('jouw route mag over het ijs', r1.speler > 0, r1.speler);
 check('tuig en soldaat geplaatst', r1.ram && r1.tor && r1.man);
 await p.waitForTimeout(500);
-await p.evaluate(() => { const s = window.spel; if (s.heldenLes && s.heldenLes.actief()) s.heldenLes.sla(); const { ram, tor, man, ga } = window.__ijsTest; ga(ram, 46, 28); ga(tor, 43, 25); ga(man, 48, 31); });
+await p.evaluate(() => { const s = window.spel; if (s.heldenLes && s.heldenLes.actief()) s.heldenLes.sla(); const { ram, tor, man, ga, m } = window.__ijsTest; ga(ram, m.x - 18, m.y + 12); ga(tor, m.x - 21, m.y + 9); ga(man, m.x - 16, m.y + 15); });
 await p.waitForTimeout(12000);
 const r2 = await p.evaluate(() => {
   const s = window.spel, k = s.kaart, B = k.breedte, { ram, tor, man } = window.__ijsTest;

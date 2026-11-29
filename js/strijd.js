@@ -471,7 +471,40 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     return beste;
   }
-  const maakExtraGarnizoen = () => maakSlotGarnizoen() + maakPostGarnizoen() + maakTorenPosten() + maakRuiterReserve() + maakTegenbatterij();
+  // De kampvuren (kaart.kampvuren, level 9): bij elk vuur een groepje (rood.vuurGarnizoen: { soort: aantal })
+  // in een kring om het vuur. Ze slenteren niet weg: ze warmen zich (e.slenter = 0.6).
+  function maakVuurGarnizoen() {
+    const wens = R.vuurGarnizoen;
+    const vuren = kaart.kampvuren || [];
+    if (R.proloog || !wens || !vuren.length) return 0;
+    const sleutels = [];
+    for (const [sleutel, aantal] of Object.entries(wens)) if (soorten[sleutel]) for (let i = 0; i < aantal; i++) sleutels.push(sleutel);
+    let gemaakt = 0;
+    for (const v of vuren) {
+      const rond = [];
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const d = Math.hypot(dx, dy);
+        const x = v.x + dx;
+        const y = v.y + dy;
+        if (d < 0.9 || d > 2.3 || x < 1 || y < 1 || x >= B - 1 || y >= H - 1 || !wegvinder.isVrij(x, y, VIJAND)) continue;
+        rond.push({ vak: y * B + x, hoek: Math.atan2(dy, dx) });
+      }
+      rond.sort((a, b) => a.hoek - b.hoek);
+      const stap = Math.max(1, rond.length / sleutels.length);
+      for (let i = 0; i < sleutels.length && Math.floor(i * stap) < rond.length; i++) {
+        const vak = rond[Math.floor(i * stap)].vak;
+        const e = maakVijand(sleutels[i], vak);
+        e.garnizoen = true;
+        e.post = vak;
+        e.slenter = 0.6;
+        e.vuur = v;
+        gemaakt++;
+      }
+    }
+    if (gemaakt) opStand();
+    return gemaakt;
+  }
+  const maakExtraGarnizoen = () => maakVuurGarnizoen() + maakSlotGarnizoen() + maakPostGarnizoen() + maakTorenPosten() + maakRuiterReserve() + maakTegenbatterij();
   const garnizoenLijst = () => vijanden.filter((e) => e.garnizoen && !e.dood);
   // Een man van het garnizoen: vecht wat in zicht komt, binnen de ketting, en gaat daarna naar zijn post.
   function garnizoenDenk(e, k, anderen) {
@@ -495,11 +528,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       k.doelwit = null;
     }
     if (e.pad) return;
-    if (ver > GARNIZOEN_SLENTER + 1) {   // te ver van zijn post (na een gevecht): terug
+    if (ver > (e.slenter ?? GARNIZOEN_SLENTER) + 1) {   // te ver van zijn post (na een gevecht): terug
       const pad = zoekPad(e, e.post);
       if (pad) zetPad(e, pad);
       return;
     }
+    if (e.vuur) { const dv = (e.vuur.x + 0.5 - e.x) - (e.vuur.y + 0.5 - e.y); if (Math.abs(dv) > 0.05) e.kijkt = dv > 0 ? 1 : -1; return; }   // bij het kampvuur: blijven staan, gezicht naar het vuur
     // Rustig heen en weer: om de paar seconden slentert een deel van de soldaten naar een
     // ander plekje bij zijn post en blijft daar even staan. Zo is het kamp levendig.
     if (stapNr < (k.rondNa || 0)) return;
@@ -3166,6 +3200,23 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const e of leger.lijst) e.stormVerborgen = roodBlind && !e.dood && !zichtbaarVoor(e, zijnOgen, zicht);
   }
 
+  // Een valk van Falconer duikt op een groep van jou (js/valken.js): wie van rood in de buurt is (garnizoen,
+  // kampvuren, het erf) slaat alarm en gaat erop af, tot 16 tegels van zijn post, een halve minuut lang.
+  function valkZiet(doel) {
+    if (!doel || doel.dood || valkenWeg) return 0;
+    let n = 0;
+    for (const g of vijanden) {
+      if (g.dood || !g.garnizoen) continue;
+      const px = g.post !== undefined ? (g.post % B) : g.x;
+      const py = g.post !== undefined ? Math.floor(g.post / B) : g.y;
+      if (Math.hypot(px - doel.x, py - doel.y) > 18) continue;
+      krijgVan(g).wraak = doel;
+      g.alarmTot = stapNr + stappen(30);
+      n++;
+    }
+    return n;
+  }
+
   function zienerZicht() {
     for (const [mijn, ander] of [[leger.lijst, vijanden], [vijanden, leger.lijst]]) {
       const zieners = mijn.filter((a) => !a.dood && krijgVan(a).def.ziener);
@@ -3706,6 +3757,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   return {
     zetStorm: (s) => { storm = s; },
+    valkZiet,
+    valkenWeg: () => valkenWeg || (valkVak >= 0 && kaart.object[valkVak] !== OBJECT.VALKENTOREN),
+    valkToren: () => valkVak,
     zetSchild: (schild, instort, katapult = 0) => { schildDeel = schild > 0 && schild < 1 ? schild : 1; instortDeel = instort > 0 ? Math.min(1, instort) : 0; katapultExtra = katapult > 0 ? Math.min(6, katapult) : 0; },
     beschermKoning: (aan) => { koningBeschermd = !!aan; },
     // Level 10: het gevecht staken. Iedereen blijft staan waar hij staat, niemand vecht nog.

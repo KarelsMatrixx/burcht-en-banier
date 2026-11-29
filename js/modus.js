@@ -171,6 +171,11 @@ function pasRoodToe(regels, rood) {
     regels.strijd.slotGarnizoen = {};
     for (const [soort, aantal] of Object.entries(rood.slotGarnizoen)) if (Number.isFinite(aantal) && aantal > 0) regels.strijd.slotGarnizoen[soort] = Math.min(40, Math.round(aantal));
   }
+  // vuurGarnizoen: { soort: aantal }: per kampvuur (kaart.kampvuren, level 9) een groepje dat zich warmt en het fort bewaakt.
+  if (rood.vuurGarnizoen && typeof rood.vuurGarnizoen === 'object') {
+    regels.strijd.vuurGarnizoen = {};
+    for (const [soort, aantal] of Object.entries(rood.vuurGarnizoen)) if (Number.isFinite(aantal) && aantal > 0) regels.strijd.vuurGarnizoen[soort] = Math.min(8, Math.round(aantal));
+  }
   // ruiterReserve: { aantallen: [per stal], bewaking, bereik }: ruiters in een stal binnen een muur (Greyford) die jagen op slecht bewaakte trebuchets en ingenieurs.
   if (rood.ruiterReserve && Array.isArray(rood.ruiterReserve.aantallen)) {
     regels.strijd.ruiterReserve = {

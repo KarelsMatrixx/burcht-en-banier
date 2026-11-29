@@ -27,6 +27,8 @@ if (await p.isVisible('#missie-begin')) await p.tap('#missie-begin');
 await p.waitForTimeout(2500);
 
 await p.evaluate(() => { const s = window.spel; if (s.heldenLes && s.heldenLes.actief()) s.heldenLes.sla(); });
+const start = await p.evaluate(() => ({ hout: window.spel.economie.voorraad.hout, steen: window.spel.economie.voorraad.steen }));
+check('begint met 100 hout en 50 steen', start.hout === 100 && start.steen === 50, JSON.stringify(start));
 const r = await p.evaluate(() => {
   const s = window.spel, K = s.kaart, B = K.breedte, st = K.start[0];
   let akker = 0, erts = 0, water = 0, links = 0;

@@ -47,6 +47,8 @@ import { maakGevangene } from './gevangene.js';
 import { SOORT } from './eenheden.js';
 import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
+import { maakValken } from './valken.js';
+import { maakSporen } from './sporen.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
@@ -1424,6 +1426,11 @@ async function start() {
     opMelding: (t, wie) => (wie === 'bartholt' ? ui.toonVerhaal({ naam: 'Bartholt', portret: 'bartholt', tekst: t }) : ui.toonMelding(t, { soort: 'uitleg' })),
   }) : null;
   if (storm) { strijd.zetStorm(storm); staat.storm = storm; }
+  // Level 9: de valken van Falconer boven zijn toren (js/valken.js) en sporen in de sneeuw (js/sporen.js).
+  const valken = missie && missie.valken ? maakValken({ kaart, strijd, leger, opMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }) }) : null;
+  const sporen = missie && missie.sporen ? maakSporen({ kaart, eenheden, storm }) : null;
+  staat.valken = valken;
+  staat.sporen = sporen;
   let zienersLaatst = -1;   // hoeveel zieners er de vorige keer leefden
   let beeldOpen = false;   // het verhaalbeeld staat in beeld: het spel wacht
   const GEZIEN = 'burcht-banier.beeldGezien';   // welk level zijn verhaalbeeld al heeft gehad: bij heropenen niet nog eens
@@ -1826,6 +1833,8 @@ async function start() {
       if (hinderlaag && !strijd.uitslag()) hinderlaag.stap(dt);
       if (reserve) reserve.stap(dt);
       if (storm && !lesLoopt() && !strijd.uitslag()) storm.stap(dt);
+      if (valken && !lesLoopt() && !strijd.uitslag()) valken.stap(dt);
+      if (sporen) sporen.stap(dt);
       // Een ziener gesneuveld (level 9): dat moet je weten, want dan zie je minder in de storm.
       if (storm) {
         const n = leger.soldaten().filter((e) => !e.dood && e.soldaat.sleutel === 'ziener').length;
