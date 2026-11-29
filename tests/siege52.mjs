@@ -96,6 +96,8 @@ check('de siege-barak staat in de bouwbalk', w.knoppenInBouwbalk >= 1, w.knoppen
 // Tik op de gebouwen: het paneel toont per gebouw de juiste knoppen
 const naarTegel = (x, y) => p.evaluate(([x, y]) => { const s = window.spel; const wr = window.__iso.rasterNaarWereld(x + 0.5, y + 0.5); s.camera.x = wr.x; s.camera.y = wr.y; s.camera.zetZoom(1); return s.camera.wereldNaarScherm(wr.x, wr.y - 8); }, [x, y]);
 const paneel = async (t) => {
+  // 0.135.0: het kazernemenu bedekt het scherm; eerst dicht, zoals een speler doet
+  if (await p.evaluate(() => !document.getElementById('legerpaneel').hidden)) { await p.tap('#leger-sluit'); await p.waitForTimeout(200); }
   const sp = await naarTegel(t.x, t.y); await p.touchscreen.tap(sp.x, sp.y); await p.waitForTimeout(250);
   return p.evaluate(() => ({ open: !document.getElementById('legerpaneel').hidden, naam: document.getElementById('leger-tekst').textContent, knoppen: [...document.querySelectorAll('#leger-opleiden [data-soldaat]')].map((k) => k.dataset.soldaat) }));
 };

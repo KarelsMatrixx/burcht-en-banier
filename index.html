@@ -237,11 +237,16 @@
     </div>
     <!-- De kazerne: tik hem aan om soldaten op te leiden -->
     <div class="plaat" id="legerpaneel" hidden>
-      <div id="leger-tekst"></div>
+      <div id="leger-kop">
+        <svg class="leger-schild" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg>
+        <span id="leger-titel"></span>
+        <span id="leger-chips"></span>
+        <button id="leger-sluit" type="button" aria-label="Close"><svg class="knop-lijn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div id="leger-rij">
         <div class="knoppen" id="leger-opleiden"></div>
-        <button id="leger-sluit" type="button">Close</button>
       </div>
+      <div id="leger-tekst"></div>
     </div>
     <!-- De voorraadkamer: tik hem aan om overschot voor goud te verkopen -->
     <!-- De haven (0.119.0): een handelsbord met goederenkaartjes en een bevestigknop -->

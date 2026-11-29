@@ -165,6 +165,8 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   const klokTekst = (st) => { const s = Math.ceil(st / stappenPerSeconde); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   let opHeldTerug = () => {};
   // Een steenwachter neemt twee plekken in het leger in, de rest een.
+  // Hoeveel soldaten van een soort je nu hebt (0.135.0, het ×-getal op het kaartje).
+  const aantalVan = (sleutel) => soldaten.reduce((n, e) => n + (e.soldaat.sleutel === sleutel ? 1 : 0), 0);
   function plekken() {
     let n = 0;
     for (const e of soldaten) n += plekkenVan(soorten[e.soldaat.sleutel]);
@@ -740,7 +742,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
 
   return {
     gekozenHoog: () => gekozen().some(isHoog),
-    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand, plekkenVan, boerenVan,
+    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand, plekkenVan, boerenVan, aantalVan,
     vergeetHeld: () => { heldGekocht = null; heldTerug = 0; },   // alleen voor tests
     heldTerugOver: () => (heldGekocht && !held() ? Math.ceil(heldTerug / stappenPerSeconde) : 0),
     set opHeldTerug(f) { opHeldTerug = f || (() => {}); },

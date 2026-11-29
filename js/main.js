@@ -557,8 +557,14 @@ async function start() {
       return;
     }
     const volk = economie.bevolking();
+    const isHeld = gebouw.leidtOp === 'held';
     ui.toonKazerne({
       open: true,
+      kop: {
+        titel: gebouw.naam,
+        chips: isHeld ? [{ icoon: 'goud', tekst: String(economie.voorraad.goud) }]
+          : [{ icoon: 'aanval', tekst: `${leger.plekken()}/${leger.max}`, titel: 'Army places' }, { icoon: 'goud', tekst: String(economie.voorraad.goud), titel: 'Gold' }, { icoon: 'boeren', tekst: `${Math.max(0, volk.vrij)} idle`, titel: 'Idle peasants' }],
+      },
       regels: [
         gebouw.leidtOp === 'held' ? `${gebouw.naam}. Gold: ${economie.voorraad.goud}. A hero takes no army place and no peasant.` : `${gebouw.naam}. Army places: ${leger.plekken()} of ${leger.max}. Gold: ${economie.voorraad.goud}. Idle peasants: ${Math.max(0, volk.vrij)}.`,
         kazerneBericht || (gebouw.leidtOp === 'held' ? (leger.heldStand() ? (leger.held() ? `${leger.soorten[leger.heldStand().sleutel].naam} is your hero. One hero per game: if he falls, he returns here after 3 minutes.` : `${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns here in ${klok(leger.heldTerugOver())}.`) : 'Call one hero for gold. One hero per game, so choose well: if he falls, he returns here after 3 minutes.') : gebouw.leidtOp === 'mystiek' ? 'Mystic soldiers cost gold, copper and two idle peasants.' : gebouw.leidtOp === 'belegering' ? 'Siege gear costs gold, planks and one idle peasant. Ladder bearers are trained at the barracks.' : gebouw.leidtOp === 'stal' ? 'A mounted knight costs gold, copper, wheat and one idle peasant. Each stable holds five horses and needs a horse keeper.' : 'A soldier costs gold and one idle peasant.'),
@@ -572,6 +578,29 @@ async function start() {
   // Heldenzaal (0.125.0): wat een kaartje van een held toont (portret, poppetje, uitleg, prijs).
   // Kazerne (0.134.0): het kaartje van een gewone soldaat: poppetje, wat hij kan, stats, kosten en waarom niet.
   const getal = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10));
+  // 0.135.0: de waarden als balken en de kosten per grondstof (rood als je tekortkomt).
+  const rolVan = (def) => (def.held ? 'Hero' : def.kazerne === 'belegering' || def.alleenBouw ? 'Siege' : def.kazerne === 'stal' ? 'Mounted' : def.kazerne === 'mystiek' ? 'Mystic' : !(def.schade > 0) ? 'Support' : (def.bereik || 0) > 2 ? 'Ranged' : 'Melee');
+  const waardenVan = (def) => {
+    const bouw = def.schadeBouw || 0;
+    const schade = def.schade || 0;
+    return [
+      { naam: 'Life', tekst: getal(def.leven || 0), n: def.leven || 0 },
+      def.alleenBouw ? { naam: 'Wall damage', tekst: getal(bouw), n: bouw } : { naam: 'Damage', tekst: schade > 0 ? `${getal(schade)}${bouw && bouw !== schade ? ` (walls ${getal(bouw)})` : ''}` : '0', n: Math.max(schade, bouw) },
+      { naam: 'Range', tekst: getal(def.bereik || 0), n: def.bereik || 0 },
+      { naam: 'Speed', tekst: getal(def.snelheid || 0), n: def.snelheid || 0 },
+    ];
+  };
+  const kostDelenVan = (def, gratis) => {
+    if (gratis) return [{ icoon: 'goud', tekst: 'free' }];
+    const delen = Object.entries(def.kosten || {}).map(([g, n]) => ({ icoon: g, tekst: `${n} ${g === 'goud' ? 'gold' : economie.kostTekst({ [g]: n }).replace(/^\d+\s*/, '')}`, kort: (economie.voorraad[g] || 0) < n }));
+    if (!def.held) {
+      const boeren = leger.boerenVan(def);
+      const plekken = leger.plekkenVan(def);
+      delen.push({ icoon: 'boeren', tekst: `${boeren} ${boeren === 1 ? 'peasant' : 'peasants'}`, kort: Math.max(0, economie.bevolking().vrij) < boeren });
+      delen.push({ icoon: 'aanval', tekst: `${plekken} ${plekken === 1 ? 'place' : 'places'}`, kort: leger.plekken() + plekken > leger.max });
+    }
+    return delen;
+  };
   const soldaatKaart = (def) => {
     let figuur = null;
     try { figuur = tekenaar.figuurVan(SOORT[def.soort]); } catch (fout) { figuur = null; }
@@ -586,6 +615,11 @@ async function start() {
       stats: `Life ${getal(def.leven)} · ${schade} · Range ${getal(def.bereik)} · Speed ${getal(def.snelheid)}`,
       kosten: `Cost: ${economie.kostTekst(def.kosten)} · ${boeren} ${boeren === 1 ? 'peasant' : 'peasants'} · ${plekken} army ${plekken === 1 ? 'place' : 'places'}`,
       waarom: leger.waaromNiet(def.sleutel),
+      rol: rolVan(def),
+      waarden: waardenVan(def),
+      kostDelen: kostDelenVan(def),
+      goudKort: (economie.voorraad.goud || 0) < ((def.kosten && def.kosten.goud) || 0),
+      aantal: leger.aantalVan(def.sleutel),
     };
   };
   const heldKaart = (def) => {
@@ -599,6 +633,11 @@ async function start() {
       uitleg: def.uitleg || {},
       prijs: heldGratis(def.sleutel) ? 'free' : def.kosten && def.kosten.goud ? `${def.kosten.goud} gold` : economie.kostTekst(def.kosten),
       waarom: heldenLes && heldenLes.actief() && def.sleutel !== 'rutger' ? 'first Rutger, Bartholt says' : leger.waaromNiet(def.sleutel, heldOpties(def.sleutel)),
+      rol: rolVan(def),
+      waarden: waardenVan(def),
+      kostDelen: kostDelenVan(def, heldGratis(def.sleutel)),
+      goudKort: !heldGratis(def.sleutel) && (economie.voorraad.goud || 0) < ((def.kosten && def.kosten.goud) || 0),
+      tip: def.tip || '',
     };
   };
   const sluitKazerne = () => {

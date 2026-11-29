@@ -400,21 +400,25 @@ export function maakUi() {
   let heldenSinds = 0;
   const spooktik = () => performance.now() - heldenSinds < 450;
   const keuzes = {};   // per soort paneel (held of soldaat) de laatst gekozen sleutel
-  // Kaartjes (0.125.0 heldenzaal, 0.134.0 alle kazernes): bovenaan per eenheid een kaartje met
-  // (portret en) poppetje, naam en prijs; daaronder wat de gekozene kan en de koopknop.
+  // Kaartjes (0.125.0 heldenzaal, 0.134.0 alle kazernes, 0.135.0 groot paneel in twee kolommen):
+  // links een raster met per eenheid een kaartje (rol, aantal, poppetje, naam, prijs),
+  // rechts de gekozene groot: wat hij kan, waarden als balken, kosten per grondstof en de knop.
   // Bij gelijke kaartjes worden alleen teksten en klassen bijgewerkt, zodat geen tik verloren gaat.
+  const maak = (tag, klas, tekst) => { const d = document.createElement(tag); if (klas) d.className = klas; if (tekst !== undefined) d.textContent = tekst; return d; };
+  const icoon = (naam) => maak('i', `icoon icoon-${naam}`);
+  const BALK_KLEUR = ['#c0392b', '#c9a24a', '#4a8ab0', '#5d9c4a'];
   function toonKaarten(balk, lijst, held) {
     const paneel = el('legerpaneel');
     if (paneel.dataset.kaartOpen !== '1') heldenSinds = performance.now();
     paneel.dataset.kaartOpen = '1';
     paneel.dataset.heldOpen = held ? '1' : '';
+    paneel.classList.add('groot');
     balk.classList.add('helden');
     const soort = held ? 'held' : 'soldaat';
     let keus = keuzes[soort];
     if (!lijst.some((k) => k.sleutel === keus)) keus = keuzes[soort] = (lijst.find((k) => k.kan) || lijst[0]).sleutel;
     const kies = lijst.find((k) => k.sleutel === keus);
     const teken = soort + ':' + lijst.map((k) => k.sleutel).join() + ':' + keus;
-    const maak = (tag, klas, tekst) => { const d = document.createElement(tag); if (klas) d.className = klas; if (tekst !== undefined) d.textContent = tekst; return d; };
     if (balk.dataset.teken !== teken) {
       balk.dataset.teken = teken;
       const rij = maak('div', 'held-rij' + (held ? '' : ' soldaten'));
@@ -426,20 +430,32 @@ export function maakUi() {
         if (k.portret) { const img = maak('img', 'held-portret'); img.src = k.portret; img.alt = ''; beelden.append(img); }
         const pop = poppetjeVan(k);
         if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; beelden.append(f); }
-        kaart.append(beelden, maak('span', 'held-naam', k.naam), maak('small', 'held-prijs'));
+        const prijs = maak('small', 'held-prijs');
+        kaart.append(maak('span', 'kaart-rol', k.rol || ''), maak('span', 'kaart-aantal'), beelden, maak('span', 'held-naam', k.naam), prijs);
         kaart.addEventListener('click', () => { if (spooktik()) return; keuzes[soort] = k.sleutel; toonKaarten(balk, lijst, held); });
         rij.append(kaart);
       }
       const info = maak('div', 'held-info');
+      const kop = maak('div', 'held-kop');
+      const groot = maak('div', 'held-groot');
+      if (kies.portret) { const img = maak('img', 'held-portret'); img.src = kies.portret; img.alt = ''; groot.append(img); }
+      const pop = poppetjeVan(kies);
+      if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; groot.append(f); }
+      const naam = maak('div', 'held-kopnaam');
+      naam.append(maak('div', 'held-naamregel', kies.naam), maak('div', 'held-rolregel', kies.rol || ''));
+      kop.append(groot, naam);
       const regels = maak('div', 'held-regels');
+      const balken = maak('div', 'held-balken');
+      const kosten = maak('div', 'held-kosten');
       const koop = maak('button', 'held-koop');
       koop.type = 'button';
       koop.id = held ? 'held-koop' : 'leger-koop';
       koop.addEventListener('click', () => { if (!spooktik()) leidOp(keuzes[soort]); });
-      info.append(regels, koop, maak('div', 'held-waarom'));
+      const scroll = maak('div', 'held-scroll');   // alles behalve de knop; schuift als het niet past
+      scroll.append(kop, regels, balken, kosten, maak('div', 'held-waarom'));
+      info.append(scroll, koop);
       balk.replaceChildren(rij, info);
-      const kaartjes = rij.querySelectorAll('.held-kaart');
-      const gekozen = kaartjes[lijst.indexOf(kies)];
+      const gekozen = rij.querySelectorAll('.held-kaart')[lijst.indexOf(kies)];
       if (gekozen && gekozen.scrollIntoView && !held) gekozen.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     // Teksten en klassen bijwerken
@@ -448,15 +464,41 @@ export function maakUi() {
       const kaart = kaartjes[i];
       if (!kaart) return;
       kaart.classList.toggle('kanniet', !k.kan);
-      kaart.querySelector('.held-prijs').textContent = held ? k.prijs : k.kort || k.kost;
+      const prijs = kaart.querySelector('.held-prijs');
+      prijs.replaceChildren(icoon('goud'), document.createTextNode(held ? String(k.prijs).replace(/ gold$/, '') : (k.kort || k.kost).replace(/ gold/, '')));
+      prijs.classList.toggle('kort', !!k.goudKort);
+      const aantal = kaart.querySelector('.kaart-aantal');
+      aantal.textContent = k.aantal ? `×${k.aantal}` : '';
+      aantal.hidden = !k.aantal;
     });
+    // De gekozene: waarden als balken, ten opzichte van de beste in deze kazerne
     const regels = balk.querySelector('.held-regels');
     const zinnen = held
       ? [['held-ability', `Ability: ${kies.ability}. ${kies.uitleg.ability || ''}`], ['held-passief', `Always: ${kies.uitleg.passief || ''}`]]
-      : [['held-naamregel', kies.naam], ['held-ability', kies.tip], ['held-stats', kies.stats], ['held-passief', kies.kosten]];
+      : [['held-tip', kies.tip]];
     regels.replaceChildren(...zinnen.filter(([, t]) => t).map(([klas, t]) => maak('div', klas, t)));
+    const balken = balk.querySelector('.held-balken');
+    const waarden = kies.waarden || [];
+    balken.replaceChildren(...waarden.map((w, i) => {
+      const max = Math.max(...lijst.map((k) => (k.waarden && k.waarden[i] ? k.waarden[i].n : 0)), 0.0001);
+      const d = maak('div', 'held-balk');
+      const r = maak('div', 'balk-regel');
+      r.append(maak('span', '', w.naam), maak('b', '', w.tekst));
+      const bak = maak('div', 'balk-bak');
+      const vul = maak('div', 'balk-vul');
+      vul.style.width = `${Math.max(3, Math.round((w.n / max) * 100))}%`;
+      vul.style.background = BALK_KLEUR[i % BALK_KLEUR.length];
+      bak.append(vul);
+      d.append(r, bak);
+      return d;
+    }));
+    balken.hidden = !waarden.length;
+    const kosten = balk.querySelector('.held-kosten');
+    kosten.replaceChildren(...(kies.kostDelen || []).map((k) => { const c = maak('span', 'kost-chip' + (k.kort ? ' kort' : '')); c.append(icoon(k.icoon), document.createTextNode(k.tekst)); return c; }));
+    // Oud tekstje met de stats en kosten (nog gebruikt als er geen kostDelen zijn)
+    if (!held && !(kies.kostDelen || []).length && kies.kosten) kosten.textContent = kies.kosten;
     const koop = balk.querySelector('.held-koop');
-    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : `Train ${kies.naam} · ${kies.kost}`;
+    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : `Train ${kies.naam}`;
     koop.classList.toggle('kanniet', !kies.kan);
     const waarom = balk.querySelector('.held-waarom');
     waarom.textContent = !kies.kan && kies.waarom ? `Not now: ${kies.waarom}.` : '';
@@ -942,9 +984,11 @@ export function maakUi() {
     },
     // Het paneel van de kazerne. open = laten zien, regels = de zinnen,
     // knoppen = [{ sleutel, naam, kost, kan }] (kan = false: dof).
-    toonKazerne({ open, regels = [], knoppen = [] }) {
+    toonKazerne({ open, regels = [], knoppen = [], kop = null }) {
       el('legerpaneel').hidden = !open;
-      if (!open) { el('legerpaneel').dataset.heldOpen = ''; el('legerpaneel').dataset.kaartOpen = ''; return; }
+      if (!open) { el('legerpaneel').dataset.heldOpen = ''; el('legerpaneel').dataset.kaartOpen = ''; el('legerpaneel').classList.remove('groot'); return; }
+      el('leger-titel').textContent = kop ? kop.titel : '';
+      el('leger-chips').replaceChildren(...(kop ? kop.chips : []).map((c) => { const d = document.createElement('span'); d.className = 'leger-chip'; if (c.titel) d.title = c.titel; d.append(icoon(c.icoon), document.createTextNode(c.tekst)); return d; }));
       klapVolk(false);
       el('handelpaneel').hidden = true;
       el('havenpaneel').hidden = true;
@@ -957,7 +1001,7 @@ export function maakUi() {
       const balk = el('leger-opleiden');
       // Alle kazernes (0.134.0): kaartjes met poppetje, daaronder wat hij kan, stats en de knop Train (of Buy).
       if (knoppen.length) toonKaarten(balk, knoppen, !!knoppen[0].held);
-      else { balk.classList.remove('helden'); balk.dataset.teken = ''; balk.replaceChildren(); }
+      else { balk.classList.remove('helden'); balk.dataset.teken = ''; balk.replaceChildren(); el('legerpaneel').classList.remove('groot'); el('legerpaneel').dataset.kaartOpen = ''; }
     },
     // Het paneel van de voorraadkamer: verkopen voor goud.
     //   knoppen = [{ sleutel, naam, kost, kan }]
