@@ -100,5 +100,6 @@ export function maakSporen({ kaart, eenheden, storm = null }) {
 
   const aantal = () => { let n = 0; for (let i = 0; i < MAX; i++) if (ouder[i] < LEVEN) n++; return n; };
   const laatste = () => { const i = (kop + MAX - 1) % MAX; return { x: x0[i], y: y0[i] }; };
-  return { stap, teken, aantal, laatste };
+  const wis = () => { ouder.fill(LEVEN); };
+  return { stap, teken, aantal, laatste, wis };
 }

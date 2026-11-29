@@ -80,6 +80,26 @@ await p.waitForTimeout(6000);
 await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0], x = st.x - 7, y = st.y + 6; s.camera.zetZoom(0.01); s.camera.kijkNaar((x - y) * 32, (x + y) * 16); });
 await p.waitForTimeout(800);
 await p.screenshot({ path: '/home/claude/werk/ijsmeer.png' });
+if (await p.isVisible('#missie-begin')) await p.tap('#missie-begin');
+await p.evaluate(() => { const s = window.spel; if (s.heldenLes && s.heldenLes.actief()) s.heldenLes.sla(); });
+const zw = await p.evaluate(async () => {
+  const z = window.spel.staat.ijs.zwemmers;
+  const x0 = z.map((q) => q.x + q.y);
+  await new Promise((r) => setTimeout(r, 2500));
+  const bewogen = z.filter((q, i) => Math.abs(q.x + q.y - x0[i]) > 0.1).length;
+  // Een zeehond meteen naar de kant laten zwemmen en daar laten liggen
+  const q = z[0];
+  for (let k = 0; k < 400 && q.staat !== 'lig'; k++) { if (!q.doel || !q.doel.kant) { q.doel = null; q.g = (() => { let n = 0; return () => (n++ % 2 ? 0.5 : 0.1); })(); } else if (Math.hypot(q.doel.x - q.x, q.doel.y - q.y) > 1) { q.x = q.doel.x - 0.4; q.y = q.doel.y; } await new Promise((r) => setTimeout(r, 30)); }
+  return { n: z.length, bewogen, lig: q.staat, x: q.x, y: q.y };
+});
+check('zeehonden zwemmen in het meer', zw.n >= 2 && zw.bewogen >= 1, JSON.stringify(zw));
+check('een zeehond gaat op de kant liggen', zw.lig === 'lig', JSON.stringify(zw));
+await p.evaluate(({ x, y }) => { const s = window.spel; s.camera.zetZoom(1.5); s.camera.kijkNaar((x - y) * 32, (x + y) * 16); }, zw);
+await p.waitForTimeout(600);
+await p.screenshot({ path: '/home/claude/werk/zeehond-kant.png' });
+await p.evaluate(() => { const s = window.spel, z = s.staat.ijs.zwemmers.filter((q) => q.staat === 'zwem'); const a = z[1] || z[0]; for (const q of z) { if (q !== a) { q.x = a.x + 1.5; q.y = a.y - 1; q.doel = null; break; } } s.camera.zetZoom(1.5); s.camera.kijkNaar((a.x - a.y) * 32, (a.x + a.y) * 16 + 40); });
+await p.waitForTimeout(500);
+await p.screenshot({ path: '/home/claude/werk/zeehond-zwemt.png' });
 check('geen paginafouten', fouten.length === 0, fouten.join(' | '));
 console.log(`ijsmeer129: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

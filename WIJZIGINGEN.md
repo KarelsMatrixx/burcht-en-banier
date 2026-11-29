@@ -1615,3 +1615,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Eindbaas: nieuw veld `baas` bij rutger (3000 leven, schade 45, 4 extra); strijd.maakHeld past dat toe als hij als vijand verschijnt.
 - Tests: helden125 (36, met balans en effecten), heldenles125 (22), golven109 (17, eindbaas 3000). Groen: berserker110, bouwlos121, haven106, bouwles124, legerles121, selectie, hud35, bovenbalk125, handelles116, proloog35, zeeleven112, test_stap15, test_stap17.
 - Na te lezen: niet op een iPhone gezien (schok, ring en tekst op het kleine scherm, volume van de wind). Alle balansgetallen zijn schattingen; nog niet echt tegen een level gespeeld.
+
+## 0.133.1 (concept, nog niet gepusht)
+- Start over in level 9 zet het weer terug: een lopende storm is meteen weg en de eerste storm komt weer na 150 seconden (storm.wis). Ook terug: de valken boven de toren (eerste verkenning weer na 25 s), de sporen weg, de wakken in het ijs weer dicht en de ijsvissers weer op hun plek.
+- Level 9: het open water van het meer bij je haven is nu diep koud blauw met golfjes, zodat je het meteen onderscheidt van het ijs (js/ijs.js tekenWater).
+- Level 9: in het open water zwemmen zeehonden met een kielzog en duiken soms even onder. Ongeveer een op de drie keer zwemt er een naar de ijsrand van de oever, gaat daar 12 tot 37 seconden liggen en glijdt dan terug het water in (js/ijs.js zwemmers). Start over zet ze terug.
+- Nieuwe test: tests/weer133.mjs (6); tests/ijsmeer129.mjs uitgebreid naar 16 controles.

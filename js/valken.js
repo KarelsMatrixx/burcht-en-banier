@@ -158,7 +158,14 @@ export function maakValken({ kaart, strijd, leger, opMelding = () => {} }) {
     }
   }
 
+  // Start over: alle valken terug boven de toren, de eerste verkenning weer na 25 seconden.
+  function wis() {
+    volgende = 25;
+    gemeld = false;
+    wegGemeld = false;
+    valken.forEach((v, i) => Object.assign(v, { x: tx, y: ty, h: 75, hoek: (i / AANTAL) * Math.PI * 2, staat: 'cirkel', doel: null, tijd: 0, gezien: false }));
+  }
   const stand = () => ({ volgende: Math.round(volgende), gemeld });
   const herstel = (s) => { if (s && Number.isFinite(s.volgende)) volgende = s.volgende; if (s) gemeld = !!s.gemeld; };
-  return { stap, teken, stand, herstel, valken };
+  return { stap, teken, stand, herstel, wis, valken };
 }

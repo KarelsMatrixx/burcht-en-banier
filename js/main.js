@@ -1038,6 +1038,10 @@ async function start() {
     strijd.herstel();
     if (hinderlaag) hinderlaag.wis();   // level 2: de nissen in de rotsen dicht, de hinderlaag komt weer
     if (reserve) reserve.wis();   // level 9: de verborgen reserve staat weer klaar
+    if (storm) storm.wis();       // level 9: het weer begint opnieuw (de eerste storm komt weer na 150 s)
+    if (valken) valken.wis();
+    if (sporen) sporen.wis();
+    if (ijs) ijs.wis();           // de wakken vriezen weer dicht
     if (sluipers) sluipers.wis();   // level 4: alle dertig plekken staan weer klaar
     sluitKazerne();
     ui.toonEinde({ open: false });

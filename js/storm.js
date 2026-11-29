@@ -55,6 +55,8 @@ export function maakStorm(instelling = {}, { opMelding = () => {} } = {}) {
     // Voor tests: de storm nu laten beginnen (over s seconden).
     zetVolgende(s) { volgende = klok + s; gewaarschuwd = false; begonnen = false; },
     stand: () => ({ klok, volgende, sterkte }),
+    // Start over: de klok weer op nul, de eerste storm komt weer na `eerste` seconden.
+    wis() { klok = 0; volgende = r.eerste; gewaarschuwd = false; begonnen = false; sterkte = 0; },
     herstel(stand) { if (stand && Number.isFinite(stand.klok)) { klok = stand.klok; volgende = stand.volgende; } },
   };
 }
