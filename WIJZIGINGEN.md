@@ -1592,3 +1592,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Service worker: plaatjes en geluid (jpg, png, webp, svg, mp3) eerst uit de cache, pas daarna van internet. Netwerk eerst liet portretten op mobiel netwerk seconden leeg. Code en data blijven netwerk eerst.
 - ui.js: alle 22 portretten worden bij de start geladen en uitgepakt en in het geheugen bewaard (`window.__portretten`).
 - Adviseursportret krijgt alleen een nieuwe src als het echt een ander portret is.
+## 0.131.0: de rode heer praat in elk level, zoals Rutger in level 8
+- Karels wens: in elk level de rode koning met tekstwolkjes in de verhaalbalk (portret en naam), zoals Rutger in White Dike.
+- data/campagne.json: per level 6 tot 9 nieuwe zinnen van de heer (`wie: heer`), achteraan de lijst berichten zodat al getoonde berichten in een lopend spel kloppen. Momenten: na 45 s (begin), bij aanval 1/2/3/5 (Stillwater ook 7 en 10), als jouw burcht onder 50% komt, als zijn burcht onder 75%/50%/25% komt en als hij zelf gewond raakt. The Fen: drie golven en een zin als het vuurleger binnenloopt (615 s). Mournkeep: geen zinnen bij een gewonde Ottger (hij vecht niet zelf).
+- Elke heer in zijn eigen karakter (Reinout schuldig, Mechteld trots, Hademar rekent, Brandt jaagt, Aleid commandeert, Lambrecht bouwt, Everhard stempelt, Falconer zwijgt en dient, Ottger rouwt). Alle Engelse teksten van Claude: na te lezen.
+- Bijwerking: in een level dat nu al loopt kunnen de vaste berichten van Bartholt en Karel (berichtenAltijd) één keer opnieuw komen.
+- Test `tests/heren131.mjs` (27). tests/verhaal31.mjs geeft dezelfde 5 fouten als zonder deze wijziging (briefing, al eerder kapot).
