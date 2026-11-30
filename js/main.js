@@ -673,9 +673,10 @@ async function start() {
   let handelBericht = '';
   let havenModus = 'koop';
   let havenPartij = 1;
-  const klok = (s) => `${Math.floor(s / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
+  const klok = (s) => { const t = Math.ceil(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };   // 0.140.0: 119.7 s was 1:00, nu 2:00
   // De haven (0.119.0): een bord. Goed, kant en hoeveelheid kies je alleen; pas "Confirm" bestelt.
   let havenGoed = null;
+  let havenHerhaal = false;   // Repeat aangezet terwijl het schip aan de kade ligt: geldt voor de volgende bestelling (0.140.0)
   const toonHaven = () => {
     const hr = haven.regels;
     const info = haven.info(handelVak);
@@ -691,7 +692,12 @@ async function start() {
     let schip;
     if (o && o.tijd > 0) schip = { tekst: o.soort === 'koop' ? `Ship at sea. Back in ${klok(o.tijd)} with ${o.aantal} ${klein(o.naam)}.` : `Ship at sea. Back in ${klok(o.tijd)} with ${o.goud} gold.`, voortgang: 1 - o.tijd / info.reis };
     else if (o) schip = { tekst: `Ship at the quay: no room for ${o.rest} ${klein(o.naam)}.`, voortgang: 1 };
+    else if (info.herhaal && info.herhaalReden) schip = { tekst: `Repeat waits at the quay: ${info.herhaalReden}.`, voortgang: null };
     else schip = { tekst: 'Your ship is at the quay, ready to sail.', voortgang: null };
+    if (info.herhaal) {
+      const hh = info.herhaal;
+      schip.tekst += ` Repeats: ${hh.soort === 'koop' ? 'buy' : 'sell'} ${hh.partijen * hr.per} ${klein(hh.naam)}.`;
+    }
     // Wat de bevestigknop en de som laten zien
     let som, bevestig;
     if (!havenGoed) {
@@ -722,16 +728,29 @@ async function start() {
       }),
       som,
       bevestig,
+      herhaal: { aan: !!info.herhaal || (!o && havenHerhaal) },
     }, (sleutel) => {
       const [soort, waarde] = sleutel.split(':');
       if (soort === 'modus') { havenModus = waarde; handelBericht = ''; geluid.speel('ui_click'); }
       else if (soort === 'partij') { havenPartij = +waarde; handelBericht = ''; geluid.speel('ui_click'); }
       else if (soort === 'goed') { havenGoed = waarde; handelBericht = ''; geluid.speel('ui_click'); }
+      else if (sleutel === 'herhaal') {
+        geluid.speel('ui_click');
+        if (info.herhaal) { haven.zetHerhaal(handelVak, null); havenHerhaal = false; handelBericht = 'Repeat off. The ship stays at the quay after this trip.'; }
+        else if (o) {
+          haven.zetHerhaal(handelVak, { soort: o.soort, naam: o.naam, partijen: o.partijen || Math.max(1, Math.round(o.aantal / hr.per)) });
+          handelBericht = 'Repeat on. When the ship is back, it sails again with the same order.';
+        } else {
+          havenHerhaal = !havenHerhaal;
+          handelBericht = havenHerhaal ? `Repeat on. Press ${koop ? 'Buy' : 'Sell'}: the ship keeps repeating that order.` : '';
+        }
+      }
       else if (sleutel === 'bevestig') {
         if (!havenGoed) { geluid.speel('ui_denied'); handelBericht = 'Choose goods first.'; }
         else {
           const reden = haven.bestel(handelVak, havenModus, havenGoed, havenPartij);
           if (reden) geluid.speel('ui_denied');
+          else if (havenHerhaal) { haven.zetHerhaal(handelVak, { soort: havenModus, naam: havenGoed, partijen: havenPartij }); havenHerhaal = false; }
           handelBericht = reden ? `Not possible: ${reden}.` : '';
         }
       }
@@ -795,7 +814,7 @@ async function start() {
   };
   verversHandel = () => { if (handelVak >= 0) toonHandel(); else if (zagerVak >= 0) toonZagerij(); };
   ui.opHandelSluit(() => { handelVak = -1; handelBericht = ''; zagerVak = -1; zagerBericht = ''; ui.toonHandel({ open: false }); });
-  ui.opHavenSluit(() => { handelVak = -1; handelBericht = ''; havenGoed = null; ui.toonHandel({ open: false }); });
+  ui.opHavenSluit(() => { handelVak = -1; handelBericht = ''; havenGoed = null; havenHerhaal = false; ui.toonHandel({ open: false }); });
 
   // Soldaten kiezen: de knoppen rechts onderin en de uitleg erboven.
   let kaderAan = false;        // staat de knop Kader aan?

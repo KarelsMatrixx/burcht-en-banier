@@ -1680,3 +1680,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Level 6 (Giant's Spine, loodsen.js): `s.volgende = -1` zolang er mannen van de golf leven; daarna de gewone wachttijd.
 - Vangnet zoals in level 8: zijn er 60 s lang nog maar 1 tot 3 mannen van de aanval over (vast of onbereikbaar), dan vluchten ze ("The last attackers lose heart and flee."). Uitvallen tellen niet als aanval. Na herladen midden in een aanval tellen alle aanvallers mee.
 - Test nieuw: tests/golfregel139.mjs (13). Aangepast: hut70, golven77 (doden de golf eerst). Al rood vóór deze wijziging: golven109 (Rutger), groei41, heren35 (level 8), hut36, veldheer38.
+
+## 0.140.0
+- Haven: nieuwe knop Repeat in het havenbord (naast Close). Staat hij aan, dan vaart het schip na terugkomst en lossen meteen opnieuw uit met dezelfde order (zelfde kant, goed en partij). Aanzetten kan terwijl het schip op zee is (geldt voor die order) of aan de kade (geldt voor de volgende Buy of Sell). Nog eens tikken zet hem uit.
+- Kan de herhaling niet (te weinig goud, goederen of ruimte), dan wacht het schip aan de kade met een melding ('Repeat waits at the quay: ...') en vaart vanzelf zodra het weer kan. Repeat wordt bewaard bij opslaan.
+- Fout opgelost: de havenklok toonde 1:00 bij 1:59 resterend.
+- Nieuwe Engelse teksten (na te lezen): 'Repeat', 'Repeat: on', 'Repeats: buy 10 wood.', 'Repeat on. ...', 'Repeat off. ...', 'Repeat waits at the quay: ...', 'Repeat: your ship sails again to ...'. tests/herhaal140.mjs (14 goed). Niet op de iPhone gezien.

@@ -1046,8 +1046,8 @@ export function maakUi() {
     // De haven (0.119.0): een handelsbord. Tikken op een goed of een hoeveelheid kiest alleen;
     // pas de bevestigknop voert de bestelling uit.
     //   schip = { tekst, voortgang (0..1 of null) }, modi/partijen/goederen = knoppen met sleutel
-    //   som = { tekst, sub }, bevestig = { tekst, kan }
-    toonHaven({ open, goud = 0, schip = {}, modi = [], partijen = [], goederen = [], som = {}, bevestig = {} }, opActie) {
+    //   som = { tekst, sub }, bevestig = { tekst, kan }, herhaal = { aan } (0.140.0: knop Repeat)
+    toonHaven({ open, goud = 0, schip = {}, modi = [], partijen = [], goederen = [], som = {}, bevestig = {}, herhaal = {} }, opActie) {
       const paneel = el('havenpaneel');
       if (open && paneel.hidden) handelOpen = performance.now();
       paneel.hidden = !open;
@@ -1108,6 +1108,13 @@ export function maakUi() {
       if (!ok.dataset.gebonden) {
         ok.dataset.gebonden = '1';
         ok.addEventListener('click', () => { if (!spookTik()) havenActie('bevestig'); });
+      }
+      const rep = el('haven-herhaal');
+      rep.classList.toggle('gekozen', !!herhaal.aan);
+      rep.textContent = herhaal.aan ? 'Repeat: on' : 'Repeat';
+      if (!rep.dataset.gebonden) {
+        rep.dataset.gebonden = '1';
+        rep.addEventListener('click', () => { if (!spookTik()) havenActie('herhaal'); });
       }
     },
     opHavenSluit(functie) {

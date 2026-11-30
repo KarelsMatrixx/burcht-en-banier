@@ -5,6 +5,10 @@
 // als decor aan zijn kade.
 //
 // Getallen in data/economie.json, onder "haven".
+//
+// Herhalen (0.140.0): met Repeat aan bestelt de haven dezelfde order opnieuw zodra het schip
+// terug is en gelost heeft. Kan dat niet (te weinig goud, goederen of ruimte), dan wacht de
+// herhaling aan de kade en probeert het elke stap opnieuw, tot het weer kan of je hem uitzet.
 
 import { OBJECT, GROND } from './kaart.js';
 
@@ -62,7 +66,7 @@ export function maakHaven({ kaart, economie, regels, grondstoffen, opMelding = (
     }
     const route = [];
     for (let i = verst; i !== -1; i = vorige.get(i)) route.unshift({ x: (i % B) + 0.5, y: Math.floor(i / B) + 0.5 });
-    return { vak, ligplaats: { x: lig.x + 0.5, y: lig.y + 0.5 }, route, order: null, rood: kaart.eigenaar[vak] !== 1 };
+    return { vak, ligplaats: { x: lig.x + 0.5, y: lig.y + 0.5 }, route, order: null, herhaal: null, herhaalReden: '', rood: kaart.eigenaar[vak] !== 1 };
   }
 
   // Havens erbij of eraf, na bouwen, slopen of een nieuwe kaart.
@@ -75,7 +79,9 @@ export function maakHaven({ kaart, economie, regels, grondstoffen, opMelding = (
         const info = maakHavenInfo(i);
         if (info) havens.set(i, info);
       } else {
-        havens.get(i).rood = kaart.eigenaar[i] !== 1;
+        const h = havens.get(i);
+        h.rood = kaart.eigenaar[i] !== 1;
+        if (h.rood) h.herhaal = null;
       }
     }
     for (const [vak, h] of havens) {
@@ -119,20 +125,42 @@ export function maakHaven({ kaart, economie, regels, grondstoffen, opMelding = (
     if (soort === 'koop') {
       const goud = regels.koop[naam] * partijen;
       economie.neem(munt, goud);
-      h.order = { soort, naam, aantal, goud, tijd: regels.reis, rest: aantal };
+      h.order = { soort, naam, aantal, partijen, goud, tijd: regels.reis, rest: aantal };
     } else {
       const goud = regels.verkoop[naam] * partijen;
       economie.neem(naam, aantal);
-      h.order = { soort, naam, aantal, goud, tijd: regels.reis, rest: goud };
+      h.order = { soort, naam, aantal, partijen, goud, tijd: regels.reis, rest: goud };
     }
     if (geluid) geluid.speel('coins');
     return '';
   }
 
+  // Herhalen aan of uit. order = { soort, naam, partijen } of null (uit).
+  function zetHerhaal(vak, order) {
+    const h = havens.get(vak);
+    if (!h || h.rood) return;
+    h.herhaal = order ? { soort: order.soort, naam: order.naam, partijen: order.partijen || 1 } : null;
+    h.herhaalReden = '';
+  }
+
+  // De herhaling opnieuw bestellen, als het schip aan de kade ligt en het kan.
+  function probeerHerhaal(h) {
+    if (!h.herhaal || h.order || h.rood) return;
+    const { soort, naam, partijen } = h.herhaal;
+    const reden = bestel(h.vak, soort, naam, partijen);
+    if (!reden) {
+      h.herhaalReden = '';
+      opMelding(`Repeat: your ship sails again to ${soort === 'koop' ? 'buy' : 'sell'} ${partijGrootte() * partijen} ${klein(naam)}.`);
+    } else if (reden !== h.herhaalReden) {
+      h.herhaalReden = reden;
+      opMelding(`Repeat waits at the quay: ${reden}.`);
+    }
+  }
+
   function stap(dt) {
     for (const h of havens.values()) {
       const o = h.order;
-      if (!o) continue;
+      if (!o) { probeerHerhaal(h); continue; }
       if (o.tijd > 0) {
         o.tijd = Math.max(0, o.tijd - dt);
         if (o.tijd > 0) continue;
@@ -152,6 +180,7 @@ export function maakHaven({ kaart, economie, regels, grondstoffen, opMelding = (
       }
       if (geluid) geluid.speel('coins');
       h.order = null;
+      probeerHerhaal(h);
     }
   }
 
@@ -191,20 +220,22 @@ export function maakHaven({ kaart, economie, regels, grondstoffen, opMelding = (
   function info(vak) {
     const h = havens.get(vak);
     if (!h) return null;
-    return { order: h.order ? { ...h.order } : null, reis: regels.reis };
+    return { order: h.order ? { ...h.order } : null, reis: regels.reis, herhaal: h.herhaal ? { ...h.herhaal } : null, herhaalReden: h.herhaalReden };
   }
 
   function stand() {
-    return [...havens.values()].filter((h) => h.order).map((h) => ({ vak: h.vak, order: h.order }));
+    return [...havens.values()].filter((h) => h.order || h.herhaal).map((h) => ({ vak: h.vak, order: h.order, herhaal: h.herhaal }));
   }
   function laad(lijst) {
     zoek();
-    for (const { vak, order } of lijst || []) {
+    for (const { vak, order, herhaal } of lijst || []) {
       const h = havens.get(vak);
-      if (h && order) h.order = { ...order };
+      if (!h) continue;
+      if (order) h.order = { ...order };
+      if (herhaal && !h.rood) h.herhaal = { ...herhaal };
     }
   }
 
   zoek();
-  return { zoek, bestel, waaromNiet, stap, schepen, info, stand, laad, havens: () => [...havens.values()], regels };
+  return { zoek, bestel, waaromNiet, zetHerhaal, stap, schepen, info, stand, laad, havens: () => [...havens.values()], regels };
 }
