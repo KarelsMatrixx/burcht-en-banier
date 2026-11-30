@@ -1058,13 +1058,36 @@ async function start() {
   };
   // 0.137.2: we lopen alle hoogtes af (stap 4), niet alleen de bovenkanten. Eerder telde een tik
   // midden op de romp van een toren niet, want die viel tussen de hoogte van muur en toren in.
+  // Terrassen (level 9, kaart.lift): wat op een hoger vak staat, wordt zoveel pixels hoger getekend.
+  // Een tik moet daar rekening mee houden, anders zoekt hij op de grond onder het terras.
+  const liftOp = (vak) => (kaart.lift ? kaart.lift[vak] || 0 : 0);
+  const liftMax = () => { if (!kaart.lift) return 0; let m = 0; for (let i = 0; i < kaart.lift.length; i++) if (kaart.lift[i] > m) m = kaart.lift[i]; return m; };
+  // De grondtegel onder een punt. Op een terras ligt het bovenvlak zoveel pixels hoger; van alle tegels
+  // die het punt kunnen raken, telt de voorste (die wordt het laatst getekend).
+  const grondOnder = (wx, wy) => {
+    const plat = wereldNaarRaster(wx, wy);
+    let beste = { x: Math.floor(plat.x), y: Math.floor(plat.y) };
+    if (!kaart.lift) return beste;
+    if (!kaart.liftNiveaus) kaart.liftNiveaus = [...new Set(kaart.lift)].filter((v) => v > 0);
+    let besteL = liftOp(beste.y * kaart.breedte + beste.x) === 0 && binnenKaart(kaart, beste.x, beste.y);
+    for (const L of kaart.liftNiveaus) {
+      const r = wereldNaarRaster(wx, wy + L);
+      const x = Math.floor(r.x), y = Math.floor(r.y);
+      if (!binnenKaart(kaart, x, y) || liftOp(y * kaart.breedte + x) !== L) continue;
+      if (!besteL || x + y > beste.x + beste.y) { beste = { x, y }; besteL = true; }
+    }
+    return beste;
+  };
   const muurOnder = (wx, wy) => {
     let beste = null;
-    for (let h = 0; h <= muurHoogtes[0]; h += 4) {
+    for (let h = 0; h <= muurHoogtes[0] + liftMax(); h += 4) {
       const r = wereldNaarRaster(wx, wy + h);
       const x = Math.floor(r.x);
       const y = Math.floor(r.y);
-      if (!leger.isMuur(x, y) || hoogteOp(y * kaart.breedte + x) < h - 4) continue;
+      if (!leger.isMuur(x, y)) continue;
+      const vak = y * kaart.breedte + x;
+      const L = liftOp(vak);
+      if (h < L - 4 || h > L + hoogteOp(vak) + 4) continue;
       // Liggen er meer onder je vinger, dan telt de voorste.
       if (!beste || x + y > beste.x + beste.y) beste = { x, y };
     }
@@ -1076,13 +1099,15 @@ async function start() {
   const hoogste = Math.max(0, ...hoogtes);
   const roodOnder = (wx, wy) => {
     let beste = null;
-    for (let h = 0; h <= hoogste; h += 6) {
+    for (let h = 0; h <= hoogste + liftMax(); h += 6) {
       const r = wereldNaarRaster(wx, wy + h);
       const x = Math.floor(r.x);
       const y = Math.floor(r.y);
       if (!binnenKaart(kaart, x, y)) continue;
       const vak = y * kaart.breedte + x;
-      if (!strijd.isVanRood(vak) || hoogteOp(vak) < h - 6) continue;
+      if (!strijd.isVanRood(vak)) continue;
+      const L = liftOp(vak);
+      if (h < L - 6 || h > L + hoogteOp(vak) + 6) continue;
       // Liggen er meer onder je vinger, dan telt de voorste.
       if (!beste || x + y > beste.x + beste.y) beste = { x, y, vak };
     }
@@ -1584,9 +1609,7 @@ async function start() {
     tik: (sx, sy) => {
       if (meting.isBezig()) return;
       const wereld = camera.schermNaarWereld(sx, sy);
-      const raster = wereldNaarRaster(wereld.x, wereld.y);
-      const x = Math.floor(raster.x);
-      const y = Math.floor(raster.y);
+      const { x, y } = grondOnder(wereld.x, wereld.y);
       if (bouw.sleutel) {
         if (binnenKaart(kaart, x, y)) tikBouw(x, y);
         return;
@@ -1976,7 +1999,9 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid };
+  window.spel = { heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+    // voor tests: welk bouwwerk ligt onder een punt op het scherm
+    tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 }
 
 // Zorgt dat het spel ook zonder internet start (zie sw.js) en dat je na

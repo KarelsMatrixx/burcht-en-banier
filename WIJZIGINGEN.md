@@ -1691,3 +1691,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Fout opgelost (level 9): de gele ring waar je soldaten heen stuurt was onzichtbaar tijdens een sneeuwstorm. De storm (witte laag, alleen open rond je eigen mannen) werd over de ring heen getekend. Nu komt de ring in een storm nog eens bovenop (tekenaar.js `doelRing`, `doelRingNu`).
 - De ring heeft nu overal een donkere rand onder het geel en is iets feller geel, zodat hij ook op sneeuw en licht zand te zien is. Ook de ring op de muur.
 - Gecontroleerd met screenshots in level 2, 8 en 9 (met en zonder storm). Niet op de iPhone gezien.
+## 0.141.1
+- Fout hersteld (level 9): het rode kasteel staat op een terras en wordt daardoor hoger getekend. Een tik op een rode muur zocht op de grond onder het terras en miste vaak (in de test 162 van de 240 tikken). Nu houdt de tik rekening met de hoogte van het terras: alle 240 raak.
+- Ook een gewone tik op het terras (lopen naar een plek, bijvoorbeeld binnen het rode kasteel) geeft nu de tegel waar je op tikt, en je eigen muren op een terras zijn goed aan te tikken (js/main.js grondOnder, muurOnder, roodOnder).
+- Nieuwe test: tests/roodtik140.mjs (3). spel.tikDoel voor tests.
