@@ -1,3 +1,6 @@
+## 0.137.1
+- Verhaalbeeld: de tekst staat nu op een geschilderd blauw doek in plaats van het CSS-lint. Het is het rode Gemini-lint van de meldingen (beelden/hud/lint.webp), door Claude blauw gekleurd (beelden/hud/lint_blauw.webp, ook in KERN van sw.js). Het doek rekt mee met de tekst; de knop 'Continue to level' staat nu in het doek, net erboven, zodat hij bij vier regels niet over de tekst valt. Niet op de iPhone gezien (tests/beeld59.mjs groen).
+
 ## 0.124.4
 - Fout opgelost (level 8): een wave bleef open staan omdat er nog 'a raider left' was, die nergens te zien was. Een man die niet meer meetelt als hij uit het spel is, telt nu niet meer mee. En zijn er 60 seconden lang hooguit drie mannen van de golf over (en geen schip meer op zee), dan geven ze het op ('The last raiders lose heart and flee.') en begint de klok naar de volgende golf. De 60 seconden zijn een schatting van Claude (golven.js, tests/golven109.mjs).
 
