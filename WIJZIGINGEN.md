@@ -1630,3 +1630,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Les (gids.js, soort opleiden): de gids wijst nu Train aan, of een kaartje dat je kunt betalen.
 - Tests aangepast: proloog35, mystiek27, campagne30, siege52 (kaartjes en Train). Groen: proloog35, mystiek27, legerles121, ronde37, helden125, heldenles125, hud35, selectie, bovenbalk125, bouwles124, handelles116, golven109, test_stap15, test_stap17. campagne30 (8 fout) en siege52 (4 fout, golven level 4) faalden vóór deze versie al precies zo.
 - Na te lezen: de Engelse teksten; niet op een iPhone gezien (paneelhoogte in liggende stand, schuiven van de rij).
+
+## 0.136.0: nieuw intro met verteller
+- Karels wens: een mysterieus intro over de vale (niet het verhaal van Karel), met mooie en donkere oorlogsbeelden, en een stem die het vertelt. Het einde mag niet afkappen en het logo Aldervale moet een achtergrond hebben.
+- `beelden/intro/intro.mp4` vervangen (34,2 s, 1280x592, 4,6 MB): logo met mist en poort (5 s), daarna de verteller ("There is a vale where the mist never lifts...", stem Aldervale Narrator van ElevenLabs) op beelden van dal, dorp, rode rivier, belegerde muur, zwarte banier, lege troon en dal, en tot slot het logo Aldervale boven het dal in de schemering met waaiende mist (7,5 s). Wind, verre strijd en een kerkklok eronder; het geluid sterft in ±4 s weg. Stem droog en dichtbij (geen galm, iets meer helderheid, compressie); de achtergrond zakt weg als de verteller spreekt.
+- Het filmpje is per shot al op telefoonformaat uitgesneden; `#opstart-video` staat daarom op object-position 50% 50%.
+- Test opstart130 (12) en test_stap17 groen.
+- Na te lezen: Engelse vertellertekst (door Claude), volume stem en geluid, niet op een iPhone gezien. Stem gemaakt met een gratis ElevenLabs-account: commercieel gebruik nagaan.
