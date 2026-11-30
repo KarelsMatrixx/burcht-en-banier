@@ -596,6 +596,21 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // Sneeuwstorm: een doek zo groot als het scherm. Wit met een vleug blauw; waar je mannen staan
   // wordt een gat gesneden (zicht in tegels), bij een ziener een groot gat (zijn zienerbereik).
   let stormDoek = null;
+  // De ring waar je soldaten heen stuurt (0.141.0): een donkere rand onder het geel, zodat hij ook op sneeuw te zien is.
+  function doelRing(wx, wy, deel, aanval) {
+    const a = Math.min(1, deel * 1.5);
+    const rx = 8 + 12 * (1 - deel);
+    const ry = 4 + 6 * (1 - deel);
+    ctx.beginPath();
+    ctx.ellipse(wx, wy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(40, 30, 10, ${0.55 * a})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${aanval ? '255, 120, 100' : '255, 222, 90'}, ${a})`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
   function tekenStorm(sterkte, zicht, t, eenheden) {
     if (!stormDoek || stormDoek.width !== canvas.width || stormDoek.height !== canvas.height) {
       if (stormDoek) { stormDoek.width = 0; stormDoek.height = 0; }   // geheugen meteen terug (iPhone)
@@ -740,6 +755,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     }
 
     let doelOpMuur = null;   // een doel boven op de muur tekenen we later, over de muur heen
+    let doelRingNu = null;   // de ring van dit beeld; in een sneeuwstorm komt hij nog eens boven de storm (0.141.0)
     // Waar je soldaten heen stuurt: een ring op de grond die kort oplicht.
     // Rood als je ze op een vijand afstuurt.
     if (staat.doel && nu < staat.doel.tot) {
@@ -748,12 +764,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       const deel = (staat.doel.tot - nu) / staat.doel.duur;
       if (staat.doel.hoogte) {
         doelOpMuur = { wx, wy: wy - staat.doel.hoogte, deel };
+        doelRingNu = { ...doelOpMuur, aanval: false };
       } else {
-        ctx.strokeStyle = `rgba(${staat.doel.aanval ? '255, 120, 100' : '255, 233, 138'}, ${Math.min(1, deel * 1.5)})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(wx, wy, 8 + 12 * (1 - deel), 4 + 6 * (1 - deel), 0, 0, Math.PI * 2);
-        ctx.stroke();
+        doelRing(wx, wy, deel, staat.doel.aanval);
+        doelRingNu = { wx, wy, deel, aanval: staat.doel.aanval };
       }
     }
 
@@ -1466,11 +1480,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     // Stuur je soldaten de muur op, dan licht de ring boven op de muur op.
     if (doelOpMuur) {
       const d = doelOpMuur;
-      ctx.strokeStyle = `rgba(255, 233, 138, ${Math.min(1, d.deel * 1.5)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(d.wx, d.wy, 8 + 12 * (1 - d.deel), 4 + 6 * (1 - d.deel), 0, 0, Math.PI * 2);
-      ctx.stroke();
+      doelRing(d.wx, d.wy, d.deel, false);
     }
 
     // Het leven van beschadigde bouwwerken en van je burcht.
@@ -1744,10 +1754,19 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     nabewerking.toepassen(ctx, canvas);
 
     // De sneeuwstorm (level 9): een witte wand over alles, met heldere plekken rond je eigen mannen.
-    if (staat.storm && staat.storm.sterkte() > 0) tekenStorm(staat.storm.sterkte(), staat.storm.zicht(), t, staat.eenheden);
+    if (staat.storm && staat.storm.sterkte() > 0) {
+      tekenStorm(staat.storm.sterkte(), staat.storm.zicht(), t, staat.eenheden);
+      // Je eigen bevel zie je door de storm heen.
+      if (doelRingNu) {
+        ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]);
+        doelRing(doelRingNu.wx, doelRingNu.wy, doelRingNu.deel, doelRingNu.aanval);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);   // zoals tekenStorm hem achterlaat
+      }
+    }
 
     // Rutgers schreeuw boven alles (zeeleven).
     if (staat.zee) { ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]); staat.zee.tekenBoven(ctx); }
+    if (staat.heerRoep) { ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]); staat.heerRoep.tekenBoven(ctx); }
 
     // Weer en waas van het landschap van dit level. Het weer hangt in de wereld
     // (beweegt niet mee met de camera); de waas ligt over het hele scherm.

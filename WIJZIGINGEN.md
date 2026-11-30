@@ -1673,7 +1673,37 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Nieuwe tests: tests/koper137.mjs (4), tests/heldherstel137.mjs (4), tests/torentik137.mjs (4); ijsmeer129 nu 18; saboteur124 nu ook met toren (5).
 - Tests storm128 en level9_75 aangepast: ze zetten zelf zieners neer om de zienersregels te blijven controleren.
 
-## 0.138.2
+## 0.139.0: in elk level wacht de volgende aanval tot de laatste man van de vorige dood is
+- Karels regel (25 november) gold alleen in level 8 (golven.js, 0.120.2). In de andere levels liep de klok door vanaf het moment dat een aanval vertrok. Nu centraal in strijd.js: `golfMannen` (de mannen van de laatste aanval, `stuurLeger` met telAls), `golfOver()`, en in de stand `golfBezig`.
+- Rode heer (rood.js): `sinds` telt alleen als de vorige aanval verslagen is; de aanval zelf gaat ook pas dan. Aanvalsrooster (Greyford, rood.js `roosterStap`): de klok staat stil tijdens een aanval. Klok zonder heer (strijd.js): idem.
+- Level 4 (The Fen, doel.js): de golven komen niet meer op vaste momenten. Na de laatste man van een golf duurt het `tussen` seconden tot de volgende. Tussen gezet op 60 (was 120) en `aantal` op 3, zodat de drie golven (12, 20, 25) nog binnen de 10 minuten passen. Schatting: Karel moet spelen. De klok linksboven toont tijdens een golf "Raiders, N left".
+- Level 6 (Giant's Spine, loodsen.js): `s.volgende = -1` zolang er mannen van de golf leven; daarna de gewone wachttijd.
+- Vangnet zoals in level 8: zijn er 60 s lang nog maar 1 tot 3 mannen van de aanval over (vast of onbereikbaar), dan vluchten ze ("The last attackers lose heart and flee."). Uitvallen tellen niet als aanval. Na herladen midden in een aanval tellen alle aanvallers mee.
+- Test nieuw: tests/golfregel139.mjs (13). Aangepast: hut70, golven77 (doden de golf eerst). Al rood vóór deze wijziging: golven109 (Rutger), groei41, heren35 (level 8), hut36, veldheer38.
+
+## 0.140.0
+- Haven: nieuwe knop Repeat in het havenbord (naast Close). Staat hij aan, dan vaart het schip na terugkomst en lossen meteen opnieuw uit met dezelfde order (zelfde kant, goed en partij). Aanzetten kan terwijl het schip op zee is (geldt voor die order) of aan de kade (geldt voor de volgende Buy of Sell). Nog eens tikken zet hem uit.
+- Kan de herhaling niet (te weinig goud, goederen of ruimte), dan wacht het schip aan de kade met een melding ('Repeat waits at the quay: ...') en vaart vanzelf zodra het weer kan. Repeat wordt bewaard bij opslaan.
+- Fout opgelost: de havenklok toonde 1:00 bij 1:59 resterend.
+- Nieuwe Engelse teksten (na te lezen): 'Repeat', 'Repeat: on', 'Repeats: buy 10 wood.', 'Repeat on. ...', 'Repeat off. ...', 'Repeat waits at the quay: ...', 'Repeat: your ship sails again to ...'. tests/herhaal140.mjs (14 goed). Niet op de iPhone gezien.
+
+## 0.141.0
+- Fout opgelost (level 9): de gele ring waar je soldaten heen stuurt was onzichtbaar tijdens een sneeuwstorm. De storm (witte laag, alleen open rond je eigen mannen) werd over de ring heen getekend. Nu komt de ring in een storm nog eens bovenop (tekenaar.js `doelRing`, `doelRingNu`).
+- De ring heeft nu overal een donkere rand onder het geel en is iets feller geel, zodat hij ook op sneeuw en licht zand te zien is. Ook de ring op de muur.
+- Gecontroleerd met screenshots in level 2, 8 en 9 (met en zonder storm). Niet op de iPhone gezien.
+## 0.141.1
+- Fout hersteld (level 9): het rode kasteel staat op een terras en wordt daardoor hoger getekend. Een tik op een rode muur zocht op de grond onder het terras en miste vaak (in de test 162 van de 240 tikken). Nu houdt de tik rekening met de hoogte van het terras: alle 240 raak.
+- Ook een gewone tik op het terras (lopen naar een plek, bijvoorbeeld binnen het rode kasteel) geeft nu de tegel waar je op tikt, en je eigen muren op een terras zijn goed aan te tikken (js/main.js grondOnder, muurOnder, roodOnder).
+- Nieuwe test: tests/roodtik140.mjs (3). spel.tikDoel voor tests.
+
+## 0.142.0: de rode heer roept in een tekstwolkje boven zijn hoofd
+- Karels wens: wolkjes die van het poppetje afkomen, zoals bij Rutger in White Dike, niet in de verhaalbalk bovenaan.
+- Nieuw: js/heerroep.js. Een wolkje (crème, donkerrode rand, puntje naar de heer, tot drie regels) boven de rode heer, 6 seconden; wolkjes wachten op elkaar. Elke 40 tot 70 seconden een losse kreet uit `kreten` in campagne.json (5 per heer), als er even niets gezegd is.
+- De 75 heerzinnen uit 0.131.0 hebben nu `"bubbel": true` en komen als wolkje (verhaal.js). Staat de heer niet op de kaart of is hij dood, dan komt de zin toch in de balk. De oude verhaalzinnen van de heer (zoals een overgave) blijven in de balk.
+- Niet in de proloog en niet in White Dike (Rutger heeft daar zijn eigen wolkje).
+- Tests: tests/heerroep142.mjs (28, met schermafdrukken per level), tests/heren131.mjs (27).
+
+## 0.142.1
 - Fout opgelost: soms zwarte vlakken met witte lijnen door het beeld (iPhone). Oorzaak: te veel canvasgeheugen. Safari op de iPhone kapt rond 224 MB af; het spel zat bij de start van een level al op ongeveer 224 MB (gemeten in Chrome, 859 x 396, pixelratio 3), en bij schuiven en uitzoomen kwam er geheugen bij.
 - Poppetjes en machines (soldaten.js, machines.js, werkers) worden pas getekend als een soort voor het eerst in beeld komt (assets.js `uitgesteld`, tekenaar.js `soldaten` met getters). Start van level 3 nu ongeveer 94 MB.
 - Tijdelijke doeken bij het tekenen van poppetjes (heren.js, soldaten.js, machines.js), weggegooide grondstukken (landschap.js) en het oude stormdoek geven hun geheugen meteen terug (breedte en hoogte op 0).

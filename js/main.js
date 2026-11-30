@@ -38,6 +38,7 @@ import { maakBouwLes } from './bouwles.js';
 import { maakHeldenLes } from './heldenles.js';
 import { maakGolven } from './golven.js';
 import { maakZeeleven } from './zeeleven.js';
+import { maakHeerRoep } from './heerroep.js';
 import { maakFiguranten } from './figuranten.js';
 import { maakSlachting } from './slachting.js';
 import { maakDoel } from './doel.js';
@@ -138,7 +139,12 @@ async function start() {
   // Het verhaal: berichten van de figuren op hun moment (stap 31).
   let proloog = null;   // alleen in de proloog (js/proloog.js)
   let doel = null;      // een level met een eigen doel, zoals de hut in level 4 (js/doel.js)
-  const verhaal = maakVerhaal({ campagne: missies, missie, toon: (b) => ui.toonVerhaal(b) });
+  // 0.142.0: de rode heer roept in een wolkje boven zijn hoofd (heerroep.js, aangemaakt zodra de strijd er is).
+  let heerRoep = null;
+  const verhaal = maakVerhaal({
+    campagne: missies, missie, toon: (b) => ui.toonVerhaal(b),
+    wolk: { kan: () => !!(heerRoep && heerRoep.kan()), roep: (t) => heerRoep && heerRoep.roep(t) },
+  });
   const verhaalStand = () => ({ ...strijd.stand(), koning: strijd.koning(0), roodKoning: strijd.koning(1) });
 
   // Wat er in dit level nieuw is: de beloning van het level ervoor.
@@ -318,6 +324,7 @@ async function start() {
     vissers: visserij,
     schepen: () => [...haven.schepen(), ...visserij.schepen(), ...(doel && doel.schepen ? doel.schepen() : []), ...(zeeleven ? zeeleven.schepen() : [])],
     zee: null,
+    heerRoep: null,
     ijs: null,
     storm: null,
     ladders: () => strijd.ladders(),
@@ -673,9 +680,10 @@ async function start() {
   let handelBericht = '';
   let havenModus = 'koop';
   let havenPartij = 1;
-  const klok = (s) => `${Math.floor(s / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
+  const klok = (s) => { const t = Math.ceil(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };   // 0.140.0: 119.7 s was 1:00, nu 2:00
   // De haven (0.119.0): een bord. Goed, kant en hoeveelheid kies je alleen; pas "Confirm" bestelt.
   let havenGoed = null;
+  let havenHerhaal = false;   // Repeat aangezet terwijl het schip aan de kade ligt: geldt voor de volgende bestelling (0.140.0)
   const toonHaven = () => {
     const hr = haven.regels;
     const info = haven.info(handelVak);
@@ -691,7 +699,12 @@ async function start() {
     let schip;
     if (o && o.tijd > 0) schip = { tekst: o.soort === 'koop' ? `Ship at sea. Back in ${klok(o.tijd)} with ${o.aantal} ${klein(o.naam)}.` : `Ship at sea. Back in ${klok(o.tijd)} with ${o.goud} gold.`, voortgang: 1 - o.tijd / info.reis };
     else if (o) schip = { tekst: `Ship at the quay: no room for ${o.rest} ${klein(o.naam)}.`, voortgang: 1 };
+    else if (info.herhaal && info.herhaalReden) schip = { tekst: `Repeat waits at the quay: ${info.herhaalReden}.`, voortgang: null };
     else schip = { tekst: 'Your ship is at the quay, ready to sail.', voortgang: null };
+    if (info.herhaal) {
+      const hh = info.herhaal;
+      schip.tekst += ` Repeats: ${hh.soort === 'koop' ? 'buy' : 'sell'} ${hh.partijen * hr.per} ${klein(hh.naam)}.`;
+    }
     // Wat de bevestigknop en de som laten zien
     let som, bevestig;
     if (!havenGoed) {
@@ -722,16 +735,29 @@ async function start() {
       }),
       som,
       bevestig,
+      herhaal: { aan: !!info.herhaal || (!o && havenHerhaal) },
     }, (sleutel) => {
       const [soort, waarde] = sleutel.split(':');
       if (soort === 'modus') { havenModus = waarde; handelBericht = ''; geluid.speel('ui_click'); }
       else if (soort === 'partij') { havenPartij = +waarde; handelBericht = ''; geluid.speel('ui_click'); }
       else if (soort === 'goed') { havenGoed = waarde; handelBericht = ''; geluid.speel('ui_click'); }
+      else if (sleutel === 'herhaal') {
+        geluid.speel('ui_click');
+        if (info.herhaal) { haven.zetHerhaal(handelVak, null); havenHerhaal = false; handelBericht = 'Repeat off. The ship stays at the quay after this trip.'; }
+        else if (o) {
+          haven.zetHerhaal(handelVak, { soort: o.soort, naam: o.naam, partijen: o.partijen || Math.max(1, Math.round(o.aantal / hr.per)) });
+          handelBericht = 'Repeat on. When the ship is back, it sails again with the same order.';
+        } else {
+          havenHerhaal = !havenHerhaal;
+          handelBericht = havenHerhaal ? `Repeat on. Press ${koop ? 'Buy' : 'Sell'}: the ship keeps repeating that order.` : '';
+        }
+      }
       else if (sleutel === 'bevestig') {
         if (!havenGoed) { geluid.speel('ui_denied'); handelBericht = 'Choose goods first.'; }
         else {
           const reden = haven.bestel(handelVak, havenModus, havenGoed, havenPartij);
           if (reden) geluid.speel('ui_denied');
+          else if (havenHerhaal) { haven.zetHerhaal(handelVak, { soort: havenModus, naam: havenGoed, partijen: havenPartij }); havenHerhaal = false; }
           handelBericht = reden ? `Not possible: ${reden}.` : '';
         }
       }
@@ -795,7 +821,7 @@ async function start() {
   };
   verversHandel = () => { if (handelVak >= 0) toonHandel(); else if (zagerVak >= 0) toonZagerij(); };
   ui.opHandelSluit(() => { handelVak = -1; handelBericht = ''; zagerVak = -1; zagerBericht = ''; ui.toonHandel({ open: false }); });
-  ui.opHavenSluit(() => { handelVak = -1; handelBericht = ''; havenGoed = null; ui.toonHandel({ open: false }); });
+  ui.opHavenSluit(() => { handelVak = -1; handelBericht = ''; havenGoed = null; havenHerhaal = false; ui.toonHandel({ open: false }); });
 
   // Soldaten kiezen: de knoppen rechts onderin en de uitleg erboven.
   let kaderAan = false;        // staat de knop Kader aan?
@@ -1039,13 +1065,36 @@ async function start() {
   };
   // 0.137.2: we lopen alle hoogtes af (stap 4), niet alleen de bovenkanten. Eerder telde een tik
   // midden op de romp van een toren niet, want die viel tussen de hoogte van muur en toren in.
+  // Terrassen (level 9, kaart.lift): wat op een hoger vak staat, wordt zoveel pixels hoger getekend.
+  // Een tik moet daar rekening mee houden, anders zoekt hij op de grond onder het terras.
+  const liftOp = (vak) => (kaart.lift ? kaart.lift[vak] || 0 : 0);
+  const liftMax = () => { if (!kaart.lift) return 0; let m = 0; for (let i = 0; i < kaart.lift.length; i++) if (kaart.lift[i] > m) m = kaart.lift[i]; return m; };
+  // De grondtegel onder een punt. Op een terras ligt het bovenvlak zoveel pixels hoger; van alle tegels
+  // die het punt kunnen raken, telt de voorste (die wordt het laatst getekend).
+  const grondOnder = (wx, wy) => {
+    const plat = wereldNaarRaster(wx, wy);
+    let beste = { x: Math.floor(plat.x), y: Math.floor(plat.y) };
+    if (!kaart.lift) return beste;
+    if (!kaart.liftNiveaus) kaart.liftNiveaus = [...new Set(kaart.lift)].filter((v) => v > 0);
+    let besteL = liftOp(beste.y * kaart.breedte + beste.x) === 0 && binnenKaart(kaart, beste.x, beste.y);
+    for (const L of kaart.liftNiveaus) {
+      const r = wereldNaarRaster(wx, wy + L);
+      const x = Math.floor(r.x), y = Math.floor(r.y);
+      if (!binnenKaart(kaart, x, y) || liftOp(y * kaart.breedte + x) !== L) continue;
+      if (!besteL || x + y > beste.x + beste.y) { beste = { x, y }; besteL = true; }
+    }
+    return beste;
+  };
   const muurOnder = (wx, wy) => {
     let beste = null;
-    for (let h = 0; h <= muurHoogtes[0]; h += 4) {
+    for (let h = 0; h <= muurHoogtes[0] + liftMax(); h += 4) {
       const r = wereldNaarRaster(wx, wy + h);
       const x = Math.floor(r.x);
       const y = Math.floor(r.y);
-      if (!leger.isMuur(x, y) || hoogteOp(y * kaart.breedte + x) < h - 4) continue;
+      if (!leger.isMuur(x, y)) continue;
+      const vak = y * kaart.breedte + x;
+      const L = liftOp(vak);
+      if (h < L - 4 || h > L + hoogteOp(vak) + 4) continue;
       // Liggen er meer onder je vinger, dan telt de voorste.
       if (!beste || x + y > beste.x + beste.y) beste = { x, y };
     }
@@ -1057,13 +1106,15 @@ async function start() {
   const hoogste = Math.max(0, ...hoogtes);
   const roodOnder = (wx, wy) => {
     let beste = null;
-    for (let h = 0; h <= hoogste; h += 6) {
+    for (let h = 0; h <= hoogste + liftMax(); h += 6) {
       const r = wereldNaarRaster(wx, wy + h);
       const x = Math.floor(r.x);
       const y = Math.floor(r.y);
       if (!binnenKaart(kaart, x, y)) continue;
       const vak = y * kaart.breedte + x;
-      if (!strijd.isVanRood(vak) || hoogteOp(vak) < h - 6) continue;
+      if (!strijd.isVanRood(vak)) continue;
+      const L = liftOp(vak);
+      if (h < L - 6 || h > L + hoogteOp(vak) + 6) continue;
       // Liggen er meer onder je vinger, dan telt de voorste.
       if (!beste || x + y > beste.x + beste.y) beste = { x, y, vak };
     }
@@ -1471,6 +1522,9 @@ async function start() {
     onderweg: () => (doel && doel.stand ? doel.stand().onderweg : 0),
   }) : null;
   staat.zee = zeeleven;
+  // De rode heer roept in elk level (niet in de proloog en niet in White Dike: daar roept Rutger al).
+  heerRoep = missie && !missie.proloog && !missie.zeeleven ? maakHeerRoep({ koning: () => strijd.koning(1), kreten: missie.kreten || [] }) : null;
+  staat.heerRoep = heerRoep;
   staat.ijs = ijs;
   // Je poorten gaan vanzelf dicht als er vijandelijke soldaten dichtbij komen (js/poortwacht.js).
   const poortwacht = maakPoortwacht({
@@ -1565,9 +1619,7 @@ async function start() {
     tik: (sx, sy) => {
       if (meting.isBezig()) return;
       const wereld = camera.schermNaarWereld(sx, sy);
-      const raster = wereldNaarRaster(wereld.x, wereld.y);
-      const x = Math.floor(raster.x);
-      const y = Math.floor(raster.y);
+      const { x, y } = grondOnder(wereld.x, wereld.y);
       if (bouw.sleutel) {
         if (binnenKaart(kaart, x, y)) tikBouw(x, y);
         return;
@@ -1903,6 +1955,7 @@ async function start() {
       if (proloog) { if (!leest) proloog.stap(dt); gids.stap(dt); figuranten.stap(dt, proloog.fase()); ui.beperkBouw(proloog.bouwSleutel()); ui.beperkKnoppen(proloog.mag); if (kazerneVak >= 0 && !proloog.mag('kazerne')) sluitKazerne(); }   // opleidles klaar: het kazernepaneel dicht
       if (doel && !lesLoopt()) doel.stap(dt);   // havenles: de golven wachten
       if (zeeleven) zeeleven.stap(dt);
+      if (heerRoep) heerRoep.stap(dt);
       if (hinderlaag && !strijd.uitslag()) hinderlaag.stap(dt);
       if (reserve) reserve.stap(dt);
       if (storm && !lesLoopt() && !strijd.uitslag()) storm.stap(dt);
@@ -1957,7 +2010,9 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid };
+  window.spel = { heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+    // voor tests: welk bouwwerk ligt onder een punt op het scherm
+    tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 }
 
 // Zorgt dat het spel ook zonder internet start (zie sw.js) en dat je na

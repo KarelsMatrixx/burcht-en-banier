@@ -255,7 +255,9 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
 
   // Eén rekenstap, vanuit strijd.stap().
   function stap() {
-    sinds += dt;
+    // De klok naar zijn volgende aanval telt pas als de laatste man van zijn vorige aanval dood is (0.139.0).
+    const golfVoorbij = strijd.golfOver ? strijd.golfOver() : true;
+    if (golfVoorbij) sinds += dt;
     if (groei) groei.stap(dt);
     const uit = inkomen();
     for (const k of GRONDSTOFFEN) voorraad[k] = Math.min(H.voorraadMax, voorraad[k] + uit[k] * dt);
@@ -293,7 +295,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     }
     if (RO) return;
     // Mist hij nog belegeringstuig, dan wacht hij daar hooguit 40 s extra op.
-    if (sinds >= wachtTijd() && sterkte() >= doel() && (!belegNu() || sinds >= wachtTijd() + 40)) {
+    if (golfVoorbij && sinds >= wachtTijd() && sterkte() >= doel() && (!belegNu() || sinds >= wachtTijd() + 40)) {
       stuur((n) => `Attack ${aanvallen + 1}! ${n} ${n === 1 ? 'enemy is' : 'enemies are'} coming at you from the red keep.`, true);
       opVerandering();
     }
@@ -302,6 +304,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
   let uitvalKijk = 2;
   // Het rooster: waarschuwen, en op tijd de aanval sturen (samengesteld op het moment zelf).
   function roosterStap() {
+    if (strijd.golfOver && !strijd.golfOver()) return;   // eerst moet de vorige aanval verslagen zijn (0.139.0)
     roosterKlok -= dt;
     if (!roosterSoort) roosterSoort = veld.kiesSoort(aanvallen + 1);
     if (!gewaarschuwd && roosterKlok <= 40) {

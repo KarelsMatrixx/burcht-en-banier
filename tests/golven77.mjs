@@ -27,6 +27,8 @@ check('60 soldaten in het kamp', gar === 60, gar);
 await p.evaluate(() => { const st = window.spel.strijd; const orig = st.stuurLeger.bind(st); window.__golven = []; st.stuurLeger = (inh, telAls) => { window.__golven.push(Object.values(inh).reduce((x, y) => x + y, 0)); return orig(inh, telAls); }; });
 for (const t of [240.5, 360.5, 480.5]) {
   await p.evaluate((t) => { const s = window.spel; s.doel.zetTijd(t); for (let i = 0; i < 8; i++) { s.eenheden.stap(0.1); s.strijd.stap(); s.doel.stap(0.1); } }, t);
+  // 0.139.0: de volgende golf komt pas als deze verslagen is
+  await p.evaluate(() => { const s = window.spel; for (const e of s.strijd.golfMannen()) { e.leven = 0; e.dood = true; } for (let i = 0; i < 8; i++) { s.eenheden.stap(0.1); s.strijd.stap(); s.doel.stap(0.1); } });
 }
 const tel = await p.evaluate(() => window.__golven);
 console.log('golven', JSON.stringify(tel));

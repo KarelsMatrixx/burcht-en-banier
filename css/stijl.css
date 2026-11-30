@@ -1570,6 +1570,7 @@ button.actief .knop-lijn { color: #3a2614; }
 #haven-som small { font-size: 11px; opacity: 0.85; }
 #haven-bevestig { background: rgba(150, 112, 40, 0.96); border-color: #f3d37a; font-weight: 700; min-width: 128px; }
 #haven-bevestig.verkoop { background: rgba(52, 110, 48, 0.96); border-color: #bfe8b4; }
+#haven-herhaal { min-width: 0; padding: 0 10px; }
 #haven-bevestig.kanniet { background: rgba(60, 56, 46, 0.9); border-color: rgba(241, 234, 216, 0.25); opacity: 0.6; }
 
 /* 0.121.0: Formatie en Hold staan boven de knoppen Box, All, None, rechts uitgelijnd. */

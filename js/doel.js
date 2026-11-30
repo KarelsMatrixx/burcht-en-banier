@@ -119,25 +119,32 @@ export function maakDoel({ missie, kaart, bouwer, strijd, wegvinder, leger, kijk
       over -= inhoud[k];
     });
     s.golven++;
+    s.volgende = null;   // de klok naar de volgende golf wacht tot de laatste man van deze golf dood is (0.139.0)
     strijd.stuurLeger(inhoud, true);
     toonMelding(`Brandt's hunters are coming for the hut! Wave ${s.golven}: ${n} men.`);
     bewaar();
   }
 
   // Wanneer de volgende golf komt (seconden), of -1 als er geen golf meer komt voor de tijd om is.
-  // Een golf komt zodra s.tijd het moment bereikt, maar niet meer in de laatste 15 seconden (zie stap).
+  // Sinds 0.139.0 telt de klok pas als de laatste man van de vorige golf dood is: s.volgende is het moment
+  // (in s.tijd) van de volgende golf, of null zolang er nog mannen van de vorige golf leven.
+  // Een golf komt niet meer in de laatste 15 seconden (zie stap).
   const eersteGolf = g.eerste || 45;
   const tussenGolf = g.tussen || 55;
   const laatsteMoment = (d.duur || 480) - 15;
+  if (s.volgende === undefined) s.volgende = s.golven === 0 ? eersteGolf : null;   // een oud bewaard spel
+  const golfBezig = () => s.volgende === null;
   const volgendeGolf = () => {
-    const moment = eersteGolf + s.golven * tussenGolf;
-    return moment < laatsteMoment ? moment - s.tijd : -1;
+    if (golfBezig()) return Infinity;
+    return s.volgende < laatsteMoment ? s.volgende - s.tijd : -1;
   };
-  // Hoeveel golven komen er in totaal in dit level.
-  const aantalGolven = Math.max(1, Math.ceil((laatsteMoment - eersteGolf) / tussenGolf));
+  // Hoeveel golven komen er in totaal in dit level (g.aantal, anders zoveel als er volgens de klok passen).
+  const aantalGolven = g.aantal || Math.max(1, Math.ceil((laatsteMoment - eersteGolf) / tussenGolf));
   const toonKlok = () => {
     if (!toonAanvalKlok) return;
     if (s.fase === 1) { toonAanvalKlok(null); return; }
+    if (golfBezig()) { toonAanvalKlok({ over: strijd.golfMannen().length, golf: s.golven, totaal: aantalGolven }); return; }
+    if (s.golven >= aantalGolven) { toonAanvalKlok(null); return; }
     const nog = volgendeGolf();
     if (nog < 0) { toonAanvalKlok(null); return; }
     toonAanvalKlok({ seconden: Math.max(0, Math.ceil(nog)), golf: Math.min(aantalGolven, s.golven + 1), totaal: aantalGolven });
@@ -239,7 +246,13 @@ export function maakDoel({ missie, kaart, bouwer, strijd, wegvinder, leger, kijk
       kijk = 0;
       const over = Math.max(0, (d.duur || 480) - s.tijd);
       toonTaak(`Hold Gesina's hut: ${klok(over)} left`);
-      if (s.tijd >= eersteGolf + s.golven * tussenGolf && over > 15) stuurGolf();
+      // De vorige golf is verslagen: nu pas begint de klok naar de volgende.
+      if (golfBezig() && strijd.golfOver()) {
+        s.volgende = s.tijd + tussenGolf;
+        bewaar();
+        if (s.golven < aantalGolven && s.volgende < laatsteMoment) toonMelding(`Wave ${s.golven} is beaten. The next one comes in ${klok(tussenGolf)}.`);
+      }
+      if (!golfBezig() && s.golven < aantalGolven && s.tijd >= s.volgende && over > 15) stuurGolf();
       toonKlok();
       const h = strijd.hut();
       if (h && h.staat && h.leven < h.max / 2 && !s.gemeld.half) {
@@ -259,6 +272,7 @@ export function maakDoel({ missie, kaart, bouwer, strijd, wegvinder, leger, kijk
     // Opnieuw beginnen: klok terug, hut terug.
     wis() {
       s = nieuw();
+      s.volgende = eersteGolf;
       try { localStorage.removeItem(geheugen); } catch (e) { /* niet erg */ }
       zetHut();
       if (loopt) {
@@ -275,5 +289,6 @@ export function maakDoel({ missie, kaart, bouwer, strijd, wegvinder, leger, kijk
     // Voor de tests.
     stand: () => ({ ...s }),
     zetTijd(t) { s.tijd = t; },
+    golfBezig,
   };
 }
