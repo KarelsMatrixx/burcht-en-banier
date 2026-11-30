@@ -1672,3 +1672,11 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Fout hersteld (alle levels): soldaten op een toren zetten. Een tik midden op de romp van een toren telde niet; de soldaat liep dan naar de grond ernaast. Nu werkt de hele toren, van voet tot kantelen (js/main.js muurOnder loopt alle hoogtes af).
 - Nieuwe tests: tests/koper137.mjs (4), tests/heldherstel137.mjs (4), tests/torentik137.mjs (4); ijsmeer129 nu 18; saboteur124 nu ook met toren (5).
 - Tests storm128 en level9_75 aangepast: ze zetten zelf zieners neer om de zienersregels te blijven controleren.
+
+## 0.139.0: in elk level wacht de volgende aanval tot de laatste man van de vorige dood is
+- Karels regel (25 november) gold alleen in level 8 (golven.js, 0.120.2). In de andere levels liep de klok door vanaf het moment dat een aanval vertrok. Nu centraal in strijd.js: `golfMannen` (de mannen van de laatste aanval, `stuurLeger` met telAls), `golfOver()`, en in de stand `golfBezig`.
+- Rode heer (rood.js): `sinds` telt alleen als de vorige aanval verslagen is; de aanval zelf gaat ook pas dan. Aanvalsrooster (Greyford, rood.js `roosterStap`): de klok staat stil tijdens een aanval. Klok zonder heer (strijd.js): idem.
+- Level 4 (The Fen, doel.js): de golven komen niet meer op vaste momenten. Na de laatste man van een golf duurt het `tussen` seconden tot de volgende. Tussen gezet op 60 (was 120) en `aantal` op 3, zodat de drie golven (12, 20, 25) nog binnen de 10 minuten passen. Schatting: Karel moet spelen. De klok linksboven toont tijdens een golf "Raiders, N left".
+- Level 6 (Giant's Spine, loodsen.js): `s.volgende = -1` zolang er mannen van de golf leven; daarna de gewone wachttijd.
+- Vangnet zoals in level 8: zijn er 60 s lang nog maar 1 tot 3 mannen van de aanval over (vast of onbereikbaar), dan vluchten ze ("The last attackers lose heart and flee."). Uitvallen tellen niet als aanval. Na herladen midden in een aanval tellen alle aanvallers mee.
+- Test nieuw: tests/golfregel139.mjs (13). Aangepast: hut70, golven77 (doden de golf eerst). Al rood vóór deze wijziging: golven109 (Rutger), groei41, heren35 (level 8), hut36, veldheer38.

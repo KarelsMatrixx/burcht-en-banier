@@ -619,7 +619,8 @@
     "leven": 900,
     "golven": {
      "eerste": 240,
-     "tussen": 120,
+     "tussen": 60,
+     "aantal": 3,
      "begin": 12,
      "erbij": 8,
      "max": 25,

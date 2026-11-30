@@ -74,11 +74,20 @@ check('klok wordt rood vlak voor de golf', await p.evaluate(() => document.query
 await p.evaluate(() => window.spel.doel.zetTijd(239.2));
 await p.waitForFunction(() => window.spel.doel.stand().golven >= 1, null, { timeout: 5000 }).catch(() => {});
 await p.waitForTimeout(800);
-const na = await el('#aanvalklok');
-check('na de golf: ongeveer 2:00 en golf 2', /1:[5]\d|2:00/.test(na.tekst) && /Wave 2 of 3/.test(na.tekst), na.tekst);
-check('na de golf niet meer rood', !(await p.evaluate(() => document.querySelector('#aanvalklok').classList.contains('dichtbij'))));
+// 0.139.0: tijdens de golf wacht de klok; hij toont hoeveel mannen er nog over zijn
+const tijdens = await el('#aanvalklok');
+check('tijdens de golf: Raiders en golf 1', /Raiders/.test(tijdens.tekst) && /Wave 1 of 3/.test(tijdens.tekst), tijdens.tekst);
 const vijanden = await p.evaluate(() => window.spel.strijd.vijanden().length);
 check('golf is gekomen', vijanden >= 2, vijanden);
+// Als de laatste man dood is begint de klok: 1:00 tot golf 2
+await p.evaluate(() => { for (const e of window.spel.strijd.golfMannen()) { e.leven = 0; e.dood = true; } });
+await p.waitForTimeout(1200);
+const na = await el('#aanvalklok');
+check('na de golf: ongeveer 1:00 en golf 2', /0:5\d|1:00/.test(na.tekst) && /Wave 2 of 3/.test(na.tekst), na.tekst);
+check('na de golf niet meer rood', !(await p.evaluate(() => document.querySelector('#aanvalklok').classList.contains('dichtbij'))));
+// Voor de looptest hieronder: een nieuwe golf
+await p.evaluate(() => { const d = window.spel.doel; d.zetTijd(d.stand().volgende - 0.2); });
+await p.waitForFunction(() => window.spel.doel.stand().golven >= 2, null, { timeout: 5000 }).catch(() => {});
 // De vijand staat op vrije grond en komt dichter bij de hut
 const loop = await p.evaluate(async () => {
   const s = window.spel; const hut = s.strijd.hut(); const B = s.kaart.breedte; const hx = hut.vak % B, hy = Math.floor(hut.vak / B);
@@ -88,7 +97,9 @@ const loop = await p.evaluate(async () => {
   return { voor, na: afst(), op };
 });
 check('vijand loopt naar de hut', loop.na < loop.voor - 3, JSON.stringify(loop));
-// Geen nieuwe golven in de laatste 15 s: klok weg, hut-tijd blijft
+// Geen nieuwe golven in de laatste 15 s: klok weg, hut-tijd blijft (eerst de golf verslaan)
+await p.evaluate(() => { for (const e of window.spel.strijd.golfMannen()) { e.leven = 0; e.dood = true; } });
+await p.waitForTimeout(1200);
 await p.evaluate(() => window.spel.doel.zetTijd(590));
 await p.waitForTimeout(900);
 const laat = await el('#aanvalklok');

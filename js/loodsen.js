@@ -187,7 +187,7 @@ export function maakLoodsen({ missie, kaart, strijd, wegvinder, toonVerhaal, too
       if (hier > 0) { inhoud[k] = hier; n += hier; }
     }
     s.golven++;
-    s.volgende = s.tijd + wachtNa(s.golven - 1);
+    s.volgende = -1;   // de klok naar de volgende golf wacht tot de laatste man van deze golf dood is (0.139.0)
     s.gewaarschuwd = false;
     strijd.stuurLeger(inhoud, true);
     toonMelding(`${T.wie} ${g.naam} attacks! Wave ${s.golven}: ${n} soldiers.`);
@@ -249,7 +249,12 @@ export function maakLoodsen({ missie, kaart, strijd, wegvinder, toonVerhaal, too
         lambrecht(T.eerste);
       }
       if (!s.volgende) s.volgende = druk.eerste || 150;
-      if (lijst().length) {
+      // De vorige golf is verslagen: nu pas begint de klok naar de volgende.
+      if (s.volgende === -1 && strijd.golfOver()) {
+        s.volgende = s.tijd + wachtNa(s.golven - 1);
+        bewaar();
+      }
+      if (lijst().length && s.volgende > 0) {
         if (s.tijd >= s.volgende) stuurGolf();
         else if (!s.gewaarschuwd && s.tijd >= s.volgende - (druk.waarschuwing || 20)) waarschuw();
       }

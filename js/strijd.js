@@ -78,6 +78,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   let stapNr = 0;
   let golf = 0;                 // hoeveel golven er al gestuurd zijn
   let klok = stappen(R.eersteGolf);   // rekenstappen tot de volgende golf
+  // De mannen van de laatste aanval (0.139.0). De klok naar de volgende aanval telt in elk level pas
+  // als de laatste van hen dood is (Karels regel, eerst alleen in level 8: golven.js).
+  let golfMannen = [];
+  let laatstenTijd = 0;         // seconden dat er nog maar een paar over zijn (zie golfStap)
   let vrede = golven.length === 0;    // gewonnen en verder gespeeld: er komt niemand meer
   let uitslag = null;           // 'gewonnen' of 'verloren': het spel staat stil
   let koningBeschermd = false;   // level 8: de rode koning kan nog niet vallen
@@ -3114,6 +3118,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (telAls) {
       if (aantal) geluid.speel('horn_attack');
+      golfMannen = golfMannen.filter((e) => !e.dood && e.leven > 0).concat(nieuw);
+      laatstenTijd = 0;
       golf++;
       burchtGemeld = false;
       if (!heer && !R.proloog) opMelding(`Attack ${golf}! ${aantal} ${aantal === 1 ? 'enemy is' : 'enemies are'} coming at you from the red keep.`);
@@ -3436,14 +3442,38 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     return { naam: a.naam, wacht: Math.max(0, Math.ceil(((e.heldKlaar || 0) - stapNr) / perSeconde)), actief: e.berserkTot > stapNr };
   }
 
+  // Leeft er nog een man van de laatste aanval? Wie niet meer op de kaart staat telt niet mee.
+  function golfOver() {
+    if (golfMannen.length) {
+      const levend = new Set(vijanden);
+      golfMannen = golfMannen.filter((e) => !e.dood && e.leven > 0 && levend.has(e));
+    }
+    return golfMannen.length;
+  }
+  // Een laatste man die nergens heen gaat (vast, verstopt, onbereikbaar) houdt de aanval niet eeuwig open:
+  // zijn er 60 seconden lang niet meer dan drie over, dan geven ze het op (zoals in level 8, 0.124.3).
+  function golfStap() {
+    const n = golfOver();
+    if (n > 0 && n <= 3) {
+      laatstenTijd += 0.5;
+      if (laatstenTijd >= 60) {
+        for (const e of golfMannen) { e.leven = 0; e.dood = true; rook(e.x, e.y); }
+        golfMannen = [];
+        laatstenTijd = 0;
+        opMelding('The last attackers lose heart and flee.');
+      }
+    } else laatstenTijd = 0;
+  }
+
   function stap() {
     if (uitslag) return;
     stapNr++;
     if (gestaakt) return;
+    if (!R.proloog && stapNr % stappen(0.5) === 0) golfStap();
     if (!stil && !vrede && golven.length && !R.proloog) {
       if (heer) {
         if (rood.leven > 0) heer.stap();
-      } else if (--klok <= 0) {
+      } else if (golfOver() === 0 && --klok <= 0) {
         stuurGolf();
       }
     }
@@ -3602,6 +3632,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     golf,
     golven: golven.length,
     klok: Math.ceil(klok / perSeconde),
+    golfBezig: golfOver(),   // mannen van de laatste aanval die nog leven; de klok staat stil zolang dit > 0 is
     heer: heer ? heer.stand() : null,
     vijanden: aantalAanvallers(),
     wachters: vijanden.length - aantalAanvallers(),
@@ -3623,6 +3654,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     koningRood: koningSleutel ? (koningVan(VIJAND) ? Math.max(1, Math.round(roodKoning.leven)) : 0) : undefined,
     schade: [...schade].map(([vak, s]) => [vak, Math.max(1, Math.round(s.leven))]),
     vijanden: aanvallers().map((e) => [e.vijand, Math.floor(e.x), Math.floor(e.y), Math.max(1, Math.round(e.leven))]),
+    golfBezig: golfOver() ? 1 : 0,
     torenPosten: vijanden.filter((e) => e.torenPost && !e.dood).map((e) => [e.vijand, vakVan(e), Math.max(1, Math.round(e.leven))]),
     garnizoen: garnizoenLijst().map((e) => [e.vijand, Math.floor(e.x), Math.floor(e.y), Math.max(1, Math.round(e.leven)), e.post]),
     // Het kasteel van rood: zijn burcht, wat er vernield is en wie er nog op de muur loopt.
@@ -3700,6 +3732,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         if (vak >= 0) maakVijand(sleutel, vak, leven);
       }
     }
+    // Was er een aanval bezig, dan tellen na het laden alle aanvallers mee (wie bij de golf hoorde is niet bewaard).
+    golfMannen = s.golfBezig === 1 ? aanvallers().slice() : [];
+    laatstenTijd = 0;
     // Het garnizoen van het kamp: zoals bewaard (ook als het al is verslagen), of nieuw bij een oudere bewaarde stand.
     if (Array.isArray(s.torenPosten)) {
       for (const regel of s.torenPosten) {
@@ -3752,6 +3787,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     branden.clear();
     golf = 0;
     klok = stappen(R.eersteGolf);
+    golfMannen = [];
+    laatstenTijd = 0;
     if (heer) heer.herstel();
     if (veld) veld.herstel();
     maakRoodKoning();
@@ -3895,6 +3932,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     thuisPlekken: () => burcht.plekken.slice(),
     bouwDoelOp: bouwDoel,
     golfNr: () => golf,
+    golfOver: () => golfOver() === 0,   // is de laatste aanval helemaal verslagen? (0.139.0)
+    golfMannen: () => (golfOver(), golfMannen.slice()),   // voor de tests
     hutVakNr: () => hutVak,
     stappenVan: stappen,
     roodWeg: () => [...roodWeg].filter((vak) => !inBurcht(vak, rood)),
