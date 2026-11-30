@@ -1686,3 +1686,8 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Kan de herhaling niet (te weinig goud, goederen of ruimte), dan wacht het schip aan de kade met een melding ('Repeat waits at the quay: ...') en vaart vanzelf zodra het weer kan. Repeat wordt bewaard bij opslaan.
 - Fout opgelost: de havenklok toonde 1:00 bij 1:59 resterend.
 - Nieuwe Engelse teksten (na te lezen): 'Repeat', 'Repeat: on', 'Repeats: buy 10 wood.', 'Repeat on. ...', 'Repeat off. ...', 'Repeat waits at the quay: ...', 'Repeat: your ship sails again to ...'. tests/herhaal140.mjs (14 goed). Niet op de iPhone gezien.
+
+## 0.141.0
+- Fout opgelost (level 9): de gele ring waar je soldaten heen stuurt was onzichtbaar tijdens een sneeuwstorm. De storm (witte laag, alleen open rond je eigen mannen) werd over de ring heen getekend. Nu komt de ring in een storm nog eens bovenop (tekenaar.js `doelRing`, `doelRingNu`).
+- De ring heeft nu overal een donkere rand onder het geel en is iets feller geel, zodat hij ook op sneeuw en licht zand te zien is. Ook de ring op de muur.
+- Gecontroleerd met screenshots in level 2, 8 en 9 (met en zonder storm). Niet op de iPhone gezien.
