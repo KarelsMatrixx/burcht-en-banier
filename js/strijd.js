@@ -894,6 +894,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (door && door.berserkTot > stapNr) hoeveel *= 2;
     if (doel.berserkTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel / 2));
     doel.leven -= hoeveel;
+    if (hoeveel > 0) doel.geraaktStap = stapNr;   // voor het herstel van helden: wanneer kreeg hij de laatste klap
     if (hoeveel > 0) {
       bloed(doel.x, doel.y, (doel.hoogte || 0) + 8, doel.leven <= 0);
       // Een klap van dichtbij: een lichtflits bij het wapen
@@ -1263,10 +1264,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       vuurbal(e, b.x, b.y, b.burcht ? 44 : 24);
       if (k.def.brand && !b.burcht && HOUT.has(b.soort)) zetBrand(b, k.def.brand);
     } else if (k.def.bereik > 2) pijl(e.x, e.y, 20, b.x, b.y, b.burcht ? 44 : 24, !!k.def.alleenBouw);
-    // De saboteur blaast zichzelf op (0.124.3): de helft van het leven van een muur aan schade (dubbel bij poort, toren en sluis),
-    // en hij sneuvelt erbij. Tegen een hoofdkasteel (alleen in levels zonder koning) blijft het de gewone slag.
+    // De saboteur blaast zichzelf op (0.124.3) en sneuvelt erbij. Sinds 0.137.2: ontploffing is een deel van het eigen
+    // leven van wat hij raakt; 1 = een muur, toren, poort of sluis is in één klap weg. Tegen een hoofdkasteel
+    // (alleen in levels zonder koning) blijft het de gewone slag.
     if (k.def.sabotage && k.def.ontploffing && !b.burcht) {
-      const schadeNu = Math.round(k.def.ontploffing * maxLeven(OBJECT.MUUR, b.van, b.vak) * bouwKeer(k.def, b));
+      const schadeNu = Math.ceil(k.def.ontploffing * maxLeven(b.soort, b.van, b.vak)) + 1;
       effect({ soort: 'vuur', x: b.x, y: b.y, duur: 900 });
       effect({ soort: 'klap', x: e.x, y: e.y, h: 14, duur: 260 });
       geluid.speel('wall_collapse', { x: b.x, y: b.y });
@@ -3338,6 +3340,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     const held = heldVan(SPELER);
     if (!held) return;
     if (held.berserkActief && !(held.berserkTot > stapNr)) held.berserkActief = false;   // de rode gloed gaat uit
+    // Een held krijgt langzaam zijn leven terug: weinig midden in een gevecht, meer als hij even
+    // geen klap heeft gehad (CONFIG.held). Elke halve seconde; hele punten, de rest spaart hij op.
+    if (held.levenMax && held.leven > 0 && held.leven < held.levenMax) {
+      const H = CONFIG.held;
+      const rust = !(held.geraaktStap > stapNr - stappen(H.rustNa));
+      held.herstelRest = (held.herstelRest || 0) + held.levenMax * (rust ? H.herstel : H.herstelInGevecht) * 0.5;
+      const erbij = Math.floor(held.herstelRest);
+      if (erbij > 0) { held.herstelRest -= erbij; held.leven = Math.min(held.levenMax, held.leven + erbij); }
+    }
     const def = krijgVan(held).def;
     const aura = def.aura;
     if (aura && aura.schutterBereik) {

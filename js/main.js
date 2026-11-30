@@ -330,6 +330,7 @@ async function start() {
   const SLOOP = 'sloop';
 
   // Werkt de schim op de kaart en de tekst in de bouwbalk bij.
+  let geenErtsGezegd = false;   // Bartholt over het ontbrekende koper: één keer per spel
   function toonBouw() {
     if (!bouw.sleutel) {
       staat.schim = null;
@@ -370,7 +371,14 @@ async function start() {
       } else if (!goed && werk.lijn && bouw.eind) {
         hint = 'It fits nowhere here (red). Tap another end point.';
       } else if (!goed) {
-        hint = `Not here: ${bouwer.waaromNiet(bouw.begin.x, bouw.begin.y, werk)}.`;
+        const reden = bouwer.waaromNiet(bouw.begin.x, bouw.begin.y, werk);
+        hint = `Not here: ${reden}.`;
+        // Geen erts op de hele kaart (level 9: geen koper): Bartholt zegt het één keer per spel.
+        if (werk.dichtbij && reden === werk.dichtbij.geenOpKaart && !geenErtsGezegd) {
+          geenErtsGezegd = true;
+          const b = missies.figuren.bartholt;
+          ui.toonVerhaal({ naam: b.naam, portret: b.portret, tekst: 'There is no copper ore in these lands, Sire. Build a harbour on the lake and buy copper from the ships.' });
+        }
       } else if (tekort) {
         hint = `Not possible: ${tekort}.`;
         // Wie deze grondstof nog niet binnenkrijgt, heeft een zetje nodig.
@@ -1029,13 +1037,15 @@ async function start() {
     }
     return vakken;
   };
+  // 0.137.2: we lopen alle hoogtes af (stap 4), niet alleen de bovenkanten. Eerder telde een tik
+  // midden op de romp van een toren niet, want die viel tussen de hoogte van muur en toren in.
   const muurOnder = (wx, wy) => {
     let beste = null;
-    for (const h of [...muurHoogtes, 0]) {
+    for (let h = 0; h <= muurHoogtes[0]; h += 4) {
       const r = wereldNaarRaster(wx, wy + h);
       const x = Math.floor(r.x);
       const y = Math.floor(r.y);
-      if (!leger.isMuur(x, y) || (h && hoogteOp(y * kaart.breedte + x) !== h)) continue;
+      if (!leger.isMuur(x, y) || hoogteOp(y * kaart.breedte + x) < h - 4) continue;
       // Liggen er meer onder je vinger, dan telt de voorste.
       if (!beste || x + y > beste.x + beste.y) beste = { x, y };
     }
@@ -1098,6 +1108,7 @@ async function start() {
     if (storm) storm.wis();       // level 9: het weer begint opnieuw (de eerste storm komt weer na 150 s)
     if (valken) valken.wis();
     if (sporen) sporen.wis();
+    geenErtsGezegd = false;     // Bartholt mag het ontbrekende koper weer noemen
     if (ijs) ijs.wis();           // de wakken vriezen weer dicht
     if (sluipers) sluipers.wis();   // level 4: alle dertig plekken staan weer klaar
     sluitKazerne();
@@ -1494,7 +1505,6 @@ async function start() {
   const sporen = missie && missie.sporen ? maakSporen({ kaart, eenheden, storm }) : null;
   staat.valken = valken;
   staat.sporen = sporen;
-  let zienersLaatst = -1;   // hoeveel zieners er de vorige keer leefden
   let beeldOpen = false;   // het verhaalbeeld staat in beeld: het spel wacht
   const GEZIEN = 'burcht-banier.beeldGezien';   // welk level zijn verhaalbeeld al heeft gehad: bij heropenen niet nog eens
   const toonLevelBeeld = () => {
@@ -1898,12 +1908,6 @@ async function start() {
       if (storm && !lesLoopt() && !strijd.uitslag()) storm.stap(dt);
       if (valken && !lesLoopt() && !strijd.uitslag()) valken.stap(dt);
       if (sporen) sporen.stap(dt);
-      // Een ziener gesneuveld (level 9): dat moet je weten, want dan zie je minder in de storm.
-      if (storm) {
-        const n = leger.soldaten().filter((e) => !e.dood && e.soldaat.sleutel === 'ziener').length;
-        if (zienersLaatst > n) ui.toonMelding(n ? 'A seer has fallen. Only one can still see through the storm.' : 'Your last seer has fallen. From now on every storm leaves you blind.', { soort: 'vijand' });
-        zienersLaatst = n;
-      }
       if (sluipers) sluipers.stap(dt);
       slachting.stap(dt);
     },

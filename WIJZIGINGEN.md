@@ -1626,7 +1626,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Tests: helden125 (36, met balans en effecten), heldenles125 (22), golven109 (17, eindbaas 3000). Groen: berserker110, bouwlos121, haven106, bouwles124, legerles121, selectie, hud35, bovenbalk125, handelles116, proloog35, zeeleven112, test_stap15, test_stap17.
 - Na te lezen: niet op een iPhone gezien (schok, ring en tekst op het kleine scherm, volume van de wind). Alle balansgetallen zijn schattingen; nog niet echt tegen een level gespeeld.
 
-## 0.133.1 (concept, nog niet gepusht)
+## 0.133.1
 - Start over in level 9 zet het weer terug: een lopende storm is meteen weg en de eerste storm komt weer na 150 seconden (storm.wis). Ook terug: de valken boven de toren (eerste verkenning weer na 25 s), de sporen weg, de wakken in het ijs weer dicht en de ijsvissers weer op hun plek.
 - Level 9: het open water van het meer bij je haven is nu diep koud blauw met golfjes, zodat je het meteen onderscheidt van het ijs (js/ijs.js tekenWater).
 - Level 9: in het open water zwemmen zeehonden met een kielzog en duiken soms even onder. Ongeveer een op de drie keer zwemt er een naar de ijsrand van de oever, gaat daar 12 tot 37 seconden liggen en glijdt dan terug het water in (js/ijs.js zwemmers). Start over zet ze terug.
@@ -1648,13 +1648,27 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Test opstart130 (12) en test_stap17 groen.
 - Na te lezen: Engelse vertellertekst (door Claude), volume stem en geluid, niet op een iPhone gezien. Stem gemaakt met een gratis ElevenLabs-account: commercieel gebruik nagaan.
 
-## 0.136.1 (concept, nog niet gepusht)
+## 0.136.1
 - Level 9: voetafdrukken, hoefijzers en wielsporen komen alleen nog in de sneeuw en op dichtgevroren water. Op de grijze aarde van paden en erven, op zand en op akkers blijven ze weg (js/sporen.js inSneeuw).
 - tests/leven132.mjs: nieuwe controle dat er geen enkele afdruk op aarde ligt (14).
 
-## 0.137.0 (concept, nog niet gepusht)
+## 0.137.0
 - Level 9: je bouwgebied is twee keer zo ver: tot 28 tegels van het midden van je burcht (was 14). Zo kun je je kasteel en dorp twee keer zo groot maken, passend bij de grotere kaart. Andere levels blijven op 14.
 - Een level kan nu een eigen bouwStraal hebben in data/campagne.json (js/main.js).
 - Level 9: het steen ligt verder van je burcht, naar boven op het scherm (19 tegels schuin omhoog, was 9). Een steengroeve kan erbij, want het valt binnen het nieuwe bouwgebied.
 - Level 9: Bartholt waarschuwt niet meer dat het ijs geen belegeringswerktuigen draagt; die zin is ook uit de introductie gehaald. Je ontdekt het nu zelf.
 - Nieuwe test: tests/bouwgebied137.mjs (9).
+
+## 0.138.1
+- Level 9: je krijgt aan het begin geen twee zieners meer van Gesina. Ook Bartholts bericht over de zieners is weg, net als de zin erover in de introductie en het verhaal.
+- Bartholts tip over de reserve zegt nu: verken zijn flank voordat je het fort bestormt (was: stuur een ziener vooruit). Ontdek je de reserve, dan staat er: Your men spot soldiers hidden on the flank.
+- Ook de stormwaarschuwingen noemen geen zieners meer (Keep your men close together; You see only what stands near your men), en de meldingen over een gesneuvelde ziener zijn weg.
+- Gevolg: in een sneeuwstorm zie je rood alleen nog vlak bij je eigen mannen. De reserve ontdek je door er dichtbij te komen. Na winst krijg je de ziener nog steeds als beloning.
+- Level 9: de kopermijn staat weer in het bouwmenu, maar je kunt hem nergens neerzetten. Probeer je het, dan zegt het spel: there is no copper ore anywhere in these lands. Buy copper from the ships at your harbour. Dit geldt op elke kaart zonder koper (js/bouwen.js, bouwwerken.json geenOpKaart). Bij de eerste poging zegt Bartholt ook: There is no copper ore in these lands, Sire. Build a harbour on the lake and buy copper from the ships. Eén keer per spel; na Start over weer.
+- Level 9: de zwemmende zeehonden zijn weg, en daarmee ook de zeehonden die op de kant gingen liggen. De zeehonden op de ijsschotsen blijven.
+- Helden krijgen langzaam hun leven terug: 2,5% van hun maximum per seconde als ze 5 seconden geen klap hebben gehad, 0,6% per seconde midden in een gevecht (CONFIG.held). Een held met de helft van zijn leven is na ongeveer 20 seconden rust weer heel. Geldt voor jouw held, in elk level.
+- Berserker (24 goud, 3 koper) een stuk sterker: leven 42 naar 90, slag 13 naar 20, sprong 34 naar 55. Tip aangepast.
+- Saboteur: blaast een muur, toren, poort of sluis in één klap weg (ontploffing = het hele eigen leven van wat hij raakt; was de helft van een muur). Tip aangepast. Let op: rood gebruikt saboteurs in level 8, 9 en 10, berserkers in level 8.
+- Fout hersteld (alle levels): soldaten op een toren zetten. Een tik midden op de romp van een toren telde niet; de soldaat liep dan naar de grond ernaast. Nu werkt de hele toren, van voet tot kantelen (js/main.js muurOnder loopt alle hoogtes af).
+- Nieuwe tests: tests/koper137.mjs (4), tests/heldherstel137.mjs (4), tests/torentik137.mjs (4); ijsmeer129 nu 18; saboteur124 nu ook met toren (5).
+- Tests storm128 en level9_75 aangepast: ze zetten zelf zieners neer om de zienersregels te blijven controleren.

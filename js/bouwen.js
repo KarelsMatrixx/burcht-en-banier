@@ -44,6 +44,8 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
   // Geeft een lege tekst als dit bouwwerk hier mag staan, anders de reden.
   function waaromNiet(x, y, werk) {
     if (!binnenKaart(kaart, x, y)) return 'this is off the map';
+    // Staat het erts dat dit werk nodig heeft nergens op de kaart (level 9: geen koper), dan zeggen we dat meteen.
+    if (werk && werk.dichtbij && werk.dichtbij.geenOpKaart && !kaart.object.includes(werk.dichtbij.soort)) return werk.dichtbij.geenOpKaart;
     const i = y * B + x;
     // Je bouwt alleen in de buurt van je eigen burcht (bouwStraal in economie.json).
     const thuis = kaart.start[0];

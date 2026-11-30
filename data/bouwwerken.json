@@ -38,7 +38,7 @@
                      "dichtbij": { "object": "STEEN", "afstand": 1, "reden": "a stone mine must stand right against the rocks" },
                      "tip": "Build it right against the rocks." },
     "kopermijn":   { "naam": "Copper Mine",   "groep": "grondstof",    "object": "KOPERMIJN",   "kosten": { "hout": 20, "planken": 10 }, "werker": "mijnwerker",
-                     "dichtbij": { "object": "IJZER", "afstand": 1, "reden": "a copper mine must stand right against copper ore (rock with orange veins)" },
+                     "dichtbij": { "object": "IJZER", "afstand": 1, "reden": "a copper mine must stand right against copper ore (rock with orange veins)", "geenOpKaart": "there is no copper ore anywhere in these lands. Buy copper from the ships at your harbour" },
                      "tip": "Build it against the rocks with orange veins. Copper is needed for better soldiers and sells for good money." },
     "tarweveld":   { "naam": "Wheat Field",   "groep": "voedsel",    "object": "TARWEVELD",   "kosten": { "hout": 10 }, "werker": "tarweboer",
                      "tip": "The farmer harvests wheat and brings it to the stores. A baker turns it into bread." },

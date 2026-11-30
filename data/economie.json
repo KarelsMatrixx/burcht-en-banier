@@ -802,7 +802,7 @@
    "leven": 44,
    "schade": 0,
    "schadeBouw": 30,
-   "ontploffing": 0.5,
+   "ontploffing": 1,
    "slagTijd": 3.0,
    "bereik": 1.5,
    "zicht": 6,
@@ -810,7 +810,7 @@
    "sabotage": true,
    "verborgen": 3,
    "bouwBonus": { "objecten": ["SLUIS", "LOODS", "POORT", "TOREN", "WACHTTOREN"], "keer": 2 },
-   "tip": "A man of the Silent Folk with a powder keg. Enemies only spot him up close. Blows himself up against a wall for half of that wall's life in damage, twice as much on gates, towers and the sluice. Does not fight soldiers."
+   "tip": "A man of the Silent Folk with a powder keg. Enemies only spot him up close. Blows himself up and brings down a wall, tower or gate in one blast. Does not fight soldiers."
   },  "ziener": {
    "naam": "Seer",
    "meervoud": "Seers",
@@ -869,14 +869,14 @@
     "koper": 3
    },
    "snelheid": 3.1,
-   "leven": 42,
-   "schade": 13,
+   "leven": 90,
+   "schade": 20,
    "schadeBouw": 4,
    "slagTijd": 0.8,
    "bereik": 1.5,
    "zicht": 6,
-   "sprong": { "min": 2.5, "max": 7, "schade": 34, "tijd": 0.45, "wacht": 8, "hoogte": 18, "stoot": 1.4, "stootAantal": 2 },
-   "tip": "A Viking madman with a hammer in each hand and no armour. Fast, and he leaps up to seven tiles onto his target for heavy damage (and a little to those beside it), then hammers on. Dies quickly once the fighting starts.",
+   "sprong": { "min": 2.5, "max": 7, "schade": 55, "tijd": 0.45, "wacht": 8, "hoogte": 18, "stoot": 1.4, "stootAantal": 2 },
+   "tip": "A Viking madman with a hammer in each hand and no armour. Fast, and he leaps up to seven tiles onto his target for heavy damage (and a little to those beside it), then hammers on. No armour, but tough as an ox.",
    "kazerne": "klassiek"
   },
   "rutger": {

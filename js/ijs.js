@@ -226,106 +226,6 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
     ctx.stroke();
   }
 
-  // Zwemmende zeehonden: kop en rug boven water met een spoortje erachter. Soms klimmen ze op de oever
-  // en gaan daar een tijdje liggen, dan glijden ze weer het water in.
-  const zwemmers = [];
-  if (meerTegels.length > 20) {
-    const g = rnd(6100);
-    const aantal = Math.min(4, Math.floor(meerTegels.length / 120) + 2);
-    for (let k = 0; k < aantal; k++) {
-      const w = meerTegels[Math.floor(g() * meerTegels.length)];
-      zwemmers.push({ x: w.x + 0.5, y: w.y + 0.5, bx: w.x + 0.5, by: w.y + 0.5, doel: null, staat: 'zwem', tijd: 0, rust: 8 + g() * 20, kijk: 1, fase: g() * 10, g });
-    }
-  }
-  function nieuwDoel(z) {
-    const g = z.g;
-    // Een op de drie keer naar de kant om te liggen, anders een eind verderop zwemmen
-    if (oeverIjs.length && g() < 0.35) {
-      const o = oeverIjs[Math.floor(g() * oeverIjs.length)];
-      z.doel = { x: o.x + 0.5, y: o.y + 0.5, kant: o };
-    } else {
-      let w = null;
-      for (let p = 0; p < 12; p++) {
-        const q = meerTegels[Math.floor(g() * meerTegels.length)];
-        if (Math.hypot(q.x - z.x, q.y - z.y) < 9) { w = q; break; }
-      }
-      w = w || meerTegels[Math.floor(g() * meerTegels.length)];
-      z.doel = { x: w.x + 0.2 + g() * 0.6, y: w.y + 0.2 + g() * 0.6 };
-    }
-  }
-  function zwemmersStap(dt) {
-    for (const z of zwemmers) {
-      z.tijd += dt;
-      if (z.staat === 'lig') {
-        if (z.tijd > z.rust) { z.staat = 'zwem'; z.tijd = 0; z.doel = null; z.x = z.water.x; z.y = z.water.y; }
-        continue;
-      }
-      if (!z.doel) nieuwDoel(z);
-      const dx = z.doel.x - z.x;
-      const dy = z.doel.y - z.y;
-      const d = Math.hypot(dx, dy);
-      const v = 0.55 * dt;
-      if (Math.abs(dx - dy) > 0.02) z.kijk = dx - dy > 0 ? 1 : -1;
-      if (d <= v) {
-        if (z.doel.kant) {
-          // Op de oever: op de rand van het land, in de richting van het land
-          const o = z.doel.kant;
-          z.water = { x: z.doel.x, y: z.doel.y };
-          z.x = o.x + 0.5 + o.dx * 0.75;
-          z.y = o.y + 0.5 + o.dy * 0.75;
-          z.staat = 'lig';
-          z.tijd = 0;
-          z.rust = 12 + z.g() * 25;
-        }
-        z.doel = null;
-      } else {
-        z.x += (dx / d) * v;
-        z.y += (dy / d) * v;
-      }
-    }
-  }
-  function tekenZwemmers(ctx, links, boven, rechts, onder, t) {
-    for (const z of zwemmers) {
-      const sx = wx(z.x, z.y);
-      const sy = wy(z.x, z.y);
-      if (sx < links - 30 || sx > rechts + 30 || sy < boven - 20 || sy > onder + 20) continue;
-      if (z.staat === 'lig') { tekenZeehond(ctx, sx, sy, { kijk: z.kijk, fase: z.fase }, t); continue; }
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.scale(1.9, 1.9);
-      tekenZwemmer(ctx, z, t);
-      ctx.restore();
-    }
-  }
-  function tekenZwemmer(ctx, z, t) {
-    {
-      const sx = 0;
-      const sy = 0;
-      const k = z.kijk;
-      // Spoortje in het water
-      ctx.strokeStyle = 'rgba(215, 235, 248, 0.55)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(sx - k * 3, sy - 1.5);
-      ctx.lineTo(sx - k * 13, sy - 4);
-      ctx.moveTo(sx - k * 3, sy + 1.5);
-      ctx.lineTo(sx - k * 13, sy + 4);
-      ctx.stroke();
-      // Rug en kop: duikt af en toe even onder
-      const duik = Math.max(0, Math.sin(t / 1700 + z.fase));
-      ctx.fillStyle = '#5d646c';
-      ctx.beginPath();
-      ctx.ellipse(sx - k * 1.5, sy + duik, 5, 1.8 * (1 - duik * 0.7), 0, Math.PI, 0);
-      ctx.fill();
-      ctx.fillStyle = '#868d95';
-      ctx.beginPath();
-      ctx.arc(sx + k * 4, sy - 1.6 + duik * 2, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1d1f22';
-      ctx.fillRect(sx + k * 5 - 0.4, sy - 2.4 + duik * 2, 0.9, 0.9);
-    }
-  }
-
   function tekenMeer(ctx, links, boven, rechts, onder, t) {
     tekenWater(ctx, links, boven, rechts, onder, t);
     // Aangevroren ijs langs de oever: een witte, grillige zoom aan de landkant van het water.
@@ -389,7 +289,6 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
 
   function stap(dt) {
     if (vissers.length) vissersStap(dt);
-    if (zwemmers.length) zwemmersStap(dt);
     const lijst = eenheden.lijst;
     for (let i = 0; i < lijst.length; i++) {
       const e = lijst[i];
@@ -501,7 +400,6 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
     const t = nu();
     if (meerSchotsen.length || oeverIjs.length) tekenMeer(ctx, links, boven, rechts, onder, t);
     if (vissers.length) tekenVissers(ctx, links, boven, rechts, onder, t);
-    if (zwemmers.length) tekenZwemmers(ctx, links, boven, rechts, onder, t);
     for (const w of wakken) {
       const cx = wx(w.x, w.y);
       const cy = wy(w.x, w.y);
@@ -617,7 +515,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   }
 
   return {
-    vissers, zeehonden, zwemmers,
+    vissers, zeehonden,
     stap,
     breek,
     tekenVlak,
@@ -630,7 +528,6 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
       wakken.length = 0;
       zinkers.length = 0;
       for (const v of vissers) v.weg = 0;
-      for (const z of zwemmers) { z.x = z.bx; z.y = z.by; z.doel = null; z.staat = 'zwem'; z.tijd = 0; }
       if (!ijsBegin) return;
       const vakken = new Set();
       for (let i = 0; i < ijsBegin.length; i++) if (ijsBegin[i] && !kaart.ijs[i]) { kaart.ijs[i] = 1; vakken.add(i); }

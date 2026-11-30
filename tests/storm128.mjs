@@ -30,16 +30,20 @@ await p.waitForTimeout(2500);
 const a = await p.evaluate(() => {
   const s = window.spel, k = s.kaart;
   if (s.heldenLes && s.heldenLes.actief()) s.heldenLes.sla();
+  const bijStart = s.leger.soldaten().filter((e) => e.soldaat.sleutel === 'ziener').length;
+  // 0.137.2: je krijgt in level 9 geen zieners meer; voor de proef zetten we er zelf twee neer.
+  const st = k.start[0]; s.leger.geef('ziener', st.y * k.breedte + st.x); s.leger.geef('ziener', st.y * k.breedte + st.x);
   const zieners = s.leger.soldaten().filter((e) => e.soldaat.sleutel === 'ziener');
   // Eén ziener op het ijs, vlak bij het fort; de andere blijft thuis.
   const z = zieners[0];
   z.x = 44.5; z.y = 27.5; z.vorigeX = z.x; z.vorigeY = z.y; z.pad = null;
   window.__z = z;
   s.staat.storm.zetVolgende(0.1);
-  return { storm: !!s.staat.storm, zieners: zieners.length, valk: k.object.indexOf(60), sterkte: s.staat.storm.sterkte() };
+  return { storm: !!s.staat.storm, bijStart, zieners: zieners.length, valk: k.object.indexOf(60), sterkte: s.staat.storm.sterkte() };
 });
 check('level 9 heeft een storm', a.storm);
-check('twee zieners', a.zieners === 2, a.zieners);
+check('geen zieners bij de start van level 9', a.bijStart === 0, a.bijStart);
+check('twee proefzieners', a.zieners === 2, a.zieners);
 check('er staat een valkentoren', a.valk >= 0);
 check('nog geen storm', a.sterkte === 0, a.sterkte);
 await p.waitForTimeout(9000);
@@ -67,13 +71,13 @@ const b2 = await p.evaluate(async () => {
   return { eigenVerborgen: s.leger.lijst.filter((e) => e.stormVerborgen).length, eigen: s.leger.lijst.length };
 });
 check('zonder valken is rood blind', b2.eigenVerborgen > 0, JSON.stringify(b2));
-// Een ziener sneuvelt: melding
+// 0.137.2: geen zieners meer in level 9, dus ook geen meldingen over zieners
 const b3 = await p.evaluate(async () => {
   const z = window.__z; z.leven = 0; z.dood = true;
   await new Promise((r) => setTimeout(r, 1200));
-  return [...document.querySelectorAll('*')].some((el) => el.children.length === 0 && /A seer has fallen/.test(el.textContent));
+  return [...document.querySelectorAll('*')].some((el) => el.children.length === 0 && /seer/i.test(el.textContent));
 });
-check('melding als een ziener sneuvelt', b3);
+check('geen melding meer over zieners', !b3);
 check('geen fouten', fouten.length === 0, fouten.slice(0, 3).join(' | '));
 console.log(`storm128: ${ok} goed, ${fout} fouten`);
 srv.kill(); await b.close();

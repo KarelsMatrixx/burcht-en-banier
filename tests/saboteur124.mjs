@@ -10,6 +10,7 @@ const check = (naam, ok, extra = '') => { console.log(`${ok ? 'GOED' : 'FOUT'} $
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, serviceWorkers: 'block' })).newPage();
 const fouten = [];
+const TORENSOORT = 5;
 p.on('pageerror', (e) => fouten.push(e.message));
 await p.goto(`http://localhost:${POORT}/`);
 await p.waitForFunction(() => window.spel);
@@ -18,7 +19,7 @@ await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(1500);
 await p.evaluate(() => { const t = document.getElementById('titelscherm'); if (t) t.style.display = 'none'; window.spel.ui.verbergVerhaal && window.spel.ui.verbergVerhaal(); });
-const r = await p.evaluate(() => {
+const r = await p.evaluate((TOREN) => {
   const s = window.spel, B = s.kaart.breedte, st = s.strijd;
   const vrij = (x, y) => s.kaart.object[y * B + x] === 0 && s.kaart.eigenaar[y * B + x] === 0;
   // een lege plek op het land: zoek 6 vrije tegels naast elkaar
@@ -26,7 +27,7 @@ const r = await p.evaluate(() => {
   for (let y = 20; y < 40 && !pl; y++) for (let x = 20; x < 40 && !pl; x++) if ([0, 1, 2, 3, 4, 5].every((d) => vrij(x + d, y))) pl = { x, y };
   if (!pl) return { fout: 'geen plek' };
   const uit = {};
-  for (const [naam, soort] of [['muur', 4], ['poort', 6]]) {
+  for (const [naam, soort] of [['muur', 4], ['poort', 6], ['toren', TOREN]]) {
     const wx = pl.x + 3, vak = pl.y * B + wx;
     s.kaart.object[vak] = soort; s.kaart.eigenaar[vak] = 1;
     st.kaartVeranderd && st.kaartVeranderd();
@@ -40,11 +41,13 @@ const r = await p.evaluate(() => {
     s.kaart.object[vak] = 0; s.kaart.eigenaar[vak] = 0;
   }
   return uit;
-});
+}, TORENSOORT);
 console.log(JSON.stringify(r));
 check('muur: saboteur sneuvelt', r.muur && r.muur.dood, JSON.stringify(r.muur));
-check('muur: schade is de helft van het leven', r.muur && Math.abs((r.muur.voor - r.muur.na) - r.muur.max / 2) <= 1, JSON.stringify(r.muur));
-check('poort: dubbele schade (twee keer de helft van een muur)', r.poort && r.poort.dood && Math.abs((r.poort.voor - r.poort.na) - r.muur.max) <= 1, JSON.stringify(r.poort));
+// 0.137.2: in één klap weg
+check('muur: in één klap kapot', r.muur && r.muur.na <= 0 && r.muur.object !== 4, JSON.stringify(r.muur));
+check('poort: in één klap kapot', r.poort && r.poort.dood && r.poort.na <= 0 && r.poort.object !== 6, JSON.stringify(r.poort));
+check('toren: in één klap kapot', r.toren && r.toren.dood && r.toren.na <= 0 && r.toren.object !== TORENSOORT, JSON.stringify(r.toren));
 check('geen fouten in de console', fouten.length === 0, fouten.slice(0, 3).join(' | '));
 console.log(`saboteur124: ${goed} goed, ${fout} fout`);
 await b.close(); srv.kill();

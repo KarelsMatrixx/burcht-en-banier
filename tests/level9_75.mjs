@@ -26,10 +26,10 @@ check('level 9 geladen', a.modus.missie === 9, JSON.stringify(a.modus));
 check('landschap sneeuw', a.landschap === 'sneeuw', a.landschap);
 check('reserve van 24 man staat klaar', a.reserve === 24, a.reserve);
 check('reserve is onzichtbaar', a.onzichtbaar);
-check('twee zieners van het Stille Volk', a.zieners === 2, a.zieners);
+check('geen zieners meer bij de start (0.137.2)', a.zieners === 0, a.zieners);
 check('ziener niet zelf op te leiden in level 9', !!a.z, a.z);
 // Een ziener naar de reserve: zichtbaar, maar nog niet los
-const b1 = await p.evaluate(() => { const s = window.spel; const z = s.leger.soldaten().find((e) => e.soldaat.sleutel === 'ziener'); const pl = s.reserve.stand().plek;
+const b1 = await p.evaluate(() => { const s = window.spel; { const st = s.kaart.start[0]; s.leger.geef('ziener', st.y * s.kaart.breedte + st.x); } const z = s.leger.soldaten().find((e) => e.soldaat.sleutel === 'ziener'); const pl = s.reserve.stand().plek;
   const r0 = s.kaart.start[1]; const dx = pl.x - r0.x, dy = pl.y - r0.y, L = Math.hypot(dx, dy) || 1; z.x = pl.x + 0.5 + dx / L * 7; z.y = pl.y + 0.5 + dy / L * 7; z.pad = null;
   for (let i = 0; i < 12; i++) { s.strijd.stap(); }
 

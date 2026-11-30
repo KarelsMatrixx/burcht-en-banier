@@ -15,8 +15,8 @@ export function maakStorm(instelling = {}, { opMelding = () => {} } = {}) {
     zicht: instelling.zicht ?? 3,
   };
   const teksten = {
-    komt: 'Snow is coming down from the mountains, Sire. Soon we are blind. Keep your seers close and alive.',
-    begint: 'The snowstorm is here. You see only what stands near your men, and what your seers see.',
+    komt: 'Snow is coming down from the mountains, Sire. Soon we are blind. Keep your men close together.',
+    begint: 'The snowstorm is here. You see only what stands near your men.',
     weg: 'The storm passes. You can see the lake again.',
     ...(instelling.teksten || {}),
   };
