@@ -1641,3 +1641,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.136.1 (concept, nog niet gepusht)
 - Level 9: voetafdrukken, hoefijzers en wielsporen komen alleen nog in de sneeuw en op dichtgevroren water. Op de grijze aarde van paden en erven, op zand en op akkers blijven ze weg (js/sporen.js inSneeuw).
 - tests/leven132.mjs: nieuwe controle dat er geen enkele afdruk op aarde ligt (14).
+
+## 0.137.0 (concept, nog niet gepusht)
+- Level 9: je bouwgebied is twee keer zo ver: tot 28 tegels van het midden van je burcht (was 14). Zo kun je je kasteel en dorp twee keer zo groot maken, passend bij de grotere kaart. Andere levels blijven op 14.
+- Een level kan nu een eigen bouwStraal hebben in data/campagne.json (js/main.js).
+- Level 9: het steen ligt verder van je burcht, naar boven op het scherm (19 tegels schuin omhoog, was 9). Een steengroeve kan erbij, want het valt binnen het nieuwe bouwgebied.
+- Level 9: Bartholt waarschuwt niet meer dat het ijs geen belegeringswerktuigen draagt; die zin is ook uit de introductie gehaald. Je ontdekt het nu zelf.
+- Nieuwe test: tests/bouwgebied137.mjs (9).

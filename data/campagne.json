@@ -1502,6 +1502,7 @@
       "valken": true,
       "sporen": true,
       "geenBouw": ["kopermijn"],
+      "bouwStraal": 28,
       "kaart": "rouwpoort",
    "landschap": "sneeuw",
    "punt": {
@@ -1509,7 +1510,7 @@
     "y": 48.9
    },
    "speelbaar": true,
-   "intro": "A fort on a frozen lake closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. Snowstorms come down without warning and blind you. Mother Gesina sends her last two seers: they see through the storm. The ice carries your men, not your siege engines.",
+   "intro": "A fort on a frozen lake closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. Snowstorms come down without warning and blind you. Mother Gesina sends her last two seers: they see through the storm.",
    "beeld": "beelden/verhaal/level09.webp",
    "verhaal": "The Mourngate closes the last road to Blackmark. Marshal Falconer holds it from a fort on a frozen lake, and he keeps part of his army hidden. Mother Gesina sends her last two seers with Karel: they see through snow and stone. Beyond these walls waits the duke.",
    "uit": "Falconer kneels in the snow. \"He told me you would kill him out of revenge. I believed him.\" Then Reinout steps out of the trees with a few men. \"I served as a page in Mournkeep. There is a back gate in the outer ring. Let me open it for you.\"",
@@ -1623,12 +1624,6 @@
      "waarde": 8,
      "wie": "bartholt",
      "tekst": "Mother Gesina sent her last two seers with you, Sire. Up here the snow comes down without warning, and then you see only what stands next to your own men. A seer sees far through the storm. But there are only two. If they fall, every storm leaves you blind."
-    },
-    {
-     "bij": "tijd",
-     "waarde": 35,
-     "wie": "bartholt",
-     "tekst": "And mind the lake, Sire. The ice carries a man, but not a ram or a tower. Send your siege engines over the bridges."
     },
     {
      "bij": "tijd",
