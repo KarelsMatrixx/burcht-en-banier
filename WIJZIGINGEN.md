@@ -1637,3 +1637,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Het filmpje is per shot al op telefoonformaat uitgesneden; `#opstart-video` staat daarom op object-position 50% 50%.
 - Test opstart130 (12) en test_stap17 groen.
 - Na te lezen: Engelse vertellertekst (door Claude), volume stem en geluid, niet op een iPhone gezien. Stem gemaakt met een gratis ElevenLabs-account: commercieel gebruik nagaan.
+
+## 0.136.1 (concept, nog niet gepusht)
+- Level 9: voetafdrukken, hoefijzers en wielsporen komen alleen nog in de sneeuw en op dichtgevroren water. Op de grijze aarde van paden en erven, op zand en op akkers blijven ze weg (js/sporen.js inSneeuw).
+- tests/leven132.mjs: nieuwe controle dat er geen enkele afdruk op aarde ligt (14).

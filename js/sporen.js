@@ -26,12 +26,16 @@ export function maakSporen({ kaart, eenheden, storm = null }) {
   let kop = 0;
   const laatst = new WeakMap();   // eenheid -> { x, y, kant }
 
-  const opWater = (x, y) => {
+  // Alleen in sneeuw: de besneeuwde velden (gras 0 en 1) en dichtgevroren water. Niet op de grijze
+  // aarde van paden en erven, niet op zand, akkers of open water.
+  const inSneeuw = (x, y) => {
     const tx = Math.floor(x);
     const ty = Math.floor(y);
-    if (tx < 0 || ty < 0 || tx >= B || ty >= H) return true;
+    if (tx < 0 || ty < 0 || tx >= B || ty >= H) return false;
     const i = ty * B + tx;
-    return kaart.grond[i] === 3 && !(kaart.ijs && kaart.ijs[i]);   // open water: geen spoor
+    const gr = kaart.grond[i];
+    if (gr === 3) return !!(kaart.ijs && kaart.ijs[i]);
+    return gr === 0 || gr === 1;
   };
 
   function stap(dt) {
@@ -48,7 +52,7 @@ export function maakSporen({ kaart, eenheden, storm = null }) {
       if (d > 3) { l.x = e.x; l.y = e.y; continue; }   // gesprongen (op een muur, een schip): geen spoor
       l.x = e.x;
       l.y = e.y;
-      if (opWater(e.x, e.y)) continue;
+      if (!inSneeuw(e.x, e.y)) continue;
       if (kaart.lift && kaart.lift[Math.floor(e.y) * B + Math.floor(e.x)]) continue;   // op het rotsplateau: kale rots, geen sneeuw
       l.kant ^= 1;
       x0[kop] = e.x;
@@ -101,5 +105,6 @@ export function maakSporen({ kaart, eenheden, storm = null }) {
   const aantal = () => { let n = 0; for (let i = 0; i < MAX; i++) if (ouder[i] < LEVEN) n++; return n; };
   const laatste = () => { const i = (kop + MAX - 1) % MAX; return { x: x0[i], y: y0[i] }; };
   const wis = () => { ouder.fill(LEVEN); };
-  return { stap, teken, aantal, laatste, wis };
+  const plekken = () => { const r = []; for (let i = 0; i < MAX; i++) if (ouder[i] < LEVEN) r.push({ x: x0[i], y: y0[i] }); return r; };
+  return { stap, teken, aantal, laatste, plekken, wis };
 }

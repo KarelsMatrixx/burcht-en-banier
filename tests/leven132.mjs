@@ -82,6 +82,27 @@ const sp = await p.evaluate(async () => {
 check('lopers voor sporen', sp.lopers > 0, JSON.stringify(sp));
 check('sporen in de sneeuw', await p.evaluate(() => window.spel.staat.sporen.aantal()) > 20, await p.evaluate(() => window.spel.staat.sporen.aantal()));
 await foto('sporen', sp.x - 2, sp.y + 1, 1.6);
+// 0.136.1: laat mannen over de grijze aarde lopen; daar mag geen enkele afdruk komen
+const aarde = await p.evaluate(async () => {
+  const s = window.spel, k = s.kaart, B = k.breedte;
+  const vakken = [];
+  for (let i = 0; i < k.grond.length; i++) if (k.grond[i] === 4 && !(k.lift && k.lift[i])) vakken.push(i);
+  const lopers = [];
+  for (let n = 0; n < 6 && n < vakken.length; n++) {
+    const v = vakken[Math.floor(n * vakken.length / 6)];
+    const e = s.leger.geef('ridder', v, 1); if (e) { e.pad = null; lopers.push(e); }
+  }
+  for (let t = 0; t < 40; t++) { for (const e of lopers) { e.x += (t % 2 ? 0.15 : -0.15); e.y += 0.02; } await new Promise((r) => setTimeout(r, 60)); }
+  const fout = s.staat.sporen.plekken().filter((q) => { const i = Math.floor(q.y) * B + Math.floor(q.x); const g = k.grond[i]; return !(g === 0 || g === 1 || (g === 3 && k.ijs && k.ijs[i])); });
+  return { aardeVakken: vakken.length, lopers: lopers.length, fout: fout.length, totaal: s.staat.sporen.aantal() };
+});
+await p.evaluate(() => { const s = window.spel, st = s.kaart.start[0]; });
+{ const st = await p.evaluate(() => { const s = window.spel, k = s.kaart, B = k.breedte, st = k.start[0];
+    const ls = []; for (let n = 0; n < 5; n++) { const e = s.leger.geef('ridder', (st.y + 3) * B + st.x - 4 + n * 2, 1); if (e) { e.pad = null; ls.push(e); } }
+    window.__l = ls; return { x: st.x, y: st.y }; });
+  for (let t = 0; t < 50; t++) await p.evaluate((t) => { for (const e of window.__l) { e.x += 0.1; e.y += (t % 2 ? 0.08 : 0.02); } }, t), await p.waitForTimeout(50);
+  await foto('sporen-erf', st.x, st.y + 5, 1.4); }
+check('sporen alleen in sneeuw', aarde.aardeVakken > 0 && aarde.fout === 0, JSON.stringify(aarde));
 check('geen paginafouten', fouten.length === 0, fouten.join(' | '));
 console.log(`leven132: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); process.exit(fout ? 1 : 0);
