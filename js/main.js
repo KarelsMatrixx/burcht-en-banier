@@ -38,6 +38,7 @@ import { maakBouwLes } from './bouwles.js';
 import { maakHeldenLes } from './heldenles.js';
 import { maakGolven } from './golven.js';
 import { maakZeeleven } from './zeeleven.js';
+import { maakHeerRoep } from './heerroep.js';
 import { maakFiguranten } from './figuranten.js';
 import { maakSlachting } from './slachting.js';
 import { maakDoel } from './doel.js';
@@ -138,7 +139,12 @@ async function start() {
   // Het verhaal: berichten van de figuren op hun moment (stap 31).
   let proloog = null;   // alleen in de proloog (js/proloog.js)
   let doel = null;      // een level met een eigen doel, zoals de hut in level 4 (js/doel.js)
-  const verhaal = maakVerhaal({ campagne: missies, missie, toon: (b) => ui.toonVerhaal(b) });
+  // 0.142.0: de rode heer roept in een wolkje boven zijn hoofd (heerroep.js, aangemaakt zodra de strijd er is).
+  let heerRoep = null;
+  const verhaal = maakVerhaal({
+    campagne: missies, missie, toon: (b) => ui.toonVerhaal(b),
+    wolk: { kan: () => !!(heerRoep && heerRoep.kan()), roep: (t) => heerRoep && heerRoep.roep(t) },
+  });
   const verhaalStand = () => ({ ...strijd.stand(), koning: strijd.koning(0), roodKoning: strijd.koning(1) });
 
   // Wat er in dit level nieuw is: de beloning van het level ervoor.
@@ -318,6 +324,7 @@ async function start() {
     vissers: visserij,
     schepen: () => [...haven.schepen(), ...visserij.schepen(), ...(doel && doel.schepen ? doel.schepen() : []), ...(zeeleven ? zeeleven.schepen() : [])],
     zee: null,
+    heerRoep: null,
     ijs: null,
     storm: null,
     ladders: () => strijd.ladders(),
@@ -1515,6 +1522,9 @@ async function start() {
     onderweg: () => (doel && doel.stand ? doel.stand().onderweg : 0),
   }) : null;
   staat.zee = zeeleven;
+  // De rode heer roept in elk level (niet in de proloog en niet in White Dike: daar roept Rutger al).
+  heerRoep = missie && !missie.proloog && !missie.zeeleven ? maakHeerRoep({ koning: () => strijd.koning(1), kreten: missie.kreten || [] }) : null;
+  staat.heerRoep = heerRoep;
   staat.ijs = ijs;
   // Je poorten gaan vanzelf dicht als er vijandelijke soldaten dichtbij komen (js/poortwacht.js).
   const poortwacht = maakPoortwacht({
@@ -1945,6 +1955,7 @@ async function start() {
       if (proloog) { if (!leest) proloog.stap(dt); gids.stap(dt); figuranten.stap(dt, proloog.fase()); ui.beperkBouw(proloog.bouwSleutel()); ui.beperkKnoppen(proloog.mag); if (kazerneVak >= 0 && !proloog.mag('kazerne')) sluitKazerne(); }   // opleidles klaar: het kazernepaneel dicht
       if (doel && !lesLoopt()) doel.stap(dt);   // havenles: de golven wachten
       if (zeeleven) zeeleven.stap(dt);
+      if (heerRoep) heerRoep.stap(dt);
       if (hinderlaag && !strijd.uitslag()) hinderlaag.stap(dt);
       if (reserve) reserve.stap(dt);
       if (storm && !lesLoopt() && !strijd.uitslag()) storm.stap(dt);
@@ -1999,7 +2010,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 }

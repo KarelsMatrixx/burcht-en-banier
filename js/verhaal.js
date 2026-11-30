@@ -13,13 +13,14 @@
 //
 // wie: een figuur uit campagne.figuren, of "heer" voor de heer van dit level.
 // portret: een ander portret van dezelfde figuur (bijvoorbeeld karel_boos).
+// bubbel: true = de heer roept het in een wolkje boven zijn hoofd (0.142.0, heerroep.js).
 //
 // Wat al getoond is, onthouden we per level in localStorage, zodat een
 // bericht na herladen niet opnieuw komt. Opnieuw beginnen wist dat.
 
 const SLEUTEL = 'burcht-banier.verhaal.';
 
-export function maakVerhaal({ campagne, missie, toon }) {
+export function maakVerhaal({ campagne, missie, toon, wolk = null }) {
   const lijst = missie ? [...(missie.berichten || []), ...(campagne.berichtenAltijd || [])] : [];
   const geheugen = missie ? SLEUTEL + missie.id : null;
   let getoond = new Set();
@@ -82,7 +83,10 @@ export function maakVerhaal({ campagne, missie, toon }) {
         if (getoond.has(id) || !isZover(b, s)) continue;
         getoond.add(id);
         bewaar();
-        toon({ ...spreker(b), tekst: b.tekst });
+        // 0.142.0: zinnen met "bubbel" roept de heer in een wolkje boven zijn hoofd (heerroep.js);
+        // staat hij niet op de kaart, dan toch in de balk.
+        if (b.bubbel && wolk && wolk.kan()) wolk.roep(b.tekst);
+        else toon({ ...spreker(b), tekst: b.tekst });
         return;   // hooguit één nieuw bericht per stap
       }
     },

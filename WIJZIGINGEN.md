@@ -1695,3 +1695,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Fout hersteld (level 9): het rode kasteel staat op een terras en wordt daardoor hoger getekend. Een tik op een rode muur zocht op de grond onder het terras en miste vaak (in de test 162 van de 240 tikken). Nu houdt de tik rekening met de hoogte van het terras: alle 240 raak.
 - Ook een gewone tik op het terras (lopen naar een plek, bijvoorbeeld binnen het rode kasteel) geeft nu de tegel waar je op tikt, en je eigen muren op een terras zijn goed aan te tikken (js/main.js grondOnder, muurOnder, roodOnder).
 - Nieuwe test: tests/roodtik140.mjs (3). spel.tikDoel voor tests.
+
+## 0.142.0: de rode heer roept in een tekstwolkje boven zijn hoofd
+- Karels wens: wolkjes die van het poppetje afkomen, zoals bij Rutger in White Dike, niet in de verhaalbalk bovenaan.
+- Nieuw: js/heerroep.js. Een wolkje (crème, donkerrode rand, puntje naar de heer, tot drie regels) boven de rode heer, 6 seconden; wolkjes wachten op elkaar. Elke 40 tot 70 seconden een losse kreet uit `kreten` in campagne.json (5 per heer), als er even niets gezegd is.
+- De 75 heerzinnen uit 0.131.0 hebben nu `"bubbel": true` en komen als wolkje (verhaal.js). Staat de heer niet op de kaart of is hij dood, dan komt de zin toch in de balk. De oude verhaalzinnen van de heer (zoals een overgave) blijven in de balk.
+- Niet in de proloog en niet in White Dike (Rutger heeft daar zijn eigen wolkje).
+- Tests: tests/heerroep142.mjs (28, met schermafdrukken per level), tests/heren131.mjs (27).

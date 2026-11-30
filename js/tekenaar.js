@@ -1758,6 +1758,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
 
     // Rutgers schreeuw boven alles (zeeleven).
     if (staat.zee) { ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]); staat.zee.tekenBoven(ctx); }
+    if (staat.heerRoep) { ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]); staat.heerRoep.tekenBoven(ctx); }
 
     // Weer en waas van het landschap van dit level. Het weer hangt in de wereld
     // (beweegt niet mee met de camera); de waas ligt over het hele scherm.

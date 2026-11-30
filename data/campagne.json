@@ -118,6 +118,7 @@
    "handelLes": true,
    "bouwLes": true,
    "heer": "Lord Reinout of Witherheath",
+   "kreten": ["I am sorry, Karel. I truly am.", "Do not make me do this!", "Go home. Please.", "My men are farmers, not killers.", "Forgive me, old friend."],
    "portret": "reinout",
    "profiel": "rustig",
    "kaart": "dal",
@@ -166,48 +167,56 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Karel... I see your banners on my heath. I prayed you would ride the other way."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My men do not want this either. Go home, Karel, and let me live with what I did."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Every wave I send, I send with a heavy heart. But I send them."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You do not tire, do you? You never did, not even at the feast."
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your keep is cracking, Karel. Turn back while you still have a home."
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Those walls kept my family safe for three generations. Please, Karel."
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My walls are falling. Maybe that is just. I opened yours first."
     },
     {
      "bij": "roodKoning",
      "waarde": 80,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You struck me. Good. I deserved worse."
     }
    ],
@@ -254,6 +263,7 @@
    "naam": "Sevenwinds",
    "titel": "Level 2: Sevenwinds",
    "heer": "Lady Mechteld Sevenwinds",
+   "kreten": ["Archers, nock!", "Mind the wind, Karel!", "Sevenwinds stands!", "Keep your head down, little king.", "Another volley!"],
    "portret": "mechteld",
    "profiel": "normaal",
    "kaart": "zevenwind",
@@ -301,48 +311,56 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "A king on my road without leave. My archers have been counting your men since dawn."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Arrows do not ask who you are, King Karel. Neither do I."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You keep coming. Brave or stubborn? In Sevenwinds we respect both."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "I have more arrows than you have shields. Remember that."
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your keep bleeds, King Karel. The wind of Sevenwinds always finds the gaps."
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You climbed my rock? Nobody has done that in forty years."
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My walls fall, but my word stands. Sevenwinds does not beg."
     },
     {
      "bij": "roodKoning",
      "waarde": 80,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "A scratch. My grandmother fought on with worse."
     }
    ],
@@ -407,6 +425,7 @@
    "titel": "Level 3: Ironmarsh",
    "legerLes": true,
    "heer": "Count Hademar of Ironmarsh",
+   "kreten": ["Steel for sale! Cheap!", "Time is money, Karel!", "Every arrow is on your bill.", "I never lose a deal.", "Buy low, kill high!"],
    "portret": "hademar",
    "profiel": "zwaar",
    "kaart": "ijzerbroek",
@@ -454,54 +473,63 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Welcome to Ironmarsh, King Karel. Every arrow here is for sale. Even the ones aimed at you."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "That attack cost me forty crowns. Worth every coin."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My forges never sleep. Every hour you wait, I sell more steel."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Still alive? You are a poor investment, Karel. I will raise the price."
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your keep is worth half of what it was this morning. I could make you an offer."
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Careful with that wall! Do you know what good stone costs these days?"
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My second wall! That one was paid for in full!"
     },
     {
      "bij": "roodKoning",
      "waarde": 80,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You dented my armour. I will send you the bill."
     },
     {
      "bij": "roodKoning",
      "waarde": 20,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Name your price, Karel! Everyone has one!"
     }
    ],
@@ -545,6 +573,7 @@
    "naam": "The Fen",
    "titel": "Level 4: The Fen",
    "heer": "Huntmaster Folkert Brandt",
+   "kreten": ["The hunt is on!", "I smell a king!", "Hounds, to me!", "No deer escapes my fen.", "Tally-ho!"],
    "portret": "brandt",
    "profiel": "normaal",
    "kaart": "veen",
@@ -660,36 +689,42 @@
      "bij": "aanval",
      "waarde": 1,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Hounds, find the old woman! The king is just a bigger deer."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "I have hunted wolves in this fen for twenty years. You are no wolf, Karel."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Last drive! Burn the hut and drive them all into the water!"
     },
     {
      "bij": "tijd",
      "waarde": 615,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "What is that? Fire walking out of the reeds? Hold the camp! Hold it!"
     },
     {
      "bij": "roodKoning",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "First blood to the deer. It will not happen twice."
     },
     {
      "bij": "roodKoning",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "The reeds... I can still reach the reeds..."
     }
    ]
@@ -699,6 +734,7 @@
    "naam": "Stillwater",
    "titel": "Level 5: Stillwater Abbey",
    "heer": "Commander Aleid of Whirlward",
+   "kreten": ["Hold the line!", "Ranks, close!", "Discipline!", "By order of Whirlward!", "Shields up!"],
    "portret": "aleid",
    "profiel": "normaal",
    "kaart": "meren",
@@ -848,66 +884,77 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Commander Aleid of Whirlward. You are in the abbey's waters without orders. Withdraw."
     },
     {
      "bij": "aanval",
      "waarde": 1,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "First line, forward! Shields closed, eyes to the front."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Close the gaps! A rank with a hole is a rank that dies."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "I have orders for every hour of this day, King Karel. You are only halfway."
     },
     {
      "bij": "aanval",
      "waarde": 7,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Riders, swords, banners. Again. Discipline wins sieges, not anger."
     },
     {
      "bij": "aanval",
      "waarde": 10,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Last line, all of you! Whirlward does not retreat!"
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your keep is breaking, King Karel. Surrender with honour while it still stands."
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "The moat holds. The walls hold. My men hold."
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Sound the bells! Every man to the walls! Nobody breaks ranks!"
     },
     {
      "bij": "roodKoning",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "I am hit. Carry on. That is an order."
     },
     {
      "bij": "roodKoning",
      "waarde": 30,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Enough. I will not have my men die for an order nobody explained."
     }
    ]
@@ -917,6 +964,7 @@
    "naam": "Giant's Spine",
    "titel": "Level 6: The Giant's Spine",
    "heer": "Master Builder Lambrecht Cooper",
+   "kreten": ["Measure twice, strike once!", "More mortar!", "My walls are perfect.", "Mind the scaffolding!", "Build it thicker!"],
    "portret": "lambrecht",
    "profiel": "normaal",
    "kaart": "reuzenrug",
@@ -1100,48 +1148,56 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Mind the scaffolding, Karel. I measured every stone on this ridge twice. Measure your chances once."
     },
     {
      "bij": "aanval",
      "waarde": 1,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Fresh rams, straight from the shed! They still smell of new wood."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Every attack you survive teaches me where to build thicker."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You call that a breach? My apprentices dig better holes."
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your walls are badly jointed, Karel. I can hear them cracking from here."
     },
     {
      "bij": "roodBurcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My keep! Round, so nothing could catch on it. And still you catch on it!"
     },
     {
      "bij": "roodKoning",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You chipped the builder. The building still stands."
     },
     {
      "bij": "roodKoning",
      "waarde": 30,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "A good wall would have stopped you... I should have built one more."
     }
    ]
@@ -1151,6 +1207,7 @@
    "naam": "Greyford",
    "titel": "Level 7: Greyford",
    "heer": "Governor Everhard of Greyford",
+   "kreten": ["Permit, please!", "That is against the rules!", "Noted and rejected!", "Form a queue!", "Stamp him!"],
    "portret": "everhard",
    "profiel": "zwaar",
    "kaart": "grauwvoort",
@@ -1298,54 +1355,63 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "This is the Greyford tollhouse. Passage requires a sealed permit. You do not have one."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Second notice. You are blocking the duke's road. The penalty is death."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Halberds to the gate! Form, file, forward, as the rulebook says!"
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your complaint has been noted and rejected. Next!"
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your keep is out of order, King Karel. I can stamp it closed for you."
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "First wall damaged. I am writing this down, Karel. All of it."
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Three walls! Three! The rulebook says nobody gets past three walls!"
     },
     {
      "bij": "roodKoning",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You struck a governor! That is a separate offence!"
     },
     {
      "bij": "roodKoning",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Stop! I yield! Where do I sign?"
     }
    ]
@@ -1497,6 +1563,7 @@
    "titel": "Level 9: The Mourngate",
    "heldenLes": true,
    "heer": "Marshal Evert Falconer",
+   "kreten": ["The falcons see you.", "Cold is coming.", "For the duke!", "Into the snow, Guard!", "Mourngate never falls."],
    "portret": "valkenier",
    "profiel": "zwaar",
    "begin": { "hout": 100, "steen": 50 },
@@ -1646,54 +1713,63 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "My falcons saw you three days ago, Karel. The Mourning Guard has been waiting."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Out of the snow, Guard! They cannot hit what they cannot see."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "I serve the duke the way the ice serves the lake. Quietly, and to the end."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "The storm is my ally and my falcons are my eyes. What do you have?"
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your walls freeze and crack, Karel. Go home before the winter takes the rest."
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "The gate holds. The Mourngate has never fallen."
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "If the Mourngate falls, the duke stands alone. I will not let him stand alone."
     },
     {
      "bij": "roodKoning",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Barely a scratch. The cold hurts more."
     },
     {
      "bij": "roodKoning",
      "waarde": 30,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "The duke said you came for revenge. Did you, Karel?"
     }
    ]
@@ -1703,6 +1779,7 @@
    "naam": "Mournkeep",
    "titel": "Level 10: Mournkeep",
    "heer": "Duke Ottger of Blackmark",
+   "kreten": ["Bring me my grandson.", "You will not have him.", "Nine winters, Karel...", "Black Guard, hold!", "I have nothing left to lose."],
    "portret": "ottger",
    "profiel": "zwaar",
    "kaart": "rouwburcht",
@@ -1865,42 +1942,49 @@
      "bij": "tijd",
      "waarde": 45,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "I can see your torches from my window, Karel. Nine winters I waited for an answer. You send an army."
     },
     {
      "bij": "aanval",
      "waarde": 2,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Black Guard, hold the rings. Nobody reaches the Raven Tower."
     },
     {
      "bij": "aanval",
      "waarde": 3,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "He has her eyes, Karel. Did you know? Every day I see my daughter in him."
     },
     {
      "bij": "aanval",
      "waarde": 5,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "You think I took him out of hate. I took him because I had nothing else left."
     },
     {
      "bij": "burcht",
      "waarde": 50,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Your keep is breaking, Karel. Is this how the boy should see his father?"
     },
     {
      "bij": "roodBurcht",
      "waarde": 75,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "The outer ring... Reinout. Of course it was Reinout."
     },
     {
      "bij": "roodBurcht",
      "waarde": 25,
      "wie": "heer",
+     "bubbel": true,
      "tekst": "Let the walls fall. They were only ever built to keep the grief out."
     }
    ]
