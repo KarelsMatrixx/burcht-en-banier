@@ -32,6 +32,14 @@ const S_GROF = 0.5;          // snelle voorlopige versie, tot het scherpe stuk k
 const BUDGET_MS = 14;        // zoveel tijd per beeld voor het verscherpen van stukken
 const OVERLAP = 2;           // stukken overlappen, zodat er geen naden zijn
 const MAX_STUKKEN = 90;      // zoveel stukken bewaren we (ca. 0,5 MB per stuk)
+const MARGE_STUKKEN = 12;    // ver uitgezoomd: zoveel boven wat in beeld is (0.138.2)
+
+// iPhone (0.138.2): een weggegooid doek houdt zijn geheugen vast tot de opruimer langskomt.
+// Bij veel schuiven en uitzoomen liep het canvasgeheugen vol en kwamen er zwarte vlakken.
+// Breedte en hoogte op 0 geeft het geheugen meteen terug.
+function vrijgeven(s) {
+  if (s && s.doek) { s.doek.width = 0; s.doek.height = 0; }
+}
 const TEX = 512;             // maat van de korreltextuur (herhaalt na 256 wereldpixels)
 
 // Kleuren (r, g, b). Dit is het gewone groene landschap; een level kan via
@@ -222,6 +230,7 @@ export function maakLandschap(kaart, profiel = null) {
   const grof = new Map();      // voorlopige stukken (klein, blijven bewaard)
   let teller = 0;
   let timer = 0;
+  let grens = MAX_STUKKEN;   // groeit mee als er meer stukken tegelijk in beeld zijn
 
   function kaartHandtekening() {
     let h = kaart.breedte * 31 + kaart.hoogte;
@@ -235,6 +244,8 @@ export function maakLandschap(kaart, profiel = null) {
     if (veld && nieuw === handtekening) return;
     handtekening = nieuw;
     veld = bouwVeld(kaart, zaad);
+    for (const s of stukken.values()) vrijgeven(s);
+    for (const s of grof.values()) vrijgeven(s);
     stukken.clear();
     grof.clear();
   }
@@ -528,13 +539,14 @@ export function maakLandschap(kaart, profiel = null) {
     const s = maakStuk(cx, cy, S);
     s.gebruikt = ++teller;
     stukken.set(sleutelVan(cx, cy), s);
-    if (stukken.size > MAX_STUKKEN) {
+    while (stukken.size > grens) {
       // Gooi het stuk weg dat het langst niet gebruikt is
       let oudste = null;
       let oudsteTeller = Infinity;
       for (const [sl, st] of stukken) {
         if (st.gebruikt < oudsteTeller) { oudsteTeller = st.gebruikt; oudste = sl; }
       }
+      vrijgeven(stukken.get(oudste));
       stukken.delete(oudste);
     }
     return s;
@@ -577,9 +589,11 @@ export function maakLandschap(kaart, profiel = null) {
     const middenX = (c0 + c1) / 2;
     const middenY = (r0 + r1) / 2;
     const nodig = [];
+    let inBeeld = 0;
     for (let cy = r0; cy <= r1; cy++) {
       for (let cx = c0; cx <= c1; cx++) {
         if (!opKaart(cx, cy)) continue;
+        inBeeld++;
         let s = scherp(cx, cy);
         if (!s) {
           s = voorlopig(cx, cy);
@@ -588,6 +602,8 @@ export function maakLandschap(kaart, profiel = null) {
         ctx.drawImage(s.doek, s.x0, s.y0, s.b, s.h);
       }
     }
+    // Nooit minder bewaren dan er in beeld zijn: anders gooien we elk beeld weg wat we net maakten.
+    grens = Math.max(MAX_STUKKEN, inBeeld + MARGE_STUKKEN);
     if (nodig.length) {
       nodig.sort((a, b) => a[2] - b[2]);
       const start = performance.now();
@@ -602,7 +618,7 @@ export function maakLandschap(kaart, profiel = null) {
 
   // In rustige momenten: de stukken rond het beeld alvast maken, één per keer.
   function voorbereiden(midX, midY) {
-    if (stukken.size >= MAX_STUKKEN - 8 || timer) return;
+    if (stukken.size >= grens - 8 || timer) return;
     let beste = null;
     let afstand = Infinity;
     for (let cy = midY - 4; cy <= midY + 4; cy++) {

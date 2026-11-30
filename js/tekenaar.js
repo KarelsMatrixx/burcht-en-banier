@@ -170,59 +170,66 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // dan staan er plaatjes onder 'rood.muur', 'rood.toren', enzovoort.
   const objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null));
   const objectOp = (i) => ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
-  // soldaten[soort][team]
+  // soldaten[soort][team]. 0.138.2: pas getekend als een soort voor het eerst in beeld komt (canvasgeheugen iPhone).
   const soldaten = [
-    [assets.haal('eenheid.ridder_blauw'), assets.haal('eenheid.ridder_rood')],
-    [assets.haal('eenheid.boogschutter_blauw'), assets.haal('eenheid.boogschutter_rood')],
-    [assets.haal('eenheid.houthakker_blauw'), assets.haal('eenheid.houthakker_rood')],
-    [assets.haal('eenheid.steenhouwer_blauw'), assets.haal('eenheid.steenhouwer_rood')],
-    [assets.haal('eenheid.fruitteler_blauw'), assets.haal('eenheid.fruitteler_rood')],
-    [assets.haal('eenheid.boer_blauw'), assets.haal('eenheid.boer_rood')],
-    [assets.haal('eenheid.ram_blauw'), assets.haal('eenheid.ram_rood')],
-    [assets.haal('eenheid.ladder_blauw'), assets.haal('eenheid.ladder_rood')],
-    [assets.haal('eenheid.katapult_blauw'), assets.haal('eenheid.katapult_rood')],
-    [assets.haal('eenheid.toren_blauw'), assets.haal('eenheid.toren_rood')],
-    [assets.haal('eenheid.zager_blauw'), assets.haal('eenheid.zager_rood')],
-    [assets.haal('eenheid.tarweboer_blauw'), assets.haal('eenheid.tarweboer_rood')],
-    [assets.haal('eenheid.bakker_blauw'), assets.haal('eenheid.bakker_rood')],
-    [assets.haal('eenheid.mijnwerker_blauw'), assets.haal('eenheid.mijnwerker_rood')],
-    [assets.haal('eenheid.bijlridder_blauw'), assets.haal('eenheid.bijlridder_rood')],
-    [assets.haal('eenheid.kruisboog_blauw'), assets.haal('eenheid.kruisboog_rood')],
-    [assets.haal('eenheid.sluip_blauw'), assets.haal('eenheid.sluip_rood')],
-    [assets.haal('eenheid.vlam_blauw'), assets.haal('eenheid.vlam_rood')],
-    [assets.haal('eenheid.koning_blauw'), assets.haal('eenheid.koning_rood')],
-    [assets.haal('eenheid.zwaard_blauw'), assets.haal('eenheid.zwaard_rood')],
-    [assets.haal('eenheid.banier_blauw'), assets.haal('eenheid.banier_rood')],
-    [assets.haal('eenheid.heler_blauw'), assets.haal('eenheid.heler_rood')],
-    [assets.haal('eenheid.steen_blauw'), assets.haal('eenheid.steen_rood')],
-    [assets.haal('eenheid.bartholt'), assets.haal('eenheid.bartholt')],
-    [assets.haal('eenheid.wessel'), assets.haal('eenheid.wessel')],
-    [assets.haal('eenheid.priester'), assets.haal('eenheid.priester')],
-    [assets.haal('eenheid.dorp1'), assets.haal('eenheid.dorp1')],
-    [assets.haal('eenheid.dorp2'), assets.haal('eenheid.dorp2')],
-    [assets.haal('eenheid.dorp3'), assets.haal('eenheid.dorp3')],
-    [assets.haal('eenheid.dorp4'), assets.haal('eenheid.dorp4')],
-    [assets.haal('eenheid.kind'), assets.haal('eenheid.kind')],
-    [assets.haal('eenheid.ruiter_blauw'), assets.haal('eenheid.ruiter_rood')],
-    [assets.haal('eenheid.paardenboer_blauw'), assets.haal('eenheid.paardenboer_rood')],
-    [assets.haal('eenheid.paard_blauw'), assets.haal('eenheid.paard_rood')],
-    [assets.haal('eenheid.wind_blauw'), assets.haal('eenheid.wind_rood')],
-    [assets.haal('eenheid.sabo_blauw'), assets.haal('eenheid.sabo_rood')],
-    [assets.haal('eenheid.ziener_blauw'), assets.haal('eenheid.ziener_rood')],
-    [assets.haal('eenheid.ingenieur_blauw'), assets.haal('eenheid.ingenieur_rood')],
-    [assets.haal('eenheid.trebuchet_blauw'), assets.haal('eenheid.trebuchet_rood')],
-    [assets.haal('eenheid.ballista_blauw'), assets.haal('eenheid.ballista_rood')],
-    [assets.haal('eenheid.hellebaard_blauw'), assets.haal('eenheid.hellebaard_rood')],
-    [assets.haal('eenheid.vuurboog_blauw'), assets.haal('eenheid.vuurboog_rood')],
-    [assets.haal('eenheid.hopboer_blauw'), assets.haal('eenheid.hopboer_rood')],
-    [assets.haal('eenheid.waard_blauw'), assets.haal('eenheid.waard_rood')],
-    [assets.haal('eenheid.rutger_blauw'), assets.haal('eenheid.rutger_rood')],
-    [assets.haal('eenheid.berserker_blauw'), assets.haal('eenheid.berserker_rood')],
-    [assets.haal('eenheid.visser_blauw'), assets.haal('eenheid.visser_rood')],
-    [assets.haal('eenheid.mechteld_blauw'), assets.haal('eenheid.mechteld_rood')],
-    [assets.haal('eenheid.lambrecht_blauw'), assets.haal('eenheid.lambrecht_rood')],
-    [assets.haal('eenheid.brandt_blauw'), assets.haal('eenheid.brandt_rood')],
-  ];
+    ['eenheid.ridder_blauw', 'eenheid.ridder_rood'],
+    ['eenheid.boogschutter_blauw', 'eenheid.boogschutter_rood'],
+    ['eenheid.houthakker_blauw', 'eenheid.houthakker_rood'],
+    ['eenheid.steenhouwer_blauw', 'eenheid.steenhouwer_rood'],
+    ['eenheid.fruitteler_blauw', 'eenheid.fruitteler_rood'],
+    ['eenheid.boer_blauw', 'eenheid.boer_rood'],
+    ['eenheid.ram_blauw', 'eenheid.ram_rood'],
+    ['eenheid.ladder_blauw', 'eenheid.ladder_rood'],
+    ['eenheid.katapult_blauw', 'eenheid.katapult_rood'],
+    ['eenheid.toren_blauw', 'eenheid.toren_rood'],
+    ['eenheid.zager_blauw', 'eenheid.zager_rood'],
+    ['eenheid.tarweboer_blauw', 'eenheid.tarweboer_rood'],
+    ['eenheid.bakker_blauw', 'eenheid.bakker_rood'],
+    ['eenheid.mijnwerker_blauw', 'eenheid.mijnwerker_rood'],
+    ['eenheid.bijlridder_blauw', 'eenheid.bijlridder_rood'],
+    ['eenheid.kruisboog_blauw', 'eenheid.kruisboog_rood'],
+    ['eenheid.sluip_blauw', 'eenheid.sluip_rood'],
+    ['eenheid.vlam_blauw', 'eenheid.vlam_rood'],
+    ['eenheid.koning_blauw', 'eenheid.koning_rood'],
+    ['eenheid.zwaard_blauw', 'eenheid.zwaard_rood'],
+    ['eenheid.banier_blauw', 'eenheid.banier_rood'],
+    ['eenheid.heler_blauw', 'eenheid.heler_rood'],
+    ['eenheid.steen_blauw', 'eenheid.steen_rood'],
+    ['eenheid.bartholt', 'eenheid.bartholt'],
+    ['eenheid.wessel', 'eenheid.wessel'],
+    ['eenheid.priester', 'eenheid.priester'],
+    ['eenheid.dorp1', 'eenheid.dorp1'],
+    ['eenheid.dorp2', 'eenheid.dorp2'],
+    ['eenheid.dorp3', 'eenheid.dorp3'],
+    ['eenheid.dorp4', 'eenheid.dorp4'],
+    ['eenheid.kind', 'eenheid.kind'],
+    ['eenheid.ruiter_blauw', 'eenheid.ruiter_rood'],
+    ['eenheid.paardenboer_blauw', 'eenheid.paardenboer_rood'],
+    ['eenheid.paard_blauw', 'eenheid.paard_rood'],
+    ['eenheid.wind_blauw', 'eenheid.wind_rood'],
+    ['eenheid.sabo_blauw', 'eenheid.sabo_rood'],
+    ['eenheid.ziener_blauw', 'eenheid.ziener_rood'],
+    ['eenheid.ingenieur_blauw', 'eenheid.ingenieur_rood'],
+    ['eenheid.trebuchet_blauw', 'eenheid.trebuchet_rood'],
+    ['eenheid.ballista_blauw', 'eenheid.ballista_rood'],
+    ['eenheid.hellebaard_blauw', 'eenheid.hellebaard_rood'],
+    ['eenheid.vuurboog_blauw', 'eenheid.vuurboog_rood'],
+    ['eenheid.hopboer_blauw', 'eenheid.hopboer_rood'],
+    ['eenheid.waard_blauw', 'eenheid.waard_rood'],
+    ['eenheid.rutger_blauw', 'eenheid.rutger_rood'],
+    ['eenheid.berserker_blauw', 'eenheid.berserker_rood'],
+    ['eenheid.visser_blauw', 'eenheid.visser_rood'],
+    ['eenheid.mechteld_blauw', 'eenheid.mechteld_rood'],
+    ['eenheid.lambrecht_blauw', 'eenheid.lambrecht_rood'],
+    ['eenheid.brandt_blauw', 'eenheid.brandt_rood'],
+  ].map(([blauw, rood]) => {
+    const paar = {};
+    for (const [team, naam] of [[0, blauw], [1, rood]]) {
+      let a = null;
+      Object.defineProperty(paar, team, { get: () => a || (a = assets.haal(naam)), enumerable: true });
+    }
+    return paar;
+  });
   // De grond (gras, zand, water, aarde) komt uit het doorlopende landschap.
   // Alleen akkers blijven losse tegels (die zijn bewust rechthoekig).
   const landschap = maakLandschap(kaart, profiel);
@@ -591,6 +598,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   let stormDoek = null;
   function tekenStorm(sterkte, zicht, t, eenheden) {
     if (!stormDoek || stormDoek.width !== canvas.width || stormDoek.height !== canvas.height) {
+      if (stormDoek) { stormDoek.width = 0; stormDoek.height = 0; }   // geheugen meteen terug (iPhone)
       stormDoek = document.createElement('canvas');
       stormDoek.width = canvas.width;
       stormDoek.height = canvas.height;

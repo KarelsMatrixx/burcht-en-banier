@@ -1672,3 +1672,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Fout hersteld (alle levels): soldaten op een toren zetten. Een tik midden op de romp van een toren telde niet; de soldaat liep dan naar de grond ernaast. Nu werkt de hele toren, van voet tot kantelen (js/main.js muurOnder loopt alle hoogtes af).
 - Nieuwe tests: tests/koper137.mjs (4), tests/heldherstel137.mjs (4), tests/torentik137.mjs (4); ijsmeer129 nu 18; saboteur124 nu ook met toren (5).
 - Tests storm128 en level9_75 aangepast: ze zetten zelf zieners neer om de zienersregels te blijven controleren.
+
+## 0.138.2
+- Fout opgelost: soms zwarte vlakken met witte lijnen door het beeld (iPhone). Oorzaak: te veel canvasgeheugen. Safari op de iPhone kapt rond 224 MB af; het spel zat bij de start van een level al op ongeveer 224 MB (gemeten in Chrome, 859 x 396, pixelratio 3), en bij schuiven en uitzoomen kwam er geheugen bij.
+- Poppetjes en machines (soldaten.js, machines.js, werkers) worden pas getekend als een soort voor het eerst in beeld komt (assets.js `uitgesteld`, tekenaar.js `soldaten` met getters). Start van level 3 nu ongeveer 94 MB.
+- Tijdelijke doeken bij het tekenen van poppetjes (heren.js, soldaten.js, machines.js), weggegooide grondstukken (landschap.js) en het oude stormdoek geven hun geheugen meteen terug (breedte en hoogte op 0).
+- Grondstukken: er worden nooit minder bewaard dan er in beeld zijn plus 12 (ver uitgezoomd werden ze anders elk beeld gemaakt en weggegooid).
+- Mogelijk effect: een kort haperinkje als een nieuwe soort voor het eerst verschijnt. Niet op de iPhone gezien.
+- Nieuwe test: tests/geheugen138.mjs (telt canvasgeheugen bij de start en na lang schuiven ver uitgezoomd).
+- Siege Engineer: valt nu onder Siege in plaats van Melee (leger.js groepVan: wie bouwt is belegering). Hij vecht nooit: schade en schade aan bouwwerken 0 (economie.json), telt als vreedzaam (geen doelwit kiezen, niet terugslaan, aanvalsbevel op soldaat of bouwwerk telt niet voor hem), en een doel dat toch op hem gezet wordt, wordt elk beeld gewist (strijd.js). Geldt ook voor rode engineers. Tip: 'Never fights.' (na te lezen). Nieuwe test: tests/ingenieur138.mjs.

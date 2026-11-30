@@ -36,6 +36,7 @@ function maak(b, h, teken, schaduw, spiegel) {
   const r = 1.4;
   for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; u.drawImage(sil, Math.cos(a) * r, Math.sin(a) * r); }
   u.drawImage(fig, 0, 0);
+  fig.width = fig.height = 0; sil.width = sil.height = 0;   // tijdelijke doeken meteen vrijgeven (iPhone)
   return uit;
 }
 

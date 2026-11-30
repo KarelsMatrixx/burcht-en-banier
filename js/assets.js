@@ -94,6 +94,8 @@ const VORMEN = {
 // Stap 33: soldaten en werkers in de nieuwe stijl (soldaten.js).
 for (const vorm of [...Object.keys(SOLDATEN), 'werker']) VORMEN[vorm] = (naam, def) => tekenNieuw(vorm, def, naam);
 Object.assign(VORMEN, MACHINES);   // ram, katapult, belegeringstoren met omlijning
+// Deze vormen worden pas getekend bij de eerste haal() (0.138.2, canvasgeheugen iPhone).
+const LUI = new Set([...Object.keys(SOLDATEN), 'werker', ...Object.keys(MACHINES)]);
 
 async function laadSprite(pad) {
   const plaatje = new Image();
@@ -115,6 +117,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
   }
 
   const tabel = new Map();
+  const uitgesteld = new Map();   // naam -> bouw(): nog niet getekend
   const meldingen = [];
 
   for (const [naam, basis] of Object.entries(lijst)) {
@@ -122,9 +125,17 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
     if (def.hoogteFactor) def.hoogte = Math.round((def.hoogte || 0) * def.hoogteFactor);
     const maak = VORMEN[def.vorm];
     if (!maak) throw new Error(`assets.json: onbekende vorm "${def.vorm}" bij ${naam}`);
-    const asset = maak(naam, def);
-    asset.spreiding = def.spreiding || 0;
-    asset.hoogte = def.hoogte || 0;
+    const bouw = () => {
+      const a = maak(naam, def);
+      a.spreiding = def.spreiding || 0;
+      a.hoogte = def.hoogte || 0;
+      return a;
+    };
+    // 0.138.2: poppetjes en machines pas tekenen als het spel ze voor het eerst nodig heeft.
+    // Alles vooraf tekenen kostte ruim 150 MB canvasgeheugen; Safari op de iPhone kapt rond
+    // 224 MB af en dan worden stukken beeld zwart. Een level gebruikt maar een paar soorten.
+    if (!def.sprite && LUI.has(def.vorm)) { uitgesteld.set(naam, bouw); continue; }
+    const asset = bouw();
 
     // Een eigen plaatje vervangt de getekende versie. Dit werkt nu voor
     // onderdelen met één plaatje; varianten en loopbeelden volgen later.
@@ -150,9 +161,14 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
 
   return {
     meldingen,
-    heeft: (naam) => tabel.has(naam),
+    heeft: (naam) => tabel.has(naam) || uitgesteld.has(naam),
     haal(naam) {
-      const asset = tabel.get(naam);
+      let asset = tabel.get(naam);
+      if (!asset && uitgesteld.has(naam)) {
+        asset = uitgesteld.get(naam)();
+        uitgesteld.delete(naam);
+        tabel.set(naam, asset);
+      }
       if (!asset) throw new Error(`Asset "${naam}" staat niet in data/assets.json`);
       return asset;
     },

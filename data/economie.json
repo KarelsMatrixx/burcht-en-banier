@@ -489,7 +489,7 @@
    "kazerne": "belegering"
   },
   "ingenieur": {
-   "tip": "Builds ballistas on your walls and trebuchets on the ground. Weak in a fight.",
+   "tip": "Builds ballistas on your walls and trebuchets on the ground. Never fights.",
    "naam": "Siege Engineer",
    "meervoud": "Siege Engineers",
    "soort": "INGENIEUR",
@@ -499,8 +499,8 @@
    },
    "snelheid": 1.5,
    "leven": 50,
-   "schade": 4,
-   "schadeBouw": 2,
+   "schade": 0,
+   "schadeBouw": 0,
    "slagTijd": 1.5,
    "bereik": 1.5,
    "zicht": 6,

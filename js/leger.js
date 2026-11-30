@@ -291,7 +291,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   const staatVast = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].staand || soorten[sleutel].geschut));
   // Een ingenieur is een belegeringseenheid, maar hij mag wel de muur op (daar bouwt hij een ballista).
   const magOpMuur = (sleutel) => !isBelegering(sleutel) || !!(soorten[sleutel] && soorten[sleutel].bouwt);
-  const groepVan = (def) => (def.alleenBouw || def.ladder ? 'belegering' : def.bereik > 2 || def.steun ? 'afstand' : 'melee');
+  const groepVan = (def) => (def.alleenBouw || def.ladder || def.bouwt ? 'belegering' : def.bereik > 2 || def.steun ? 'afstand' : 'melee');
   // De koning valt buiten de groepen en buiten Alle: die stuur je bewust, met zijn eigen knop of een tik.
   const isKoning = (e) => !!soorten[e.soldaat.sleutel].koning;
   const kiesGroep = (groep) => kies((deel() || soldaten).filter((e) => !isKoning(e) && groepVan(soorten[e.soldaat.sleutel]) === groep), false, true);

@@ -1302,6 +1302,10 @@ export const HEREN = {
   hoofdpersoon: { teken: burger, brede: 9 },
 };
 
+// iPhone (0.138.2): een weggegooid doek houdt zijn geheugen vast tot de opruimer langskomt.
+// Breedte en hoogte op 0 geeft het meteen terug.
+const vrijgeven = (c) => { c.width = 0; c.height = 0; };
+
 export const heeftFiguur = (sleutel) => !!sleutel && Object.prototype.hasOwnProperty.call(HEREN, sleutel);
 
 // Bouwt een plaatje: schaduw met ring, contour, figuur. Tekent in een ruimte van 26 bij 38
@@ -1349,6 +1353,7 @@ export function maakHeer(sleutel, houding, beeld, spiegel = false, def = {}) {
     u.drawImage(sil, Math.cos(a) * r, Math.sin(a) * r);
   }
   u.drawImage(fig, 0, 0);
+  vrijgeven(fig); vrijgeven(sil);
   return { doek: uit, b: B, h: H, ax: B / 2, ay: AY };
 }
 

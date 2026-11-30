@@ -62,8 +62,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // Een stormram vecht niet (schade 0), een ladderdrager vecht niet en beukt niet.
     const nodig = ['leven', 'slagTijd', 'bereik', 'zicht'];
     // Een banierdrager en een heler (steun) vechten ook niet.
-    if (!def.alleenBouw && !def.ladder && !def.steun) nodig.push('schade');
-    if (!def.ladder && !def.steun) nodig.push('schadeBouw');
+    // Een siege engineer (bouwt) vecht nooit: geen schade, ook niet aan bouwwerken (0.138.2).
+    if (!def.alleenBouw && !def.ladder && !def.steun && !def.bouwt) nodig.push('schade');
+    if (!def.ladder && !def.steun && !def.bouwt) nodig.push('schadeBouw');
     for (const kolom of nodig) {
       if (!(def[kolom] > 0)) throw new Error(`economie.json: soldaat ${sleutel} mist een goed getal bij ${kolom}`);
     }
@@ -602,8 +603,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const verVan = (e, vak) => Math.hypot((vak % B) + 0.5 - e.x, Math.floor(vak / B) + 0.5 - e.y);
   // Het vak waar iemand staat, of waar hij naar op weg is.
   const staVak = (a) => (a.pad && a.pad.length ? a.pad[a.pad.length - 1] % (B * H) : vakVan(a));
-  // Een stormram en een ladderdrager vechten niet met soldaten.
-  const vreedzaam = (k) => !!(k.def.alleenBouw || k.def.ladder || k.def.steun);
+  // Een stormram en een ladderdrager vechten niet met soldaten. Een siege engineer vecht nooit (0.138.2).
+  const vreedzaam = (k) => !!(k.def.alleenBouw || k.def.ladder || k.def.steun || k.def.bouwt);
   // Hoeveel van een pijl er doorkomt: een stormram heeft een dak.
   // Schilden (aanvalsrooster, Greyford): wie van rood in de opmars, op het verzamelpunt of achter
   // een pavese staat (dekking), houdt zijn schild omhoog en krijgt maar een deel van een pijl.
@@ -2906,6 +2907,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.ronde) {
       if (k.doelwit) e.pad = null;
       else if (!e.pad) zetRonde(e, e.ronde);
+    }
+    if (k.def.bouwt) {
+      // Een siege engineer valt niets aan, ook niet als rood of een bevel hem een bouwwerk als doel geeft (0.138.2).
+      k.doelwit = null;
+      k.bouwBevel = null;
+      k.bouw = null;
     }
     if (k.doelwit) vecht(e, k);
     else if (k.bouw) beuk(e, k);
