@@ -80,6 +80,10 @@
    "naam": "Fish",
    "begin": 0
   },
+  "bier": {
+   "naam": "Beer",
+   "begin": 0
+  },
   "goud": {
    "naam": "Gold",
    "begin": 30
@@ -95,7 +99,8 @@
    "brood",
    "koper",
    "hop",
-   "vis"
+   "vis",
+   "bier"
   ],
   "burcht": 150,
   "voorraadkamer": 150
@@ -299,11 +304,19 @@
   "waard": {
    "naam": "innkeeper",
    "soort": "WAARD",
-   "verzorgt": true,
-   "snelheid": 1.2,
-   "bereik": 2,
+   "haalt": "bier",
+   "bij": "KROEG",
+   "neemt": {"hop": 4},
+   "ruimtOp": false,
+   "last": 4,
+   "werkTijd": 6,
+   "snelheid": 1.4,
+   "snelheidMetLast": 1.2,
+   "bereik": 0,
    "plek": "the tavern",
-   "bezig": "is pouring ale"
+   "bezig": "is brewing beer",
+   "mist": "is waiting for hops in the stores",
+   "raad": "Build a hop farm."
   },
   "visser": {
    "naam": "fisherman",
@@ -1150,7 +1163,8 @@
    "brood": 4,
    "koper": 8,
    "hop": 3,
-   "vis": 2
+   "vis": 2,
+   "bier": 5
   }
  },
  "haven": {
@@ -1158,8 +1172,8 @@
   "reis": 120,
   "per": 10,
   "partijen": [1, 2, 5],
-  "koop": { "hout": 6, "planken": 10, "steen": 8, "voedsel": 6, "tarwe": 6, "brood": 10, "koper": 18, "hop": 8, "vis": 6 },
-  "verkoop": { "hout": 4, "planken": 8, "steen": 6, "voedsel": 4, "tarwe": 4, "brood": 8, "koper": 16, "hop": 6, "vis": 4 }
+  "koop": { "hout": 6, "planken": 10, "steen": 8, "voedsel": 6, "tarwe": 6, "brood": 10, "koper": 18, "hop": 8, "vis": 6, "bier": 14 },
+  "verkoop": { "hout": 4, "planken": 8, "steen": 6, "voedsel": 4, "tarwe": 4, "brood": 8, "koper": 16, "hop": 6, "vis": 4, "bier": 10 }
  },
  "visserij": {
   "_uitleg": "Vissershut (vanaf level 8, js/visserij.js): een bootje per bemande hut. vangst = vis per tocht, vissen = seconden op de visplek, snelheid = tegels per seconde varen, rust = seconden aan de hut tussen twee tochten, minAfstand en maxAfstand = hoe ver de visplek over water ligt, diep = minstens zoveel tegels van land, lesVissen = vistijd van de eerste tocht in de les. Alle getallen zijn schattingen.",
@@ -1173,8 +1187,8 @@
   "lesVissen": 8
  },
  "kroeg": {
-  "_uitleg": "Kroeg (beloning level 8): per maaltijdronde schenkt elke kroeg met een waard bier van hop. hop = hop per kroeg per ronde, stemming = populariteit per schenkende kroeg, max = hoeveel kroegen tellen. Schattingen.",
-  "hop": 2,
+  "_uitleg": "Kroeg (beloning level 8, bier sinds 0.138.0): de waard haalt hop uit de voorraad en brouwt er bier van in de kroeg (zie beroepen.waard). Per maaltijdronde schenkt elke kroeg met een waard bier uit de voorraad. bier = bier per kroeg per ronde, stemming = populariteit per schenkende kroeg, max = hoeveel kroegen tellen. Schattingen.",
+  "bier": 2,
   "stemming": 3,
   "max": 3
  }

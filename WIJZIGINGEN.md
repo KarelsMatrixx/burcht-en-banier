@@ -1,3 +1,10 @@
+## 0.138.0
+- Nieuwe grondstof Beer (bier). De waard in de Tavern haalt 4 hop uit de opslag, brouwt (6 s) en brengt 4 bier naar de opslag. Bier ligt in de opslag zoals elke grondstof (150 per burcht en per storehouse) en staat met een eigen icoon in de bovenbalk.
+- Het volk wordt blij van bier, niet meer van hop: elke tavern met waard schenkt per ronde 2 bier uit de opslag, +3 populariteit per schenkende tavern (max 3). Hop alleen geeft geen bonus meer.
+- Bier verkopen: storehouse 10 bier voor 5 goud (hop 3). Haven: kopen 14, verkopen 10 goud per 10. Prijzen zijn schattingen van Claude.
+- Hop Farm en Tavern staan nu in de bouwgroep Food (was Village). Tipteksten aangepast.
+- tests/haven106.mjs uitgebreid (38 goed). Niet op de iPhone gezien.
+
 ## 0.137.1
 - Verhaalbeeld: de tekst staat nu op een geschilderd blauw doek in plaats van het CSS-lint. Het is het rode Gemini-lint van de meldingen (beelden/hud/lint.webp), door Claude blauw gekleurd (beelden/hud/lint_blauw.webp, ook in KERN van sw.js). Het doek rekt mee met de tekst; de knop 'Continue to level' staat nu in het doek, net erboven, zodat hij bij vier regels niet over de tekst valt. Niet op de iPhone gezien (tests/beeld59.mjs groen).
 

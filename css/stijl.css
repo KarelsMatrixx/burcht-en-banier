@@ -375,6 +375,7 @@ button:active {
 .icoon-koper { background-image: url(../beelden/hud/res/koper.svg); }
 .icoon-hop { background-image: url(../beelden/hud/res/hop.svg); }
 .icoon-vis { background-image: url(../beelden/hud/res/vis.svg); }
+.icoon-bier { background-image: url(../beelden/hud/res/bier.svg); }
 
 .grondstof {
   display: inline-flex;

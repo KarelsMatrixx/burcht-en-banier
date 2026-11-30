@@ -182,14 +182,25 @@ const werk = await p.evaluate(() => ({ hopboer: window.spel.economie.aantalMetBe
 check('hopboer en waard aan het werk', werk.hopboer === 1 && werk.waard === 1, JSON.stringify(werk));
 const stem = await p.evaluate(() => {
   const e = window.spel.economie;
-  e.neem('hop', e.voorraad.hop);
-  const zonder = e.stemming().factoren.find((f) => f.naam === 'tavern');
+  e.neem('bier', e.voorraad.bier);
   e.lever('hop', 10);
+  const alleenHop = e.stemming().factoren.find((f) => f.naam === 'tavern');
+  e.neem('hop', e.voorraad.hop);
+  e.lever('bier', 10);
   const met = e.stemming().factoren.find((f) => f.naam === 'tavern');
-  return { zonder: zonder && zonder.waarde, met: met && met.waarde };
+  return { alleenHop: alleenHop && alleenHop.waarde, met: met && met.waarde };
 });
-check('kroeg: zonder hop geen bonus, met hop +3', stem.zonder === 0 && stem.met === 3, JSON.stringify(stem));
+check('kroeg (0.138.0): hop alleen geeft geen bonus, bier +3', stem.alleenHop === 0 && stem.met === 3, JSON.stringify(stem));
 check('hop in de balk', await p.evaluate(() => !!document.querySelector('.icoon-hop')));
+check('bier in de balk', await p.evaluate(() => !!document.querySelector('.icoon-bier')));
+// De waard brouwt bier van hop (0.138.0)
+const brouw = await p.evaluate(() => { const e = window.spel.economie; e.neem('bier', e.voorraad.bier); e.lever('hop', 40); return e.voorraad.hop; });
+const gebrouwen = await wachtTot(() => window.spel.economie.voorraad.bier > 0, 40000);
+check('waard brouwt bier van hop', gebrouwen, JSON.stringify(await p.evaluate(() => ({ hop: window.spel.economie.voorraad.hop, bier: window.spel.economie.voorraad.bier, was: 0 }))) + ' hop was ' + brouw);
+check('hopveld en kroeg staan bij Food', await p.evaluate(async () => { const b = await (await fetch('data/bouwwerken.json')).json(); return b.bouwwerken.hopveld.groep === 'voedsel' && b.bouwwerken.kroeg.groep === 'voedsel'; }));
+// Bier verkopen in de voorraadkamer
+const bierVerkoop = await p.evaluate(() => { const e = window.spel.economie; e.lever('bier', 20); const g = e.voorraad.goud; const r = e.verkoop ? e.verkoop('bier') : 'geen verkoop'; return { r, erbij: e.voorraad.goud - g }; });
+check('bier verkopen in de voorraadkamer', bierVerkoop.r === '' && bierVerkoop.erbij === 5, JSON.stringify(bierVerkoop));
 await p.screenshot({ path: '/home/claude/werk/h-kroeg.png' });
 check('geen fouten in level 9', fouten.length === 0, fouten.join(' | '));
 

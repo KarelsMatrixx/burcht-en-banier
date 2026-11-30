@@ -472,7 +472,7 @@ async function start() {
     const eten = (economie.voorraad.voedsel || 0) + (economie.voorraad.brood || 0) + (economie.voorraad.vis || 0);
     const oudste = metingen.length ? metingen[0] : null;
     const grondstoffen = Object.entries(regels.grondstoffen)
-      .filter(([naam, def]) => def.begin > 0 || economie.voorraad[naam] > 0 || (economie.maakt(naam) && (naam !== 'koper' || mag('kopermijn')) && (naam !== 'hop' || mag('hopveld')) && (naam !== 'vis' || mag('vissershut'))))
+      .filter(([naam, def]) => def.begin > 0 || economie.voorraad[naam] > 0 || (economie.maakt(naam) && (naam !== 'koper' || mag('kopermijn')) && (naam !== 'hop' || mag('hopveld')) && (naam !== 'bier' || mag('kroeg')) && (naam !== 'vis' || mag('vissershut'))))
       .map(([naam, def]) => {
         const max = economie.opslagMax(naam);
         const vol = Number.isFinite(max) && economie.voorraad[naam] >= max;
@@ -678,7 +678,7 @@ async function start() {
     const naam = (n) => regels.grondstoffen[n].naam;
     const klein = (n) => naam(n).toLowerCase();
     const lijst = koop ? hr.koop : hr.verkoop;
-    const goederen = Object.keys(lijst).filter((n) => regels.grondstoffen[n] && (n !== 'koper' || mag('kopermijn')) && (n !== 'hop' || mag('hopveld')));
+    const goederen = Object.keys(lijst).filter((n) => regels.grondstoffen[n] && (n !== 'koper' || mag('kopermijn')) && (n !== 'hop' || mag('hopveld')) && (n !== 'bier' || mag('kroeg')));
     if (havenGoed && !goederen.includes(havenGoed)) havenGoed = null;
     let schip;
     if (o && o.tijd > 0) schip = { tekst: o.soort === 'koop' ? `Ship at sea. Back in ${klok(o.tijd)} with ${o.aantal} ${klein(o.naam)}.` : `Ship at sea. Back in ${klok(o.tijd)} with ${o.goud} gold.`, voortgang: 1 - o.tijd / info.reis };

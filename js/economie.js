@@ -698,14 +698,15 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
     ];
   }
 
-  // Kroegen (0.106.0): elke kroeg met een waard schenkt per ronde bier van kroeg.hop hop.
+  // Kroegen (0.106.0): elke kroeg met een waard schenkt per ronde kroeg.bier bier uit de voorraad.
+  // Sinds 0.138.0 brouwt de waard dat bier zelf van hop (beroepen.waard); het volk wordt blij van bier, niet van hop.
   function kroegen() {
     return [...werkplaatsen.values()].filter((e) => e.werk.beroep.sleutel === 'waard').length;
   }
   function schenkend() {
     const k = regels.kroeg;
     if (!k) return 0;
-    return Math.min(kroegen(), k.max || 99, Math.floor((voorraad.hop || 0) / Math.max(1, k.hop)));
+    return Math.min(kroegen(), k.max || 99, Math.floor((voorraad.bier || 0) / Math.max(1, k.bier || 1)));
   }
 
   // Een boer wordt gedood (door vijandelijke soldaten, js/slachting.js): weg uit je volk.
@@ -737,7 +738,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
   // Het eten zelf gaat apart (voedselRonde).
   function maaltijd() {
     const factoren = stemFactoren();   // hoe het er nu voor staat
-    if (regels.kroeg && schenkend()) voorraad.hop -= schenkend() * regels.kroeg.hop;   // de kroegen schenken
+    if (regels.kroeg && schenkend()) voorraad.bier -= schenkend() * (regels.kroeg.bier || 1);   // de kroegen schenken bier
     voorraad[volkRegels.munt] += volk * tarieven[belasting].goud;
     if (!bevroren) {
       const was = populariteit;
