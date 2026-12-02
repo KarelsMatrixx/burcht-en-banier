@@ -1742,3 +1742,8 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.144.4
 - Introfilm: de soundtrack speelt zacht mee onder de film (half volume, muziek.introVolume 0,5; geschat, na te lezen), zodat de verteller verstaanbaar blijft. Logo en "Tap to begin" blijven stil. Na de film (of Skip) loopt hetzelfde nummer door op het beginscherm, op vol volume.
 - Nieuwe test: tests/intromuziek144.mjs (7). muziek144 (21) en opstart130 (12) groen.
+
+## 0.145.0: nieuwe introfilm
+- Nieuwe intro (49 s met studiologo): dal in de mist, zilveren en rode rivier, muur, leger met fakkels, duel van twee ridders, vallend vaandel met soldaten erachter, juichende koning, troon, vaandel omhoog en de titel Aldervale op de nieuwe slotbeelden.
+- Stem is dezelfde opname, maar tussen de zinnen geknipt en over de nieuwe lengte verdeeld. Wind, strijdgeluid en klok staan op de nieuwe tijden. Film is 8,6 MB.
+- Te controleren door Karel: of elke zin bij het juiste beeld valt, en of 9 s zonder stem (leger en duel) niet te lang is. De muziek van 0.144.4 speelt zacht onder de film mee.
