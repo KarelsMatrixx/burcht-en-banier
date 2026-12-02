@@ -1747,3 +1747,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Nieuwe intro (49 s met studiologo): dal in de mist, zilveren en rode rivier, muur, leger met fakkels, duel van twee ridders, vallend vaandel met soldaten erachter, juichende koning, troon, vaandel omhoog en de titel Aldervale op de nieuwe slotbeelden.
 - Stem is dezelfde opname, maar tussen de zinnen geknipt en over de nieuwe lengte verdeeld. Wind, strijdgeluid en klok staan op de nieuwe tijden. Film is 8,6 MB.
 - Te controleren door Karel: of elke zin bij het juiste beeld valt, en of 9 s zonder stem (leger en duel) niet te lang is. De muziek van 0.144.4 speelt zacht onder de film mee.
+
+## 0.144.5
+- Introfilm: tijdens de oorlogsbeelden (van 'and sometimes red' tot de lege troon, 11,5 tot 21,5 s in intro.mp4) speelt de strijdmuziek, daarna weer de soundtrack (vanaf 'The vale remains' tot de titel), die doorloopt op het beginscherm. Zelfde half volume onder de verteller. Tijden in data/geluiden.json muziek.introStrijd.
+- tests/intromuziek144.mjs nu 10 checks.

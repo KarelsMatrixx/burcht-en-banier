@@ -183,7 +183,11 @@ function maakGeluid() {
     if (wil) wil = eigen(wil);
     // Intro (0.144.4): de soundtrack zachter onder de film (verteller blijft verstaanbaar).
     let factor = 1;
-    if (wil === 'intro') { wil = 'soundtrack'; factor = m.introVolume === undefined ? 0.5 : m.introVolume; }
+    // 0.144.5: tijdens de oorlogsbeelden van de film de strijdmuziek, daarna weer de soundtrack.
+    if (wil === 'intro' || wil === 'introStrijd') {
+      factor = m.introVolume === undefined ? 0.5 : m.introVolume;
+      wil = wil === 'intro' ? 'soundtrack' : 'strijd';
+    }
     if (!stand.muziek || document.hidden || ctx.state !== 'running') wil = null;
     const sleutel = wil + '|' + factor;
     if (sleutel === huidigSleutel) return;
@@ -454,6 +458,7 @@ function maakGeluid() {
     // main.js: () => 'soundtrack' (beginscherm, kaart, verhaalbeeld), 'spel' (rust of strijd) of null (stil).
     zetMuziek(f) { muziekWens = f; },
     zetLevel(id) { levelId = id; },
+    introStrijd: () => Object.assign({ van: 11.5, tot: 21.5 }, (muziekData().introStrijd) || {}),
     muziekAan: () => stand.muziek,
     zetMuziekAan(a) { stand.muziek = !!a; bewaar(); zetVolume(); kiesMuziek(); },
     nulMeting() { maxKlonk = 0; gestart = 0; },

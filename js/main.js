@@ -130,7 +130,11 @@ async function start() {
     const intro = document.getElementById('opstart');
     if (intro && !intro.hidden && !intro.classList.contains('uit')) {
       const film = document.getElementById('opstart-film');
-      return film && !film.hidden ? 'intro' : null;
+      if (!film || film.hidden) return null;
+      // Oorlogsbeelden (rode rivier tot lege troon): strijdmuziek; ervoor en erna de soundtrack.
+      const v = document.getElementById('opstart-video');
+      const s = geluid.introStrijd();
+      return v && v.currentTime >= s.van && v.currentTime < s.tot ? 'introStrijd' : 'intro';
     }
     try {
       if (titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || strijd.uitslag()) return 'soundtrack';
