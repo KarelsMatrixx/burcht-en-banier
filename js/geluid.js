@@ -71,6 +71,7 @@ function maakGeluid() {
 
   // Na de eerste tik: audio aanmaken en alle bestanden vast inladen.
   function ontgrendel() {
+    try { window.sessionStorage.setItem('aldervale.geluidAan', '1'); } catch (e) { /* niet erg */ }
     try {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -112,6 +113,12 @@ function maakGeluid() {
 
   // --- Muziek ---------------------------------------------------------------
   const STANDAARD_NUMMERS = { soundtrack: { bestand: 'soundtrack.mp3', volume: 0.75 }, rust: { bestand: 'rust.mp3', volume: 0.5 }, strijd: { bestand: 'strijd.mp3', volume: 0.7 } };
+  const PLEK = 'aldervale.soundtrackPlek';
+  function bewaarPlek() {
+    const n = nummers.get('soundtrack');
+    if (!n || n.el.paused) return;
+    try { window.sessionStorage.setItem(PLEK, String(n.el.currentTime)); } catch (e) { /* niet erg */ }
+  }
   function muziekData() { return (lijst && lijst.muziek) || { nummers: STANDAARD_NUMMERS }; }
   function nummer(naam) {
     if (nummers.has(naam)) return nummers.get(naam);
@@ -130,6 +137,12 @@ function maakGeluid() {
       bron.connect(v);
       v.connect(muziekBus);
       n = { naam, el, v, def, gestopt: 0, stopKlok: null, ontgrendeld: false };
+      // 0.145.2: de soundtrack gaat na het herladen (level kiezen) verder waar hij was.
+      if (naam === 'soundtrack') {
+        let plek = 0;
+        try { plek = Number(window.sessionStorage.getItem(PLEK)) || 0; } catch (e) { /* begin */ }
+        if (plek > 0) el.addEventListener('loadedmetadata', () => { try { el.currentTime = plek % (el.duration || 1e9); } catch (e) { /* begin */ } }, { once: true });
+      }
     } catch (e) { n = null; }
     nummers.set(naam, n);
     return n;
@@ -168,6 +181,7 @@ function maakGeluid() {
   // Welk nummer moet er nu klinken? Elke 0,4 s gekeken.
   function kiesMuziek() {
     if (!ctx || !muziekBus) return;
+    bewaarPlek();
     const m = muziekData();
     let wil = muziekWens ? muziekWens() : 'soundtrack';
     const nu = performance.now();
@@ -405,6 +419,11 @@ function maakGeluid() {
   // Overal: de eerste aanraking zet het geluid aan, en elke knop tikt.
   function koppel() {
     laadLijst();
+    // 0.145.2: na het herladen (level kiezen) meteen weer opstarten als het geluid al aan was, zodat de
+    // soundtrack doorloopt op het verhaalbeeld. Lukt dat zonder tik niet (iPhone), dan bij de eerste tik.
+    let wasAan = false;
+    try { wasAan = window.sessionStorage.getItem('aldervale.geluidAan') === '1'; } catch (e) { /* nee */ }
+    if (wasAan) setTimeout(ontgrendel, 0);
     const eerste = () => ontgrendel();
     window.addEventListener('pointerdown', eerste, { capture: true, passive: true });
     window.addEventListener('touchend', eerste, { capture: true, passive: true });
@@ -443,7 +462,7 @@ function maakGeluid() {
     // In de achtergrond is het stil (ook het omgevingsgeluid).
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
-      if (document.hidden) { ctx.suspend().catch(() => {}); kiesMuziek(); }
+      if (document.hidden) { bewaarPlek(); ctx.suspend().catch(() => {}); kiesMuziek(); }
       else if (ctx.state === 'suspended') ctx.resume().then(kiesMuziek).catch(() => {});
     });
   }
@@ -456,6 +475,7 @@ function maakGeluid() {
     zetPlek(f) { plek = f; },
     zetStil(f) { stil = f; zoomOmgeving(); },
     // main.js: () => 'soundtrack' (beginscherm, kaart, verhaalbeeld), 'spel' (rust of strijd) of null (stil).
+    bewaarPlek,
     zetMuziek(f) { muziekWens = f; },
     zetLevel(id) { levelId = id; },
     introStrijd: () => Object.assign({ van: 12.5, tot: 35 }, (muziekData().introStrijd) || {}),

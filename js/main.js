@@ -137,7 +137,8 @@ async function start() {
       return v && v.currentTime >= s.van && v.currentTime < s.tot ? 'introStrijd' : 'intro';
     }
     try {
-      if (titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || strijd.uitslag()) return 'soundtrack';
+      // 0.145.2: ook de briefing (#missie) hoort bij de wachtschermen: soundtrack tot je het level begint.
+      if (titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || !document.getElementById('missie').hidden || strijd.uitslag()) return 'soundtrack';
     } catch (e) { return 'soundtrack'; }   // nog aan het opstarten
     return 'spel';
   });
@@ -1372,6 +1373,7 @@ async function start() {
     bewaar();   // wat je nu hebt blijft bewaard bij deze modus
     try { window.sessionStorage.setItem(TOON_BEELD, soort === 'missie' ? '1' : '0'); } catch (fout) { /* dan geen beeld */ }
     try { window.sessionStorage.setItem(GEEN_TITEL, '1'); } catch (fout) { /* dan zie je het beginscherm nog eens */ }
+    geluid.bewaarPlek();   // de soundtrack gaat na het herladen verder waar hij was
     window.location.reload();
   };
   const openMenu = () => ui.toonMenu({ open: true, nu: `Now: ${modusNaam}. Each mode keeps its own game.`, items: menuItems() });
