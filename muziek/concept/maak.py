@@ -209,6 +209,11 @@ def vedel(f0, dur, vel=0.7, att=0.06, rel=0.35):
         0.5 * additive(f0 * 1.5, dur, amps * 0.35, att, rel, cents=2)
 
 
+def vedel_zacht(f0, dur, vel=0.6, att=0.08, rel=0.4):
+    amps = spectrum(f0, 1.2, 1400, K=30, order=4)
+    return additive(f0, dur, amps, att, rel, vib=(5.2, 0.004, 0.25), scoop=0.2)
+
+
 def lur(f0, dur, vel=0.8):
     amps = spectrum(f0, 1.1, 1100, order=3)
     return additive(f0, dur, amps, 0.25, 0.9, vib=(3.5, 0.002, 0.8), scoop=0.6, dec=1.2, sus=0.7)
@@ -221,7 +226,7 @@ def drone(f0, dur, vel=0.5):
 
 INSTR = {'str': strings, 'cho': choir, 'hor': horn, 'stab': brass_stab, 'flu': flute, 'harp': harp,
          'bell': bell, 'timp': timpani, 'taiko': taiko, 'frame': frame, 'swell': swell,
-         'man': mannen, 'ved': vedel, 'lur': lur, 'drone': drone}
+         'man': mannen, 'ved': vedel, 'vedz': vedel_zacht, 'lur': lur, 'drone': drone}
 
 
 # ---------------------------------------------------------------- sequencer
@@ -256,7 +261,7 @@ class Stuk:
             kw2['pan'] = max(-0.9, min(0.9, kw2['pan'] + (i - (len(tonen) - 1) / 2) * 0.25))
             self.noot(ins, maat, tel, duur, t, **kw2)
 
-    def render(self, pad, rt=3.4, natt=0.38, doel_rms=0.11):
+    def render(self, pad, rt=3.4, natt=0.38, doel_rms=0.11, lp=None):
         n = int(rt * 1.4 * SR)
         t = np.arange(n) / SR
         ir = rng.standard_normal((2, n)) * np.exp(-6.9 * t / rt)
@@ -270,6 +275,8 @@ class Stuk:
         mix = self.dry + wet * natt * 6
         sos = ss.butter(2, 32 / (SR / 2), 'high', output='sos')
         mix = ss.sosfilt(sos, mix)
+        if lp:
+            mix = ss.sosfilt(ss.butter(2, lp / (SR / 2), output='sos'), mix)
         # lus: de staart van het einde komt over het begin
         out = mix[:, :self.L].copy()
         rest = mix[:, self.L:]
@@ -449,7 +456,19 @@ def luit(f0, dur, vel=0.6):
     return harp(f0, min(dur, 0.6), vel) * np.exp(-np.arange(int(min(4.0, min(dur, 0.6) + 2.5) * SR)) / SR / 0.6)
 
 
+def bodhran(f0=0, dur=0, vel=0.5):
+    # warme lijsttrommel: lage toon + gedempte klap, geen hoog geruis
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    f = 95 + 60 * np.exp(-t / 0.02)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.16)
+    nz = rng.standard_normal(n) * np.exp(-t / 0.015)
+    b, a = ss.butter(2, 900 / (SR / 2))
+    return (body + ss.lfilter(b, a, nz) * 0.6) * vel
+
+
 INSTR['tamb'] = tamb
+INSTR['bodh'] = bodhran
 INSTR['luit'] = luit
 
 
@@ -469,16 +488,14 @@ def viking(pad):
         g = midi(BM[c]) + 12
         s.noot('luit', m, 0, 1, g, vel=0.7, gain=0.6, galm=0.3, pan=0.3)
         for i in (1, 2):
-            s.akkoord('luit', m, i, 1, op(CHM[c], 1), vel=0.35, gain=0.35, galm=0.3, pan=0.35)
+            s.akkoord('luit', m, i, 1, op(CHM[c], 1)[1:], vel=0.25, gain=0.28, galm=0.35, pan=0.35)
         s.noot('luit', m, 3, 1, g + 7 if c != 'Am' else g + 7, vel=0.6, gain=0.55, galm=0.3, pan=0.3)
         for i in (4, 5):
-            s.akkoord('luit', m, i, 1, op(CHM[c], 1), vel=0.35, gain=0.35, galm=0.3, pan=0.35)
-        # trommel en tamboerijn
+            s.akkoord('luit', m, i, 1, op(CHM[c], 1)[1:], vel=0.25, gain=0.28, galm=0.35, pan=0.35)
+        # bodhran in 6/8: DUM - ta DUM - ta
         if m > 2:
-            s.noot('taiko', m, 0, 1, None, vel=0.6, gain=0.7, galm=0.25, f0=70)
-            s.noot('taiko', m, 3, 1, None, vel=0.45, gain=0.6, galm=0.25, f0=70)
-            for i in (1, 2, 4, 5):
-                s.noot('tamb', m, i, 1, None, vel=0.35 + 0.15 * (i == 4), gain=0.5, galm=0.2, pan=-0.3)
+            for i, v in ((0, 0.8), (2, 0.35), (3, 0.6), (5, 0.35)):
+                s.noot('bodh', m, i, 1, None, vel=v, gain=0.7, galm=0.3, pan=-0.1)
     jig = [
         [('A4', 2), ('F#4', 1), ('D4', 2), ('F#4', 1)], [('A4', 1), ('B4', 1), ('A4', 1), ('F#4', 3)],
         [('G4', 2), ('E4', 1), ('C4', 2), ('E4', 1)], [('F#4', 1), ('E4', 1), ('D4', 1), ('E4', 3)],
@@ -492,19 +509,19 @@ def viking(pad):
         [('A4', 1), ('B4', 1), ('C5', 1), ('E5', 2), ('C5', 1)], [('D5', 3), ('A4', 3)],
     ]
     for o in (0, 32):
-        melodie(s, 'ved', 1 + o, jig, vel=0.8, gain=0.45, galm=0.35, pan=-0.2, att=0.03, rel=0.15)
-        melodie(s, 'ved', 9 + o, deel2, vel=0.85, gain=0.45, galm=0.35, pan=-0.2, att=0.03, rel=0.15)
-        melodie(s, 'flu', 9 + o, deel2, oct=1, vel=0.5, gain=0.18, galm=0.4, pan=0.25, att=0.03, rel=0.15)
-        melodie(s, 'ved', 17 + o, jig, vel=0.9, gain=0.45, galm=0.35, pan=-0.2, att=0.03, rel=0.15)
-        melodie(s, 'flu', 17 + o, jig, oct=1, vel=0.5, gain=0.2, galm=0.4, pan=0.25, att=0.03, rel=0.15)
-        melodie(s, 'ved', 25 + o, deel2, vel=0.9, gain=0.45, galm=0.35, pan=-0.2, att=0.03, rel=0.15)
+        melodie(s, 'vedz', 1 + o, jig, vel=0.8, gain=0.45, galm=0.6, pan=-0.2, att=0.05, rel=0.3)
+        melodie(s, 'vedz', 9 + o, deel2, vel=0.85, gain=0.45, galm=0.6, pan=-0.2, att=0.05, rel=0.3)
+        melodie(s, 'flu', 9 + o, deel2, oct=0, vel=0.5, gain=0.18, galm=0.4, pan=0.25, att=0.03, rel=0.15)
+        melodie(s, 'vedz', 17 + o, jig, vel=0.9, gain=0.45, galm=0.6, pan=-0.2, att=0.05, rel=0.3)
+        melodie(s, 'flu', 17 + o, jig, oct=0, vel=0.5, gain=0.2, galm=0.4, pan=0.25, att=0.03, rel=0.15)
+        melodie(s, 'vedz', 25 + o, deel2, vel=0.9, gain=0.45, galm=0.6, pan=-0.2, att=0.05, rel=0.3)
         if o:
             # het drinklied: mannenkoor brult mee, met 'hey!'
-            melodie(s, 'man', 17 + o, jig, oct=-1, vel=1.0, gain=0.35, galm=0.45, att=0.03, rel=0.2)
-            melodie(s, 'man', 25 + o, deel2, oct=-1, vel=1.0, gain=0.35, galm=0.45, att=0.03, rel=0.2)
+            melodie(s, 'man', 17 + o, jig, oct=-1, vel=0.6, gain=0.25, galm=0.65, att=0.06, rel=0.3)
+            melodie(s, 'man', 25 + o, deel2, oct=-1, vel=0.6, gain=0.25, galm=0.65, att=0.06, rel=0.3)
             for m in (20, 24, 28, 32):
-                s.akkoord('man', m + o, 3, 0.6, ['D3', 'A3', 'D4'], vel=1.0, gain=0.4, galm=0.4, att=0.01, rel=0.15)
-    s.render(pad, rt=1.8, natt=0.28, doel_rms=0.11)
+                s.akkoord('man', m + o, 3, 0.6, ['D3', 'A3', 'D4'], vel=0.6, gain=0.22, galm=0.6, att=0.03, rel=0.2)
+    s.render(pad, rt=3.8, natt=0.55, doel_rms=0.055, lp=4500)
 
 
 if __name__ == '__main__':

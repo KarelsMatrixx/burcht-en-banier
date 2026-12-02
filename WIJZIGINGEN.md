@@ -1728,3 +1728,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - sw.js: muziek gaat langs de service worker (een <audio> vraagt stukjes op, net als de video), dus geen muziek offline.
 - Bekend: bij de herhaling van een mp3 kan een heel kort gaatje zitten. Niet op de iPhone gehoord.
 - Nieuwe test: tests/muziek144.mjs (21).
+
+## 0.144.1
+- Viking (White Dike) versie 4 door Karel goedgekeurd: zachter, ronder, meer galm, even zacht als de rustmuziek (geen tamboerijn meer, zachte vedel, filter op het hoog).
+- Strijd: Karel kiest variant 4 uit ElevenLabs Music (flow NiisjAHs0RAcMmfZZSCc, generatie 7vmeOarD7DjN3M2pLuex). Nog in te zetten als muziek/strijd.mp3 zodra het bestand er is.
