@@ -925,18 +925,19 @@
    "zwaai": 0.7,
    "zwaaiAantal": 3,
    "ability": {
-    "soort": "executie",
-    "naam": "Execution",
-    "drempel": 0.5,
-    "schade": 160,
-    "bereik": 2.4,
-    "wacht": 60
+    "soort": "wervelslag",
+    "naam": "Whirlwind",
+    "duur": 3,
+    "tik": 0.75,
+    "schade": 45,
+    "straal": 2.5,
+    "wacht": 45
    },
    "uitleg": {
-    "ability": "One terrible blow: an enemy with less than half his life left dies at once; anyone else takes 160 damage.",
+    "ability": "For 3 seconds he spins with his axe and hits everyone within 2.5 tiles every three quarters of a second (45 damage each hit).",
     "passief": "A giant in a black hood. His two-handed axe cuts his target and three men around it."
    },
-   "tip": "Duke Ottger's executioner, a giant in a black hood with a two-handed axe. A hero: every swing cuts his target and three men around it. Ability Execution: one blow that kills a wounded enemy at once."
+   "tip": "Duke Ottger's executioner, a giant in a black hood with a two-handed axe. A hero: every swing cuts his target and three men around it. Ability Whirlwind: for 3 seconds he spins and cuts down everyone around him."
   },
   "ravenmagier": {
    "naam": "The Raven Mage",

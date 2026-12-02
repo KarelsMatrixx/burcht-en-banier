@@ -1,0 +1,26 @@
+// Screenshot van Wervelslag: een Beul van jou tolt midden tussen rode soldaten. Geen controles: schrijft /home/claude/shots/wervel10.png.
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { autoVerder } from './hulp_beeld.mjs';
+import { spawn } from 'child_process';
+const poort = 8450 + Math.floor(Math.random() * 40);
+const srv = spawn('python3', ['-m', 'http.server', String(poort)], { cwd: '/home/claude/burcht-en-banier', stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage();
+await autoVerder(p);
+const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 60000 });
+await p.goto(`http://localhost:${poort}/?x=` + Date.now()); await wacht();
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tipGesloten', '1'); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1, 2, 3, 4, 5, 6, 7, 8, 9] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 10 })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
+await p.reload(); await wacht();
+await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, null, { timeout: 60000 }).catch(() => {});
+if (await p.isVisible('#missie-begin')) await p.click('#missie-begin');
+await p.waitForTimeout(1500);
+const pos = await p.evaluate(() => { const s = window.spel; const B = s.kaart.breedte; s.mars.slaAlarm('beeld');
+  const r = s.strijd.alleVijanden().find((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
+  const m = s.leger.geef('beul', Math.floor(r.y) * B + Math.floor(r.x) + 1, 3); m.x = r.x + 1; m.y = r.y; m.pad = null;
+  s.strijd.heldDaad(m); return { x: m.x, y: m.y }; });
+await p.evaluate(async ([x, y]) => { const s = window.spel; const iso = await import('/js/iso.js'); s.camera.zetZoom(1.6); const w = iso.rasterNaarWereld(x + 0.5, y + 0.5); const k = s.kaart; const L = k.lift ? k.lift[Math.floor(y) * k.breedte + Math.floor(x)] || 0 : 0; s.camera.kijkNaar(w.x, w.y - L); }, [pos.x, pos.y]);
+await p.evaluate(() => { for (const id of ['verhaal', 'melding', 'doel']) { const v = document.getElementById(id); if (v) v.hidden = true; } });
+await p.waitForTimeout(500);
+await p.screenshot({ path: '/home/claude/shots/wervel10.png' });
+await b.close(); srv.kill();

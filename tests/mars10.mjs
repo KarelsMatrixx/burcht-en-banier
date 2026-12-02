@@ -33,9 +33,15 @@ const helden = await p.evaluate(() => { const s = window.spel; const m = s.kaart
 check('beide helden staan naast Ottger en zijn taai', helden.length === 2 && helden.every((h) => h.d < 6 && h.leven >= 1400), JSON.stringify(helden));
 const exe = await p.evaluate(() => { const s = window.spel; const r = s.strijd.alleVijanden().find((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas); const B = s.kaart.breedte;
   const b = s.leger.geef('beul', Math.floor(r.y) * B + Math.floor(r.x) + 1, 3); if (!b) return { geen: true };
-  b.x = r.x + 1; b.y = r.y; b.pad = null; const buren = s.strijd.alleVijanden().filter((e) => !e.dood && !e.baas && !e.opMuur && Math.hypot(e.x - b.x, e.y - b.y) <= 2.5); buren.forEach((e) => { e.leven = Math.floor(e.levenMax * 0.4); });
-  const fout = s.strijd.heldDaad(b); return { fout, dood: buren.filter((e) => e.dood).length }; });
-check('Execution doodt een gewonde vijand in één klap', exe.fout === '' && exe.dood === 1, JSON.stringify(exe));
+  b.x = r.x + 1; b.y = r.y; b.pad = null;
+  const buren = s.strijd.alleVijanden().filter((e) => !e.dood && !e.baas && !e.opMuur && Math.hypot(e.x - b.x, e.y - b.y) <= 2.4); buren.forEach((e) => { e.leven = e.levenMax; });
+  const voor = buren.map((e) => e.leven);
+  const fout = s.strijd.heldDaad(b);
+  const tweede = s.strijd.heldDaad(b);
+  for (let i = 0; i < 40; i++) s.strijd.stap();
+  const gewond = buren.filter((e, i) => e.dood || e.leven < voor[i]).length;
+  return { fout, tweede, n: buren.length, gewond }; });
+check('Wervelslag raakt meerdere vijanden om de Beul heen', exe.fout === '' && exe.n >= 2 && exe.gewond >= 2 && /not ready/.test(exe.tweede), JSON.stringify(exe));
 // Kettingbliksem: een ravenmagiër van jou schiet op een groepje van rood; meer dan één man raakt gewond.
 const keten = await p.evaluate(() => { const s = window.spel; s.mars.slaAlarm('test'); const r = s.strijd.alleVijanden().filter((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
   const doel = r[0]; const groep = r.slice(1, 4); const B = s.kaart.breedte;

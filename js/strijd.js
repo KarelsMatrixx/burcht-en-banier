@@ -854,7 +854,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   // --- Wat je ziet: pijlen, gevallenen en de balkjes boven bouwwerken ------------------
   function effect(wat) {
-    if (effecten.length >= MAX_EFFECTEN) { const i = effecten.findIndex((f) => f.soort !== 'ruiter'); effecten.splice(Math.max(0, i), 1); }
+    if (effecten.length >= MAX_EFFECTEN) { const i = effecten.findIndex((f) => f.soort !== 'ruiter' && f.soort !== 'wervel'); effecten.splice(Math.max(0, i), 1); }
     wat.van = performance.now();
     effecten.push(wat);
   }
@@ -3477,6 +3477,18 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     return uit;
   }
+  // Beuls in Wervelslag: elke tik schade aan iedereen binnen de straal, tot de tijd om is.
+  const wervelaars = new Set();
+  function wervelStap() {
+    for (const e of wervelaars) {
+      if (e.dood || !(e.wervelTot > stapNr)) { wervelaars.delete(e); continue; }
+      if (stapNr < e.wervelVolgend) continue;
+      const a = krijgVan(e).def.ability;
+      e.wervelVolgend = stapNr + stappen(a.tik);
+      for (const v of vijandenBinnen(e.x, e.y, a.straal, e.team)) raak(v, a.schade, e);
+      geluid.speel('axe_hit', { x: e.x, y: e.y });
+    }
+  }
   function heldStap() {
     // Aura van Mechteld: eigen schutters dichtbij schieten verder. Elke halve seconde opnieuw.
     for (const e of leger.lijst) e.bereikKeer = 0;
@@ -3564,20 +3576,14 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       geluid.speel('ladder_place', { x: e.x, y: e.y });   // voorlopig: een knallend touw bestaat nog niet
       geluid.speel('hay_fork', { x: e.x, y: e.y });
-    } else if (a.soort === 'executie') {
-      // De Beul (level 10): een vreselijke klap op zijn doelwit of de dichtstbijzijnde vijand vlakbij.
-      // Heeft die minder dan de helft (drempel) van zijn leven over, dan is hij meteen dood.
-      const r = a.bereik || 2.4;
-      let doel = k.doelwit && !k.doelwit.dood && k.doelwit.team !== e.team && Math.hypot(k.doelwit.x - e.x, k.doelwit.y - e.y) <= r ? k.doelwit : null;
-      if (!doel) {
-        let min = Infinity;
-        for (const v of vijandenBinnen(e.x, e.y, r, e.team)) { const d = Math.hypot(v.x - e.x, v.y - e.y); if (d < min) { min = d; doel = v; } }
-      }
-      if (!doel) return 'no enemy close enough';
-      const dood = doel.leven <= (doel.levenMax || doel.leven) * (a.drempel || 0.5) && !doel.koning && !doel.baas;
-      raak(doel, dood ? doel.leven + 1 : a.schade, e);
-      bloed(doel.x, doel.y, (doel.hoogte || 0) + 8, true);
-      effect({ soort: 'klap', x: doel.x, y: doel.y, h: (doel.hoogte || 0) + 10, duur: 320 });
+    } else if (a.soort === 'wervelslag') {
+      // De Beul (level 10): drie seconden rondtollen met zijn bijl. Elke tik raakt iedereen binnen de straal.
+      // Zonder vijand dichtbij gebeurt er niets en loopt de wachttijd niet.
+      if (!vijandenBinnen(e.x, e.y, a.straal, e.team).length) return 'no enemy close enough';
+      e.wervelTot = stapNr + stappen(a.duur);
+      e.wervelVolgend = stapNr;
+      wervelaars.add(e);
+      effect({ soort: 'wervel', e, h: e.hoogte || 0, straal: a.straal, duur: a.duur * 1000 });
       geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
     } else if (a.soort === 'bliksemstorm') {
       // De Ravenmagiër (level 10): bliksem uit de lucht op zijn doelwit en iedereen binnen de straal.
@@ -3607,7 +3613,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (!e || e.dood) return null;
     const a = krijgVan(e).def.ability;
     if (!a) return null;
-    return { naam: a.naam, wacht: Math.max(0, Math.ceil(((e.heldKlaar || 0) - stapNr) / perSeconde)), actief: e.berserkTot > stapNr };
+    return { naam: a.naam, wacht: Math.max(0, Math.ceil(((e.heldKlaar || 0) - stapNr) / perSeconde)), actief: e.berserkTot > stapNr || e.wervelTot > stapNr };
   }
 
   // Leeft er nog een man van de laatste aanval? Wie niet meer op de kaart staat telt niet mee.
@@ -3660,6 +3666,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     burchtStap(burcht, vijanden);
     if (!R.proloog) burchtStap(rood, eigen);
     if (stapNr % stappen(1) === 0) helerStap();
+    if (wervelaars.size) wervelStap();
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
     jagerStap();

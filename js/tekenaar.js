@@ -1546,6 +1546,35 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       }
     }
 
+    // Wervelslag van de Beul (level 10): twee lichte bijlbogen draaien rond hem heen, boven op de eenheden.
+    if (effecten && effecten.length) {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < effecten.length; i++) {
+        const f = effecten[i];
+        if (f.soort !== 'wervel' || !f.e || f.e.dood) continue;
+        const t = (nu - f.van) / f.duur;
+        if (t < 0 || t > 1) continue;
+        const wx = (f.e.x - f.e.y) * HALVE_BREEDTE;
+        const wy = (f.e.x + f.e.y) * HALVE_HOOGTE - (f.e.hoogte || 0);
+        const R = (f.straal || 2.5) * HALVE_BREEDTE * 0.8;
+        const vervaag = Math.min(1, (1 - t) * 4);
+        const draai = nu / 85;
+        ctx.fillStyle = `rgba(20, 10, 10, ${0.18 * vervaag})`;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, R, R / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (let k = 0; k < 2; k++) {
+          for (const [breed, kleur] of [[6, `rgba(210, 215, 235, ${0.25 * vervaag})`], [2.4, `rgba(245, 247, 255, ${0.9 * vervaag})`]]) {
+            ctx.strokeStyle = kleur;
+            ctx.lineWidth = breed;
+            ctx.beginPath();
+            ctx.ellipse(wx, wy - 14, R, R / 2, 0, draai + k * Math.PI, draai + k * Math.PI + 1.7);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
     // Bliksem van de ravenmagiër (level 10): een violetwitte zigzag van de staf naar het doelwit.
     if (effecten && effecten.length) {
       ctx.lineCap = 'round';
