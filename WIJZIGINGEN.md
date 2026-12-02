@@ -1716,3 +1716,15 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - De shots 2 (dal in de mist), 3 (zilveren rivier), 6 (vaandel valt) en 8 (mist trekt op) zijn vervangen door nieuwe Gemini-clips in de donkere stijl. Het dal achter het titellogo is nu het beeld van shot 8.
 - Stem, geluid en timing zijn gelijk gebleven. Alleen beelden/intro/intro.mp4 is veranderd (34,2 s, 4,8 MB).
 - Bekend: de overgang van shot 8 (warm) naar de donkere titel is een zichtbare sprong.
+
+## 0.144.0: muziek (concept)
+- Vier nummers in muziek/, gemaakt door Claude als concept (eigen composities in de geest van Jeremy Soule, gesynthetiseerd; het script staat in muziek/concept/maak.py). Karel maakt later zijn eigen muziek: een bestand met dezelfde naam erin zetten is genoeg.
+  - soundtrack.mp3 (1:56): beginscherm, levelkaart, verhaalbeeld, na winst of verlies.
+  - rust.mp3 (3:00): tijdens het spelen, heel kalm (door Karel goedgekeurd).
+  - strijd.mp3 (1:20): zodra er gevochten wordt, bombastisch (versie 3, wacht op Karels oordeel).
+  - viking.mp3 (1:10): White Dike (level 8) in plaats van rust, een vrolijke jig voor Rutger de gek (versie 2, wacht op Karels oordeel).
+- js/geluid.js: elk nummer is een <audio> in een lus via Web Audio (geen AudioBuffer: te veel geheugen op de iPhone). Strijd begint bij 3 vechtgeluiden binnen 4 s (ook buiten beeld), terug naar rust na 12 s zonder gevecht; rust gaat verder waar hij was. In- en uitfaden. Geen muziek tijdens het intro en in de achtergrond. Getallen in data/geluiden.json (muziek), geschat: na te lezen. Per level een ander nummer via muziek.levels.
+- Menu: eigen knop "Music: on/off" en schuif, los van de effecten.
+- sw.js: muziek gaat langs de service worker (een <audio> vraagt stukjes op, net als de video), dus geen muziek offline.
+- Bekend: bij de herhaling van een mp3 kan een heel kort gaatje zitten. Niet op de iPhone gehoord.
+- Nieuwe test: tests/muziek144.mjs (21).

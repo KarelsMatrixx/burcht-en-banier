@@ -122,6 +122,17 @@ async function start() {
   if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
   geluid.zetLandschap(missie && missie.proloog ? 'proloog' : (missie && missie.landschap) || 'vrij');
   geluid.zetStil(() => titelOpen || !document.getElementById('titelscherm').hidden);
+  // Muziek (0.144.0): stil tijdens het intro (dat heeft zijn eigen geluid), de soundtrack op het
+  // beginscherm, de levelkaart, het verhaalbeeld en na winst of verlies, anders spelmuziek (rust of strijd).
+  geluid.zetLevel(missie ? missie.id : null);
+  geluid.zetMuziek(() => {
+    const intro = document.getElementById('opstart');
+    if (intro && !intro.hidden && !intro.classList.contains('uit')) return null;
+    try {
+      if (titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || strijd.uitslag()) return 'soundtrack';
+    } catch (e) { return 'soundtrack'; }   // nog aan het opstarten
+    return 'spel';
+  });
   geluid.zetPlek((x, y) => { const w = rasterNaarWereld(x, y); const sc = camera.wereldNaarScherm(w.x, w.y); return { sx: sc.x, sy: sc.y, b: camera.breedte, h: camera.hoogte, zoom: camera.zoom }; });
   const tekenaar = maakTekenaar(canvas, kaart, camera, assets, landschapProfiel);
   tekenaar.zetWimpels(!!(ontwerp && ontwerp.wimpels));

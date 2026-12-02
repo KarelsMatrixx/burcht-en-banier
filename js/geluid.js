@@ -12,6 +12,13 @@
 //
 // De speler kan geluid aan of uit zetten en het volume kiezen (instellingen,
 // achter het tandwiel). Dat bewaren we in localStorage.
+//
+// MUZIEK (0.144.0): drie nummers in muziek/ (data/geluiden.json, muziek):
+// soundtrack (beginscherm, levelkaart, verhaalbeeld), rust (tijdens het spelen)
+// en strijd (zodra er ergens gevochten wordt). Elk nummer is een <audio> in een
+// lus, via Web Audio naar een eigen volume. Geen AudioBuffer: een nummer van
+// twee minuten zou ontcijferd zo'n 50 MB geheugen kosten (iPhone). Muziek staat
+// los van de effecten: eigen knop en schuif.
 
 const OPSLAG = 'aldervale.geluid';
 
@@ -26,7 +33,15 @@ function maakGeluid() {
   let spelend = 0;               // hoeveel er nu klinken
   let stil = null;               // () => true als er geen omgevingsgeluid mag klinken (startscherm)
   let plek = null;               // (x, y) -> { sx, sy, b, h }: waar dat op het scherm is
-  let stand = { aan: true, volume: 0.8 };
+  let stand = { aan: true, volume: 0.8, muziek: true, muziekVolume: 0.6 };
+  let muziekBus = null;          // volume van de muziek (los van de effecten)
+  const nummers = new Map();     // naam -> { el, v, def, gestopt, stopKlok }
+  let huidig = undefined;        // het nummer dat nu klinkt (of null: stil)
+  let muziekWens = null;         // () => 'soundtrack' | 'spel' | null (main.js)
+  const klappen = [];            // tijden van de laatste vechtgeluiden (ook buiten beeld)
+  let laatsteKlap = -1e9;
+  let inStrijd = false;
+  let levelId = null;            // welk level (voor een eigen nummer, zoals viking in level 8)
   let wens = null;               // het omgevingsgeluid dat moet klinken: { naam }
   let lus = null;                // het omgevingsgeluid dat nu klinkt: { naam, bron, v }
   const klokken = [];            // af en toe een geluid (kerkklok): { naam, elke, volgende }
@@ -64,6 +79,8 @@ function maakGeluid() {
         effecten = ctx.createGain();
         effecten.connect(hoofd);
         hoofd.connect(ctx.destination);
+        muziekBus = ctx.createGain();
+        muziekBus.connect(ctx.destination);
         zetVolume();
         laadLijst().then((d) => {
           if (!d) return;
@@ -73,8 +90,10 @@ function maakGeluid() {
         setInterval(tik, 1000);
         setInterval(zoomOmgeving, 200);
         setInterval(volgCamera, 100);
+        setInterval(kiesMuziek, 400);
       }
       if (ctx.state === 'suspended') ctx.resume();
+      ontgrendelMuziek();
       // iOS: een heel kort stil geluid zet de audio echt aan.
       const stil = ctx.createBuffer(1, 1, 22050);
       const bron = ctx.createBufferSource();
@@ -87,6 +106,99 @@ function maakGeluid() {
   function zetVolume() {
     if (!hoofd) return;
     hoofd.gain.value = stand.aan ? stand.volume : 0;
+    if (muziekBus) muziekBus.gain.setTargetAtTime(stand.muziek ? stand.muziekVolume : 0, ctx.currentTime, 0.05);
+  }
+
+  // --- Muziek ---------------------------------------------------------------
+  const STANDAARD_NUMMERS = { soundtrack: { bestand: 'soundtrack.mp3', volume: 0.75 }, rust: { bestand: 'rust.mp3', volume: 0.5 }, strijd: { bestand: 'strijd.mp3', volume: 0.7 } };
+  function muziekData() { return (lijst && lijst.muziek) || { nummers: STANDAARD_NUMMERS }; }
+  function nummer(naam) {
+    if (nummers.has(naam)) return nummers.get(naam);
+    const def = (muziekData().nummers || {})[naam];
+    if (!def || !ctx) return null;
+    let n = null;
+    try {
+      const el = new Audio();
+      el.loop = true;
+      el.preload = 'auto';
+      el.setAttribute('playsinline', '');
+      el.src = 'muziek/' + def.bestand;
+      const bron = ctx.createMediaElementSource(el);
+      const v = ctx.createGain();
+      v.gain.value = 0;
+      bron.connect(v);
+      v.connect(muziekBus);
+      n = { naam, el, v, def, gestopt: 0, stopKlok: null, ontgrendeld: false };
+    } catch (e) { n = null; }
+    nummers.set(naam, n);
+    return n;
+  }
+  // iPhone: een <audio> mag pas uit zichzelf spelen als hij een keer bij een tik
+  // is gestart. Bij elke tik (tot het gelukt is) alle nummers even starten; het
+  // volume staat op 0, dus je hoort niets. Wat niet gewenst is, gaat meteen weer uit.
+  // De nummers die in dit level kunnen klinken (soundtrack, rust, strijd, of hun vervanger).
+  function inGebruik() {
+    return ['soundtrack', 'rust', 'strijd'].map(eigen);
+  }
+  function eigen(rol) {
+    const l = (muziekData().levels || {})[String(levelId)];
+    return (l && l[rol]) || rol;
+  }
+  function ontgrendelMuziek() {
+    if (!ctx) return;
+    for (const naam of inGebruik()) {
+      const n = nummer(naam);
+      if (!n || n.ontgrendeld) continue;
+      try {
+        const p = n.el.play();
+        const na = () => { n.ontgrendeld = true; if (huidig !== naam) n.el.pause(); };
+        if (p && p.then) p.then(na).catch(() => { /* volgende tik opnieuw */ });
+        else na();
+      } catch (e) { /* volgende tik opnieuw */ }
+    }
+  }
+  // Een vechtgeluid (ook buiten beeld of met effecten uit) telt als gevecht.
+  function klap() {
+    const nu = performance.now();
+    laatsteKlap = nu;
+    klappen.push(nu);
+    if (klappen.length > 30) klappen.shift();
+  }
+  // Welk nummer moet er nu klinken? Elke 0,4 s gekeken.
+  function kiesMuziek() {
+    if (!ctx || !muziekBus) return;
+    const m = muziekData();
+    let wil = muziekWens ? muziekWens() : 'soundtrack';
+    const nu = performance.now();
+    if (wil === 'spel') {
+      const s = m.strijd || {};
+      const binnen = (s.binnen || 4) * 1000;
+      let n = 0;
+      for (const t of klappen) if (nu - t <= binnen) n++;
+      if (n >= (s.klappen || 3)) inStrijd = true;
+      else if (inStrijd && nu - laatsteKlap > (s.uit || 12) * 1000) inStrijd = false;
+      wil = inStrijd ? 'strijd' : 'rust';
+    } else inStrijd = false;
+    if (wil) wil = eigen(wil);
+    if (!stand.muziek || document.hidden || ctx.state !== 'running') wil = null;
+    if (wil === huidig) return;
+    huidig = wil;
+    const inF = (m.inFade || 2.5) / 3;
+    const uitF = m.uitFade || 4;
+    for (const naam of new Set([...inGebruik(), ...nummers.keys()])) {
+      const n = nummer(naam);
+      if (!n) continue;
+      clearTimeout(n.stopKlok);
+      if (naam === wil) {
+        // Het gevecht begint opnieuw na een flinke pauze; de rust gaat verder waar hij was.
+        if (naam === eigen('strijd') && n.el.paused && nu - n.gestopt > 20000) { try { n.el.currentTime = 0; } catch (e) { /* begin */ } }
+        try { const p = n.el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* stil */ }
+        n.v.gain.setTargetAtTime(n.def.volume === undefined ? 0.6 : n.def.volume, ctx.currentTime, inF);
+      } else if (!n.el.paused) {
+        n.v.gain.setTargetAtTime(0, ctx.currentTime, uitF / 4);
+        n.stopKlok = setTimeout(() => { if (huidig !== naam) { n.el.pause(); n.gestopt = performance.now(); } }, uitF * 1000 + 300);
+      }
+    }
   }
 
   // Hoe hard klinken geluiden uit de wereld bij deze zoom? Helemaal uitgezoomd
@@ -155,6 +267,7 @@ function maakGeluid() {
   }
 
   function speel(naam, opt = {}) {
+    if (lijst && lijst.geluiden[naam] && lijst.geluiden[naam].gevecht) klap();
     if (!ctx || !stand.aan || !lijst || ctx.state !== 'running') return;
     const g = lijst.geluiden[naam];
     if (!g || !g.bestanden.length) return;
@@ -305,13 +418,23 @@ function maakGeluid() {
       schuif.addEventListener('input', () => { stand.volume = Number(schuif.value) / 100; bewaar(); zetVolume(); });
       schuif.addEventListener('change', () => speel('ui_confirm'));
     }
+    // Muziek: eigen knop en schuif.
+    const mKnop = document.getElementById('knop-muziek');
+    const mSchuif = document.getElementById('muziek-volume');
+    const toonM = () => {
+      if (mKnop) mKnop.textContent = stand.muziek ? 'Music: on' : 'Music: off';
+      if (mSchuif) { mSchuif.value = Math.round(stand.muziekVolume * 100); mSchuif.disabled = !stand.muziek; }
+    };
+    if (mKnop) mKnop.addEventListener('click', () => { stand.muziek = !stand.muziek; bewaar(); zetVolume(); toonM(); kiesMuziek(); speel('ui_confirm'); });
+    if (mSchuif) mSchuif.addEventListener('input', () => { stand.muziekVolume = Number(mSchuif.value) / 100; bewaar(); zetVolume(); });
     toon();
+    toonM();
     // Komt de app terug uit de achtergrond, dan staat de audio soms stil.
     // In de achtergrond is het stil (ook het omgevingsgeluid).
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
-      if (document.hidden) ctx.suspend().catch(() => {});
-      else if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (document.hidden) { ctx.suspend().catch(() => {}); kiesMuziek(); }
+      else if (ctx.state === 'suspended') ctx.resume().then(kiesMuziek).catch(() => {});
     });
   }
 
@@ -322,6 +445,11 @@ function maakGeluid() {
     // main.js vertelt hoe een tegel op het scherm uitkomt.
     zetPlek(f) { plek = f; },
     zetStil(f) { stil = f; zoomOmgeving(); },
+    // main.js: () => 'soundtrack' (beginscherm, kaart, verhaalbeeld), 'spel' (rust of strijd) of null (stil).
+    zetMuziek(f) { muziekWens = f; },
+    zetLevel(id) { levelId = id; },
+    muziekAan: () => stand.muziek,
+    zetMuziekAan(a) { stand.muziek = !!a; bewaar(); zetVolume(); kiesMuziek(); },
     nulMeting() { maxKlonk = 0; gestart = 0; },
     omgeving,
     afEnToe,
@@ -331,7 +459,7 @@ function maakGeluid() {
     zetAan(a) { stand.aan = !!a; bewaar(); zetVolume(); },
     zetVolumeNiveau(v) { stand.volume = Math.max(0, Math.min(1, v)); bewaar(); zetVolume(); },
     // Voor tests
-    stand: () => ({ omgeving: lus ? lus.naam : null, gehoord: [...laatst.keys()], ctx: ctx ? ctx.state : 'geen', geladen: [...buffers.values()].filter((b) => b && !(b instanceof Promise)).length, spelend, klinkt: klinkt.size, volumes: [...klinkt].map((k) => Math.round(k.v.gain.value * 100) / 100), gestart, maxKlonk, zoom: plek && plek(0, 0) ? zoomSterkte(plek(0, 0).zoom) : null, lusVolume: lus ? lus.v.gain.value : null, aan: stand.aan, volume: stand.volume }),
+    stand: () => ({ omgeving: lus ? lus.naam : null, gehoord: [...laatst.keys()], ctx: ctx ? ctx.state : 'geen', geladen: [...buffers.values()].filter((b) => b && !(b instanceof Promise)).length, spelend, klinkt: klinkt.size, volumes: [...klinkt].map((k) => Math.round(k.v.gain.value * 100) / 100), gestart, maxKlonk, zoom: plek && plek(0, 0) ? zoomSterkte(plek(0, 0).zoom) : null, lusVolume: lus ? lus.v.gain.value : null, aan: stand.aan, volume: stand.volume, muziek: huidig === undefined ? null : huidig, inStrijd, muziekAan: stand.muziek, nummers: [...nummers.values()].filter(Boolean).map((n) => ({ naam: n.naam, speelt: !n.el.paused, volume: Math.round(n.v.gain.value * 100) / 100, tijd: Math.round(n.el.currentTime) })) }),
   };
 }
 
