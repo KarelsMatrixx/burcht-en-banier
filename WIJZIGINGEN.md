@@ -1735,3 +1735,6 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.144.2
 - Strijdmuziek vervangen door variant 4 uit ElevenLabs Music (door Karel gekozen). Lus gemaakt: einde op 84,9 s, 2 s overvloeien in het begin, 82,9 s lang, volume gelijkgetrokken. Licentie: gratis ElevenLabs-abonnement, commercieel gebruik waarschijnlijk niet toegestaan; na te gaan voor een uitgave.
+
+## 0.144.3
+- Soundtrack vervangen door een nummer uit ElevenLabs Music (50 s, alleen instrumenten, 750 credits). Lus: stilte aan het begin weg, de laatste 3 s uitklinken over het begin gelegd, 46,6 s lang, volume gelijkgetrokken. Licentie: gratis abonnement, na te gaan voor een uitgave. Mijn eigen soundtrack blijft na te maken met muziek/concept/maak.py.
