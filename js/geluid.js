@@ -458,7 +458,7 @@ function maakGeluid() {
     // main.js: () => 'soundtrack' (beginscherm, kaart, verhaalbeeld), 'spel' (rust of strijd) of null (stil).
     zetMuziek(f) { muziekWens = f; },
     zetLevel(id) { levelId = id; },
-    introStrijd: () => Object.assign({ van: 11.5, tot: 21.5 }, (muziekData().introStrijd) || {}),
+    introStrijd: () => Object.assign({ van: 12.5, tot: 35 }, (muziekData().introStrijd) || {}),
     muziekAan: () => stand.muziek,
     zetMuziekAan(a) { stand.muziek = !!a; bewaar(); zetVolume(); kiesMuziek(); },
     nulMeting() { maxKlonk = 0; gestart = 0; },

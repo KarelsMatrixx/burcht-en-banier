@@ -1748,6 +1748,6 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Stem is dezelfde opname, maar tussen de zinnen geknipt en over de nieuwe lengte verdeeld. Wind, strijdgeluid en klok staan op de nieuwe tijden. Film is 8,6 MB.
 - Te controleren door Karel: of elke zin bij het juiste beeld valt, en of 9 s zonder stem (leger en duel) niet te lang is. De muziek van 0.144.4 speelt zacht onder de film mee.
 
-## 0.144.5
-- Introfilm: tijdens de oorlogsbeelden (van 'and sometimes red' tot de lege troon, 11,5 tot 21,5 s in intro.mp4) speelt de strijdmuziek, daarna weer de soundtrack (vanaf 'The vale remains' tot de titel), die doorloopt op het beginscherm. Zelfde half volume onder de verteller. Tijden in data/geluiden.json muziek.introStrijd.
-- tests/intromuziek144.mjs nu 10 checks.
+## 0.145.1
+- Introfilm (nieuwe film van 0.145.0): tijdens het donkere deel speelt de strijdmuziek, van de rode rivier (knip op 13 s) via muur, leger, duel, vallend vaandel en juichende koning tot de troon (knip op 35,25 s). Daarna draait de soundtrack terug in voor het opgeheven vaandel en de titel, en loopt door op het beginscherm. Half volume onder de verteller. Tijden in data/geluiden.json muziek.introStrijd (12,5 en 35: muziek draait iets voor de knip in). Vervangt de tijden van 0.144.5 (oude film).
+- tests/intromuziek144.mjs: 10 checks (film in echte tijd).
