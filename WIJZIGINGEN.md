@@ -1711,3 +1711,8 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Mogelijk effect: een kort haperinkje als een nieuwe soort voor het eerst verschijnt. Niet op de iPhone gezien.
 - Nieuwe test: tests/geheugen138.mjs (telt canvasgeheugen bij de start en na lang schuiven ver uitgezoomd).
 - Siege Engineer: valt nu onder Siege in plaats van Melee (leger.js groepVan: wie bouwt is belegering). Hij vecht nooit: schade en schade aan bouwwerken 0 (economie.json), telt als vreedzaam (geen doelwit kiezen, niet terugslaan, aanvalsbevel op soldaat of bouwwerk telt niet voor hem), en een doel dat toch op hem gezet wordt, wordt elk beeld gewist (strijd.js). Geldt ook voor rode engineers. Tip: 'Never fights.' (na te lezen). Nieuwe test: tests/ingenieur138.mjs.
+
+## 0.143.0: nieuwe beelden in de intro
+- De shots 2 (dal in de mist), 3 (zilveren rivier), 6 (vaandel valt) en 8 (mist trekt op) zijn vervangen door nieuwe Gemini-clips in de donkere stijl. Het dal achter het titellogo is nu het beeld van shot 8.
+- Stem, geluid en timing zijn gelijk gebleven. Alleen beelden/intro/intro.mp4 is veranderd (34,2 s, 4,8 MB).
+- Bekend: de overgang van shot 8 (warm) naar de donkere titel is een zichtbare sprong.
