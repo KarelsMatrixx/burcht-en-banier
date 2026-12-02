@@ -1738,3 +1738,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.144.3
 - Soundtrack vervangen door een nummer uit ElevenLabs Music (50 s, alleen instrumenten, 750 credits). Lus: stilte aan het begin weg, de laatste 3 s uitklinken over het begin gelegd, 46,6 s lang, volume gelijkgetrokken. Licentie: gratis abonnement, na te gaan voor een uitgave. Mijn eigen soundtrack blijft na te maken met muziek/concept/maak.py.
+
+## 0.144.4
+- Introfilm: de soundtrack speelt zacht mee onder de film (half volume, muziek.introVolume 0,5; geschat, na te lezen), zodat de verteller verstaanbaar blijft. Logo en "Tap to begin" blijven stil. Na de film (of Skip) loopt hetzelfde nummer door op het beginscherm, op vol volume.
+- Nieuwe test: tests/intromuziek144.mjs (7). muziek144 (21) en opstart130 (12) groen.

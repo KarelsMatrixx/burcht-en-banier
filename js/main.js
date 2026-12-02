@@ -126,8 +126,12 @@ async function start() {
   // beginscherm, de levelkaart, het verhaalbeeld en na winst of verlies, anders spelmuziek (rust of strijd).
   geluid.zetLevel(missie ? missie.id : null);
   geluid.zetMuziek(() => {
+    // Intro: zolang de film loopt de soundtrack zacht eronder; logo en "Tap to begin" stil.
     const intro = document.getElementById('opstart');
-    if (intro && !intro.hidden && !intro.classList.contains('uit')) return null;
+    if (intro && !intro.hidden && !intro.classList.contains('uit')) {
+      const film = document.getElementById('opstart-film');
+      return film && !film.hidden ? 'intro' : null;
+    }
     try {
       if (titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || strijd.uitslag()) return 'soundtrack';
     } catch (e) { return 'soundtrack'; }   // nog aan het opstarten

@@ -671,7 +671,7 @@
   "vol": 1.6
  },
  "muziek": {
-  "uitleg": "Muziek (0.144.0, conceptversie door Claude; Karel maakt de echte muziek zelf). Bestanden in muziek/. soundtrack: beginscherm, levelkaart, verhaalbeeld en einde van een level. rust: tijdens het spelen. strijd: zodra er gevochten wordt (minstens 'klappen' vechtgeluiden binnen 'binnen' seconden, ook buiten beeld), terug naar rust na 'uit' seconden zonder gevecht. Elk nummer loopt in een lus. Een nieuw bestand met dezelfde naam erin zetten is genoeg; of hier de bestandsnaam aanpassen. volume per nummer 0 tot 1; inFade en uitFade in seconden. levels: per level een ander nummer in plaats van rust, soundtrack of strijd (level 8 White Dike: viking in plaats van rust).",
+  "uitleg": "Muziek (0.144.0, conceptversie door Claude; Karel maakt de echte muziek zelf). Bestanden in muziek/. soundtrack: beginscherm, levelkaart, verhaalbeeld en einde van een level. rust: tijdens het spelen. strijd: zodra er gevochten wordt (minstens 'klappen' vechtgeluiden binnen 'binnen' seconden, ook buiten beeld), terug naar rust na 'uit' seconden zonder gevecht. Elk nummer loopt in een lus. Een nieuw bestand met dezelfde naam erin zetten is genoeg; of hier de bestandsnaam aanpassen. volume per nummer 0 tot 1; inFade en uitFade in seconden. levels: per level een ander nummer in plaats van rust, soundtrack of strijd (level 8 White Dike: viking in plaats van rust). introVolume: de soundtrack speelt tijdens de introfilm mee op dit deel van zijn volume (0,5 = half), zodat de verteller verstaanbaar blijft; daarna loopt hij door op het beginscherm.",
   "nummers": {
    "soundtrack": {
     "bestand": "soundtrack.mp3",
@@ -701,6 +701,7 @@
    "8": {
     "rust": "viking"
    }
-  }
+  },
+  "introVolume": 0.5
  }
 }

@@ -37,6 +37,7 @@ function maakGeluid() {
   let muziekBus = null;          // volume van de muziek (los van de effecten)
   const nummers = new Map();     // naam -> { el, v, def, gestopt, stopKlok }
   let huidig = undefined;        // het nummer dat nu klinkt (of null: stil)
+  let huidigSleutel = null;      // nummer + volumefactor (intro: zachter)
   let muziekWens = null;         // () => 'soundtrack' | 'spel' | null (main.js)
   const klappen = [];            // tijden van de laatste vechtgeluiden (ook buiten beeld)
   let laatsteKlap = -1e9;
@@ -180,8 +181,13 @@ function maakGeluid() {
       wil = inStrijd ? 'strijd' : 'rust';
     } else inStrijd = false;
     if (wil) wil = eigen(wil);
+    // Intro (0.144.4): de soundtrack zachter onder de film (verteller blijft verstaanbaar).
+    let factor = 1;
+    if (wil === 'intro') { wil = 'soundtrack'; factor = m.introVolume === undefined ? 0.5 : m.introVolume; }
     if (!stand.muziek || document.hidden || ctx.state !== 'running') wil = null;
-    if (wil === huidig) return;
+    const sleutel = wil + '|' + factor;
+    if (sleutel === huidigSleutel) return;
+    huidigSleutel = sleutel;
     huidig = wil;
     const inF = (m.inFade || 2.5) / 3;
     const uitF = m.uitFade || 4;
@@ -193,7 +199,7 @@ function maakGeluid() {
         // Het gevecht begint opnieuw na een flinke pauze; de rust gaat verder waar hij was.
         if (naam === eigen('strijd') && n.el.paused && nu - n.gestopt > 20000) { try { n.el.currentTime = 0; } catch (e) { /* begin */ } }
         try { const p = n.el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* stil */ }
-        n.v.gain.setTargetAtTime(n.def.volume === undefined ? 0.6 : n.def.volume, ctx.currentTime, inF);
+        n.v.gain.setTargetAtTime((n.def.volume === undefined ? 0.6 : n.def.volume) * factor, ctx.currentTime, inF);
       } else if (!n.el.paused) {
         n.v.gain.setTargetAtTime(0, ctx.currentTime, uitF / 4);
         n.stopKlok = setTimeout(() => { if (huidig !== naam) { n.el.pause(); n.gestopt = performance.now(); } }, uitF * 1000 + 300);
