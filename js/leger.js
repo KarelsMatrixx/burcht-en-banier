@@ -682,7 +682,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
       if (!Array.isArray(regel)) continue;
       const [sleutel, x, y, leven, boven, houdt] = regel;
       if (!Object.prototype.hasOwnProperty.call(soorten, sleutel)) continue;
-      if (soorten[sleutel].held && held()) continue;   // nooit twee helden (0.125.0)
+      if (soorten[sleutel].held && soldaten.some((e) => !e.dood && e.soldaat.sleutel === sleutel)) continue;   // nooit twee keer dezelfde held (level 10: wel drie verschillende)
       if (plekken() + plekkenVan(soorten[sleutel]) > maxLevel) break;
       if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= B || y >= H) continue;
       // Stond hij op de muur en staat die er nog, dan staat hij er weer op.

@@ -509,7 +509,72 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (gemaakt) opStand();
     return gemaakt;
   }
-  const maakExtraGarnizoen = () => maakVuurGarnizoen() + maakSlotGarnizoen() + maakPostGarnizoen() + maakTorenPosten() + maakRuiterReserve() + maakTegenbatterij();
+  // Level 10 (Mournkeep): het garnizoen per strook tussen de ringen en de mannen op de muren.
+  // rood.ringGarnizoen: [{ van, tot, leger: { soort: aantal } }]: van en tot zijn afstanden (in tegels, als vierkant) tot het midden.
+  // rood.muurPosten: [{ ring: maat, leger: { soort: aantal } }]: vaste mannen op de muur van die ring, gelijk verdeeld.
+  // Het zwaardvolk staat het dichtst bij de poorten, de schutters verderop.
+  function maakRingGarnizoen() {
+    if (R.proloog || !koningSleutel || !Array.isArray(R.ringGarnizoen)) return 0;
+    const m = kaart.start[VIJAND];
+    let gemaakt = 0;
+    for (const band of R.ringGarnizoen) {
+      const sleutels = [];
+      for (const [sleutel, aantal] of Object.entries(band.leger || {})) if (soorten[sleutel]) for (let i = 0; i < aantal; i++) sleutels.push(sleutel);
+      if (!sleutels.length) continue;
+      const tegels = [];
+      for (let dy = -band.tot; dy <= band.tot; dy++) {
+        for (let dx = -band.tot; dx <= band.tot; dx++) {
+          const d = Math.max(Math.abs(dx), Math.abs(dy));
+          if (d < band.van || d > band.tot) continue;
+          const x = m.x + dx;
+          const y = m.y + dy;
+          if (x < 1 || y < 1 || x >= B - 1 || y >= H - 1 || !wegvinder.isVrij(x, y, VIJAND)) continue;
+          tegels.push(y * B + x);
+        }
+      }
+      // Om de hoek rond het midden gesorteerd en gelijk verdeeld: geen hopen, overal wachters.
+      tegels.sort((a, b) => Math.atan2(Math.floor(a / B) - m.y, (a % B) - m.x) - Math.atan2(Math.floor(b / B) - m.y, (b % B) - m.x));
+      const schud = (rij) => { for (let i = rij.length - 1; i > 0; i--) { const j = Math.floor(toeval() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; } return rij; };
+      schud(sleutels);
+      const stap = tegels.length / sleutels.length;
+      for (let i = 0; i < sleutels.length && stap >= 1; i++) {
+        const vak = tegels[Math.floor(i * stap)];
+        const e = maakVijand(sleutels[i], vak);
+        e.garnizoen = true;
+        e.post = vak;
+        e.slenter = 2;
+        gemaakt++;
+      }
+    }
+    for (const post of Array.isArray(R.muurPosten) ? R.muurPosten : []) {
+      const sleutels = [];
+      for (const [sleutel, aantal] of Object.entries(post.leger || {})) if (soorten[sleutel]) for (let i = 0; i < aantal; i++) sleutels.push(sleutel);
+      if (!sleutels.length) continue;
+      const muren = [];
+      for (let dy = -post.ring; dy <= post.ring; dy++) {
+        for (let dx = -post.ring; dx <= post.ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== post.ring) continue;
+          const vak = (m.y + dy) * B + m.x + dx;
+          if (vak >= 0 && vak < B * H && kaart.object[vak] === OBJECT.MUUR && kaart.eigenaar[vak] === ROOD) muren.push(vak);
+        }
+      }
+      muren.sort((a, b) => Math.atan2(Math.floor(a / B) - m.y, (a % B) - m.x) - Math.atan2(Math.floor(b / B) - m.y, (b % B) - m.x));
+      const schud = (rij) => { for (let i = rij.length - 1; i > 0; i--) { const j = Math.floor(toeval() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; } return rij; };
+      schud(sleutels);
+      const stap = muren.length / sleutels.length;
+      for (let i = 0; i < sleutels.length && stap >= 1; i++) {
+        const vak = muren[Math.floor(i * stap)];
+        if (vijanden.some((a) => !a.dood && a.opMuur && vakVan(a) === vak)) continue;
+        zetTorenPost(sleutels[i], vak);
+        gemaakt++;
+      }
+    }
+    if (gemaakt) opStand();
+    return gemaakt;
+  }
+  // Level 10: zolang het kasteel slaapt (voor het alarm) zien de mannen van rood alleen wat vlak bij ze staat.
+  let slaapZicht = 0;
+  const maakExtraGarnizoen = () => maakVuurGarnizoen() + maakSlotGarnizoen() + maakPostGarnizoen() + maakTorenPosten() + maakRingGarnizoen() + maakRuiterReserve() + maakTegenbatterij();
   const garnizoenLijst = () => vijanden.filter((e) => e.garnizoen && !e.dood);
   // Een man van het garnizoen: vecht wat in zicht komt, binnen de ketting, en gaat daarna naar zijn post.
   function garnizoenDenk(e, k, anderen) {
@@ -1029,7 +1094,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       else if (!e.opMuur || Math.hypot(k.bevel.x - e.x, k.bevel.y - e.y) <= bereik) return k.bevel;
     }
     // De verborgen reserve verraadt zich niet: hij vecht alleen met wie vlak bij hem komt.
-    const ver = e.reserveWacht ? Math.min(2.5, bereik + 1) : blijft ? bereik : k.def.zicht;
+    const ver0 = e.reserveWacht ? Math.min(2.5, bereik + 1) : blijft ? bereik : k.def.zicht;
+    const ver = slaapZicht > 0 && e.team === VIJAND && !k.wraak ? Math.min(ver0, slaapZicht) : ver0;   // level 10: het kasteel slaapt nog
     let beste = null;
     let min = ver + 0.001;
     for (let i = 0; i < anderen.length; i++) {
@@ -3916,6 +3982,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       opVerandering(); opStand(); return e;
     },
     wachters: () => vijanden.filter((e) => e.wachter !== undefined),
+    // Level 10 (js/mars.js): het kasteel slaapt (zicht in tegels, 0 = wakker) en het alarm.
+    zetSlaap(zicht) { slaapZicht = Number.isFinite(zicht) && zicht > 0 ? zicht : 0; },
+    slaapt: () => slaapZicht > 0,
+    alarmAlles(seconden = 60) { for (const g of vijanden) if (g.garnizoen && !g.dood) g.alarmTot = stapNr + stappen(seconden); },
     torenPosten: () => vijanden.filter((e) => e.torenPost && !e.dood),
     lijfwachten: () => vijanden.filter((e) => e.lijfwacht && !e.dood),
     roodKoning: () => roodKoning,

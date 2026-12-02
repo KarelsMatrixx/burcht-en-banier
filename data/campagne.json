@@ -1789,7 +1789,7 @@
     "y": 30.3
    },
    "speelbaar": true,
-   "intro": "Three rings of black stone, and the Raven Tower at the back, where Wessel is kept. Reinout has opened a gap in the outer ring. Duke Ottger does not fight himself: reach the tower and bring your son home.",
+   "intro": "No keep to build tonight, no fields to sow. You have an army, three champions and the dark. Reinout has opened a gap in the outer ring of Mournkeep. Slip in before the bells wake the Black Guard, reach the Raven Tower and bring your son home. If Karel falls, all is lost.",
    "beeld": "beelden/verhaal/level10.webp",
    "verhaal": "Three rings of stone, and the Raven Tower in the east. One window is lit, and a boy sits behind it. A gate in the outer ring stands open, because someone kept a promise. Tonight Karel goes to bring his son home.",
    "uit": "Wessel walks onto the wall and orders the fighting to stop. \"I want to go home, but I want Grandpa to stay too.\" Ottger lowers the Mourning Banner, and two banners hang side by side. Reinout goes back to his land, Mechteld and Hademar swear the new peace, Gesina stays with Wessel. Karel and Ottger become his guardians together, and the black band leaves Karel's arm.",
@@ -1865,7 +1865,7 @@
       "max": 3
      }
     },
-    "eersteAanval": 90,
+    "eersteAanval": 99999,
     "begin": {
      "goud": 220,
      "hout": 30,
@@ -1873,9 +1873,73 @@
     },
     "lijfwacht": {
      "soort": "zwaardvechter",
-     "aantal": 4
+     "aantal": 6
     },
-    "wachters": 16
+    "wachters": 0,
+    "ringGarnizoen": [
+     {
+      "van": 11,
+      "tot": 15,
+      "leger": {
+       "ridder": 22,
+       "zwaardvechter": 18,
+       "bijlridder": 14,
+       "hellebaardier": 10,
+       "boogschutter": 12,
+       "kruisboog": 8,
+       "heler": 4,
+       "banierdrager": 2
+      }
+     },
+     {
+      "van": 6,
+      "tot": 9,
+      "leger": {
+       "ridder": 12,
+       "zwaardvechter": 12,
+       "bijlridder": 8,
+       "kruisboog": 8,
+       "vlammenwever": 5,
+       "heler": 3,
+       "banierdrager": 2
+      }
+     },
+     {
+      "van": 2,
+      "tot": 4,
+      "leger": {
+       "zwaardvechter": 10,
+       "ridder": 6,
+       "kruisboog": 6,
+       "vlammenwever": 3
+      }
+     }
+    ],
+    "muurPosten": [
+     {
+      "ring": 16,
+      "leger": {
+       "boogschutter": 34,
+       "kruisboog": 22,
+       "ridder": 4
+      }
+     },
+     {
+      "ring": 10,
+      "leger": {
+       "boogschutter": 20,
+       "kruisboog": 16,
+       "windzanger": 4
+      }
+     },
+     {
+      "ring": 5,
+      "leger": {
+       "kruisboog": 12,
+       "boogschutter": 8
+      }
+     }
+    ]
    },
    "kasteel": "drie_ringen",
    "reserve": {
@@ -1896,6 +1960,122 @@
      "ontdekt": "Your seer sees Ottger's last reserve hidden beside Mournkeep!",
      "aanval": "Black Guard! Out, and keep them from the tower!"
     }
+   },
+   "mars": {
+    "verzamel": [
+     0.27,
+     0.66
+    ],
+    "helden": [
+     "rutger",
+     "mechteld",
+     "lambrecht"
+    ],
+    "leger": {
+     "ridder": 24,
+     "zwaardvechter": 18,
+     "bijlridder": 14,
+     "hellebaardier": 10,
+     "berserker": 8,
+     "boogschutter": 24,
+     "kruisboog": 16,
+     "ruiter": 10,
+     "ladder": 8,
+     "ram": 2,
+     "ingenieur": 4,
+     "heler": 6,
+     "banierdrager": 2,
+     "ziener": 2,
+     "saboteur": 2
+    },
+    "alarm": {
+     "zicht": 3,
+     "afstand": 2.6,
+     "uiterlijk": 900,
+     "teksten": {
+      "alarm": "The bells of Mournkeep are ringing! The Black Guard is awake.",
+      "ottger": "Ring the bells! He is inside my walls. Black Guard, nobody reaches the Raven Tower!"
+     }
+    },
+    "golven": [
+     {
+      "na": "alarm",
+      "wacht": 25,
+      "naam": "Count Hademar",
+      "portret": "hademar",
+      "rand": [
+       0.02,
+       0.86
+      ],
+      "tekst": "I built those gates, Karel, and I know where they break. My knights and my rams are yours tonight. Consider it paid in full.",
+      "melding": "Count Hademar of Ironmarsh joins you with heavy knights and rams!",
+      "leger": {
+       "ridder": 14,
+       "bijlridder": 10,
+       "ram": 2,
+       "katapult": 2,
+       "ladder": 4
+      }
+     },
+     {
+      "na": "alarm",
+      "wacht": 80,
+      "naam": "Lady Mechteld",
+      "portret": "mechteld",
+      "rand": [
+       0.02,
+       0.7
+      ],
+      "tekst": "I promised you some wind, Karel. My windsingers will blow the archers off his walls.",
+      "melding": "Windsingers and archers of Sevenwinds have come!",
+      "leger": {
+       "windzanger": 8,
+       "boogschutter": 16
+      }
+     },
+     {
+      "na": "buiten",
+      "wacht": 30,
+      "naam": "Mother Gesina",
+      "portret": "gesina",
+      "rand": [
+       0.12,
+       0.98
+      ],
+      "tekst": "The Silent Folk walk with you one last time. Fire for his walls, and quiet blades for his guards.",
+      "melding": "The Silent Folk arrive: flameweavers and assassins!",
+      "leger": {
+       "vlammenwever": 15,
+       "sluipmoordenaar": 10,
+       "heler": 5
+      }
+     },
+     {
+      "na": "midden",
+      "wacht": 20,
+      "naam": "Brother Ludolf",
+      "portret": "ludolf",
+      "rand": [
+       0.02,
+       0.78
+      ],
+      "tekst": "The Order of the White Banner remembers who opened my cell. We ride for the boy.",
+      "melding": "The Order of the White Banner charges in: swordsmen and riders!",
+      "leger": {
+       "zwaardvechter": 14,
+       "ruiter": 10,
+       "banierdrager": 2,
+       "heler": 3
+      }
+     }
+    ]
+   },
+   "geenEconomie": true,
+   "begin": {
+    "hout": 240,
+    "steen": 160,
+    "planken": 80,
+    "goud": 0
    },
    "doel": {
     "soort": "bevrijden",

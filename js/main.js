@@ -44,6 +44,7 @@ import { maakSlachting } from './slachting.js';
 import { maakDoel } from './doel.js';
 import { maakLoodsen } from './loodsen.js';
 import { maakBevrijding } from './bevrijding.js';
+import { maakMars } from './mars.js';
 import { maakGevangene } from './gevangene.js';
 import { SOORT } from './eenheden.js';
 import { maakIjs } from './ijs.js';
@@ -1187,6 +1188,7 @@ async function start() {
     verhaal.wis();
     if (proloog) proloog.wis();
     if (doel) doel.wis();
+    if (mars) mars.wis();   // level 10: het startleger staat weer klaar, het kasteel slaapt weer
     havenLesKlaar = false;   // na Start over begint de havenles weer
     if (havenLes) havenLes.zetOpnieuw();
     visLesKlaar = false;     // de visles ook
@@ -1222,7 +1224,7 @@ async function start() {
     if (heldLeefde && !held && leger.heldStand()) ui.toonMelding(`${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns at the Hall of Heroes in 3 minutes.`, { soort: 'leger' });
     heldLeefde = !!held;
     economie.zetOogst(held ? leger.soorten[held.soldaat.sleutel].oogst : null);
-    const heldGekozen = held && held.gekozen ? held : null;
+    const heldGekozen = leger.gekozen().find((e) => leger.soorten[e.soldaat.sleutel].held) || null;   // level 10: meer helden tegelijk
     ui.toonHeld(heldGekozen ? strijd.heldStand(heldGekozen) : null);
     const s = strijd.stand();
     let kort = '';
@@ -1532,6 +1534,15 @@ async function start() {
     kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
     kaartGewijzigd,
   }) : null;
+  // Level 10 (Mournkeep): de laatste mars. Geen basis, een leger met drie helden, het kasteel slaapt tot het alarm (js/mars.js).
+  const mars = missie && missie.mars ? maakMars({
+    missie, kaart, strijd, leger, wegvinder, geluid, ringen: (ontwerp && ontwerp.ringen) || [],
+    toonVerhaal: (b) => ui.toonVerhaal(b),
+    toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
+    kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
+  }) : null;
+  if (missie && missie.geenEconomie) economie.bevries(true);   // level 10: geen volk dat honger krijgt of wegloopt
+  if (missie && missie.geenEconomie) for (const id of ['knop-hamer', 'knop-buidel']) { const k = document.getElementById(id); if (k) k.hidden = true; }
   // Zeeleven (0.112.0, White Dike): walvissen, meeuwen, vissersboten, mist, avondlicht, Rutger op de dijk, eilandjes met een kist.
   const zeeleven = missie && missie.zeeleven ? maakZeeleven({
     kaart, economie, haven,
@@ -1586,7 +1597,7 @@ async function start() {
     return ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden })
       .then(() => { beeldOpen = false; });
   };
-  const beginLevel = () => { verhaal.start(); if (proloog) proloog.start(); if (doel) doel.start(); };
+  const beginLevel = () => { verhaal.start(); if (proloog) proloog.start(); if (mars) mars.start(); if (doel) doel.start(); };
   ui.opMissieBegin(() => { ui.toonMissie({ open: false }); beginLevel(); });
   // Is dit een start via de levelkaart? Dan eerst het beeld, ook bij een bewaard spel.
   let viaKaart = false;
@@ -1973,6 +1984,7 @@ async function start() {
       if (!lesLoopt()) verhaal.stap(dt, verhaalStand);   // havenles: ook de berichten wachten
       if (proloog) { if (!leest) proloog.stap(dt); gids.stap(dt); figuranten.stap(dt, proloog.fase()); ui.beperkBouw(proloog.bouwSleutel()); ui.beperkKnoppen(proloog.mag); if (kazerneVak >= 0 && !proloog.mag('kazerne')) sluitKazerne(); }   // opleidles klaar: het kazernepaneel dicht
       if (doel && !lesLoopt()) doel.stap(dt);   // havenles: de golven wachten
+      if (mars) mars.stap(dt);
       if (zeeleven) zeeleven.stap(dt);
       if (heerRoep) heerRoep.stap(dt);
       if (hinderlaag && !strijd.uitslag()) hinderlaag.stap(dt);
@@ -2029,7 +2041,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { mars, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 }

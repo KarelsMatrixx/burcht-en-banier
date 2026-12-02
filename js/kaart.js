@@ -268,7 +268,7 @@ export async function laadKastelen() {
     if (o.materiaal && !materialen[o.materiaal]) throw new Error(`kastelen.json: ${naam} kent geen materiaal ${o.materiaal}`);
     if (!Array.isArray(o.ringen) || !o.ringen.length) throw new Error(`kastelen.json: ${naam} heeft geen ringen`);
     for (const r of o.ringen) {
-      if (!(r.maat >= 2 && r.maat <= 12)) throw new Error(`kastelen.json: ${naam} heeft een ring met maat ${r.maat} (2 tot 12)`);
+      if (!(r.maat >= 2 && r.maat <= 20)) throw new Error(`kastelen.json: ${naam} heeft een ring met maat ${r.maat} (2 tot 20)`);   // level 10: buitenste ring 16
       for (const p of r.poorten || []) if (!['voor', 'achter', 'links', 'rechts'].includes(p)) throw new Error(`kastelen.json: ${naam} kent geen poort ${p}`);
     }
   }
@@ -876,9 +876,12 @@ export function maakKaart(recept) {
     for (const ring of ringen) {
       const terras = (n.terrassen || []).find(([tot]) => tot === ring.maat + 1);
       if (!terras) continue;
-      for (const k of ring.poorten || ['voor']) {
-        const [px, py] = POORTPLEK[k] || POORTPLEK.voor;
-        const i = plek(px * (ring.maat + 1), py * (ring.maat + 1));
+      // Voor elke poort een trap; voor een open gat (level 10: Reinouts achterpoort) een brede trap van drie tegels.
+      const trapPlekken = [];
+      for (const k of ring.poorten || ['voor']) trapPlekken.push([...(POORTPLEK[k] || POORTPLEK.voor), 0]);
+      for (const k of ring.open || []) for (const t of [-1, 0, 1]) trapPlekken.push([...(POORTPLEK[k] || POORTPLEK.voor), t]);
+      for (const [px, py, t] of trapPlekken) {
+        const i = plek(px * (ring.maat + 1) + (py ? t : 0), py * (ring.maat + 1) + (px ? t : 0));
         if (i < 0) continue;
         trap[i] = 1;
         const buiten = plek(px * (ring.maat + 2), py * (ring.maat + 2));
@@ -1670,7 +1673,7 @@ export function maakKaart(recept) {
 
   // Level 9: het bevroren meer rond het Valkennest. Soldaten lopen erover, zwaar belegeringstuig zakt erdoor (js/ijs.js).
   let ijs = null;
-  if (r.nest) {
+  if (r.nest && r.nest.ijs !== false) {   // level 10: zwart water in de gracht, geen ijs
     ijs = new Uint8Array(aantal);
     const m = start[1];
     const grens = (r.nest.meer || 26) + 4;
@@ -1681,7 +1684,7 @@ export function maakKaart(recept) {
       if (Math.hypot(x - m.x, y - m.y) <= grens) ijs[i] = 1;
     }
   }
-  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
+  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, terrasStijl: (r.nest && r.nest.stijl) || null, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
 }
 
 export function binnenKaart(kaart, x, y) {

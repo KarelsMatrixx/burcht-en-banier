@@ -29,7 +29,7 @@ const a = await p.evaluate(() => { const s = window.spel; const k = s.kaart; con
   return { modus: s.modus, toren: tel[43] || 0, eigenaar: k.eigenaar[t.vak], kerk: tel[32] || 0, graf: tel[41] || 0, naast, beschermd: s.strijd.koningBeschermd(), landschap: s.landschap && s.landschap.sleutel, reserve: s.strijd.reserve().length }; });
 check('level 10 geladen', a.modus.missie === 10, JSON.stringify(a.modus));
 check('een Raaftoren, van niemand (onkwetsbaar)', a.toren === 1 && a.eigenaar === 0, JSON.stringify(a));
-check('kerk en begraafplaats', a.kerk === 1 && a.graf >= 10, JSON.stringify(a));
+check('kapel met het graf van Ingeborg in de middenring', a.kerk === 1 && a.graf >= 6, JSON.stringify(a));
 check('de deur van de toren is te voet bereikbaar (gat in de buitenring)', a.naast >= 0, JSON.stringify(a));
 check('Ottger kan niet sneuvelen', a.beschermd === true);
 check('landschap rouw', a.landschap === 'rouw');

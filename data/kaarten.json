@@ -648,44 +648,47 @@
   },
   "rouwburcht": {
    "naam": "Blackmark",
-   "breedte": 64,
-   "hoogte": 64,
+   "breedte": 128,
+   "hoogte": 128,
    "zaad": 10010,
-   "water": 0.24,
+   "water": 0.12,
    "zand": 0.22,
-   "bos": 0.6,
+   "bos": 0.62,
    "start": [
     0.2,
     0.8
    ],
-   "vindplaatsen": [
-    {
-     "soort": "STEEN",
-     "dx": -9,
-     "dy": -9,
-     "straal": 2.6
-    },
-    {
-     "soort": "IJZER",
-     "dx": 6,
-     "dy": 9,
-     "straal": 2.2
-    },
-    {
-     "soort": "BOOM",
-     "dx": -9,
-     "dy": 4,
-     "straal": 3.4
-    }
-   ],
-   "midden": [
-    {
-     "soort": "IJZER",
-     "dx": -4,
-     "dy": 3,
-     "straal": 2.2
-    }
-   ]
+   "vindplaatsen": [],
+   "midden": [],
+   "nest": {
+    "plateau": 20,
+    "meer": 25,
+    "bruggen": [
+     "voor",
+     "rechts"
+    ],
+    "voet": 0,
+    "brugHoogte": 6,
+    "terrassen": [
+     [
+      17,
+      34
+     ],
+     [
+      11,
+      92
+     ],
+     [
+      6,
+      150
+     ]
+    ],
+    "vuren": 0,
+    "oeverStenen": 0.2,
+    "ijs": false,
+    "stijl": "rouw"
+   },
+   "geenAkkers": true
   }
  }
 }

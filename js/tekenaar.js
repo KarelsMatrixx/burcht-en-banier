@@ -545,6 +545,53 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         for (const [ox, oy] of [[0, 0], [b, 0], [-b, 0], [0, h], [0, -h]]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.55, 0, 0, Math.PI * 2); g.fill(); }
       }
     };
+    // Level 10 (Mournkeep, kaart.terrasStijl 'rouw'): zwart basalt, natte as en modder in plaats van sneeuw.
+    if (kaart.terrasStijl === 'rouw') {
+      terrasPat = {
+        sneeuw: maak(128, 64, (g, b, h) => {
+          g.fillStyle = '#3f3d3c'; g.fillRect(0, 0, b, h);
+          vlekken(g, b, h, 40, ['rgba(70, 66, 62, 0.45)', 'rgba(28, 27, 28, 0.4)', 'rgba(84, 88, 70, 0.25)'], 4, 14);
+          vlekken(g, b, h, 60, ['rgba(18, 18, 20, 0.5)', 'rgba(110, 106, 100, 0.45)'], 0.5, 1.4);
+          vlekken(g, b, h, 8, ['rgba(120, 130, 150, 0.18)'], 3, 7);   // plassen
+        }),
+        pad: maak(128, 64, (g, b, h) => {
+          g.fillStyle = '#4b433b'; g.fillRect(0, 0, b, h);
+          vlekken(g, b, h, 30, ['rgba(36, 30, 26, 0.45)', 'rgba(96, 86, 74, 0.35)'], 3, 9);
+          vlekken(g, b, h, 90, ['rgba(22, 20, 18, 0.55)', 'rgba(120, 112, 100, 0.5)'], 0.6, 1.6);
+          vlekken(g, b, h, 6, ['rgba(130, 140, 160, 0.22)'], 2, 5);
+        }),
+        rots: maak(64, 64, (g, b, h) => {
+          g.fillStyle = '#1f2024'; g.fillRect(0, 0, b, h);
+          for (let y = 3; y < h; y += 7 + Math.floor(rnd() * 5)) {
+            g.strokeStyle = 'rgba(6, 6, 8, 0.6)'; g.lineWidth = 1.2;
+            g.beginPath();
+            for (let x = 0; x <= b; x += 8) g.lineTo(x, y + Math.sin((x / b) * Math.PI * 2) * 1.5);
+            g.stroke();
+            g.strokeStyle = 'rgba(80, 84, 96, 0.3)'; g.lineWidth = 0.8;
+            g.beginPath();
+            for (let x = 0; x <= b; x += 8) g.lineTo(x, y + 1.3 + Math.sin((x / b) * Math.PI * 2) * 1.5);
+            g.stroke();
+          }
+          vlekken(g, b, h, 40, ['rgba(60, 64, 76, 0.4)', 'rgba(8, 8, 10, 0.5)', 'rgba(40, 52, 36, 0.3)'], 1, 4);
+          g.strokeStyle = 'rgba(4, 4, 6, 0.7)'; g.lineWidth = 1;
+          for (let k = 0; k < 5; k++) { const x = rnd() * b; const y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + 6 + rnd() * 8); g.stroke(); }
+        }),
+        keien: maak(32, 16, (g, b, h) => {
+          g.fillStyle = '#2c2926'; g.fillRect(0, 0, b, h);
+          for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+            const x = k * 8 + (r % 2) * 4; const y = r * 4;
+            g.fillStyle = ['#4e4944', '#45403b', '#57524c'][Math.floor(rnd() * 3)];
+            for (const ox of [0, b]) { g.beginPath(); g.ellipse(x + 3.5 - ox, y + 2, 3.4, 1.6, 0, 0, Math.PI * 2); g.fill(); }
+          }
+        }),
+        brugWand: maak(32, 32, (g, b, h) => {
+          g.fillStyle = '#26231f'; g.fillRect(0, 0, b, h);
+          g.fillStyle = '#3c3833';
+          for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) g.fillRect(k * 11 + (r % 2) * 5 + 1, r * 8 + 1, 9, 6);
+        }),
+      };
+      return terrasPat;
+    }
     terrasPat = {
       sneeuw: maak(128, 64, (g, b, h) => {
         g.fillStyle = '#e4e9f0'; g.fillRect(0, 0, b, h);
@@ -1323,8 +1370,9 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         ctx.fillStyle = gr;
         ctx.fill();
         if (!brug) {
-          // Sneeuw die over de rand hangt, met een paar druppels naar beneden.
-          ctx.fillStyle = 'rgba(238, 243, 248, 0.95)';
+          // Sneeuw die over de rand hangt, met een paar druppels naar beneden (level 10: donker mos en klimop).
+          const rouw = kaart.terrasStijl === 'rouw';
+          ctx.fillStyle = rouw ? 'rgba(44, 52, 36, 0.92)' : 'rgba(238, 243, 248, 0.95)';
           ctx.beginPath();
           ctx.moveTo(wx + ax, wy + ay - L);
           ctx.lineTo(wx + bx, wy + by - L);
@@ -1337,7 +1385,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.fill();
           // IJspegels hier en daar.
           if (toe > 0.55) {
-            ctx.fillStyle = 'rgba(214, 232, 246, 0.85)';
+            ctx.fillStyle = rouw ? 'rgba(36, 48, 30, 0.85)' : 'rgba(214, 232, 246, 0.85)';
             for (let k = 0; k < 3; k++) {
               const f = 0.2 + k * 0.28 + toe * 0.05;
               const px = wx + ax + (bx - ax) * f;
