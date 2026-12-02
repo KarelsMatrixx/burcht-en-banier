@@ -1279,9 +1279,11 @@ function beul(def) {
 // Een tovenaar van Zwartenmark: lange zwartpaarse pij met een zoom in teamkleur, puntige kap
 // waaronder twee violette ogen gloeien, ravenveren op de schouders en een staf met een violette bol.
 // Schiet kettingbliksem (strijd.js: def.keten).
-function ravenmagier(def) {
-  const K = def.kleur;
-  const teken = (ctx, houding, beeld) => {
+export function tekenRavenmagier(ctx, houding, beeld, K) {
+  ravenmagierTeken(K)(ctx, houding, beeld);
+}
+function ravenmagierTeken(K) {
+  return (ctx, houding, beeld) => {
     const vecht = houding !== 'lopen';
     const los = houding === 'los';
     const wip = !vecht && beeld % 2 ? -1 : 0;
@@ -1338,7 +1340,9 @@ function ravenmagier(def) {
       }
     }
   };
-  return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
+}
+function ravenmagier(def) {
+  return pakket(ravenmagierTeken(def.kleur), { schiet: [['aan', 0], ['los', 0]] });
 }
 
 // ------------------------------------------------------------------ export

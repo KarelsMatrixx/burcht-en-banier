@@ -28,10 +28,13 @@ check('meer dan 100 man op de muren', a.muur >= 100, a.muur);
 check('het kasteel slaapt', a.slaapt === true);
 check('geen bouwmenu', a.hamer === true);
 const n = await p.evaluate(() => { const t = {}; for (const e of window.spel.strijd.alleVijanden()) if (!e.dood) t[e.vijand] = (t[e.vijand] || 0) + 1; return t; });
-check('beulen en ravenmagiërs bij rood', (n.beul || 0) >= 20 && (n.ravenmagier || 0) >= 15, JSON.stringify(n));
-check('een grote Beul bij de Raaftoren', n.beulbaas === 1, n.beulbaas);
-const baas = await p.evaluate(() => { const s = window.spel; const e = s.strijd.alleVijanden().find((a) => a.baas); const t = s.doel.toren(); return e ? { d: Math.hypot(e.x - t.x, e.y - t.y), leven: e.leven } : null; });
-check('de grote Beul staat vlak bij de deur en is taai', baas && baas.d < 4 && baas.leven >= 2000, JSON.stringify(baas));
+check('Beul en Ravenmagiër alleen als held: elk precies één bij rood', n.beul === 1 && n.ravenmagier === 1, JSON.stringify(n));
+const helden = await p.evaluate(() => { const s = window.spel; const m = s.kaart.start[1]; return s.strijd.alleVijanden().filter((e) => e.baas).map((e) => ({ s: e.vijand, d: Math.hypot(e.x - m.x, e.y - m.y), leven: e.leven })); });
+check('beide helden staan naast Ottger en zijn taai', helden.length === 2 && helden.every((h) => h.d < 5 && h.leven >= 1400), JSON.stringify(helden));
+const exe = await p.evaluate(() => { const s = window.spel; const r = s.strijd.alleVijanden().find((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas); const B = s.kaart.breedte;
+  const b = s.leger.geef('beul', Math.floor(r.y) * B + Math.floor(r.x) + 1, 3); if (!b) return { geen: true };
+  b.x = r.x + 1; b.y = r.y; b.pad = null; r.leven = Math.floor(r.levenMax * 0.4); const fout = s.strijd.heldDaad(b); return { fout, dood: r.dood || r.leven <= 0 }; });
+check('Execution doodt een gewonde vijand in één klap', exe.fout === '' && exe.dood === true, JSON.stringify(exe));
 // Kettingbliksem: een ravenmagiër van jou schiet op een groepje van rood; meer dan één man raakt gewond.
 const keten = await p.evaluate(() => { const s = window.spel; s.mars.slaAlarm('test'); const r = s.strijd.alleVijanden().filter((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
   const doel = r[0]; const groep = r.slice(1, 4); const B = s.kaart.breedte;

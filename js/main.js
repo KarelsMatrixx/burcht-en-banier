@@ -578,6 +578,8 @@ async function start() {
     windvlaag: 'Mechteld calls the wind: a volley of arrows falls on the enemy.',
     noodherstel: 'Lambrecht and his hammer: your walls and buildings nearby are mended.',
     valstrik: 'Brandt springs his snares: the enemies around him are caught.',
+    executie: 'The Executioner raises his axe: one blow, and it is over.',
+    bliksemstorm: 'The Raven Mage calls the storm: lightning falls from the sky.',
   };
 
   let kazerneVak = -1;         // de kazerne waarvan het paneel openstaat

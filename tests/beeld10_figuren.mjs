@@ -1,4 +1,4 @@
-// Close-up van de nieuwe figuren van level 10 (Beul, Ravenmagiër, grote Beul), groot en naast elkaar.
+// Close-up van de nieuwe figuren van level 10 (Beul en Ravenmagiër als held, met een koning en ridder ter vergelijking), groot en naast elkaar.
 // Geen controles: schrijft /home/claude/shots/figuren10.png.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
@@ -23,7 +23,7 @@ await p.evaluate(() => {
   const rijen = [
     ['eenheid.beul_rood', 'eenheid.beul_blauw'],
     ['eenheid.ravenmagier_rood', 'eenheid.ravenmagier_blauw'],
-    ['eenheid.beulbaas_rood'],
+    ['eenheid.koning_rood', 'eenheid.ridder_rood'],
   ];
   let y = 10;
     for (const rij of rijen) {
@@ -33,11 +33,11 @@ await p.evaluate(() => {
       const beelden = [...pk.rechts.slice(0, 2)];
       for (const h of Object.values(pk.houdingen || {})) beelden.push(...h.rechts);
       for (const im of beelden) {
-        const k = (pk.b > 60 ? 2 / 3 : 1) * 0.95;   // soldaten op 3x, heren op 2x: gelijke maat in de wereld
+        const k = (pk.b > 60 ? 1 : 2 / 3) * 0.95;   // heren op 2x, soldaten op 3x: gelijke maat in de wereld   // soldaten op 3x, heren op 2x: gelijke maat in de wereld
         const w = im.width * k;
         const h = im.height * k;
         g.drawImage(im, x, y, w, h);
-        x += w * 0.62;
+        x += w * 0.5;
       }
       x += 20;
     }

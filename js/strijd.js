@@ -194,6 +194,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         const vak = vrijBij(y * B + x);
         if (vak < 0) continue;
         const e = maakVijand(sleutel, vak, leven);
+        if (soorten[sleutel].held) pasBaasToe(e, leven);   // level 10: de helden van Ottger
         e.garnizoen = true;
         e.post = Number.isInteger(post) && post >= 0 && post < B * H ? post : vak;
         gemaakt++;
@@ -539,20 +540,6 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       tegels.sort((a, b) => Math.atan2(Math.floor(a / B) - c.y, (a % B) - c.x) - Math.atan2(Math.floor(b / B) - c.y, (b % B) - c.x));
       const schud = (rij) => { for (let i = rij.length - 1; i > 0; i--) { const j = Math.floor(toeval() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; } return rij; };
       schud(sleutels);
-      // Een eindbaas (zonder kazerne, zoals de grote Beul) staat vooraan: op de vrije tegel het dichtst bij de toren of het midden.
-      const baas = sleutels.findIndex((s) => soorten[s].kazerne === 'niemand');
-      if (baas >= 0 && tegels.length) {
-        const [s] = sleutels.splice(baas, 1);
-        tegels.sort((a, b) => Math.hypot((a % B) - c.x, Math.floor(a / B) - c.y) - Math.hypot((b % B) - c.x, Math.floor(b / B) - c.y));
-        const vak = tegels.shift();
-        const e = maakVijand(s, vak);
-        e.garnizoen = true;
-        e.post = vak;
-        e.slenter = 0;
-        e.baas = true;
-        gemaakt++;
-        tegels.sort((a, b) => Math.atan2(Math.floor(a / B) - c.y, (a % B) - c.x) - Math.atan2(Math.floor(b / B) - c.y, (b % B) - c.x));
-      }
       const stap = tegels.length / sleutels.length;
       for (let i = 0; i < sleutels.length && stap >= 1; i++) {
         const vak = tegels[Math.floor(i * stap)];
@@ -562,6 +549,31 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         e.slenter = 2;
         gemaakt++;
       }
+    }
+    // De helden van rood (level 10: de Beul en de Ravenmagiër naast Ottger): vlak bij zijn burcht, als baas (def.baas).
+    for (const sleutel of Array.isArray(R.helden) ? R.helden : []) {
+      if (!soorten[sleutel]) continue;
+      let vak = -1;
+      let min = Infinity;
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 2) continue;
+          const x = m.x + dx;
+          const y = m.y + dy;
+          const v = y * B + x;
+          if (!wegvinder.isVrij(x, y, VIJAND) || vijanden.some((a) => !a.dood && vakVan(a) === v)) continue;
+          const [px, py] = sleutel === R.helden[0] ? [3, -1] : [3, 1];   // aan weerskanten van het pad naar de binnenpoort, aan de kant die je ziet
+          const d = Math.hypot(dx - px, dy - py);
+          if (d < min) { min = d; vak = v; }
+        }
+      }
+      if (vak < 0) continue;
+      const e = maakVijand(sleutel, vak);
+      pasBaasToe(e);
+      e.garnizoen = true;
+      e.post = vak;
+      e.slenter = 0;
+      gemaakt++;
     }
     for (const post of Array.isArray(R.muurPosten) ? R.muurPosten : []) {
       const sleutels = [];
@@ -588,6 +600,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (gemaakt) opStand();
     return gemaakt;
+  }
+  // Een held van rood als eindbaas houdt zijn oude kracht (def.baas), ook na herladen.
+  function pasBaasToe(e, leven) {
+    const baas = soorten[e.vijand] && soorten[e.vijand].baas;
+    e.baas = true;
+    if (!baas) return e;
+    e.krijg.def = { ...e.krijg.def, ...baas };
+    if (baas.leven) { e.levenMax = baas.leven; e.leven = Number.isFinite(leven) ? klem(Math.round(leven), 1, baas.leven) : baas.leven; }
+    return e;
   }
   // Level 10: zolang het kasteel slaapt (voor het alarm) zien de mannen van rood alleen wat vlak bij ze staat.
   let slaapZicht = 0;
@@ -3543,6 +3564,37 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       geluid.speel('ladder_place', { x: e.x, y: e.y });   // voorlopig: een knallend touw bestaat nog niet
       geluid.speel('hay_fork', { x: e.x, y: e.y });
+    } else if (a.soort === 'executie') {
+      // De Beul (level 10): een vreselijke klap op zijn doelwit of de dichtstbijzijnde vijand vlakbij.
+      // Heeft die minder dan de helft (drempel) van zijn leven over, dan is hij meteen dood.
+      const r = a.bereik || 2.4;
+      let doel = k.doelwit && !k.doelwit.dood && k.doelwit.team !== e.team && Math.hypot(k.doelwit.x - e.x, k.doelwit.y - e.y) <= r ? k.doelwit : null;
+      if (!doel) {
+        let min = Infinity;
+        for (const v of vijandenBinnen(e.x, e.y, r, e.team)) { const d = Math.hypot(v.x - e.x, v.y - e.y); if (d < min) { min = d; doel = v; } }
+      }
+      if (!doel) return 'no enemy close enough';
+      const dood = doel.leven <= (doel.levenMax || doel.leven) * (a.drempel || 0.5) && !doel.koning && !doel.baas;
+      raak(doel, dood ? doel.leven + 1 : a.schade, e);
+      bloed(doel.x, doel.y, (doel.hoogte || 0) + 8, true);
+      effect({ soort: 'klap', x: doel.x, y: doel.y, h: (doel.hoogte || 0) + 10, duur: 320 });
+      geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
+    } else if (a.soort === 'bliksemstorm') {
+      // De Ravenmagiër (level 10): bliksem uit de lucht op zijn doelwit en iedereen binnen de straal.
+      const r = bereikVan(e, k) + 1;
+      let doel = k.doelwit && !k.doelwit.dood && k.doelwit.team !== e.team && Math.hypot(k.doelwit.x - e.x, k.doelwit.y - e.y) <= r ? k.doelwit : null;
+      if (!doel) {
+        let min = Infinity;
+        for (const v of vijandenBinnen(e.x, e.y, r, e.team)) { const d = Math.hypot(v.x - e.x, v.y - e.y); if (d < min) { min = d; doel = v; } }
+      }
+      if (!doel) return 'no enemy within his range';
+      const geraakt = vijandenBinnen(doel.x, doel.y, a.straal, e.team);
+      geraakt.forEach((v, i) => {
+        effect({ soort: 'bliksem', x1: v.x + 0.6, y1: v.y - 0.6, h1: 260, x2: v.x, y2: v.y, h2: (v.hoogte || 0) + 4, duur: 360 + (i % 6) * 60, wacht: (i % 6) * 60 });
+        raak(v, a.schade, e);
+      });
+      effect({ soort: 'inslag', x: doel.x, y: doel.y, h: doel.hoogte || 0, straal: a.straal, duur: 900 });
+      geluid.speel('thunder', { x: e.x, y: e.y });
     } else return 'unknown ability';
     e.heldKlaar = stapNr + stappen(a.wacht);
     // Voor elke held: een gouden ring en de naam van de ability boven zijn hoofd.

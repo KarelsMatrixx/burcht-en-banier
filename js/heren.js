@@ -24,7 +24,7 @@
 //   - zachte schaduw met gouden ring: zo herken je een heer zonder kroon
 //   - licht van rechts, zoals in de rest van het spel
 
-import { tekenBeul } from './soldaten.js';
+import { tekenBeul, tekenRavenmagier } from './soldaten.js';
 
 const SCHERPTE = 2;
 const B = 76;
@@ -1289,6 +1289,8 @@ function burger(ctx, houding, beeld, def = {}) {
 export const HEREN = {
   // De grote Beul van Zwartenmark, eindbaas van level 10 (dezelfde tekening als de gewone beul, op 130%).
   beul: { teken: (ctx, houding, beeld, def) => tekenBeul(ctx, houding, beeld, (def && def.kleur) || ROOD), brede: 16, schaal: 1.6 },
+  // De Ravenmagiër, Ottgers tovenaar (level 10, later jouw held): de tekening van soldaten.js op 145%.
+  ravenmagier: { teken: (ctx, houding, beeld, def) => tekenRavenmagier(ctx, houding, beeld, (def && def.kleur) || ROOD), brede: 12, schaal: 1.45, schiet: true },
   reinout: { teken: reinout, brede: 11 },
   mechteld: { teken: mechteld, brede: 9.6 },
   hademar: { teken: hademar, brede: 12 },
@@ -1372,6 +1374,7 @@ export function tekenHeer(naam, def) {
   });
   const beelden = set([['lopen', 0], ['lopen', 1], ['lopen', 2], ['lopen', 3]]);
   beelden.houdingen = { sla: set([['hoog', 0], ['slag', 0]]) };
+  if (HEREN[sleutel] && HEREN[sleutel].schiet) beelden.houdingen.schiet = set([['aan', 0], ['los', 0]]);   // de Ravenmagiër schiet bliksem
   return beelden;
 }
 

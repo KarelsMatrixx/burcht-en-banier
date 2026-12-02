@@ -879,69 +879,6 @@
    "tip": "A Viking madman with a hammer in each hand and no armour. Fast, and he leaps up to seven tiles onto his target for heavy damage (and a little to those beside it), then hammers on. No armour, but tough as an ox.",
    "kazerne": "klassiek"
   },
-  "beul": {
-   "naam": "Executioner",
-   "meervoud": "Executioners",
-   "soort": "BEUL",
-   "kosten": {
-    "goud": 26,
-    "koper": 3
-   },
-   "snelheid": 1.8,
-   "leven": 150,
-   "schade": 28,
-   "schadeBouw": 7,
-   "slagTijd": 1.9,
-   "bereik": 1.6,
-   "zicht": 6,
-   "zwaai": 0.6,
-   "zwaaiAantal": 2,
-   "tip": "The Executioner of Blackmark: bare-chested under a black hood, with a huge two-handed axe. Slow, but every swing cuts his target and two men beside it.",
-   "kazerne": "klassiek"
-  },
-  "ravenmagier": {
-   "naam": "Raven Mage",
-   "meervoud": "Raven Mages",
-   "soort": "RAVENMAGIER",
-   "kazerne": "mystiek",
-   "boeren": 2,
-   "kosten": {
-    "goud": 28,
-    "koper": 3
-   },
-   "snelheid": 1.8,
-   "leven": 60,
-   "schade": 18,
-   "schadeBouw": 3,
-   "slagTijd": 2.6,
-   "bereik": 7,
-   "zicht": 8,
-   "keten": {
-    "aantal": 3,
-    "sprong": 2.4,
-    "deel": 0.6
-   },
-   "tip": "A sorcerer of Blackmark in black and violet. His lightning jumps from his target to up to three men standing close by. Deadly against tight ranks."
-  },
-  "beulbaas": {
-   "naam": "The Great Executioner",
-   "meervoud": "Great Executioners",
-   "soort": "BEULBAAS",
-   "kazerne": "niemand",
-   "kosten": {
-    "goud": 9999
-   },
-   "snelheid": 1.7,
-   "leven": 2400,
-   "schade": 48,
-   "schadeBouw": 10,
-   "slagTijd": 1.7,
-   "bereik": 1.8,
-   "zicht": 7,
-   "zwaai": 0.7,
-   "zwaaiAantal": 4,
-   "tip": "Ottger's own executioner, guardian of the Raven Tower. A giant: his axe cuts his target and four men around it."
-  },
   "rutger": {
    "naam": "Rutger the Mad",
    "meervoud": "Rutgers",
@@ -962,6 +899,83 @@
    "zwaai": 1,
    "zwaaiAantal": 3,
    "tip": "Rutger the Mad, dike reeve and berserker. A hero: his axe hits his target and three enemies around it. Ability Berserker: for 8 seconds he deals double damage and takes half."
+  },
+  "beul": {
+   "naam": "The Executioner",
+   "meervoud": "Executioners",
+   "soort": "BEUL",
+   "kazerne": "held",
+   "held": true,
+   "portret": false,
+   "baas": {
+    "leven": 2400,
+    "schade": 48,
+    "zwaaiAantal": 4
+   },
+   "kosten": {
+    "goud": 1750
+   },
+   "snelheid": 1.8,
+   "leven": 1200,
+   "schade": 36,
+   "schadeBouw": 12,
+   "slagTijd": 1.6,
+   "bereik": 1.8,
+   "zicht": 7,
+   "zwaai": 0.7,
+   "zwaaiAantal": 3,
+   "ability": {
+    "soort": "executie",
+    "naam": "Execution",
+    "drempel": 0.5,
+    "schade": 160,
+    "bereik": 2.4,
+    "wacht": 60
+   },
+   "uitleg": {
+    "ability": "One terrible blow: an enemy with less than half his life left dies at once; anyone else takes 160 damage.",
+    "passief": "A giant in a black hood. His two-handed axe cuts his target and three men around it."
+   },
+   "tip": "Duke Ottger's executioner, a giant in a black hood with a two-handed axe. A hero: every swing cuts his target and three men around it. Ability Execution: one blow that kills a wounded enemy at once."
+  },
+  "ravenmagier": {
+   "naam": "The Raven Mage",
+   "meervoud": "Raven Mages",
+   "soort": "RAVENMAGIER",
+   "kazerne": "held",
+   "held": true,
+   "portret": false,
+   "baas": {
+    "leven": 1400,
+    "schade": 30
+   },
+   "kosten": {
+    "goud": 1500
+   },
+   "snelheid": 1.9,
+   "leven": 500,
+   "schade": 24,
+   "schadeBouw": 4,
+   "slagTijd": 2.2,
+   "bereik": 8,
+   "zicht": 9,
+   "keten": {
+    "aantal": 3,
+    "sprong": 2.4,
+    "deel": 0.6
+   },
+   "ability": {
+    "soort": "bliksemstorm",
+    "naam": "Raven Storm",
+    "straal": 3,
+    "schade": 60,
+    "wacht": 80
+   },
+   "uitleg": {
+    "ability": "Lightning strikes from the sky on his target and every enemy within 3 tiles of it.",
+    "passief": "His lightning jumps from his target to up to three men standing close by."
+   },
+   "tip": "Duke Ottger's sorcerer in black and violet. A hero: his lightning jumps from man to man. Ability Raven Storm: lightning from the sky on his target and everyone within 3 tiles."
   },
   "mechteld": {
    "naam": "Mechteld Sevenwinds",

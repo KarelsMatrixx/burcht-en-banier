@@ -24,7 +24,7 @@ if (await p.isVisible('#missie-begin')) await p.click('#missie-begin');
 await p.waitForTimeout(1500);
 const zie = async (x, y, zoom, bestand, wachtMs = 1200) => {
   await p.evaluate(() => { const v = document.getElementById('verhaal'); if (v) v.hidden = true; });
-  await p.evaluate(async ([x, y, z]) => { const s = window.spel; const iso = await import('/js/iso.js'); s.camera.zetZoom(z); const w = iso.rasterNaarWereld(x + 0.5, y + 0.5); s.camera.kijkNaar(w.x, w.y); }, [x, y, zoom]);
+  await p.evaluate(async ([x, y, z]) => { const s = window.spel; const iso = await import('/js/iso.js'); s.camera.zetZoom(z); const w = iso.rasterNaarWereld(x + 0.5, y + 0.5); const k = s.kaart; const L = k.lift ? k.lift[Math.floor(y) * k.breedte + Math.floor(x)] || 0 : 0; s.camera.kijkNaar(w.x, w.y - L); }, [x, y, zoom]);   // op een terras ligt alles hoger
   await p.waitForTimeout(wachtMs);
   await p.screenshot({ path: `${map}/${naam}-${bestand}.png` });
 };

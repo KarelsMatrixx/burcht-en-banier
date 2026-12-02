@@ -1885,15 +1885,13 @@
       "tot": 15,
       "leger": {
        "ridder": 18,
-       "zwaardvechter": 12,
+       "zwaardvechter": 20,
        "bijlridder": 14,
        "hellebaardier": 6,
        "boogschutter": 8,
-       "kruisboog": 8,
+       "kruisboog": 12,
        "heler": 4,
-       "banierdrager": 2,
-       "beul": 8,
-       "ravenmagier": 4
+       "banierdrager": 2
       }
      },
      {
@@ -1902,25 +1900,21 @@
       "leger": {
        "ridder": 8,
        "zwaardvechter": 8,
-       "bijlridder": 8,
-       "kruisboog": 8,
+       "bijlridder": 16,
+       "kruisboog": 13,
        "vlammenwever": 5,
        "heler": 3,
-       "banierdrager": 2,
-       "beul": 8,
-       "ravenmagier": 5
+       "banierdrager": 2
       }
      },
      {
       "van": 2,
       "tot": 4,
       "leger": {
-       "zwaardvechter": 10,
+       "zwaardvechter": 16,
        "ridder": 2,
-       "kruisboog": 6,
-       "vlammenwever": 3,
-       "beul": 6,
-       "ravenmagier": 4
+       "kruisboog": 10,
+       "vlammenwever": 3
       }
      },
      {
@@ -1928,9 +1922,8 @@
       "tot": 3,
       "bij": "raaftoren",
       "leger": {
-       "beulbaas": 1,
-       "beul": 6,
-       "ravenmagier": 4
+       "ridder": 6,
+       "zwaardvechter": 5
       }
      }
     ],
@@ -1947,19 +1940,21 @@
       "ring": 10,
       "leger": {
        "boogschutter": 20,
-       "kruisboog": 16,
-       "windzanger": 4,
-       "ravenmagier": 4
+       "kruisboog": 20,
+       "windzanger": 4
       }
      },
      {
       "ring": 5,
       "leger": {
-       "kruisboog": 8,
-       "boogschutter": 8,
-       "ravenmagier": 4
+       "kruisboog": 12,
+       "boogschutter": 8
       }
      }
+    ],
+    "helden": [
+     "beul",
+     "ravenmagier"
     ]
    },
    "kasteel": "drie_ringen",
