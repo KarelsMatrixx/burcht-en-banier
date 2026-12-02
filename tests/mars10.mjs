@@ -23,10 +23,25 @@ const a = await p.evaluate(() => { const s = window.spel; const L = s.leger.lijs
 check('kaart van 128 x 128', a.B === 128, a.B);
 check('startleger van ongeveer 150', a.jij >= 145 && a.jij <= 160, a.jij);
 check('drie helden: Rutger, Mechteld, Lambrecht', a.helden.join() === 'lambrecht,mechteld,rutger', a.helden.join());
-check('ongeveer 300 verdedigers', a.rood >= 280 && a.rood <= 340, a.rood);
+check('ongeveer 300 verdedigers', a.rood >= 290 && a.rood <= 345, a.rood);
 check('meer dan 100 man op de muren', a.muur >= 100, a.muur);
 check('het kasteel slaapt', a.slaapt === true);
 check('geen bouwmenu', a.hamer === true);
+const n = await p.evaluate(() => { const t = {}; for (const e of window.spel.strijd.alleVijanden()) if (!e.dood) t[e.vijand] = (t[e.vijand] || 0) + 1; return t; });
+check('beulen en ravenmagiërs bij rood', (n.beul || 0) >= 20 && (n.ravenmagier || 0) >= 15, JSON.stringify(n));
+check('een grote Beul bij de Raaftoren', n.beulbaas === 1, n.beulbaas);
+const baas = await p.evaluate(() => { const s = window.spel; const e = s.strijd.alleVijanden().find((a) => a.baas); const t = s.doel.toren(); return e ? { d: Math.hypot(e.x - t.x, e.y - t.y), leven: e.leven } : null; });
+check('de grote Beul staat vlak bij de deur en is taai', baas && baas.d < 4 && baas.leven >= 2000, JSON.stringify(baas));
+// Kettingbliksem: een ravenmagiër van jou schiet op een groepje van rood; meer dan één man raakt gewond.
+const keten = await p.evaluate(() => { const s = window.spel; s.mars.slaAlarm('test'); const r = s.strijd.alleVijanden().filter((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
+  const doel = r[0]; const groep = r.slice(1, 4); const B = s.kaart.breedte;
+  groep.forEach((g, i) => { g.x = doel.x + 0.8 * (i + 1) * (i % 2 ? 1 : -1); g.y = doel.y + 0.3; g.pad = null; });
+  const m = s.leger.geef('ravenmagier', Math.floor(doel.y) * B + Math.floor(doel.x) + 5, 4); if (!m) return { geen: true };
+  for (const g of s.strijd.alleVijanden()) { g.leven = g.levenMax; }
+  let effecten = 0; for (let i = 0; i < 60; i++) { s.strijd.stap(); effecten = Math.max(effecten, s.strijd.effecten.filter((f) => f.soort === 'bliksem').length); }
+  return { gewond: s.strijd.alleVijanden().filter((g) => g.dood || g.leven < g.levenMax).length, effecten }; });
+check('kettingbliksem raakt meer dan één man', keten.gewond >= 2 && keten.effecten >= 2, JSON.stringify(keten));
+await p.evaluate(() => { window.spel.mars.wis(); });
 // Een man van jou loopt tot vlak bij een wachter: alarm.
 const b1 = await p.evaluate(() => { const s = window.spel; const r = s.strijd.alleVijanden().find((e) => !e.dood && !e.opMuur && e.garnizoen);
   const e = s.leger.lijst.find((x) => !x.dood && x.soldaat.sleutel === 'ridder'); e.x = r.x + 1.5; e.y = r.y; e.pad = null;

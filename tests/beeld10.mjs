@@ -23,6 +23,7 @@ await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, nu
 if (await p.isVisible('#missie-begin')) await p.click('#missie-begin');
 await p.waitForTimeout(1500);
 const zie = async (x, y, zoom, bestand, wachtMs = 1200) => {
+  await p.evaluate(() => { const v = document.getElementById('verhaal'); if (v) v.hidden = true; });
   await p.evaluate(async ([x, y, z]) => { const s = window.spel; const iso = await import('/js/iso.js'); s.camera.zetZoom(z); const w = iso.rasterNaarWereld(x + 0.5, y + 0.5); s.camera.kijkNaar(w.x, w.y); }, [x, y, zoom]);
   await p.waitForTimeout(wachtMs);
   await p.screenshot({ path: `${map}/${naam}-${bestand}.png` });
@@ -37,6 +38,9 @@ if (!shots.length) {
   await zie(r.x, r.y, 0.45, 'kasteel');
   await zie(r.x + 13, r.y, 1, 'raaftoren');
   await zie(j.x, j.y, 0.6, 'speler');
-} else for (const [x, y, z, n] of shots) await zie(x, y, z, n);
+} else for (const [x, y, z, n] of shots) {
+  if (x === 'baas') { const b = await p.evaluate(() => { const e = window.spel.strijd.alleVijanden().find((a) => a.baas); return e ? [Math.floor(e.x), Math.floor(e.y)] : null; }); if (b) await zie(b[0], b[1], z, n); continue; }
+  await zie(x, y, z, n);
+}
 console.log('fouten', fouten.length, fouten.slice(0, 5).join(' | '));
 srv.kill(); await b.close();

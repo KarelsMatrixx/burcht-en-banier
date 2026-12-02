@@ -1794,7 +1794,10 @@
    "verhaal": "Three rings of stone, and the Raven Tower in the east. One window is lit, and a boy sits behind it. A gate in the outer ring stands open, because someone kept a promise. Tonight Karel goes to bring his son home.",
    "uit": "Wessel walks onto the wall and orders the fighting to stop. \"I want to go home, but I want Grandpa to stay too.\" Ottger lowers the Mourning Banner, and two banners hang side by side. Reinout goes back to his land, Mechteld and Hademar swear the new peace, Gesina stays with Wessel. Karel and Ottger become his guardians together, and the black band leaves Karel's arm.",
    "wessel": "",
-   "beloning": [],
+   "beloning": [
+    "beul",
+    "ravenmagier"
+   ],
    "rood": {
     "legerMax": 180,
     "sterkte": 150,
@@ -1881,27 +1884,31 @@
       "van": 11,
       "tot": 15,
       "leger": {
-       "ridder": 22,
-       "zwaardvechter": 18,
+       "ridder": 18,
+       "zwaardvechter": 12,
        "bijlridder": 14,
-       "hellebaardier": 10,
-       "boogschutter": 12,
+       "hellebaardier": 6,
+       "boogschutter": 8,
        "kruisboog": 8,
        "heler": 4,
-       "banierdrager": 2
+       "banierdrager": 2,
+       "beul": 8,
+       "ravenmagier": 4
       }
      },
      {
       "van": 6,
       "tot": 9,
       "leger": {
-       "ridder": 12,
-       "zwaardvechter": 12,
+       "ridder": 8,
+       "zwaardvechter": 8,
        "bijlridder": 8,
        "kruisboog": 8,
        "vlammenwever": 5,
        "heler": 3,
-       "banierdrager": 2
+       "banierdrager": 2,
+       "beul": 8,
+       "ravenmagier": 5
       }
      },
      {
@@ -1909,9 +1916,21 @@
       "tot": 4,
       "leger": {
        "zwaardvechter": 10,
-       "ridder": 6,
+       "ridder": 2,
        "kruisboog": 6,
-       "vlammenwever": 3
+       "vlammenwever": 3,
+       "beul": 6,
+       "ravenmagier": 4
+      }
+     },
+     {
+      "van": 1,
+      "tot": 3,
+      "bij": "raaftoren",
+      "leger": {
+       "beulbaas": 1,
+       "beul": 6,
+       "ravenmagier": 4
       }
      }
     ],
@@ -1919,8 +1938,8 @@
      {
       "ring": 16,
       "leger": {
-       "boogschutter": 34,
-       "kruisboog": 22,
+       "boogschutter": 24,
+       "kruisboog": 16,
        "ridder": 4
       }
      },
@@ -1929,14 +1948,16 @@
       "leger": {
        "boogschutter": 20,
        "kruisboog": 16,
-       "windzanger": 4
+       "windzanger": 4,
+       "ravenmagier": 4
       }
      },
      {
       "ring": 5,
       "leger": {
-       "kruisboog": 12,
-       "boogschutter": 8
+       "kruisboog": 8,
+       "boogschutter": 8,
+       "ravenmagier": 4
       }
      }
     ]

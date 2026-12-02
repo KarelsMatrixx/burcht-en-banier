@@ -222,6 +222,9 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.mechteld_blauw', 'eenheid.mechteld_rood'],
     ['eenheid.lambrecht_blauw', 'eenheid.lambrecht_rood'],
     ['eenheid.brandt_blauw', 'eenheid.brandt_rood'],
+    ['eenheid.beul_blauw', 'eenheid.beul_rood'],
+    ['eenheid.ravenmagier_blauw', 'eenheid.ravenmagier_rood'],
+    ['eenheid.beulbaas_blauw', 'eenheid.beulbaas_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
@@ -1544,6 +1547,46 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       }
     }
 
+    // Bliksem van de ravenmagiër (level 10): een violetwitte zigzag van de staf naar het doelwit.
+    if (effecten && effecten.length) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < effecten.length; i++) {
+        const f = effecten[i];
+        if (f.soort !== 'bliksem') continue;
+        const t = (nu - f.van - (f.wacht || 0)) / (f.duur - (f.wacht || 0));
+        if (t < 0 || t > 1) continue;
+        const ax = (f.x1 - f.y1) * HALVE_BREEDTE;
+        const ay = (f.x1 + f.y1) * HALVE_HOOGTE - f.h1;
+        const bx = (f.x2 - f.y2) * HALVE_BREEDTE;
+        const by = (f.x2 + f.y2) * HALVE_HOOGTE - f.h2;
+        const zaad = Math.floor(nu / 50) + i * 7;   // de zigzag springt een paar keer van vorm
+        const punten = [[ax, ay]];
+        const n = 6;
+        const lengte = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = -(by - ay) / lengte;
+        const ny = (bx - ax) / lengte;
+        for (let k = 1; k < n; k++) {
+          const u = k / n;
+          const uit = (Math.sin(zaad * 12.9898 + k * 78.233) * 43758.5453 % 1) * Math.min(14, lengte * 0.18);
+          punten.push([ax + (bx - ax) * u + nx * uit, ay + (by - ay) * u + ny * uit]);
+        }
+        punten.push([bx, by]);
+        const a = 1 - t;
+        for (const [breed, kleur] of [[5, `rgba(150, 90, 255, ${0.35 * a})`], [2.2, `rgba(205, 170, 255, ${0.85 * a})`], [0.9, `rgba(255, 255, 255, ${a})`]]) {
+          ctx.strokeStyle = kleur;
+          ctx.lineWidth = breed;
+          ctx.beginPath();
+          punten.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(220, 190, 255, ${0.5 * a})`;
+        ctx.beginPath();
+        ctx.ellipse(bx, by + f.h2 * 0.2, 8, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.lineJoin = 'miter';
+    }
     // Pijlen in de lucht: een streepje dat in een boog naar zijn doel vliegt.
     if (effecten && effecten.length) {
       ctx.lineCap = 'round';

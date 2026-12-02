@@ -1215,9 +1215,135 @@ function vuurboogschutter(def) {
   return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
 }
 
+
+// ------------------------------------------------------------- beul (level 10)
+// De Beul van Zwartenmark: ontbloot, breed bovenlijf, een zwarte kap met twee ooggaten,
+// zwarte broek, leren schort met een sjerp in teamkleur en een grote tweehandige bijl.
+// Ook gebruikt voor de grote Beul (eindbaas, js/heren.js) via tekenBeul.
+export function tekenBeul(ctx, houding, beeld, K) {
+  const vecht = houding !== 'lopen';
+  const hoog = houding === 'hoog';
+  const wip = !vecht && beeld % 2 ? -1 : 0;
+  const pas = vecht ? 1.8 : LOOP[beeld];
+  const mx = 13;
+  const huid = '#d4ab8c';
+  const kap = '#141216';
+  const bijl = (x1, y1, x2, y2) => {
+    lijn(ctx, x1, y1, x2, y2, '#3b2a1c', 1.8);
+    const l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l, nx = -uy, ny = ux;
+    // breed maanvormig blad, donker staal met een lichte snede
+    vlak(ctx, [[x2 + ux * 1.2, y2 + uy * 1.2], [x2 + nx * 7.4 + ux * 3.4, y2 + ny * 7.4 + uy * 3.4], [x2 + nx * 8.4 - ux * 1.2, y2 + ny * 8.4 - uy * 1.2], [x2 + nx * 7.2 - ux * 5.4, y2 + ny * 7.2 - uy * 5.4], [x2 - ux * 4.2, y2 - uy * 4.2]], '#4a4e56');
+    vlak(ctx, [[x2 + nx * 7.4 + ux * 3.4, y2 + ny * 7.4 + uy * 3.4], [x2 + nx * 8.4 - ux * 1.2, y2 + ny * 8.4 - uy * 1.2], [x2 + nx * 7.2 - ux * 5.4, y2 + ny * 7.2 - uy * 5.4], [x2 + nx * 6.4 - ux * 4.4, y2 + ny * 6.4 - uy * 4.4], [x2 + nx * 7.2 - ux * 1, y2 + ny * 7.2 - uy * 1], [x2 + nx * 6.4 + ux * 2.6, y2 + ny * 6.4 + uy * 2.6]], '#d6dbe2');
+    vlak(ctx, [[x2 - ux * 1.4, y2 - uy * 1.4], [x2 - nx * 2.4 - ux * 0.4, y2 - ny * 2.4 - uy * 0.4], [x2 - nx * 2 - ux * 3, y2 - ny * 2 - uy * 3], [x2 - ux * 3.6, y2 - uy * 3.6]], '#2c2f35');
+    ovaal(ctx, x2 + nx * 4 - ux * 0.6, y2 + ny * 4 - uy * 0.6, 0.9, 0.9, 'rgba(120,20,20,0.7)');   // een vlek
+  };
+  if (!vecht) bijl(mx + 7, 30 + wip, mx + 8.5, 7 + wip);
+  benen(ctx, mx, wip, pas, { top: 26.6, b: 4, sp: 2.7, been: ['#1e1c20', '#2a272c'], laars: '#120f0e', laarsH: 3.6 });
+  // breed bloot bovenlijf
+  lichtBlok(ctx, mx - 6.4, 16.4 + wip, 12.8, 10.4, huid, 0.32);
+  ovaal(ctx, mx - 2.4, 19.6 + wip, 2.6, 2, 'rgba(120,70,50,0.3)');
+  ovaal(ctx, mx + 2.6, 19.6 + wip, 2.6, 2, 'rgba(120,70,50,0.3)');
+  ovaal(ctx, mx + 0.2, 24.2 + wip, 4.6, 2.6, tint(huid, -0.08));   // buik
+  lijn(ctx, mx, 18 + wip, mx, 23 + wip, 'rgba(110,60,40,0.35)', 0.5);
+  // leren schort met sjerp in teamkleur en een ijzeren gesp
+  vlak(ctx, [[mx - 5.6, 25.4 + wip], [mx + 5.6, 25.4 + wip], [mx + 4.6, 31.4 + wip], [mx - 4.6, 31.4 + wip]], '#3a2a1e');
+  blok(ctx, mx - 6.2, 25 + wip, 12.4, 1.8, '#1a1412');
+  vlak(ctx, [[mx - 6.2, 17 + wip], [mx - 4, 16.6 + wip], [mx + 6.2, 25 + wip], [mx + 4, 25.6 + wip]], K);
+  vlak(ctx, [[mx - 4.8, 17.2 + wip], [mx - 4, 16.6 + wip], [mx + 6.2, 25 + wip], [mx + 5.2, 25.4 + wip]], tint(K, 0.2));
+  ovaal(ctx, mx + 0.4, 25.9 + wip, 1.2, 0.9, '#8a8f98');
+  // schouders en armen bloot
+  ovaal(ctx, mx - 6.4, 17.6 + wip, 2.8, 2.4, tint(huid, -0.14));
+  ovaal(ctx, mx + 6.4, 17.6 + wip, 2.8, 2.4, tint(huid, 0.04));
+  // zwarte kap: puntig, valt over de schouders, met twee ooggaten
+  vlak(ctx, [[mx - 5.6, 17.6 + wip], [mx - 4.4, 9 + wip], [mx - 1.6, 4 + wip], [mx + 0.6, 3.2 + wip], [mx + 3.6, 5.4 + wip], [mx + 4.8, 10 + wip], [mx + 5.8, 17.6 + wip], [mx + 2, 16.4 + wip], [mx - 2, 16.4 + wip]], kap);
+  vlak(ctx, [[mx + 0.6, 3.2 + wip], [mx + 3.6, 5.4 + wip], [mx + 4.8, 10 + wip], [mx + 5.8, 17.6 + wip], [mx + 3.6, 16.8 + wip], [mx + 2.6, 9.6 + wip]], '#2a272d');
+  blok(ctx, mx - 3.4, 9.2 + wip, 2.2, 1.3, '#0a0808');
+  blok(ctx, mx + 0.6, 9.2 + wip, 2.2, 1.3, '#0a0808');
+  ovaal(ctx, mx - 2.2, 9.9 + wip, 0.5, 0.45, '#e9d8c4');
+  ovaal(ctx, mx + 1.8, 9.9 + wip, 0.5, 0.45, '#e9d8c4');
+  lijn(ctx, mx - 1.6, 13.4 + wip, mx + 1.4, 13.4 + wip, '#050404', 0.6);   // mondspleet
+  if (vecht) {
+    if (hoog) { bijl(mx - 1, 24, mx - 5, 1); hand(ctx, mx - 2, 21, huid, 1.8); hand(ctx, mx - 3.4, 15, huid, 1.8); }
+    else { bijl(mx - 2, 13, mx + 13, 27); hand(ctx, mx + 2, 15, huid, 1.8); hand(ctx, mx + 6.6, 19, huid, 1.8); }
+  } else {
+    hand(ctx, mx + 7, 23 + wip, huid, 1.8);
+    hand(ctx, mx - 6.8, 22 + wip, huid, 1.7);
+  }
+}
+function beul(def) {
+  const teken = (ctx, houding, beeld) => tekenBeul(ctx, houding, beeld, def.kleur);
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// ------------------------------------------------------- ravenmagiër (level 10)
+// Een tovenaar van Zwartenmark: lange zwartpaarse pij met een zoom in teamkleur, puntige kap
+// waaronder twee violette ogen gloeien, ravenveren op de schouders en een staf met een violette bol.
+// Schiet kettingbliksem (strijd.js: def.keten).
+function ravenmagier(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const los = houding === 'los';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const zwier = vecht ? 0.6 : [0, 1, 0, -1][beeld];
+    const mx = 13;
+    const pij = '#2a1a36', pijD = '#1a1022', pijL = '#46305a';
+    const bol = (x, y, r, fel) => {
+      const g = ctx.createRadialGradient(x, y, 0.3, x, y, r * (fel ? 3.2 : 2.2));
+      g.addColorStop(0, 'rgba(240,220,255,0.95)'); g.addColorStop(0.35, 'rgba(170,110,255,0.75)'); g.addColorStop(1, 'rgba(110,40,200,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * (fel ? 3.2 : 2.2), 0, Math.PI * 2); ctx.fill();
+      ovaal(ctx, x, y, r, r, '#b88cff'); ovaal(ctx, x - r * 0.25, y - r * 0.3, r * 0.45, r * 0.45, '#f4ecff');
+    };
+    const staf = (x1, y1, x2, y2, fel) => {
+      lijn(ctx, x1, y1, x2, y2, '#231a14', 1.4);
+      // ravenkop als knop: zwart met een snavel
+      vlak(ctx, [[x2 - 1.6, y2 + 0.4], [x2 + 1.6, y2 + 0.4], [x2 + 2.6, y2 - 1.4], [x2, y2 - 2.6], [x2 - 2, y2 - 1.6]], '#101014');
+      vlak(ctx, [[x2 + 1.6, y2 - 1.6], [x2 + 4, y2 - 1.2], [x2 + 1.8, y2 - 0.6]], '#3a3440');
+      bol(x2 + 0.2, y2 - 3.8, 1.5, fel);
+    };
+    if (!vecht) staf(mx - 7, 33, mx - 7, 6 + wip, false);
+    // pij tot de grond, met zoom in teamkleur
+    vlak(ctx, [[mx - 5.2, 17 + wip], [mx + 5.2, 17 + wip], [mx + 7.2 + zwier, 33.6], [mx - 6.6 + zwier, 33.6]], pij);
+    vlak(ctx, [[mx - 5.2, 17 + wip], [mx - 1.6, 17.2 + wip], [mx - 2.6 + zwier, 33.6], [mx - 6.6 + zwier, 33.6]], pijD);
+    vlak(ctx, [[mx + 1, 17.2 + wip], [mx + 5.2, 17 + wip], [mx + 7.2 + zwier, 33.6], [mx + 2.6 + zwier, 33.6]], pijL);
+    vlak(ctx, [[mx - 6.6 + zwier, 32], [mx + 7.2 + zwier, 32], [mx + 7.2 + zwier, 33.6], [mx - 6.6 + zwier, 33.6]], K);
+    lijn(ctx, mx, 19 + wip, mx + 0.6 + zwier * 0.5, 32 + wip, 'rgba(190,150,255,0.35)', 0.6);   // violet stiksel
+    blok(ctx, mx - 5, 23.6 + wip, 10, 1.2, '#120c16');
+    ovaal(ctx, mx + 0.2, 24.2 + wip, 1, 0.8, '#9a6ad8');   // amulet
+    // ravenveren op de schouders
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) vlak(ctx, [[mx + s * (3 + i * 1.3), 16.6 + wip], [mx + s * (6 + i * 1.2), 17.4 + wip + i * 0.6], [mx + s * (4.2 + i * 1.3), 20.4 + wip + i * 0.5]], i === 1 ? '#22222a' : '#0e0e12');
+    }
+    // puntige kap, het gezicht in de schaduw, gloeiende ogen
+    vlak(ctx, [[mx - 4.8, 17 + wip], [mx - 4.2, 9.6 + wip], [mx - 1.4, 4.2 + wip], [mx + 1.6, 0.6 + wip], [mx + 3.4, 5.2 + wip], [mx + 4.8, 10 + wip], [mx + 5, 17 + wip]], pij);
+    vlak(ctx, [[mx + 1.6, 0.6 + wip], [mx + 3.4, 5.2 + wip], [mx + 4.8, 10 + wip], [mx + 5, 17 + wip], [mx + 3.2, 16.2 + wip], [mx + 2.4, 8 + wip]], pijL);
+    ovaal(ctx, mx + 0.4, 12 + wip, 2.8, 3.2, '#0b0810');
+    ovaal(ctx, mx - 0.6, 11.4 + wip, 0.7, 0.5, '#d6a8ff');
+    ovaal(ctx, mx + 1.6, 11.4 + wip, 0.7, 0.5, '#d6a8ff');
+    ovaal(ctx, mx + 0.5, 11.4 + wip, 3.2, 1.6, 'rgba(180,120,255,0.18)');
+    if (!vecht) {
+      lijn(ctx, mx - 3, 19 + wip, mx - 6.6, 21 + wip, pijD, 2.4);
+      hand(ctx, mx - 6.8, 21.2 + wip, '#c8b0b8', 1.3);
+      lijn(ctx, mx + 3, 19 + wip, mx + 5, 24 + wip, pijL, 2.4);
+      hand(ctx, mx + 5, 24.4 + wip, '#c8b0b8', 1.3);
+    } else {
+      // staf omhoog naar de lucht; bij 'los' springt de bliksem eruit
+      staf(mx - 4, 31, mx + 6, 2, los);
+      lijn(ctx, mx - 3, 19, mx + 3.4, 14, pijD, 2.4); hand(ctx, mx + 3.6, 13.6, '#c8b0b8', 1.3);
+      lijn(ctx, mx + 3, 19, mx + 1.6, 24, pijL, 2.4); hand(ctx, mx + 1.4, 24.4, '#c8b0b8', 1.3);
+      if (los) {
+        ctx.strokeStyle = 'rgba(230,210,255,0.95)'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(mx + 6.2, -2); ctx.lineTo(mx + 9, -4); ctx.lineTo(mx + 8, -6); ctx.lineTo(mx + 11.4, -9); ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
+    }
+  };
+  return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
+}
+
 // ------------------------------------------------------------------ export
 export const SOLDATEN = {
-  ridder, bijlridder, berserker, boogschutter, kruisboogschutter, sluipmoordenaar, vlammenwever, ladderdrager,
+  ridder, bijlridder, berserker, beul, ravenmagier, boogschutter, kruisboogschutter, sluipmoordenaar, vlammenwever, ladderdrager,
   hellebaardier, vuurboogschutter, zwaardvechter, banierdrager, heler, steenwachter, ingenieur, windzanger, saboteur, ziener, ruiter, paard: (def) => ruiter(def, true),
 };
 

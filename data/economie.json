@@ -879,6 +879,69 @@
    "tip": "A Viking madman with a hammer in each hand and no armour. Fast, and he leaps up to seven tiles onto his target for heavy damage (and a little to those beside it), then hammers on. No armour, but tough as an ox.",
    "kazerne": "klassiek"
   },
+  "beul": {
+   "naam": "Executioner",
+   "meervoud": "Executioners",
+   "soort": "BEUL",
+   "kosten": {
+    "goud": 26,
+    "koper": 3
+   },
+   "snelheid": 1.8,
+   "leven": 150,
+   "schade": 28,
+   "schadeBouw": 7,
+   "slagTijd": 1.9,
+   "bereik": 1.6,
+   "zicht": 6,
+   "zwaai": 0.6,
+   "zwaaiAantal": 2,
+   "tip": "The Executioner of Blackmark: bare-chested under a black hood, with a huge two-handed axe. Slow, but every swing cuts his target and two men beside it.",
+   "kazerne": "klassiek"
+  },
+  "ravenmagier": {
+   "naam": "Raven Mage",
+   "meervoud": "Raven Mages",
+   "soort": "RAVENMAGIER",
+   "kazerne": "mystiek",
+   "boeren": 2,
+   "kosten": {
+    "goud": 28,
+    "koper": 3
+   },
+   "snelheid": 1.8,
+   "leven": 60,
+   "schade": 18,
+   "schadeBouw": 3,
+   "slagTijd": 2.6,
+   "bereik": 7,
+   "zicht": 8,
+   "keten": {
+    "aantal": 3,
+    "sprong": 2.4,
+    "deel": 0.6
+   },
+   "tip": "A sorcerer of Blackmark in black and violet. His lightning jumps from his target to up to three men standing close by. Deadly against tight ranks."
+  },
+  "beulbaas": {
+   "naam": "The Great Executioner",
+   "meervoud": "Great Executioners",
+   "soort": "BEULBAAS",
+   "kazerne": "niemand",
+   "kosten": {
+    "goud": 9999
+   },
+   "snelheid": 1.7,
+   "leven": 2400,
+   "schade": 48,
+   "schadeBouw": 10,
+   "slagTijd": 1.7,
+   "bereik": 1.8,
+   "zicht": 7,
+   "zwaai": 0.7,
+   "zwaaiAantal": 4,
+   "tip": "Ottger's own executioner, guardian of the Raven Tower. A giant: his axe cuts his target and four men around it."
+  },
   "rutger": {
    "naam": "Rutger the Mad",
    "meervoud": "Rutgers",

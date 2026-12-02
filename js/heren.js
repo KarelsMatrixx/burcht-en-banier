@@ -24,6 +24,8 @@
 //   - zachte schaduw met gouden ring: zo herken je een heer zonder kroon
 //   - licht van rechts, zoals in de rest van het spel
 
+import { tekenBeul } from './soldaten.js';
+
 const SCHERPTE = 2;
 const B = 76;
 const H = 64;
@@ -1285,6 +1287,8 @@ function burger(ctx, houding, beeld, def = {}) {
 }
 
 export const HEREN = {
+  // De grote Beul van Zwartenmark, eindbaas van level 10 (dezelfde tekening als de gewone beul, op 130%).
+  beul: { teken: (ctx, houding, beeld, def) => tekenBeul(ctx, houding, beeld, (def && def.kleur) || ROOD), brede: 16, schaal: 1.6 },
   reinout: { teken: reinout, brede: 11 },
   mechteld: { teken: mechteld, brede: 9.6 },
   hademar: { teken: hademar, brede: 12 },
@@ -1320,7 +1324,7 @@ export function maakHeer(sleutel, houding, beeld, spiegel = false, def = {}) {
     const ctx = c.getContext('2d');
     ctx.scale(SCHERPTE, SCHERPTE);
     ctx.translate(B / 2, AY);
-    ctx.scale(1.3, 1.3);
+    ctx.scale(heer.schaal || 1.3, heer.schaal || 1.3);   // de grote Beul (level 10) is groter dan een heer
     ctx.translate(-13, -34);
     return [c, ctx];
   };

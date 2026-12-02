@@ -168,7 +168,7 @@ function pasRoodToe(regels, rood) {
   }
   // ringGarnizoen en muurPosten (level 10, Mournkeep): soldaten per strook tussen de ringen en vaste mannen op de muren (js/strijd.js).
   const leger = (l) => Object.fromEntries(Object.entries(l || {}).filter(([, n]) => Number.isFinite(n) && n > 0).map(([s, n]) => [s, Math.min(120, Math.round(n))]));
-  if (Array.isArray(rood.ringGarnizoen)) regels.strijd.ringGarnizoen = rood.ringGarnizoen.filter((b) => b && Number.isFinite(b.van) && Number.isFinite(b.tot)).map((b) => ({ van: b.van, tot: b.tot, leger: leger(b.leger) }));
+  if (Array.isArray(rood.ringGarnizoen)) regels.strijd.ringGarnizoen = rood.ringGarnizoen.filter((b) => b && Number.isFinite(b.van) && Number.isFinite(b.tot)).map((b) => ({ van: b.van, tot: b.tot, bij: b.bij, leger: leger(b.leger) }));
   if (Array.isArray(rood.muurPosten)) regels.strijd.muurPosten = rood.muurPosten.filter((p) => p && Number.isFinite(p.ring)).map((p) => ({ ring: p.ring, leger: leger(p.leger) }));
   // slotGarnizoen: { soort: aantal }: soldaten op het erf van het grote kasteel (level 6).
   if (rood.slotGarnizoen && typeof rood.slotGarnizoen === 'object') {

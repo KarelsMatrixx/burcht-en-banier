@@ -522,20 +522,37 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       for (const [sleutel, aantal] of Object.entries(band.leger || {})) if (soorten[sleutel]) for (let i = 0; i < aantal; i++) sleutels.push(sleutel);
       if (!sleutels.length) continue;
       const tegels = [];
+      // band.bij = 'raaftoren': rond de Raaftoren in plaats van rond het midden (de wacht van de toren, met de grote Beul).
+      const torenVak = band.bij === 'raaftoren' ? kaart.object.indexOf(OBJECT.RAAFTOREN) : -1;
+      const c = torenVak >= 0 ? { x: torenVak % B, y: Math.floor(torenVak / B) } : m;
       for (let dy = -band.tot; dy <= band.tot; dy++) {
         for (let dx = -band.tot; dx <= band.tot; dx++) {
           const d = Math.max(Math.abs(dx), Math.abs(dy));
           if (d < band.van || d > band.tot) continue;
-          const x = m.x + dx;
-          const y = m.y + dy;
+          const x = c.x + dx;
+          const y = c.y + dy;
           if (x < 1 || y < 1 || x >= B - 1 || y >= H - 1 || !wegvinder.isVrij(x, y, VIJAND)) continue;
           tegels.push(y * B + x);
         }
       }
       // Om de hoek rond het midden gesorteerd en gelijk verdeeld: geen hopen, overal wachters.
-      tegels.sort((a, b) => Math.atan2(Math.floor(a / B) - m.y, (a % B) - m.x) - Math.atan2(Math.floor(b / B) - m.y, (b % B) - m.x));
+      tegels.sort((a, b) => Math.atan2(Math.floor(a / B) - c.y, (a % B) - c.x) - Math.atan2(Math.floor(b / B) - c.y, (b % B) - c.x));
       const schud = (rij) => { for (let i = rij.length - 1; i > 0; i--) { const j = Math.floor(toeval() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; } return rij; };
       schud(sleutels);
+      // Een eindbaas (zonder kazerne, zoals de grote Beul) staat vooraan: op de vrije tegel het dichtst bij de toren of het midden.
+      const baas = sleutels.findIndex((s) => soorten[s].kazerne === 'niemand');
+      if (baas >= 0 && tegels.length) {
+        const [s] = sleutels.splice(baas, 1);
+        tegels.sort((a, b) => Math.hypot((a % B) - c.x, Math.floor(a / B) - c.y) - Math.hypot((b % B) - c.x, Math.floor(b / B) - c.y));
+        const vak = tegels.shift();
+        const e = maakVijand(s, vak);
+        e.garnizoen = true;
+        e.post = vak;
+        e.slenter = 0;
+        e.baas = true;
+        gemaakt++;
+        tegels.sort((a, b) => Math.atan2(Math.floor(a / B) - c.y, (a % B) - c.x) - Math.atan2(Math.floor(b / B) - c.y, (b % B) - c.x));
+      }
       const stap = tegels.length / sleutels.length;
       for (let i = 0; i < sleutels.length && stap >= 1; i++) {
         const vak = tegels[Math.floor(i * stap)];
@@ -1228,6 +1245,32 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         return;
       }
       raak(doel, schade, e);
+      return;
+    }
+    if (k.def.keten) {
+      // De ravenmagiër (level 10): bliksem uit zijn staf, die overspringt op wie vlak bij het doelwit staat.
+      // Elke sprong doet minder schade (keten.deel). Kantelen helpen niet tegen bliksem.
+      const kt = k.def.keten;
+      const geraakt = [doel];
+      let van = { x: e.x, y: e.y, h: 30 + (e.hoogte || 0) };
+      let naar = doel;
+      let s = schade;
+      for (let i = 0; i <= (kt.aantal || 3) && naar; i++) {
+        effect({ soort: 'bliksem', x1: van.x, y1: van.y, h1: van.h, x2: naar.x, y2: naar.y, h2: 14 + (naar.hoogte || 0), duur: 260 + i * 70, wacht: i * 70 });
+        raak(naar, Math.max(1, Math.round(s)), e);
+        s *= kt.deel || 0.6;
+        van = { x: naar.x, y: naar.y, h: 14 + (naar.hoogte || 0) };
+        let beste = null;
+        let min = (kt.sprong || 2.4) + 0.001;
+        for (const a of lijstVan(doel.team)) {
+          if (a.dood || geraakt.includes(a)) continue;
+          const d = Math.hypot(a.x - naar.x, a.y - naar.y);
+          if (d < min) { min = d; beste = a; }
+        }
+        naar = beste;
+        if (beste) geraakt.push(beste);
+      }
+      geluid.speel('thunder', { x: e.x, y: e.y, volume: 0.35 });
       return;
     }
     if (k.def.gebied !== undefined) {
