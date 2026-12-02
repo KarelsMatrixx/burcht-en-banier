@@ -1599,6 +1599,30 @@ export function maakKaart(recept) {
     }
   }
 
+  // 5z. Legerkamp (level 10, r.legerkamp): Karel bouwt geen dorp. Rond zijn burcht staan tenten,
+  //     kampvuren en voorraden van een leger op mars in plaats van huizen, hutten en hooibergen.
+  if (r.legerkamp) {
+    const naar = { [OBJECT.HUIS]: OBJECT.TENT, [OBJECT.HUT]: OBJECT.TENT, [OBJECT.HOOIBERG]: OBJECT.KAMPVUUR, [OBJECT.PUT]: OBJECT.VATEN };
+    for (let dy = -14; dy <= 14; dy++) {
+      for (let dx = -14; dx <= 14; dx++) {
+        const x = eigen.x + dx;
+        const y = eigen.y + dy;
+        if (x < 0 || y < 0 || x >= breedte || y >= hoogte) continue;
+        const i = y * breedte + x;
+        if (naar[object[i]] !== undefined) object[i] = naar[object[i]];
+      }
+    }
+    // Extra tenten in rijen naast de weg, met hier en daar een vuur.
+    for (const [dx, dy] of [[-6, 3], [-6, 5], [-6, 7], [-4, 7], [-8, 4], [-8, 6], [5, 5], [5, 7], [7, 5], [4, -6], [6, -6], [6, -8], [-7, -4], [-7, -6], [-5, -6]]) {
+      const x = eigen.x + dx;
+      const y = eigen.y + dy;
+      if (x < 1 || y < 1 || x >= breedte - 1 || y >= hoogte - 1) continue;
+      const i = y * breedte + x;
+      if (object[i] !== OBJECT.GEEN || grond[i] === GROND.WATER) continue;
+      object[i] = (dx + dy) % 5 === 0 ? OBJECT.KAMPVUUR : OBJECT.TENT;
+    }
+  }
+
   // 6. Looproutes voor de wachters op de muur, per kasteel. Elke muur is
   //    in tweeën gedeeld door een wachttoren of de poort.
   //    Bij meer ringen eerst de buitenste: daar staan de wachters het liefst.

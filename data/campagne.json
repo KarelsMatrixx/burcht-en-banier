@@ -2134,8 +2134,8 @@
      "tekst": "Sire, take the tower, not the keep. Find Reinout's gap in the outer ring and go around to the back. Ottger will not fight."
     },
     {
-     "bij": "aanval",
-     "waarde": 1,
+     "bij": "tijd",
+     "waarde": 150,
      "wie": "heer",
      "tekst": "You came for him at last, Karel. Nine winters too late, and with an army."
     },
@@ -2147,22 +2147,22 @@
      "tekst": "I can see your torches from my window, Karel. Nine winters I waited for an answer. You send an army."
     },
     {
-     "bij": "aanval",
-     "waarde": 2,
+     "bij": "tijd",
+     "waarde": 330,
      "wie": "heer",
      "bubbel": true,
      "tekst": "Black Guard, hold the rings. Nobody reaches the Raven Tower."
     },
     {
-     "bij": "aanval",
-     "waarde": 3,
+     "bij": "tijd",
+     "waarde": 510,
      "wie": "heer",
      "bubbel": true,
      "tekst": "He has her eyes, Karel. Did you know? Every day I see my daughter in him."
     },
     {
-     "bij": "aanval",
-     "waarde": 5,
+     "bij": "tijd",
+     "waarde": 720,
      "wie": "heer",
      "bubbel": true,
      "tekst": "You think I took him out of hate. I took him because I had nothing else left."

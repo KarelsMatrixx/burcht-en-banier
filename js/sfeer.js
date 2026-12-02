@@ -58,6 +58,9 @@ export function maakSfeer(kaart, landschap, profiel = null) {
   const deeltjes = (profiel && profiel.deeltjes) || 'geen';
   const waas = (profiel && profiel.waas) || null;
   let waasFactor = 1;   // Greyford: de mist trekt op per gevallen muur (zetWaasFactor)
+  let zon = 0;   // level 10: na de bevrijding stopt de regen en breekt de zon door (0 = regen, 1 = zon), zetZon
+  let zonDoel = 0;
+  const zetZon = (aan) => { zonDoel = aan ? 1 : 0; };
   const zetWaasFactor = (f) => { waasFactor = Math.max(0, Math.min(1, f)); };
   // --- Wind -----------------------------------------------------------------
   // Een golf die over de kaart rolt, met af en toe een vlaag.
@@ -280,8 +283,17 @@ export function maakSfeer(kaart, landschap, profiel = null) {
   // l, b, r, o: wat er van de wereld in beeld is (wereldmaat, transformatie gezet).
   const TW = 1100;
   const TH = 640;
+  let laatsteT = 0;
   function tekenWeer(ctx, l, b, r, o, t) {
     if (deeltjes === 'geen') return;
+    zon += Math.max(-0.02, Math.min(0.02, zonDoel - zon)) * Math.min(3, Math.max(0, t - laatsteT) * 60);   // in ongeveer een seconde of drie
+    laatsteT = t;
+    if (deeltjes === 'storm' && zon >= 0.99) return;
+    const regen = 1 - zon;   // hoe hard het nog regent
+    // Level 10: af en toe een harde vlaag, dan regent het dichter en schuiner.
+    const vlaag = deeltjes === 'storm' ? Math.max(0, Math.sin(t * 0.11) - 0.55) / 0.45 : 0;
+    const zwaar = [];
+    const spat = [];
     const rond = (v, m) => ((v % m) + m) % m;
     const marge = deeltjes === 'mist' ? 420 : 40;
     const tx0 = Math.floor((l - marge) / TW);
@@ -325,14 +337,26 @@ export function maakSfeer(kaart, landschap, profiel = null) {
         }
         if (deeltjes === 'wind' || deeltjes === 'storm') {
           const storm = deeltjes === 'storm';
-          const n = storm ? 130 : 22;
+          const n = storm ? Math.round((150 + 90 * vlaag) * regen) : 22;
           for (let i = 0; i < n; i++) {
             const z = hash(i * 4.1 + 9);
             if (storm) {
+              // Fijne regen op de achtergrond
               const y = oy + rond(z * TH + t * (420 + z * 140), TH);
               const x = ox + rond(hash(i * 1.7) * TW - (y - oy) * 0.25, TW);
               ctx.moveTo(x, y);
-              ctx.lineTo(x - 3.5, y + 12);
+              ctx.lineTo(x - 3.5 - vlaag * 3, y + 12);
+              // Zware druppels dichtbij: langer en lichter, goed zichtbaar (Karel: de regen mocht zichtbaarder)
+              if (i % 2 === 0) {
+                const y2 = oy + rond(hash(i * 3.3 + 1) * TH + t * (620 + z * 160), TH);
+                const x2 = ox + rond(hash(i * 2.9 + 5) * TW - (y2 - oy) * (0.3 + vlaag * 0.2), TW);
+                zwaar.push(x2, y2);
+              }
+              // Spatjes op de grond: een kort ringetje dat opspringt en verdwijnt
+              if (i % 3 === 0) {
+                const fase = rond(t * 1.6 + z * 7, 1);
+                spat.push(ox + hash(i * 7.7 + Math.floor(t * 1.6 + z * 7)) * TW, oy + hash(i * 8.3 + Math.floor(t * 1.6 + z * 7)) * TH, fase);
+              }
             } else {
               const x = ox + rond(z * TW + t * (220 + z * 120), TW);
               const y = oy + hash(i * 6.3) * TH + Math.sin(t * 2 + i) * 4;
@@ -362,9 +386,29 @@ export function maakSfeer(kaart, landschap, profiel = null) {
     ctx.globalAlpha = 1;
     if (deeltjes === 'wind' || deeltjes === 'storm') {
       ctx.lineCap = 'round';
-      ctx.lineWidth = deeltjes === 'storm' ? 0.7 : 0.8;
-      ctx.strokeStyle = deeltjes === 'storm' ? 'rgba(190, 200, 220, 0.2)' : 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = deeltjes === 'storm' ? 0.8 : 0.8;
+      ctx.strokeStyle = deeltjes === 'storm' ? `rgba(196, 206, 226, ${0.28 * regen})` : 'rgba(255, 255, 255, 0.16)';
       ctx.stroke();
+      if (zwaar.length) {
+        ctx.beginPath();
+        for (let i = 0; i < zwaar.length; i += 2) { ctx.moveTo(zwaar[i], zwaar[i + 1]); ctx.lineTo(zwaar[i] - 6 - vlaag * 5, zwaar[i + 1] + 22); }
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = `rgba(214, 224, 242, ${0.42 * regen})`;
+        ctx.stroke();
+      }
+      if (spat.length) {
+        ctx.beginPath();
+        for (let i = 0; i < spat.length; i += 3) {
+          const f = spat[i + 2];
+          if (f > 0.35) continue;
+          const rr = 1.5 + f * 12;
+          ctx.moveTo(spat[i] + rr, spat[i + 1]);
+          ctx.ellipse(spat[i], spat[i + 1], rr, rr * 0.4, 0, 0, Math.PI * 2);
+        }
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = `rgba(200, 210, 230, ${0.35 * regen})`;
+        ctx.stroke();
+      }
       ctx.fillStyle = 'rgba(150, 140, 70, 0.8)';
       for (let i = 0; i < blaadjes.length; i += 3) {
         ctx.save();
@@ -407,7 +451,16 @@ export function maakSfeer(kaart, landschap, profiel = null) {
   // Over het hele scherm (schermmaat): de kleurwaas, een stofvlaag en de bliksem.
   function tekenWaas(ctx, b, h, t) {
     if (waas) {
-      ctx.fillStyle = `rgba(${waas[0]}, ${waas[1]}, ${waas[2]}, ${waas[3] * waasFactor})`;
+      ctx.fillStyle = `rgba(${waas[0]}, ${waas[1]}, ${waas[2]}, ${waas[3] * waasFactor * (1 - zon)})`;
+      ctx.fillRect(0, 0, b, h);
+    }
+    if (zon > 0.01) {
+      // Level 10, het slot: warm zonlicht van linksboven over het hele land.
+      const g = ctx.createLinearGradient(0, 0, b * 0.8, h);
+      g.addColorStop(0, `rgba(255, 214, 140, ${0.28 * zon})`);
+      g.addColorStop(0.6, `rgba(255, 200, 120, ${0.1 * zon})`);
+      g.addColorStop(1, 'rgba(255, 190, 110, 0)');
+      ctx.fillStyle = g;
       ctx.fillRect(0, 0, b, h);
     }
     if (deeltjes === 'stof') {
@@ -420,7 +473,7 @@ export function maakSfeer(kaart, landschap, profiel = null) {
         ctx.fillRect(0, h * 0.4, b, h * 0.6);
       }
     }
-    if (deeltjes === 'storm') {
+    if (deeltjes === 'storm' && zon < 0.5) {
       // Bliksem: ongeveer elke 17 seconden een korte, zachte flits
       const fase = ((t % 17) + 17) % 17;
       // Donder bij elke flits, iets later (het geluid komt na het licht).
@@ -436,5 +489,5 @@ export function maakSfeer(kaart, landschap, profiel = null) {
     }
   }
 
-  return { herbouw, wind, tekenGlinster, tekenRook, tekenVogels, tekenWimpel, tekenHamer, tekenWeer, tekenWaas, zetWaasFactor };
+  return { herbouw, wind, tekenGlinster, tekenRook, tekenVogels, tekenWimpel, tekenHamer, tekenWeer, tekenWaas, zetWaasFactor, zetZon };
 }

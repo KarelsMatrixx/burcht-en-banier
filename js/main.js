@@ -1533,6 +1533,7 @@ async function start() {
     leger,
     kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
     kaartGewijzigd,
+    opSlot: (aan) => tekenaar.zetZon(aan),
   }) : null;
   // Level 10 (Mournkeep): de laatste mars. Geen basis, een leger met drie helden, het kasteel slaapt tot het alarm (js/mars.js).
   const mars = missie && missie.mars ? maakMars({

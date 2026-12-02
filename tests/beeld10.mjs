@@ -39,6 +39,7 @@ if (!shots.length) {
   await zie(r.x + 13, r.y, 1, 'raaftoren');
   await zie(j.x, j.y, 0.6, 'speler');
 } else for (const [x, y, z, n] of shots) {
+  if (x === 'zon') { await p.evaluate(() => window.spel.tekenaar.zetZon(true)); await p.waitForTimeout(4000); continue; }
   if (x === 'baas') { const b = await p.evaluate(() => { const e = window.spel.strijd.alleVijanden().find((a) => a.baas); return e ? [Math.floor(e.x), Math.floor(e.y)] : null; }); if (b) await zie(b[0], b[1], z, n); continue; }
   await zie(x, y, z, n);
 }

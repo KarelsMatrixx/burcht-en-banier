@@ -15,7 +15,7 @@
 
 import { OBJECT } from './kaart.js';
 
-export function maakBevrijding({ missie, kaart, strijd, leger, toonVerhaal, toonTaak, toonMelding, kijkNaar }) {
+export function maakBevrijding({ missie, kaart, strijd, leger, toonVerhaal, toonTaak, toonMelding, kijkNaar, opSlot = () => {} }) {
   const d = missie.doel;
   const T = d.teksten || {};
   const nodig = d.seconden || 15;
@@ -45,6 +45,7 @@ export function maakBevrijding({ missie, kaart, strijd, leger, toonVerhaal, toon
     slotTijd = 0;
     toonTaak('');
     strijd.staak();
+    opSlot(true);   // de regen stopt, de zon breekt door
     if (torenVak >= 0 && kijkNaar) kijkNaar(Math.floor(tx), Math.floor(ty));
     toonSlot();
   }
@@ -81,6 +82,7 @@ export function maakBevrijding({ missie, kaart, strijd, leger, toonVerhaal, toon
       else toonTaak(T.taak || 'Bring a soldier to the door of the Raven Tower');
     },
     wis() {
+      opSlot(false);
       tijd = 0;
       slot = -1;
       slotTijd = 0;

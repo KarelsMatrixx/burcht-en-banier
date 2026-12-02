@@ -688,7 +688,8 @@
     "ijs": false,
     "stijl": "rouw"
    },
-   "geenAkkers": true
+   "geenAkkers": true,
+   "legerkamp": true
   }
  }
 }

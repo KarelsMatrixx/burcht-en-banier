@@ -904,6 +904,76 @@
      "graf",
      1,
      -8
+    ],
+    [
+     "kampvuur",
+     8,
+     8
+    ],
+    [
+     "kampvuur",
+     8,
+     -8
+    ],
+    [
+     "kampvuur",
+     -8,
+     8
+    ],
+    [
+     "kampvuur",
+     -8,
+     -8
+    ],
+    [
+     "kampvuur",
+     13,
+     13
+    ],
+    [
+     "kampvuur",
+     13,
+     -13
+    ],
+    [
+     "kampvuur",
+     -13,
+     13
+    ],
+    [
+     "kampvuur",
+     -13,
+     -13
+    ],
+    [
+     "kampvuur",
+     14,
+     6
+    ],
+    [
+     "kampvuur",
+     14,
+     -6
+    ],
+    [
+     "kampvuur",
+     6,
+     14
+    ],
+    [
+     "kampvuur",
+     -6,
+     14
+    ],
+    [
+     "kampvuur",
+     3,
+     3
+    ],
+    [
+     "kampvuur",
+     -3,
+     -3
     ]
    ]
   },
