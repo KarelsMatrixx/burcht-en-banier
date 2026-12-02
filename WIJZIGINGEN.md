@@ -1751,3 +1751,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.145.1
 - Introfilm (nieuwe film van 0.145.0): tijdens het donkere deel speelt de strijdmuziek, van de rode rivier (knip op 13 s) via muur, leger, duel, vallend vaandel en juichende koning tot de troon (knip op 35,25 s). Daarna draait de soundtrack terug in voor het opgeheven vaandel en de titel, en loopt door op het beginscherm. Half volume onder de verteller. Tijden in data/geluiden.json muziek.introStrijd (12,5 en 35: muziek draait iets voor de knip in). Vervangt de tijden van 0.144.5 (oude film).
 - tests/intromuziek144.mjs: 10 checks (film in echte tijd).
+
+## 0.145.2
+- Duel van de twee ridders uit de introfilm gehaald op verzoek van Karel. De film is weer 43 s (5 s studiologo, 38 s film); de stem staat weer op de eerdere tijden. Alleen beelden/intro/intro.mp4 is veranderd (6,5 MB).
+- Muziektijden meegenomen: introStrijd tot van 35 naar 29 s (troon begint nu op 29,25 s in de film), van blijft 12,5 s.

@@ -671,7 +671,7 @@
   "vol": 1.6
  },
  "muziek": {
-  "uitleg": "Muziek (0.144.0, conceptversie door Claude; Karel maakt de echte muziek zelf). Bestanden in muziek/. soundtrack: beginscherm, levelkaart, verhaalbeeld en einde van een level. rust: tijdens het spelen. strijd: zodra er gevochten wordt (minstens 'klappen' vechtgeluiden binnen 'binnen' seconden, ook buiten beeld), terug naar rust na 'uit' seconden zonder gevecht. Elk nummer loopt in een lus. Een nieuw bestand met dezelfde naam erin zetten is genoeg; of hier de bestandsnaam aanpassen. volume per nummer 0 tot 1; inFade en uitFade in seconden. levels: per level een ander nummer in plaats van rust, soundtrack of strijd (level 8 White Dike: viking in plaats van rust). introVolume: de soundtrack speelt tijdens de introfilm mee op dit deel van zijn volume (0,5 = half), zodat de verteller verstaanbaar blijft; daarna loopt hij door op het beginscherm. introStrijd: tussen deze tijden in de introfilm (seconden in intro.mp4, film van 0.145.0) speelt de strijdmuziek in plaats van de soundtrack: vanaf de rode rivier (knip op 13 s) via muur, leger, duel, vallend vaandel en juichende koning; bij de troon (knip op 35,25 s) draait de soundtrack terug in, voor het opgeheven vaandel en de titel.",
+  "uitleg": "Muziek (0.144.0, conceptversie door Claude; Karel maakt de echte muziek zelf). Bestanden in muziek/. soundtrack: beginscherm, levelkaart, verhaalbeeld en einde van een level. rust: tijdens het spelen. strijd: zodra er gevochten wordt (minstens 'klappen' vechtgeluiden binnen 'binnen' seconden, ook buiten beeld), terug naar rust na 'uit' seconden zonder gevecht. Elk nummer loopt in een lus. Een nieuw bestand met dezelfde naam erin zetten is genoeg; of hier de bestandsnaam aanpassen. volume per nummer 0 tot 1; inFade en uitFade in seconden. levels: per level een ander nummer in plaats van rust, soundtrack of strijd (level 8 White Dike: viking in plaats van rust). introVolume: de soundtrack speelt tijdens de introfilm mee op dit deel van zijn volume (0,5 = half), zodat de verteller verstaanbaar blijft; daarna loopt hij door op het beginscherm. introStrijd: tussen deze tijden in de introfilm (seconden in intro.mp4, film van 0.145.2) speelt de strijdmuziek in plaats van de soundtrack: vanaf de rode rivier (knip op 13 s) via muur, leger, vallend vaandel en juichende koning (duel eruit sinds 0.145.2); bij de troon (knip op 29,25 s) draait de soundtrack terug in, voor het opgeheven vaandel en de titel.",
   "nummers": {
    "soundtrack": {
     "bestand": "soundtrack.mp3",
@@ -705,7 +705,7 @@
   "introVolume": 0.5,
   "introStrijd": {
    "van": 12.5,
-   "tot": 35
+   "tot": 29
   }
  }
 }
