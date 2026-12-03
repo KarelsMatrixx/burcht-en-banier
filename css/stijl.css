@@ -272,24 +272,29 @@ button:disabled {
   opacity: 0.85;
 }
 
+/* Alle gewone knoppen: hout met een gouden rand, in de stijl van het beginscherm.
+   Vaste regel van Karel (3 december 2026): geen vlakke systeemknoppen in het spel. */
 button {
   pointer-events: auto;
   min-width: 48px;
   min-height: 48px;
   padding: 0 14px;
-  font: inherit;
-  font-weight: 600;
-  color: #f1ead8;
-  background: rgba(60, 48, 30, 0.9);
-  border: 1px solid rgba(241, 234, 216, 0.35);
-  border-radius: 10px;
+  font: 700 14px/1.2 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.02em;
+  color: #f7ecd0;
+  text-shadow: 0 1px 2px #000c;
+  background: repeating-linear-gradient(180deg, transparent 0 9px, rgba(0, 0, 0, 0.16) 9px 10px), linear-gradient(180deg, rgba(104, 69, 38, 0.97), rgba(52, 32, 17, 0.97));
+  border: 2px solid #b8913f;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #1f1207, inset 0 2px 0 1px rgba(255, 222, 150, 0.16), 0 2px 4px #0008;
   touch-action: manipulation;
   flex-shrink: 0;
   white-space: nowrap;
 }
 
 button:active {
-  background: rgba(110, 86, 48, 0.95);
+  background: linear-gradient(180deg, #4a2f19, #7a5430);
+  transform: translateY(1px);
 }
 
 /* De tip zelf laat vingers door naar de kaart; alleen de knop vangt ze. */
@@ -732,7 +737,7 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 #titel-voorpagina p { margin: 0 0 10px; opacity: 0.9; font-size: 0.85em; max-width: 260px; text-shadow: 0 1px 4px #000a; }
 #titel-voorpagina { justify-content: flex-start; padding-top: max(10px, var(--sa-top)); width: min(420px, calc(50 * var(--vw))); }
 #titel-knoppen { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 16px; margin-left: calc(min(340px, calc(41 * var(--vw))) * 0.007); }
-#titel-knoppen button, #kaart-terug { min-height: 48px; min-width: 120px; font-size: 16px; }
+#titel-knoppen button { min-height: 48px; min-width: 120px; font-size: 16px; }
 #titel-knoppen button[hidden] { display: none; }
 /* De knoppen (stap 40): lege houten platen; het woord zet de code erop. */
 #titel-knoppen .titel-knop {
@@ -760,20 +765,42 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 #kaart-doek { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .kaartvlak { position: relative; width: min(var(--app-w, calc(100 * var(--vw))), calc(var(--app-h, calc(100 * var(--vh))) * 2.357)); max-height: var(--app-h, calc(100 * var(--vh))); }
 .kaartbeeld, .kaartvlak svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* De kop van de levelkaart: het blauwe lint met gouden rand, midden boven. */
 #kaart-kop {
   position: absolute;
-  top: max(8px, var(--sa-top));
-  left: max(10px, var(--sa-left));
+  top: max(2px, var(--sa-top));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 12px 4px 4px;
-  background: rgba(20, 14, 8, 0.72);
-  border-radius: 12px;
+  width: 244px;
+  aspect-ratio: 640 / 187;
+  background: url('../beelden/hud/lint_blauw.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 5px #0008);
+  pointer-events: none;
 }
-#kaart-kop strong { font-size: 17px; color: #f3d37a; }
-#kaart-kop #kaart-terug { min-width: 76px; min-height: 40px; }
+#kaart-kop strong {
+  position: absolute;
+  left: 16%; right: 14%; top: 14%; height: 58%;
+  display: flex; align-items: center; justify-content: center;
+  font: 700 14px/1 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  color: #f7ecd0; text-shadow: 0 2px 0 #0b1a3a, 0 0 6px #0b1a3a;
+}
+/* Terug: een houten medaillon met een gouden pijl, linksboven. */
+#kaart-terug {
+  position: absolute;
+  top: max(8px, var(--sa-top));
+  left: max(12px, var(--sa-left));
+  z-index: 3;
+  width: 58px; height: 58px; min-width: 0; min-height: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent url('../beelden/hud/medaillon.webp') center / 100% 100% no-repeat;
+  border: 0; border-radius: 50%; box-shadow: none;
+  filter: drop-shadow(0 3px 4px #0009);
+}
+#kaart-terug svg { width: 28px; height: 28px; fill: #f3d37a; stroke: #2a1706; stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
+#kaart-terug:active { background-color: transparent; filter: brightness(0.8) drop-shadow(0 1px 2px #0009); transform: translateY(1px); }
+/* De uitleg onderaan: een houten plank met gouden bies. */
 #kaart-tekst {
   position: absolute;
   bottom: max(6px, var(--sa-bottom));
@@ -782,11 +809,14 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   z-index: 2;
   width: max-content;
   max-width: calc(86 * var(--vw));
-  padding: 5px 14px;
+  padding: 7px 22px;
   text-align: center;
-  font-size: 0.9em;
-  background: rgba(20, 14, 8, 0.78);
-  border-radius: 12px;
+  font: italic 13px/1.3 Georgia, 'Times New Roman', serif;
+  color: #f7ecd0; text-shadow: 0 1px 2px #000;
+  background: repeating-linear-gradient(180deg, transparent 0 8px, rgba(0, 0, 0, 0.18) 8px 9px), linear-gradient(180deg, #5a3a20, #331f10);
+  border: 2px solid #c9a24a;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #1f1207, inset 0 0 0 1px #1f1207, 0 4px 8px #0008;
 }
 #kaart-tekst:empty { display: none; }
 
@@ -1483,14 +1513,9 @@ button.actief .knop-lijn { color: #3a2614; }
 #leger-balk button, #leger-orde button {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 0 14px 0 10px;
-  border-radius: 24px;
-  border: 1.5px solid #8f7a4a;
-  background: linear-gradient(#4a4a4d, #2a2a2c);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: #e9e4d8;
 }
 #leger-balk button .knop-lijn, #leger-orde button .knop-lijn { width: 18px; height: 18px; color: #d8c28a; }
-#leger-balk button.actief, #leger-orde button.actief { background: linear-gradient(#6a6a6e, #3a3a3d); border-color: #f3d37a; box-shadow: 0 0 8px 2px rgba(246, 200, 90, 0.45); }
+#leger-balk button.actief, #leger-orde button.actief { background: linear-gradient(#9a7430, #5e4219); border-color: #f3d37a; box-shadow: 0 0 8px 2px rgba(246, 200, 90, 0.45); }
 #leger-balk button[hidden], #leger-orde button[hidden] { display: none; }
 
 /* Schuifbare rij: rechts een vervaging zolang er meer is. */

@@ -12,6 +12,7 @@
 Plak in de nieuwe chat: "Lees claude/overdracht.md in het project Stronghold en ga verder." Lees dit eerst. Repo: github.com/KarelsMatrixx/burcht-en-banier, branch main (laatste commit e83aa1a). Project "Stronghold".
 
 ## Werkafspraken met Karel
+- Vaste regel (3 december 2026): geen vlakke systeemknoppen of kale koppen in het spel. Knoppen zijn hout met gouden rand, een medaillon of een lint (css/stijl.css, `button`).
 - Karel is geen programmeur; Claude is de ontwikkelaar en werkt zelfstandig, test, commit en pusht.
 - Antwoord in het Nederlands, zakelijk, kern eerst, kort. Geen koppelstreepjes in lopende tekst. Aannames apart.
 - Markeer door Claude geschreven (Engelse) speltekst en geschatte getallen als "na te lezen".
