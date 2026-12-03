@@ -66,6 +66,7 @@ async function laadLandschap(naam) {
 }
 
 const GEEN_TITEL = 'burcht-banier.geenTitel';
+const WACHT_KLAAR = 'burcht-banier.wachtKlaar';   // beeld en briefing zijn al getoond voor het herladen
 const TOON_BEELD = 'burcht-banier.toonBeeld';   // na het kiezen van een level op de kaart: eerst het verhaalbeeld
 
 async function start() {
@@ -116,6 +117,7 @@ async function start() {
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || 'standaard';
   const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  let wachtKlaar = null;   // gezet als de briefing voor een ander level openstaat: Begin herlaadt dan naar dat level
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -1376,6 +1378,34 @@ async function start() {
     geluid.bewaarPlek();   // de soundtrack gaat na het herladen verder waar hij was
     window.location.reload();
   };
+  // 0.145.4: het verhaalbeeld en de briefing komen VOOR het herladen, op de pagina waar de soundtrack al speelt.
+  // Na een herlaadbeurt mag de iPhone geen geluid starten zonder tik, dus daar zou het stil blijven.
+  const startViaWacht = (c) => {
+    if (!(c.beeld && c.verhaal)) { kiesModus(`missie:${c.id}`); return; }
+    let heeftSpel = false;
+    try { heeftSpel = !!window.localStorage.getItem(opslagSleutel({ soort: 'campagne', missie: c.id })); } catch (fout) { /* dan met briefing */ }
+    try { window.localStorage.setItem(GEZIEN, String(c.id)); } catch (fout) { /* niet erg */ }
+    const klaar = () => {
+      try { window.sessionStorage.setItem(WACHT_KLAAR, '1'); } catch (fout) { /* dan na het herladen nog eens */ }
+      kiesModus(`missie:${c.id}`);
+    };
+    ui.toonVerhaalbeeld({ beeld: c.beeld, tekst: c.verhaal, seconden: CONFIG.verhaalbeeldSeconden }).then(() => {
+      if (heeftSpel) { klaar(); return; }   // een bewaard spel: geen briefing, zoals eerst
+      const vorige = missies.campagne.find((m) => m.id === c.id - 1);
+      const erbij = vorige ? (vorige.beloning || []).map(naamVan).filter(Boolean) : [];
+      const kaartnaam = (kaarten[c.kaart || 'standaard'] || {}).naam;
+      wachtKlaar = klaar;
+      ui.toonTitel({ open: false });   // de levelkaart ligt anders over de briefing; titelOpen blijft waar, het spel blijft stil
+      ui.toonMissie({
+        open: true,
+        titel: c.titel,
+        tekst: c.intro,
+        spreker: missies.figuren[c.verteller || 'bartholt'] || null,
+        tegen: c.heer ? { naam: c.heer, portret: c.portret } : null,
+        extra: [erbij.length ? `New for you: ${erbij.join(', ')}.` : '', kaartnaam ? `Map: ${kaartnaam}.` : ''].filter(Boolean),
+      });
+    });
+  };
   const openMenu = () => ui.toonMenu({ open: true, nu: `Now: ${modusNaam}. Each mode keeps its own game.`, items: menuItems() });
   const kanVerder = !!bewaard || !!missie;   // is er al iets gespeeld?
   const toonKaart = () => {
@@ -1396,7 +1426,7 @@ async function start() {
         if (c.beeld && c.verhaal) toonLevelBeeld();   // ook als je verder speelt: eerst het verhaalbeeld
         return;
       }
-      kiesModus(`missie:${id}`);
+      startViaWacht(c);
     }, 'Tap a level to start it. You can replay a level you have won.', missies.levelkaart);
   };
   const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', kanVerder }); };
@@ -1589,14 +1619,21 @@ async function start() {
       .then(() => { beeldOpen = false; });
   };
   const beginLevel = () => { verhaal.start(); if (proloog) proloog.start(); if (doel) doel.start(); };
-  ui.opMissieBegin(() => { ui.toonMissie({ open: false }); beginLevel(); });
+  ui.opMissieBegin(() => {
+    if (wachtKlaar) { const k = wachtKlaar; wachtKlaar = null; k(); return; }
+    ui.toonMissie({ open: false }); beginLevel();
+  });
   // Is dit een start via de levelkaart? Dan eerst het beeld, ook bij een bewaard spel.
   let viaKaart = false;
   try { viaKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; window.sessionStorage.removeItem(TOON_BEELD); } catch (fout) { /* geen beeld */ }
   const heeftBeeld = !!(missie && missie.beeld && missie.verhaal);
   let alGezien = false;
   try { alGezien = window.localStorage.getItem(GEZIEN) === String(missie && missie.id); } catch (fout) { /* niet bekend */ }
-  if (missie && !bewaard && !strijd.uitslag()) {
+  let wachtGehad = false;
+  try { wachtGehad = window.sessionStorage.getItem(WACHT_KLAAR) === '1'; window.sessionStorage.removeItem(WACHT_KLAAR); } catch (fout) { /* niet erg */ }
+  if (wachtGehad && !strijd.uitslag()) {
+    beginLevel();   // beeld en briefing waren al
+  } else if (missie && !bewaard && !strijd.uitslag()) {
     const verteller = missies.figuren[missie.verteller || 'bartholt'];
     const toonBriefing = () => ui.toonMissie({
       open: true,

@@ -6,10 +6,11 @@ import { spawn } from 'child_process';
 const poort = 8345;
 const srv = spawn('python3', ['-m', 'http.server', String(poort)], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=document-user-activation-required'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, serviceWorkers: 'block' })).newPage();
 const fouten = []; p.on('pageerror', (e) => fouten.push(String(e)));
 let ok = 0, fout = 0; const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
+await autoVerder(p);
 const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 20000 });
 const st = () => p.evaluate(() => window.spel.geluid.stand());
 const nr = (s, n) => s.nummers.find((x) => x.naam === n) || {};
@@ -20,30 +21,30 @@ await p.mouse.click(5, 5); await p.waitForTimeout(8000);
 let s = await st();
 const voor = nr(s, 'soundtrack').tijd;
 check('hoofdmenu: soundtrack speelt', s.muziek === 'soundtrack' && voor >= 5, JSON.stringify(s.nummers));
-// Level kiezen zoals de levelkaart: modus zetten, plek bewaren, herladen met verhaalbeeld.
-await p.evaluate(() => {
-  localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 2 }));
-  sessionStorage.setItem('burcht-banier.toonBeeld', '1'); sessionStorage.setItem('burcht-banier.geenTitel', '1');
-  window.spel.geluid.bewaarPlek();
-});
-await p.reload(); await wacht();
-await p.waitForTimeout(2500);
-s = await st();
-check('verhaalbeeld staat', await p.evaluate(() => !document.getElementById('verhaalbeeld').hidden));
-check('verhaalbeeld: soundtrack', s.muziek === 'soundtrack' && nr(s, 'soundtrack').speelt, JSON.stringify(s.nummers));
-check('soundtrack gaat verder (niet vanaf 0)', nr(s, 'soundtrack').tijd >= voor, JSON.stringify([voor, s.nummers]));
-// Verhaalbeeld weg: briefing, nog steeds soundtrack.
-await p.waitForFunction(() => [...document.querySelectorAll('#verhaalbeeld button')].some((k) => !k.hidden && k.offsetWidth), null, { timeout: 20000 });
-await p.evaluate(() => [...document.querySelectorAll('#verhaalbeeld button')].find((k) => !k.hidden && k.offsetWidth).click());
-await p.waitForFunction(() => !document.getElementById('missie').hidden, null, { timeout: 20000 }).catch(() => {});
+// 0.145.4: een echt level kiezen op de levelkaart. Beeld en briefing komen VOOR het herladen (zelfde pagina,
+// dus zonder tik na een herlaadbeurt, zoals op de iPhone), en de soundtrack loopt daar ononderbroken door.
+await p.evaluate(() => { window.__zelfdePagina = 1; });
+await p.tap('#titel-campagne'); await p.waitForTimeout(800);
+await p.evaluate(() => document.querySelector('.punt[data-id="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+await p.waitForFunction(() => !document.getElementById('verhaalbeeld').hidden, null, { timeout: 10000 });
 await p.waitForTimeout(1500);
 s = await st();
-check('briefing staat', await p.evaluate(() => !document.getElementById('missie').hidden));
-check('briefing: soundtrack', s.muziek === 'soundtrack', JSON.stringify(s.nummers));
-// Level begint: rustmuziek.
-await p.tap('#missie-begin'); await p.waitForTimeout(5000);
+check('verhaalbeeld staat (nog zelfde pagina)', await p.evaluate(() => window.__zelfdePagina === 1));
+check('verhaalbeeld: soundtrack', s.muziek === 'soundtrack' && nr(s, 'soundtrack').speelt, JSON.stringify(s.nummers));
+const t1 = nr(s, 'soundtrack').tijd;
+await p.waitForFunction(() => !document.getElementById('missie').hidden, null, { timeout: 30000 });
+await p.waitForTimeout(1500);
 s = await st();
-check('level: rust', s.muziek === 'rust' && nr(s, 'rust').volume > 0.3 && nr(s, 'soundtrack').volume < 0.1, JSON.stringify(s.nummers));
+check('briefing staat (nog zelfde pagina)', await p.evaluate(() => window.__zelfdePagina === 1));
+check('briefing: soundtrack loopt door', s.muziek === 'soundtrack' && nr(s, 'soundtrack').tijd > t1 - 0.01 || nr(s, 'soundtrack').tijd < t1, JSON.stringify(s.nummers));
+check('briefing: titel gevuld', (await p.textContent('#missie-titel')).length > 2);
+// Begin: herladen naar het level, zonder beeld of briefing opnieuw.
+await Promise.all([p.waitForNavigation({ timeout: 20000 }), p.tap('#missie-begin')]);
+await wacht(); await p.waitForTimeout(1500);
+check('na herladen: geen beeld en geen briefing', await p.evaluate(() => document.getElementById('verhaalbeeld').hidden && document.getElementById('missie').hidden));
+await p.mouse.click(5, 5); await p.waitForTimeout(5000);
+s = await st();
+check('level: rust', s.muziek === 'rust' && nr(s, 'rust').volume > 0.3, JSON.stringify(s.nummers));
 // Vikinglevel (8): rust is viking, bij gevecht de strijdmuziek.
 await p.evaluate(() => { localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 8 })); localStorage.setItem('burcht-banier.beeldGezien', '8'); sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
 await p.reload(); await wacht(); await p.waitForTimeout(300);

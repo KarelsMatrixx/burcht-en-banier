@@ -1,9 +1,11 @@
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { autoVerder } from './hulp_beeld.mjs';
 import { spawn } from 'child_process';
 const srv = spawn('python3', ['-m', 'http.server', '8166'], { cwd: '/home/claude/spel', stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, deviceScaleFactor: 2 })).newPage();
+await autoVerder(p);
 const fouten = []; p.on('pageerror', (e) => fouten.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') fouten.push(m.text()); });
 let ok = 0, fout = 0; const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
 const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd);
@@ -31,7 +33,9 @@ check('level 1: finish the prologue first', /finish the prologue first/.test(awa
 await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.waitForTimeout(500);
 check('na de proloog is level 1 open', (await p.$$eval('#kaart-doek .punt', (g) => g.map((x) => x.getAttribute('class'))))[1].includes('open'));
 [x, y] = await bx(1);
-await Promise.all([p.waitForNavigation(), p.touchscreen.tap(x, y)]); await wacht();
+await p.touchscreen.tap(x, y);
+await p.waitForFunction(() => !document.getElementById('missie').hidden, null, { timeout: 40000 });   // 0.145.4: eerst beeld en briefing, dan pas herladen
+await Promise.all([p.waitForNavigation(), p.tap('#missie-begin')]); await wacht();
 const m = await p.evaluate(() => window.spel.modus);
 check('level 1 gestart', m.soort === 'campagne' && m.missie === 1, JSON.stringify(m));
 check('kaart Green Vale', (await p.evaluate(() => window.spel.kaart.breedte)) === 56);

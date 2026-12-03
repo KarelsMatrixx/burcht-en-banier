@@ -1,3 +1,9 @@
+## 0.145.4
+- Muziek op de wachtschermen werkte op de iPhone niet: een level kiezen herlaadt de pagina, en na een herlaadbeurt staat iOS geen geluid toe zonder tik. Daarom bleef het stil op het verhaalbeeld en de briefing. Nu komen die twee schermen VOOR het herladen, op de pagina waar de soundtrack al speelt (main.js startViaWacht). Pas bij Begin herlaadt het spel naar het level, en slaat daarna beeld en briefing over (sessionStorage burcht-banier.wachtKlaar). Bij een bewaard spel komt alleen het beeld, zoals eerst.
+- Op de iPhone begint na dat herladen de rustmuziek bij je eerste tik in het level (de soundtrack speelde al op de wachtschermen). Niet op de iPhone gehoord.
+- De levelkaart wordt gesloten als de briefing opent (lag erover, Begin was niet te tikken).
+- tests/wachtmuziek145.mjs draait nu zonder autoplay-vlag (zoals iOS) en kiest een echt level via de kaart (12 goed). tests/menu19.mjs en tests/campagne30.mjs aangepast op de nieuwe volgorde; ze hadden al bestaande fouten.
+
 ## 0.138.0
 - Nieuwe grondstof Beer (bier). De waard in de Tavern haalt 4 hop uit de opslag, brouwt (6 s) en brengt 4 bier naar de opslag. Bier ligt in de opslag zoals elke grondstof (150 per burcht en per storehouse) en staat met een eigen icoon in de bovenbalk.
 - Het volk wordt blij van bier, niet meer van hop: elke tavern met waard schenkt per ronde 2 bier uit de opslag, +3 populariteit per schenkende tavern (max 3). Hop alleen geeft geen bonus meer.
