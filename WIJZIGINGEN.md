@@ -1777,3 +1777,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Na het herladen start het geluid meteen opnieuw als het al aan stond (sessionStorage aldervale.geluidAan). Op de iPhone kan dat pas bij de eerste tik (Safari laat geen geluid zonder tik toe); dan gaat de soundtrack daar verder.
 - Level 8 (White Dike): bij een gevecht de strijdmuziek, daarna terug naar viking. Dat werkte al; nu getest.
 - Nieuwe test: tests/wachtmuziek145.mjs (11).
+
+## 0.146.1
+- Introfilm: bij "kings rise" nu een dronebeeld over een grote havenstad (Gemini, goud licht, schepen, kasteel) in plaats van de koning, en het shot met het leger met fakkels (vlak voor het vallende vaandel) eruit op verzoek van Karel. De film is 40 s (5 s studiologo plus 35 s). De stem is tussen de zinnen verschoven zodat elke zin bij hetzelfde beeld blijft. Alleen beelden/intro/intro.mp4 is veranderd (6,2 MB). Muziek: geen wissel meer in de film (0.145.5), dus geen tijden aan te passen.
+- Nog open: het vallende vaandel vindt Karel niet goed; een vlaggenveld-clip had een gouden leeuw op de vaandels (lijkt op de Alliance uit Warcraft) en is niet gebruikt.
