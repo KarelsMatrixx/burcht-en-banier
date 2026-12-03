@@ -32,20 +32,25 @@ check('dicht level geeft uitleg', /first/.test(await p.textContent('#kaart-tekst
 // level 1 starten (kan pas na de proloog)
 await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.waitForTimeout(500);
 [x, y] = await bx(1);
-await Promise.all([p.waitForNavigation(), p.touchscreen.tap(x, y)]); await wacht();
-check('na level kiezen geen beginscherm', !(await zicht('titelscherm')));
-const m = await p.evaluate(() => window.spel.modus);
-check('missie 1 actief', m.soort === 'campagne' && m.missie === 1, JSON.stringify(m));
+await p.touchscreen.tap(x, y);
+// 0.145.4: eerst het verhaalbeeld en de briefing (nog op dezelfde pagina, zodat de muziek doorloopt), dan pas herladen.
+await p.waitForFunction(() => !document.getElementById('verhaalbeeld').hidden, null, { timeout: 10000 });
 check('eerst het verhaalbeeld', await zicht('verhaalbeeld') && !(await zicht('missie')));
 await p.waitForTimeout(1500); await p.screenshot({ path: '/home/claude/verhaalbeeld.png' });
 await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, null, { timeout: 30000 });
 check('daarna de missie-intro', await zicht('missie'));
-await p.tap('#missie-begin');
+await Promise.all([p.waitForNavigation(), p.tap('#missie-begin')]); await wacht();
+check('na level kiezen geen beginscherm', !(await zicht('titelscherm')));
+const m = await p.evaluate(() => window.spel.modus);
+check('missie 1 actief', m.soort === 'campagne' && m.missie === 1, JSON.stringify(m));
+check('na het herladen geen beeld en geen intro meer', !(await zicht('verhaalbeeld')) && !(await zicht('missie')));
+
 // De rol toont het doel van dit level
 await p.tap('#knop-menu');
 check('rol opent doel', await zicht('doelpaneel'));
 check('doel noemt level en heer', /Level 1/.test(await p.textContent('#doel-titel')) && /Reinout/.test(await p.textContent('#doel-tegen')));
 check('rol opent geen levelkaart', !(await zicht('titelscherm')));
+await p.evaluate(() => { const g = document.getElementById('gids-kaart'); if (g) g.style.display = 'none'; });   // 0.145.4: de gids start nu bij het laden, niet pas na de tik op Begin
 await p.tap('#doel-sluit');
 check('doel dicht', !(await zicht('doelpaneel')));
 // Tandwiel, Level map opent de kaart; huidige level = nu
