@@ -76,7 +76,11 @@ function maakGeluid() {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
+        // 0.147.2: iPhone (iOS 16.4+): behandel dit als afspelen van media. Anders zwijgt Web Audio (de muziek)
+        // bij de stilteschakelaar of als de film met geluid start, terwijl de stem in de film wel klinkt.
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* niet erg */ }
         ctx = new AC();
+        ctx.onstatechange = () => { huidigSleutel = null; };
         hoofd = ctx.createGain();
         effecten = ctx.createGain();
         effecten.connect(hoofd);
@@ -202,6 +206,8 @@ function maakGeluid() {
       factor = m.introVolume === undefined ? 0.5 : m.introVolume;
       wil = wil === 'intro' ? 'soundtrack' : 'strijd';
     }
+    // 0.147.2: iOS zet de audio soms op 'interrupted' als de film met geluid start; dan opnieuw proberen.
+    if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) ctx.resume().catch(() => {});
     if (!stand.muziek || document.hidden || ctx.state !== 'running') wil = null;
     const sleutel = wil + '|' + factor;
     if (sleutel === huidigSleutel) return;
