@@ -1,3 +1,6 @@
+## 0.145.5
+- Introfilm: de hele film speelt één nummer, de soundtrack (zacht, introVolume), zonder wissel naar de strijdmuziek tijdens de oorlogsbeelden. Hij loopt zonder onderbreking door op het beginscherm en wordt daar vanzelf luider. introStrijd in data/geluiden.json wordt niet meer gebruikt. tests/intromuziek144.mjs aangepast (9 goed).
+
 ## 0.145.4
 - Muziek op de wachtschermen werkte op de iPhone niet: een level kiezen herlaadt de pagina, en na een herlaadbeurt staat iOS geen geluid toe zonder tik. Daarom bleef het stil op het verhaalbeeld en de briefing. Nu komen die twee schermen VOOR het herladen, op de pagina waar de soundtrack al speelt (main.js startViaWacht). Pas bij Begin herlaadt het spel naar het level, en slaat daarna beeld en briefing over (sessionStorage burcht-banier.wachtKlaar). Bij een bewaard spel komt alleen het beeld, zoals eerst.
 - Op de iPhone begint na dat herladen de rustmuziek bij je eerste tik in het level (de soundtrack speelde al op de wachtschermen). Niet op de iPhone gehoord.

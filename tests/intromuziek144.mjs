@@ -25,16 +25,14 @@ const filmVol = vol(s, 'soundtrack');
 check('film: soundtrack speelt', s.muziek === 'soundtrack' && s.nummers.find((n) => n.naam === 'soundtrack').speelt, JSON.stringify(s.nummers));
 check('film: zacht (ongeveer de helft)', filmVol > 0.25 && filmVol < 0.5, filmVol);
 check('film zelf speelt nog met geluid', await p.evaluate(() => { const v = document.getElementById('opstart-video'); return !v.paused && !v.muted; }));
-// Oorlogsbeelden: strijdmuziek, zacht.
-// (De testserver kan niet door de film springen: in echte tijd afspelen.)
+// 0.145.5: ook tijdens de oorlogsbeelden blijft het de soundtrack (geen strijdmuziek).
 await p.waitForFunction(() => document.getElementById('opstart-video').currentTime > 17, null, { timeout: 45000 });
 s = await st();
-check('oorlogsbeelden: strijdmuziek', s.muziek === 'strijd' && vol(s, 'strijd') > 0.25 && vol(s, 'strijd') < 0.45, JSON.stringify(s.nummers));
-check('oorlogsbeelden: soundtrack weggedraaid', vol(s, 'soundtrack') < 0.1, JSON.stringify(s.nummers));
+check('oorlogsbeelden: nog steeds de soundtrack', s.muziek === 'soundtrack' && vol(s, 'soundtrack') > 0.25 && vol(s, 'strijd') < 0.05, JSON.stringify(s.nummers));
 // Einde: weer rustig.
 await p.waitForFunction(() => document.getElementById('opstart-video').currentTime > 39.5, null, { timeout: 45000 });
 s = await st();
-check('einde film: weer de soundtrack', s.muziek === 'soundtrack' && vol(s, 'soundtrack') > 0.25 && vol(s, 'strijd') < 0.1, JSON.stringify(s.nummers));
+check('einde film: soundtrack', s.muziek === 'soundtrack' && vol(s, 'soundtrack') > 0.25 && vol(s, 'strijd') < 0.1, JSON.stringify(s.nummers));
 const tijd = s.nummers.find((n) => n.naam === 'soundtrack').tijd;
 await p.click('#opstart-skip');
 await p.waitForTimeout(3500);

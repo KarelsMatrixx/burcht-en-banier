@@ -133,10 +133,8 @@ async function start() {
     if (intro && !intro.hidden && !intro.classList.contains('uit')) {
       const film = document.getElementById('opstart-film');
       if (!film || film.hidden) return null;
-      // Oorlogsbeelden (rode rivier tot lege troon): strijdmuziek; ervoor en erna de soundtrack.
-      const v = document.getElementById('opstart-video');
-      const s = geluid.introStrijd();
-      return v && v.currentTime >= s.van && v.currentTime < s.tot ? 'introStrijd' : 'intro';
+      // 0.145.5: de hele film één nummer, de soundtrack, zacht eronder; hij loopt door op het beginscherm.
+      return 'intro';
     }
     try {
       // 0.145.2: ook de briefing (#missie) hoort bij de wachtschermen: soundtrack tot je het level begint.
