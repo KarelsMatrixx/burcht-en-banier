@@ -1789,3 +1789,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.147.0: knoppen in spelstijl
 - Levelkaart: Back is een houten medaillon met gouden pijl, "Choose a level" staat midden boven op het blauwe lint, de uitleg onderaan op een houten plank.
 - Alle gewone knoppen (menu, briefing, tutorial, bouwbalk, legerbalk) zijn hout met gouden rand en een klassieke letter. Vaste regel van Karel: geen vlakke systeemknoppen.
+
+## 0.147.1
+- Introfilm: op het lint van het titellogo staat nu "BANNERS OF THE VALE" (alleen in de film; het logo in het spel is ongewijzigd). De titelkaart is korter (4,8 s), het stadsshot bij "kings rise" is 2,5 s in plaats van 3,5 s zodat de pauze tot "kings are buried" korter is, het opgehesen vaandel duurt 4 s, de klok klinkt niet meer over het woord "Aldervale" en de wind zakt weg onder de stem. De film is 37,5 s (5 s studiologo plus 32,5 s). Alleen beelden/intro/intro.mp4 is veranderd.
+- De verschillende vaandels in de film zijn bewust: elke speler maakt straks zijn eigen vaandel ("every banner fell, every banner rises").

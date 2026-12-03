@@ -30,7 +30,7 @@ await p.waitForFunction(() => document.getElementById('opstart-video').currentTi
 s = await st();
 check('oorlogsbeelden: nog steeds de soundtrack', s.muziek === 'soundtrack' && vol(s, 'soundtrack') > 0.25 && vol(s, 'strijd') < 0.05, JSON.stringify(s.nummers));
 // Einde: weer rustig.
-await p.waitForFunction(() => document.getElementById('opstart-video').currentTime > 39.5, null, { timeout: 45000 });
+await p.waitForFunction(() => document.getElementById('opstart-video').currentTime > 36.5, null, { timeout: 45000 });
 s = await st();
 check('einde film: soundtrack', s.muziek === 'soundtrack' && vol(s, 'soundtrack') > 0.25 && vol(s, 'strijd') < 0.1, JSON.stringify(s.nummers));
 const tijd = s.nummers.find((n) => n.naam === 'soundtrack').tijd;
