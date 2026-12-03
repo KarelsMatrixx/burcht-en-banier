@@ -1796,3 +1796,6 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.147.2
 - Muziek onder de introfilm op de iPhone (Karel hoorde die niet): twee vermoedelijke oorzaken aangepakt. (1) De audio wordt nu als "playback" aangemerkt (navigator.audioSession, iOS 16.4 en nieuwer), zodat de muziek niet zwijgt door de stilteschakelaar terwijl de stem uit de film wel klinkt. Gevolg: het spel speelt voortaan ook geluid als de stilteschakelaar aan staat; uitzetten kan via Sound en Music in het menu. (2) Staat de audio op "interrupted" of "suspended" (iOS doet dat soms als de film met geluid start), dan probeert het spel elke 0,4 s opnieuw te hervatten. Niet op een echte iPhone getest; de testset in de browser blijft slagen.
+
+## 0.147.3
+- Zwarte omlijsting rond het adviseurportret en het tandwiel weg: knoppen met een eigen plaatje (portret, tandwiel, oog, medaillons, logboekfilters, sluitknop van Your people) erfden sinds 0.147.0 de schaduw van de houten knop. Controle: tests/beeld_randen.mjs.
