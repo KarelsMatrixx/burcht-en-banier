@@ -1755,3 +1755,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.145.2
 - Duel van de twee ridders uit de introfilm gehaald op verzoek van Karel. De film is weer 43 s (5 s studiologo, 38 s film); de stem staat weer op de eerdere tijden. Alleen beelden/intro/intro.mp4 is veranderd (6,5 MB).
 - Muziektijden meegenomen: introStrijd tot van 35 naar 29 s (troon begint nu op 29,25 s in de film), van blijft 12,5 s.
+
+## 0.145.3
+- Wachtschermen: de soundtrack loopt door van het hoofdmenu naar het verhaalbeeld en de briefing, ook na het herladen bij het kiezen van een level (plek in sessionStorage aldervale.soundtrackPlek). Pas bij Begin komt de rustmuziek (of viking in level 8).
+- Na het herladen start het geluid meteen opnieuw als het al aan stond (sessionStorage aldervale.geluidAan). Op de iPhone kan dat pas bij de eerste tik (Safari laat geen geluid zonder tik toe); dan gaat de soundtrack daar verder.
+- Level 8 (White Dike): bij een gevecht de strijdmuziek, daarna terug naar viking. Dat werkte al; nu getest.
+- Nieuwe test: tests/wachtmuziek145.mjs (11).
