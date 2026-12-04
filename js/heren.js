@@ -933,6 +933,240 @@ function morwen(ctx, houding, beeld) {
   }
 }
 
+// Lysbet the Grey (0.159.0): slank, asblond haar strak naar achteren, houtskoolgrijs leer,
+// een rood soldatenhemd half over één schouder, een dunne gebogen dolk.
+function lysbet(ctx, houding, beeld) {
+  const huid = '#e6cdb8';
+  const grijs = '#45474c', grijsD = '#303236', grijsL = '#5c5f66', rood = '#9c2a22';
+  const vecht = houding !== 'lopen';
+  const wip = !vecht && beeld % 2 ? -0.7 : 0;
+  const pas = vecht ? 1.8 : [0, 1.8, 0, -1.8][beeld];
+  const mx = 13;
+  benen(ctx, mx, wip, pas, { top: 26.4, b: 2.6, sp: 1.9, been: [grijsD, grijs], laars: '#5a4636', laarsH: 6 });
+  // jas tot de heup
+  vlak(ctx, [[mx - 4, 16.8 + wip], [mx + 4, 16.8 + wip], [mx + 4.6, 27.4 + wip], [mx - 4.6, 27.4 + wip]], grijs);
+  blok(ctx, mx - 4.4, 17.6 + wip, 2.4, 9.6, 'rgba(0,0,0,0.2)');
+  blok(ctx, mx + 2.8, 17.6 + wip, 1.4, 9.6, 'rgba(255,255,255,0.12)');
+  lijn(ctx, mx, 17.2 + wip, mx, 27.2 + wip, grijsD, 0.6);
+  // rood hemd schuin over de linkerschouder (de vermomming die ze bij zich draagt)
+  vlak(ctx, [[mx - 4, 16.8 + wip], [mx - 0.6, 16.8 + wip], [mx + 4.4, 27.4 + wip], [mx + 0.4, 27.4 + wip], [mx - 4.4, 22 + wip]], rood);
+  vlak(ctx, [[mx - 4, 16.8 + wip], [mx - 2.6, 16.8 + wip], [mx - 1.2, 22 + wip], [mx - 4.4, 22 + wip]], 'rgba(0,0,0,0.22)');
+  blok(ctx, mx - 4.6, 24.6 + wip, 9.2, 0.9, '#2a2018');
+  // teamkleur: een dun koord om de pols van de jas
+  lijn(ctx, mx + 2, 24.6 + wip, mx + 4.6, 24.6 + wip, ROOD, 0.9);
+  // hoge kraag, hoofd
+  const hx = mx + 0.2, hy = 11.4 + wip;
+  hals(ctx, hx, hy, huid);
+  blok(ctx, hx - 2, hy + 3.4, 4, 2.2, grijsL);
+  gezicht(ctx, hx, hy, { huid, brauw: 'recht', mond: 'lach', ooglid: true, brauwKleur: '#8a8478' }, 3.1, 3.8);
+  ovaal(ctx, hx - 0.4, hy - 3, 3.8, 1.9, '#b9b3a4');
+  ovaal(ctx, hx - 3.6, hy - 0.4, 1.8, 1.8, '#a8a294');
+  lijn(ctx, hx - 3.4, hy - 2.6, hx + 3, hy - 3.4, 'rgba(255,255,255,0.25)', 0.5);
+  // de dolk
+  const dolk = (x1, y1, x2, y2) => {
+    lijn(ctx, x1, y1, x2, y2, '#d9dde4', 1.1);
+    lijn(ctx, x1, y1, x2, y2, 'rgba(255,255,255,0.6)', 0.35);
+    const h = Math.atan2(y2 - y1, x2 - x1);
+    lijn(ctx, x1 - Math.sin(h) * 1.4, y1 + Math.cos(h) * 1.4, x1 + Math.sin(h) * 1.4, y1 - Math.cos(h) * 1.4, '#7a5a30', 0.9);
+  };
+  if (houding === 'lopen') {
+    arm(ctx, mx + 4, 18.6 + wip, mx + 5.4, 23.4 + wip, grijsL, 2.3);
+    hand(ctx, mx + 5.6, 23.6 + wip, huid, 1.2);
+    dolk(mx + 5.6, 23.6 + wip, mx + 7.4, 28.6 + wip);
+    arm(ctx, mx - 4, 18.6 + wip, mx - 4.8, 23.4 + wip, grijsD, 2.3);
+  } else if (houding === 'hoog') {
+    arm(ctx, mx + 4, 18.4, mx + 5.6, 14.4, grijsL, 2.3);
+    hand(ctx, mx + 5.8, 14.2, huid, 1.2);
+    dolk(mx + 5.8, 14.2, mx + 4.6, 8.6);
+    arm(ctx, mx - 4, 18.6, mx - 2, 21.6, grijsD, 2.3);
+  } else {
+    arm(ctx, mx + 4, 18.4, mx + 9.4, 20.4, grijsL, 2.3);
+    hand(ctx, mx + 9.6, 20.4, huid, 1.2);
+    dolk(mx + 9.6, 20.4, mx + 15.4, 21.8);
+    arm(ctx, mx - 4, 18.6, mx - 2, 21.6, grijsD, 2.3);
+  }
+}
+
+// Meester Hugo Delver (0.159.0): kort en heel breed, grote gevlochten bruine baard,
+// gedeukte ijzeren kap met een kaarsstompje, leren buis, dikke handschoenen, houweel.
+function hugo(ctx, houding, beeld) {
+  const huid = '#d9a688';
+  const leer = '#7a5634', leerD = '#5a3e24', broek = '#6e665a', baard = '#6b4426';
+  const vecht = houding !== 'lopen';
+  const wip = !vecht && beeld % 2 ? -0.8 : 0;
+  const pas = vecht ? 1.6 : [0, 1.5, 0, -1.5][beeld];
+  const mx = 13;
+  benen(ctx, mx, wip, pas, { top: 27.4, b: 3.6, sp: 2.6, been: [tint(broek, -0.15), broek], laars: '#3e2c1c', laarsH: 4.4 });
+  // brede romp
+  vlak(ctx, [[mx - 6.4, 17.6 + wip], [mx + 6.4, 17.6 + wip], [mx + 6.8, 28 + wip], [mx - 6.8, 28 + wip]], leer);
+  blok(ctx, mx - 6.6, 18.4 + wip, 3.2, 9.4, 'rgba(0,0,0,0.22)');
+  blok(ctx, mx + 4.4, 18.4 + wip, 2, 9.4, 'rgba(255,255,255,0.12)');
+  for (const [dx, dy] of [[-3, 21], [2, 25], [4, 20.4], [-1, 26]]) ovaal(ctx, mx + dx, dy + wip, 1.2, 0.8, 'rgba(60,40,20,0.35)');
+  // riem met touw en stutten
+  blok(ctx, mx - 6.8, 25.4 + wip, 13.6, 1.4, '#2e2016');
+  blok(ctx, mx - 0.6, 25.3 + wip, 1.6, 1.6, '#b8b0a0');
+  ctx.strokeStyle = '#c9a874'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.ellipse(mx + 5.4, 27.6 + wip, 1.8, 1.4, 0, 0, Math.PI * 2); ctx.stroke();
+  blok(ctx, mx - 6, 25.8 + wip, 1, 3.6, '#8a6a40');
+  blok(ctx, mx - 4.6, 25.8 + wip, 1, 3.4, '#8a6a40');
+  // teamkleur: sjaal om de nek
+  vlak(ctx, [[mx - 4.2, 16.6 + wip], [mx + 4.2, 16.6 + wip], [mx + 3.4, 18.6 + wip], [mx - 3.4, 18.6 + wip]], ROOD);
+  // hoofd met baard en kap
+  const hx = mx + 0.2, hy = 11.4 + wip;
+  gezicht(ctx, hx, hy, { huid, brauw: 'zwaar', mond: 'streng', ooglid: true, brauwKleur: '#5a3a20' }, 3.8, 4);
+  ovaal(ctx, hx + 0.6, hy + 1.6, 1.3, 1.1, tint(huid, -0.1));
+  vlak(ctx, [[hx - 3.8, hy + 1], [hx + 3.8, hy + 1], [hx + 3.4, hy + 5.6], [hx + 1, hy + 7.4], [hx - 1, hy + 7.4], [hx - 3.4, hy + 5.6]], baard);
+  for (let i = 0; i < 4; i++) ovaal(ctx, hx, hy + 8.2 + i * 1.6, 1 - i * 0.12, 0.9, i % 2 ? tint(baard, -0.15) : baard);
+  lijn(ctx, hx - 1, hy + 3.6, hx + 1.4, hy + 3.6, '#5a2e20', 0.5);
+  ovaal(ctx, hx, hy - 2.6, 4.6, 2.6, '#4e4a46');
+  blok(ctx, hx - 5, hy - 2.4, 10, 1.1, '#3a3632');
+  ovaal(ctx, hx + 1.4, hy - 3.6, 1.2, 0.6, 'rgba(255,255,255,0.25)');
+  blok(ctx, hx - 0.6, hy - 6.6, 1.2, 2.2, '#efe4c4');
+  ovaal(ctx, hx, hy - 7.4, 0.6, 1, '#ffd36a');
+  // het houweel
+  const houweel = (x1, y1, x2, y2) => {
+    lijn(ctx, x1, y1, x2, y2, '#7a5532', 1.4);
+    const h = Math.atan2(y2 - y1, x2 - x1);
+    const nx = -Math.sin(h), ny = Math.cos(h);
+    ctx.strokeStyle = '#6a6e74'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x2 + nx * 4.4 - Math.cos(h) * 1.4, y2 + ny * 4.4 - Math.sin(h) * 1.4);
+    ctx.quadraticCurveTo(x2 + Math.cos(h) * 0.8, y2 + Math.sin(h) * 0.8, x2 - nx * 4.4 - Math.cos(h) * 1.4, y2 - ny * 4.4 - Math.sin(h) * 1.4);
+    ctx.stroke(); ctx.lineCap = 'butt';
+  };
+  if (houding === 'lopen') {
+    houweel(mx + 5.6, 25 + wip, mx + 11, 9.6 + wip);
+    arm(ctx, mx + 6, 18.8 + wip, mx + 6.4, 22.6 + wip, leerD, 2.8);
+    hand(ctx, mx + 6.4, 22.8 + wip, '#8a6a48', 1.8);
+    arm(ctx, mx - 6, 18.8 + wip, mx - 6.6, 23.4 + wip, leerD, 2.8);
+    hand(ctx, mx - 6.6, 23.6 + wip, '#8a6a48', 1.8);
+  } else if (houding === 'hoog') {
+    houweel(mx + 2, 17, mx - 3, 2);
+    arm(ctx, mx + 6, 18.6, mx + 2.6, 15.6, leerD, 2.8);
+    hand(ctx, mx + 2.4, 15.4, '#8a6a48', 1.8);
+    arm(ctx, mx - 6, 18.6, mx - 1, 15.8, leerD, 2.8);
+  } else {
+    houweel(mx + 5, 18, mx + 15, 26);
+    arm(ctx, mx + 6, 18.6, mx + 6.4, 18.8, leerD, 2.8);
+    hand(ctx, mx + 6.4, 18.6, '#8a6a48', 1.8);
+    arm(ctx, mx - 6, 18.6, mx + 2, 19.6, leerD, 2.8);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.arc(mx + 6, 14, 13, -0.9, 0.7); ctx.stroke();
+  }
+}
+
+// Amara of the Golden Mane (0.159.0): lang en sterk, donkere huid, lange vlechten met gouden ringen,
+// licht leren harnas in oker en donkergroen, een cape met leeuwenmanen, gouden armbanden, korte speer.
+function amara(ctx, houding, beeld) {
+  const huid = '#6e4530';
+  const oker = '#b98a3a', okerD = '#8e6526', groen = '#3c5a34', goud = '#e3c04a', haar = '#20140e';
+  const vecht = houding !== 'lopen';
+  const wip = !vecht && beeld % 2 ? -0.7 : 0;
+  const pas = vecht ? 1.6 : [0, 1.7, 0, -1.7][beeld];
+  const wapper = vecht ? 0 : [0, 1.1, 0, -1.1][beeld];
+  const mx = 13;
+  // cape met manen
+  vlak(ctx, [[mx - 5, 16.6 + wip], [mx + 4.6, 16.6 + wip], [mx + 3.6 - wapper, 30], [mx - 7 - wapper, 29.4]], '#c08a2a');
+  vlak(ctx, [[mx - 5, 16.6 + wip], [mx - 3, 16.6 + wip], [mx - 4.6 - wapper, 29.6], [mx - 7 - wapper, 29.4]], '#9a6a1e');
+  benen(ctx, mx, wip, pas, { top: 27.4, b: 2.8, sp: 2.1, been: ['#4a3424', '#5a3e2a'], laars: '#5a3a20', laarsH: 6 });
+  // harnas
+  vlak(ctx, [[mx - 4.2, 17 + wip], [mx + 4.2, 17 + wip], [mx + 4.8, 28 + wip], [mx - 4.8, 28 + wip]], groen);
+  vlak(ctx, [[mx - 3.8, 17.2 + wip], [mx + 3.8, 17.2 + wip], [mx + 3.4, 23 + wip], [mx - 3.4, 23 + wip]], oker);
+  blok(ctx, mx - 3.8, 17.6 + wip, 2, 5.2, 'rgba(0,0,0,0.18)');
+  lijn(ctx, mx - 3.4, 20 + wip, mx + 3.4, 20 + wip, okerD, 0.6);
+  blok(ctx, mx - 4.8, 23.2 + wip, 9.6, 1.1, goud);
+  vlak(ctx, [[mx - 4.4, 24.2 + wip], [mx + 4.4, 24.2 + wip], [mx + 5, 28.4 + wip], [mx - 5, 28.4 + wip]], okerD);
+  for (const dx of [-2.6, 0, 2.6]) lijn(ctx, mx + dx, 24.4 + wip, mx + dx * 1.1, 28.2 + wip, 'rgba(0,0,0,0.25)', 0.5);
+  // teamkleur: koord om de taille
+  lijn(ctx, mx - 4.8, 24.4 + wip, mx + 4.8, 24.4 + wip, ROOD, 0.7);
+  // bontkraag van manen
+  for (let i = -3; i <= 3; i++) ovaal(ctx, mx + i * 1.7, 17 + wip - (3 - Math.abs(i)) * 0.25, 1.7, 1.5, i % 2 ? '#d29a36' : '#e0ae48');
+  // hoofd met vlechten
+  const hx = mx + 0.2, hy = 11.2 + wip;
+  for (const [dx, l] of [[-3.4, 12], [-2, 13], [2.6, 12.4]]) {
+    for (let j = 0; j < l / 2; j++) ovaal(ctx, hx + dx + Math.sin(j) * 0.2, hy + 1 + j * 2, 0.8, 1.1, haar);
+    ovaal(ctx, hx + dx, hy + 4 + 0.4 * dx, 0.9, 0.5, goud);
+  }
+  hals(ctx, hx, hy, huid);
+  gezicht(ctx, hx, hy, { huid, brauw: 'recht', mond: 'streng', brauwKleur: '#1a0f0a' }, 3.3, 4);
+  ovaal(ctx, hx, hy - 3.2, 3.8, 1.9, haar);
+  ovaal(ctx, hx - 1.6, hy - 3.4, 0.6, 0.4, goud);
+  ovaal(ctx, hx + 1.8, hy - 3.2, 0.6, 0.4, goud);
+  // speer
+  const speer = (x1, y1, x2, y2) => {
+    lijn(ctx, x1, y1, x2, y2, '#6b4a2a', 1.1);
+    const h = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(h), sn = Math.sin(h);
+    vlak(ctx, [[x2 + c * 3.4, y2 + sn * 3.4], [x2 - sn * 1.2, y2 + c * 1.2], [x2 + sn * 1.2, y2 - c * 1.2]], '#dfe3e8');
+  };
+  if (houding === 'lopen') {
+    speer(mx + 6.4, 31 + wip, mx + 7.6, 5 + wip);
+    arm(ctx, mx + 4.4, 18.6 + wip, mx + 6.8, 21.8 + wip, huid, 2.3);
+    blok(ctx, mx + 5.4, 20.2 + wip, 2.2, 1, goud);
+    hand(ctx, mx + 7, 22 + wip, huid, 1.3);
+    arm(ctx, mx - 4.4, 18.6 + wip, mx - 5.2, 23.4 + wip, huid, 2.3);
+    blok(ctx, mx - 6.2, 21.6 + wip, 2.2, 1, goud);
+  } else if (houding === 'hoog') {
+    speer(mx - 2, 16, mx + 12, 7);
+    arm(ctx, mx + 4.4, 18.4, mx + 3, 14.4, huid, 2.3);
+    hand(ctx, mx + 3, 14.2, huid, 1.3);
+    arm(ctx, mx - 4.4, 18.6, mx - 5, 22.6, huid, 2.3);
+  } else {
+    speer(mx - 1, 21, mx + 17, 20);
+    arm(ctx, mx + 4.4, 18.4, mx + 8.6, 20.2, huid, 2.3);
+    blok(ctx, mx + 6.6, 19, 2.2, 1, goud);
+    hand(ctx, mx + 8.8, 20.2, huid, 1.3);
+    arm(ctx, mx - 4.4, 18.6, mx - 1, 21, huid, 2.3);
+  }
+}
+
+// De leeuw van Amara (0.159.0): goudbruin lijf, dikke donkere manen, kwast aan de staart.
+// Kijkt naar rechts; bij 'hoog' brult hij met de kop omhoog, bij 'slag' springt hij uit naar voren.
+function leeuw(ctx, houding, beeld) {
+  const vacht = '#c99446', vachtD = '#a5732e', vachtL = '#e0b066', manen = '#8a4e1e', manenL = '#b06a28';
+  const vecht = houding !== 'lopen';
+  const slag = houding === 'slag';
+  const brul = houding === 'hoog';
+  const wip = !vecht && beeld % 2 ? -0.6 : 0;
+  const pas = vecht ? 0 : [0, 1.6, 0, -1.6][beeld];
+  const mx = 12;
+  const sprong = slag ? 2.4 : 0;
+  // staart
+  ctx.strokeStyle = vachtD; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(mx - 7, 24 + wip); ctx.quadraticCurveTo(mx - 11.4, 22 + wip + pas * 0.3, mx - 11, 17.6 + wip); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ovaal(ctx, mx - 11, 17.2 + wip, 1, 1.3, manen);
+  // verre poten
+  const poot = (x0, x1, kleur) => { lijn(ctx, x0, 26 + wip, x1, 33.2, kleur, 2.1); ovaal(ctx, x1 + 0.6, 33.6, 1.3, 0.7, kleur); };
+  poot(mx + 4.6 + sprong, mx + 4.6 + sprong + pas * 1.8, vachtD);
+  poot(mx - 5.2, mx - 5.2 - pas * 1.8, vachtD);
+  // lijf
+  ovaal(ctx, mx + sprong * 0.5, 24.4 + wip - sprong * 0.4, 8.6, 4.4, vacht);
+  ovaal(ctx, mx + sprong * 0.5, 22.4 + wip - sprong * 0.4, 7.4, 1.8, vachtL);
+  ovaal(ctx, mx + sprong * 0.5, 27.6 + wip, 7, 1.2, vachtD);
+  // nabije poten
+  poot(mx + 6.8 + sprong, mx + 6.8 + sprong - pas * 1.8 + sprong, vacht);
+  poot(mx - 3, mx - 3 + pas * 1.8, vacht);
+  // manen en kop
+  const kx = mx + 9 + sprong, ky = (brul ? 15.6 : 18.4) + wip - sprong * 0.6;
+  ovaal(ctx, kx - 0.6, ky + 1.4, 5.6, 6, manen);
+  ovaal(ctx, kx + 0.4, ky + 0.6, 4.4, 4.8, manenL);
+  ovaal(ctx, kx + 1.4, ky + 1.2, 3, 3.1, vacht);
+  ovaal(ctx, kx + 3.4, ky + 2.6, 1.9, 1.5, vachtL);
+  ovaal(ctx, kx + 4.6, ky + 2, 0.7, 0.5, '#3a2416');
+  ovaal(ctx, kx + 2.2, ky - 0.2, 0.6, 0.5, '#2a1a10');
+  ovaal(ctx, kx - 1, ky - 2.6, 1, 1, vachtD);
+  if (brul || slag) {
+    vlak(ctx, [[kx + 2.6, ky + 3.4], [kx + 5.2, ky + 3], [kx + 4.6, ky + 5.4]], '#5a1e18');
+    lijn(ctx, kx + 2.8, ky + 3.4, kx + 5, ky + 3.1, '#f2eee0', 0.5);
+  }
+  if (brul) {
+    ctx.strokeStyle = 'rgba(255,240,200,0.7)'; ctx.lineWidth = 0.7;
+    for (const r of [3, 5]) { ctx.beginPath(); ctx.arc(kx + 6, ky + 3, r, -0.8, 0.8); ctx.stroke(); }
+  }
+  // teamkleur: een halsband
+  lijn(ctx, kx - 3.6, ky + 5.2, kx + 1, ky + 6.4, ROOD, 1);
+}
+
 // ---------- Everhard: schraal, stijf, grijze wollen mantel, ronde brilletjes, zegels, hellebaard
 function everhard(ctx, houding, beeld) {
   const huid = '#d8bda6';
@@ -1438,6 +1672,10 @@ export const HEREN = {
   // Winkelhelden (0.156.0)
   odila: { teken: odila, brede: 10.4 },
   morwen: { teken: morwen, brede: 10 },
+  lysbet: { teken: lysbet, brede: 9.6 },
+  hugo: { teken: hugo, brede: 11.6 },
+  amara: { teken: amara, brede: 10.4 },
+  leeuw: { teken: leeuw, brede: 13, zonderRing: true },
   dirk: { teken: (ctx, houding, beeld, def) => tekenRuiterHeld(ctx, houding, beeld, (def && def.accent) || ROOD), brede: 18, schaal: 1.25 },
   lambrecht: { teken: lambrecht, brede: 11.5 },
   everhard: { teken: everhard, brede: 11.2 },

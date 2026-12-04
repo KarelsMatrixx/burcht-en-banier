@@ -729,6 +729,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Een sluipmoordenaar die al even niet heeft geslagen, zie je pas van dichtbij.
   const verborgenVoor = (a, d) => {
     if (a.onzichtbaar) return true;   // de verborgen reserve van rood (level 9)
+    if (a.vermomdTot > stapNr) return true;   // Lysbet (Store, 0.159.0): vermomd als soldaat van de tegenstander
     if (a.stormVerborgen && d > 1.6) return true;   // in de sneeuwstorm (level 9): niet gezien, alleen van vlakbij te raken
     if (a.gezienDoorZiener) return false;   // een ziener van de andere kant ziet hem
     const ka = krijgVan(a);
@@ -1008,6 +1009,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (door && door.berserkTot > stapNr) hoeveel *= 2;
     if (doel.berserkTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel / 2));
     // Aleid (level 10, ook als held te koop): Schildmuur laat bijna alles afketsen, haar aura haalt een deel van de klap eraf.
+    // Lysbet (0.159.0): wie haar raakt (een gebiedsaanval), ziet wie ze is.
+    if (doel.vermomdTot > stapNr && hoeveel > 0) ontmasker(doel, false);
     // Morwen (Store, 0.156.0): Moonveil, schutters van de tegenstander kunnen niemand onder de sluier raken.
     if (doel.sluierTot > stapNr && door && hoeveel > 0 && isSchutter(krijgVan(door))) return;
     if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
@@ -1146,6 +1149,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (k.bevel.dood || (!kanRaken(e, k, k.bevel) && !klimtNaar(e, k, k.bevel))) k.bevel = null;
       else if (!e.opMuur || Math.hypot(k.bevel.x - e.x, k.bevel.y - e.y) <= bereik) return k.bevel;
     }
+    if (e.vermomdTot > stapNr) return null;   // vermomd valt Lysbet alleen aan wat jij haar opdraagt
     // De verborgen reserve verraadt zich niet: hij vecht alleen met wie vlak bij hem komt.
     const ver0 = e.reserveWacht ? Math.min(2.5, bereik + 1) : blijft ? bereik : k.def.zicht;
     const ver = slaapZicht > 0 && e.team === VIJAND && !k.wraak ? Math.min(ver0, slaapZicht) : ver0;   // level 10: het kasteel slaapt nog
@@ -1254,6 +1258,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (k.def.verborgen) k.gezienTot = stapNr + stappen(3);
     // De eerste slag op een nieuw doelwit (de sluipmoordenaar).
     if (k.def.eersteSlag && k.laatsteDoel !== doel) schade *= k.def.eersteSlag;
+    // Lysbet (0.159.0): de eerste klap na haar vermomming is de Backstab.
+    if (k.dolkStoot) { schade *= k.dolkStoot; k.dolkStoot = 0; effect({ soort: 'heldtekst', e, h: e.hoogte || 0, tekst: 'Backstab!', kleur: '#ff8a6a', duur: 1200 }); bloed(doel.x, doel.y, (doel.hoogte || 0) + 10, false); }
     k.laatsteDoel = doel;
     // Charge (de ruiter): na een loop van genoeg tegels doet de eerste klap veel meer schade.
     if (k.def.charge) {
@@ -2999,6 +3005,30 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       zetHouding(e, null);
       return;
     }
+    // Winkelhelden (0.159.0): de leeuw volgt Amara; is zij weg, dan gaat hij ook.
+    if (e.baasHeld && (e.baasHeld.dood || e.baasHeld.verslagen)) { e.dood = true; return; }
+    // Lysbet: vermomd (de tekenaar laat dan een soldaat van de tegenstander zien). Staat ze binnen bereik van
+    // haar doel, dan valt de vermomming: drie tellen stil, dan de Backstab.
+    e.vermomd = e.vermomdTot > stapNr;
+    if (e.vermomd && k.doelwit && !k.doelwit.dood && Math.hypot(k.doelwit.x - e.x, k.doelwit.y - e.y) <= bereikVan(e, k) + 0.3) ontmasker(e, true);
+    if (e.stilTot > stapNr) {
+      if (e.pad) zetPad(e, null);
+      zetHouding(e, null);
+      if (k.doelwit) kijkNaar(e, k.doelwit.x, k.doelwit.y);
+      return;
+    }
+    // Hugo: graaft een tunnel. Hij staat stil en hakt; daarna gaat de tunnel open.
+    if (e.graaf) {
+      if (stapNr < e.graaf.tot) {
+        if (e.pad) zetPad(e, null);
+        k.doelwit = null;
+        zetHouding(e, 'sla');
+        if (stapNr % stappen(1.2) === 0) { slaToe(e, k); rook(e.graaf.x, e.graaf.y); geluid.speel('stone_chisel', { x: e.x, y: e.y }); }
+        return;
+      }
+      openTunnel(e, e.graaf);
+      e.graaf = null;
+    }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
     e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1);
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
@@ -3592,6 +3622,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     const def = krijgVan(held).def;
     const aura = def.aura;
+    if (def.leeuw && held.team === SPELER) leeuwBeurt(held, def.leeuw);
     if (aura && aura.schutterBereik) {
       for (const e of leger.lijst) {
         if (e.dood || e === held || !isSchutter(krijgVan(e))) continue;
@@ -3633,6 +3664,91 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (aura && aura.vijandTraag) {
       for (const v of vijandenBinnen(held.x, held.y, aura.bereik, held.team)) { v.traagTot = stapNr + stappen(1); v.traagKeer = aura.vijandTraag; }
     }
+  }
+  // Lysbet (0.159.0): de vermomming valt af. aanval: zij begint (drie tellen stil, dan de Backstab).
+  function ontmasker(e, aanval) {
+    e.vermomdTot = 0;
+    e.vermomd = false;
+    rook(e.x, e.y);
+    const a = krijgVan(e).def.ability || {};
+    if (aanval) { e.stilTot = stapNr + stappen(a.stil || 3); krijgVan(e).dolkStoot = a.dolk || 3; }
+    e.heldKlaar = stapNr + stappen(a.wacht || 120);   // de wachttijd telt vanaf het einde van de vermomming
+    geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
+  }
+  // Hugo (0.159.0): tunnels. Een tunnel is voor zijn team een doorgang onder de muurtegels door (wegvinder.zetTunnel).
+  const tunnels = [];
+  const MUURSOORT = new Set(['MUUR', 'POORT', 'TOREN', 'WACHTTOREN', 'MOORDGATENTOREN'].map((n) => OBJECT[n]).filter((n) => n !== undefined));
+  function tunnelPlan(e, dikte) {
+    const ex = Math.floor(e.x), ey = Math.floor(e.y);
+    const ander = e.team === SPELER ? ROOD : 1;
+    let beste = null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (let af = 1; af <= 2; af++) {
+        const x = ex + dx * af, y = ey + dy * af;
+        if (x < 0 || y < 0 || x >= B || y >= H) break;
+        const vak = y * B + x;
+        if (!MUURSOORT.has(kaart.object[vak])) continue;
+        if (kaart.eigenaar[vak] !== ander) break;
+        // onder de muur door: hoogstens `dikte` muurtegels, dan vrije grond
+        const vakken = [];
+        let nx = x, ny = y;
+        while (vakken.length <= dikte && nx >= 0 && ny >= 0 && nx < B && ny < H && MUURSOORT.has(kaart.object[ny * B + nx])) {
+          if (kaart.eigenaar[ny * B + nx] !== ander) break;
+          vakken.push(ny * B + nx); nx += dx; ny += dy;
+        }
+        if (!vakken.length || vakken.length > dikte) break;
+        const uit = ny * B + nx;
+        if (nx < 0 || ny < 0 || nx >= B || ny >= H || kaart.object[uit] !== OBJECT.GEEN || kaart.grond[uit] === GROND.WATER || (kaart.klif && kaart.klif[uit])) break;
+        const inVak = (y - dy) * B + (x - dx);
+        if (!beste || af < beste.af) beste = { af, vakken, uit, in: inVak, x: x + 0.5 - dx * 0.5, y: y + 0.5 - dy * 0.5 };
+        break;
+      }
+    }
+    return beste;
+  }
+  function openTunnel(e, plan) {
+    const t = { vakken: plan.vakken, team: e.team, tot: stapNr + stappen(plan.open), in: plan.in, uit: plan.uit };
+    tunnels.push(t);
+    wegvinder.zetTunnel(t.vakken, t.team, true);
+    wegvinder.herbereken();
+    const duur = plan.open * 1000;
+    effect({ soort: 'tunnel', x: (plan.in % B) + 0.5, y: Math.floor(plan.in / B) + 0.5, duur });
+    effect({ soort: 'tunnel', x: (plan.uit % B) + 0.5, y: Math.floor(plan.uit / B) + 0.5, duur });
+    rook((plan.uit % B) + 0.5, Math.floor(plan.uit / B) + 0.5);
+    geluid.speel('wall_collapse', { x: e.x, y: e.y, volume: 0.6 });
+    opMelding('Hugo broke through: the tunnel is open for a minute.');
+  }
+  function tunnelStap() {
+    for (let i = tunnels.length - 1; i >= 0; i--) {
+      const t = tunnels[i];
+      if (stapNr < t.tot) continue;
+      tunnels.splice(i, 1);
+      wegvinder.zetTunnel(t.vakken, t.team, false);
+      wegvinder.herbereken();
+      // Wie nog in de tunnel zit, komt er aan de overkant uit.
+      for (const m of lijstVan(t.team)) if (!m.dood && t.vakken.includes(vakVan(m))) { m.x = (t.uit % B) + 0.5; m.y = Math.floor(t.uit / B) + 0.5; m.vorigeX = m.x; m.vorigeY = m.y; if (m.pad) zetPad(m, null); }
+    }
+  }
+  // Amara (0.159.0): haar leeuw. Er is er een; sneuvelt hij, dan komt er na een minuut een nieuwe.
+  function leeuwBeurt(held, info) {
+    let l = held.leeuw;
+    if (!l) l = leger.lijst.find((m) => !m.dood && m.soldaat && m.soldaat.sleutel === info.sleutel && (!m.baasHeld || m.baasHeld === held));   // na herladen
+    if (l && l.dood) {
+      if (!held.leeuwTerug) held.leeuwTerug = stapNr + stappen(info.terug || 60);
+      l = null;
+    }
+    if (!l && (!held.leeuwTerug || stapNr >= held.leeuwTerug)) {
+      l = leger.geef(info.sleutel, vakVan(held), 3, true);
+      held.leeuwTerug = 0;
+      if (l) { rook(l.x, l.y); geluid.speel('unit_ready_shout', { x: l.x, y: l.y }); }
+    }
+    held.leeuw = l || null;
+    if (!l) return;
+    l.baasHeld = held;
+    const kl = krijgVan(l);
+    const kh = krijgVan(held);
+    if (kh.doelwit && !kh.doelwit.dood) { kl.bevel = kh.doelwit; return; }
+    if (!kl.doelwit && Math.hypot(l.x - held.x, l.y - held.y) > 2.5) zetPad(l, zoekPad(l, vakVan(held)));
   }
   // De ability van een held. Geeft een lege tekst als het lukte, anders de reden (de wachttijd loopt dan niet).
   function heldDaad(e) {
@@ -3719,6 +3835,40 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       wervelaars.add(e);
       effect({ soort: 'wervel', e, h: e.hoogte || 0, straal: a.straal, duur: a.duur * 1000 });
       geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
+    } else if (a.soort === 'brul') {
+      // Amara en haar leeuw brullen: wie dichtbij een van beiden staat, verstijft van schrik.
+      const bronnen = [e, e.leeuw].filter((b) => b && !b.dood);
+      const lijst = new Set();
+      for (const b of bronnen) for (const v of vijandenBinnen(b.x, b.y, b === e ? a.straal : a.straal / 2, e.team)) lijst.add(v);
+      if (!lijst.size) return 'no enemy close enough';
+      for (const v of lijst) {
+        v.vastTot = stapNr + stappen(a.duur);
+        effect({ soort: 'klap', x: v.x, y: v.y, h: (v.hoogte || 0) + 6, duur: 300 });
+      }
+      if (e.leeuw && !e.leeuw.dood) { zetHouding(e.leeuw, 'sla'); effect({ soort: 'heldring', e: e.leeuw, h: 0, straal: a.straal / 2, duur: 900 }); }
+      geluid.speel('horn_attack', { x: e.x, y: e.y });
+      geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
+    } else if (a.soort === 'vermomming') {
+      if (e.vermomdTot > stapNr) return 'she is already in disguise';
+      e.vermomdTot = stapNr + stappen(a.duur);
+      e.vermomd = true;
+      e.stilTot = 0;
+      krijgVan(e).doelwit = null;
+      krijgVan(e).bevel = null;
+      rook(e.x, e.y);
+      geluid.speel('ui_click', { x: e.x, y: e.y });
+      effect({ soort: 'heldtekst', e, h: e.hoogte || 0, tekst: 'Disguise!', kleur: '#d0d4dc', duur: 1600 });
+      e.heldKlaar = e.vermomdTot + stappen(a.wacht);   // nooit tijdens de vermomming; ontmasker() zet hem goed
+      return '';
+    } else if (a.soort === 'tunnel') {
+      if (e.graaf) return 'he is already digging';
+      if (e.opMuur || e.klimt) return 'he cannot dig up here';
+      const plan = tunnelPlan(e, a.dikte || 3);
+      if (!plan) return 'stand him right next to an enemy wall (not the main castle) with open ground behind it';
+      e.graaf = { ...plan, tot: stapNr + stappen(a.graaf), open: a.open };
+      kijkNaar(e, plan.x, plan.y);
+      effect({ soort: 'tunnel', x: (plan.in % B) + 0.5, y: Math.floor(plan.in / B) + 0.5, graaf: true, duur: a.graaf * 1000 });
+      geluid.speel('stone_chisel', { x: e.x, y: e.y });
     } else if (a.soort === 'heiligdom') {
       // Odila (Store, 0.156.0): iedereen van jou binnen de straal geneest een deel van zijn leven.
       const maten = lijstVan(e.team).filter((m) => !m.dood && Math.hypot(m.x - e.x, m.y - e.y) <= a.straal);
@@ -3847,6 +3997,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (wervelaars.size) wervelStap();
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
+    if (tunnels.length) tunnelStap();
     jagerStap();
     if (stapNr % stappen(0.5) === 0 && vijanden.some((e) => e.reserveWacht)) reserveZicht();
     if (stapNr % stappen(0.5) === 0) zienerZicht();
@@ -4219,7 +4370,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak), ballistaPlekOk: (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), SPELER) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
     // Voor de tests: hoeveel harder deze soldaat slaat (vaandel van koning of banierdrager).
     sterkteVan: (e) => sterkteVan(e, krijgVan(e)),
-    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
+    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t })), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
     bouwSchade: (vak) => { const s = schade.get(vak); return s ? { leven: s.leven, max: maxLeven(s.soort, s.van, vak) } : null; },
     bereikVan: (e) => bereikVan(e, krijgVan(e)),
     maakVijand,   // voor de tests (saboteur, 0.124.3)

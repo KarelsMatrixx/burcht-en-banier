@@ -1896,3 +1896,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Knop "Buy" laat Sister, Sir en Master weg. In de Store staat bij een gekochte held "Ready in your Hall of Heroes".
 - Alle waarden zijn startwaarden van Claude, na te lezen.
 - Test: tests/winkelhelden156.mjs (17).
+
+## 0.159.0 (4 december 2026): winkelhelden Amara, Lysbet en Hugo speelbaar
+- Amara (2500 goud): haar leeuw (`leeuw`, kazerne metgezel, geen legerplek) loopt mee en valt haar doel aan; sneuvelt hij, dan na 60 s een nieuwe; sneuvelt zij, dan gaat hij mee. Roar (90 s): vijanden binnen 4 tegels van Amara of 2 van de leeuw 3 s vast.
+- Lysbet (2000 goud): Disguise (wacht 120 s na afloop): 60 s lang ziet ze eruit als een rode ridder (tekenaar: e.vermomd) en ziet de tegenstander haar niet (verborgenVoor). Vermomd valt ze alleen aan wat jij opdraagt; binnen bereik van haar doel valt de vermomming, ze staat 3 s stil (e.stilTot) en haar eerste klap doet driedubbel (Backstab). Een gebiedsaanval ontmaskert haar ook.
+- Hugo (2000 goud): zware klappen op muren en poorten (schadeBouw 30). Tunnel (180 s): naast een muur van de tegenstander (niet de hoofdburcht, hoogstens 3 tegels dik, vrije grond erachter) graaft hij 15 s; daarna kan zijn team 60 s onder de muur door (wegvinder.zetTunnel). Wie bij het sluiten nog in de tunnel zit, komt aan de overkant uit.
+- SOORT: LYSBET 57, HUGO 58, AMARA 59, LEEUW 60.
+- Tests: tests/winkelhelden159.mjs (20); winkelhelden156 herlaadt opnieuw als het beginscherm er toch staat.

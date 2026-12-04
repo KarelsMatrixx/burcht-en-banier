@@ -229,6 +229,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.odila_blauw', 'eenheid.odila_rood'],
     ['eenheid.dirk_blauw', 'eenheid.dirk_rood'],
     ['eenheid.morwen_blauw', 'eenheid.morwen_rood'],
+    ['eenheid.lysbet_blauw', 'eenheid.lysbet_rood'],
+    ['eenheid.hugo_blauw', 'eenheid.hugo_rood'],
+    ['eenheid.amara_blauw', 'eenheid.amara_rood'],
+    ['eenheid.leeuw_blauw', 'eenheid.leeuw_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
@@ -837,6 +841,27 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         if (nu - f.van >= f.duur) continue;
         effecten[over++] = f;
         // Helden (0.133.0): wat op de grond ligt, onder de eenheden: de gouden ring, Rutgers rode gloed, de strik van Brandt
+        // Hugo (0.159.0): een tunnelgat met een hoop aarde. Bij het graven groeit de hoop.
+        if (f.soort === 'tunnel') {
+          const t = Math.min(1, (nu - f.van) / f.duur);
+          const wx0 = (f.x - f.y) * HALVE_BREEDTE;
+          const wy0 = (f.x + f.y) * HALVE_HOOGTE;
+          const groei = f.graaf ? 0.35 + 0.65 * t : 1;
+          const a = f.graaf ? 1 : Math.min(1, (1 - t) * 8);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = '#6b4a2a';
+          ctx.beginPath(); ctx.ellipse(wx0 - 7, wy0 + 1, 8 * groei, 4.5 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#8a6438';
+          ctx.beginPath(); ctx.ellipse(wx0 - 8, wy0 - 0.5, 5 * groei, 2.6 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          if (!f.graaf || t > 0.6) {
+            ctx.fillStyle = '#1a120c';
+            ctx.beginPath(); ctx.ellipse(wx0 + 2, wy0 + 1, 7, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(wx0 - 5, wy0 + 1); ctx.lineTo(wx0 - 4, wy0 - 6); ctx.lineTo(wx0 + 8, wy0 - 6); ctx.lineTo(wx0 + 9, wy0 + 1); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          continue;
+        }
         if (f.soort === 'heldring' || f.soort === 'gloed' || f.soort === 'strik' || f.soort === 'inslag') {
           const t = Math.min(1, (nu - f.van) / f.duur);
           const fx = f.e ? f.e.x : f.x;
@@ -1186,7 +1211,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         const i = rij[k];
         const e = eenheden[i];
         if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar) continue;
-        const s = soldaten[e.soort][e.team];
+        const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.team];   // Lysbet vermomd (0.159.0)
         tekenSchaduw(ctx, basis, kiesBeeld(e, i, s), s.b, s.h, plekX[i] - s.ax, plekY[i] - s.ay, plekY[i]);
       }
       ctx.globalAlpha = 1;
@@ -1233,7 +1258,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       while (volgende < aantal && diepte[rij[volgende]] < grens) {
         const i = rij[volgende++];
         const e = eenheden[i];
-        const s = soldaten[e.soort][e.team];
+        const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.team];   // Lysbet vermomd (0.159.0)
         // Een gekozen soldaat staat in een lichte ring.
         if (e.gekozen) {
           ctx.strokeStyle = '#ffe98a';
@@ -1257,6 +1282,12 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         ctx.globalAlpha = 1;
         // Wie geraakt is, heeft een balkje boven zijn hoofd.
         if (e.levenMax && e.leven < e.levenMax) balk(plekX[i], plekY[i] - s.ay - 5, 14, e.leven / e.levenMax);
+        // Lysbet vermomd: voor jou een klein grijs ruitje boven haar hoofd, zodat je haar terugvindt.
+        if (e.vermomd && e.team === 0) {
+          const my = plekY[i] - s.ay + 2;
+          ctx.fillStyle = 'rgba(210,214,222,0.95)'; ctx.strokeStyle = '#2a2c30'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(plekX[i], my - 5); ctx.lineTo(plekX[i] + 3.5, my - 1.5); ctx.lineTo(plekX[i], my + 2); ctx.lineTo(plekX[i] - 3.5, my - 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
       }
     };
 

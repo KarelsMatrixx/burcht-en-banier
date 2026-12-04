@@ -20,6 +20,12 @@ async function startLevel(n, klaar, bezit) {
   await p.reload();
   await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
   await p.waitForTimeout(800);
+  for (let i = 0; i < 3 && await zichtbaar('#titelscherm'); i++) {   // soms herlaadt het spel nog een keer en staat het beginscherm er
+    await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1'));
+    await p.reload();
+    await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
+    await p.waitForTimeout(800);
+  }
   if (await zichtbaar('#missie-begin')) await p.evaluate(() => document.getElementById('missie-begin').click());
   await p.waitForTimeout(800);
   await p.evaluate(() => window.spel.heldenLes && window.spel.heldenLes.sla());
