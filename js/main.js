@@ -1419,7 +1419,7 @@ async function start() {
         return;
       }
       startViaWacht(c);
-    }, 'Tap a level to start it. You can replay a level you have won.', missies.levelkaart);
+    }, '', missies.levelkaart);   // 0.150.0: geen vaste uitleg, de plank zou de namen onderin het schilderij afdekken
   };
   const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', battleOpen: battleOpen() }); };
   const sluitTitel = () => { titelOpen = false; ui.toonTitel({ open: false }); };
@@ -1433,8 +1433,8 @@ async function start() {
       kop: 'Campaign',
       kaarten: [
         { id: 'wessel', naam: 'The Search for Wessel', sub: 'Karel Zwart crosses the Vale to win back his stolen son.', beeld: 'beelden/verhaal/level01.webp', beeldPlek: '62% 40%', stand: `${won} of ${levels.length} won` },
-        { id: 'leeuw', naam: 'Age of the Lion', sub: 'Jungle and lions. The fall of the house that once ruled the Vale.', beeld: 'beelden/campagnes/leeuw.svg', stand: 'Coming soon', slot: true },
-        { id: 'zilver', naam: 'Rivers of Silver', sub: 'Moonlight, silver rivers and dark magic.', beeld: 'beelden/campagnes/zilver.svg', stand: 'Coming soon', slot: true },
+        { id: 'leeuw', naam: 'Age of the Lion', sub: 'Jungle and lions. The fall of the house that once ruled the Vale.', beeld: 'beelden/campagnes/leeuw.webp', stand: 'Coming soon', slot: true },
+        { id: 'zilver', naam: 'Rivers of Silver', sub: 'Moonlight, silver rivers and dark magic.', beeld: 'beelden/campagnes/zilver.webp', stand: 'Coming soon', slot: true },
       ],
       opKies: (id) => {
         if (id === 'wessel') { toonKaart(); return; }
@@ -1452,9 +1452,9 @@ async function start() {
     ui.toonKeuze({
       kop: 'Modes',
       kaarten: [
-        { id: 'standard', naam: 'Standard', sub: 'Build your keep and defeat a red lord. Choose how hard he is.', beeld: 'beelden/verhaal/level03.webp', beeldPlek: '50% 40%',
+        { id: 'standard', naam: 'Standard', sub: 'Build your keep and defeat a red lord. Choose how hard he is.', beeld: 'beelden/modes/standard.webp',
           knoppen: MOEILIJK.map((p) => ({ id: p, tekst: missies.profielen[p].naam, nu: nu === p })) },
-        { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger red waves. How far can you get?', beeld: 'beelden/verhaal/level08.webp', beeldPlek: '45% 50%', stand: 'Coming soon', slot: true },
+        { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger red waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: 'Coming soon', slot: true },
       ],
       tekst: nu ? `You are playing Standard on ${missies.profielen[nu].naam}. Tap it to go on.` : '',
       opKies: (id, knop) => {

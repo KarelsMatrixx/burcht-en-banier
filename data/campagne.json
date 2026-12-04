@@ -80,8 +80,8 @@
    "profiel": "proloog",
    "kaart": "aldervale",
    "punt": {
-    "x": 6.5,
-    "y": 71.4
+    "x": 17.4,
+    "y": 77.0
    },
    "speelbaar": true,
    "intro": "Wessel turns nine today, and all of Aldervale is at the feast. Bartholt will show you how to build and how to train soldiers. Lord Reinout of Witherheath is your guest.",
@@ -124,8 +124,8 @@
    "kaart": "dal",
    "landschap": "heide",
    "punt": {
-    "x": 10.9,
-    "y": 50.1
+    "x": 26.4,
+    "y": 47.9
    },
    "speelbaar": true,
    "intro": "Witherheath is the first stop on the road north. Only yesterday Reinout sat at Wessel's table. Defeat him and ask him where your son is.",
@@ -269,8 +269,8 @@
    "kaart": "zevenwind",
    "landschap": "wind",
    "punt": {
-    "x": 20.9,
-    "y": 34.4
+    "x": 30.9,
+    "y": 34.6
    },
    "speelbaar": true,
    "intro": "There is only one road north, and it runs through Lady Mechteld's pass. Her archers are the best in the land.",
@@ -431,8 +431,8 @@
    "kaart": "ijzerbroek",
    "landschap": "kool",
    "punt": {
-    "x": 38.5,
-    "y": 55.6
+    "x": 43.9,
+    "y": 60.4
    },
    "speelbaar": true,
    "intro": "Hademar sells weapons to whoever pays, and Ottger paid well. His mining town has double walls and early battering rams.",
@@ -587,8 +587,8 @@
     "zaad": 404
    },
    "punt": {
-    "x": 44.7,
-    "y": 38.4
+    "x": 41.4,
+    "y": 86.6
    },
    "speelbaar": true,
    "intro": "In the middle of the fen stands the hut of Mother Gesina, who helped Wessel into the world. She needs ten minutes to call the Silent Folk. Huntmaster Brandt is hunting her. Hold the hut, and when the Silent Folk rise, lead them against his camp.",
@@ -740,8 +740,8 @@
    "kaart": "meren",
    "landschap": "meer",
    "punt": {
-    "x": 51.2,
-    "y": 44.2
+    "x": 51.0,
+    "y": 68.2
    },
    "speelbaar": true,
    "intro": "Commander Aleid holds the abbey of the Order of the White Banner, and keeps Brother Ludolf prisoner. A wide moat lies around her walls, with narrow dams to the gates. Her swordsmen fight in close ranks behind their banners.",
@@ -970,8 +970,8 @@
    "kaart": "reuzenrug",
    "landschap": "rug",
    "punt": {
-    "x": 61.1,
-    "y": 32.3
+    "x": 59.8,
+    "y": 27.2
    },
    "speelbaar": true,
    "intro": "On the bare ridge Master Builder Lambrecht builds the duke's war machines in two siege sheds, each inside its own fortified post far from his keep. Burn both before his masterpiece is finished, then take his keep and the man himself. Know that the duke's engineers will raise trebuchets against you.",
@@ -1213,8 +1213,8 @@
    "kaart": "grauwvoort",
    "landschap": "berg",
    "punt": {
-    "x": 69.9,
-    "y": 44.6
+    "x": 58.6,
+    "y": 48.8
    },
    "speelbaar": true,
    "intro": "The tollhouse of Greyford closes the only road with three great walls, two, four and six layers thick. Governor Everhard's halberdiers hold the gates and his horsemen wait behind the first wall. Lady Mechteld has sent you her wind singers.",
@@ -1430,8 +1430,8 @@
    "begin": { "hout": 140, "planken": 40 },
    "landschap": "polder",
    "punt": {
-    "x": 76.1,
-    "y": 56.2
+    "x": 82.0,
+    "y": 73.3
    },
    "speelbaar": true,
    "intro": "Across the water lies the White Dike, and on it the Viking village of Rutger the Mad. His longships raid every shore. Build the strongest keep you can and survive ten waves of axes, hammers and berserkers. In the last wave, Rutger comes himself.",
@@ -1573,8 +1573,8 @@
       "kaart": "rouwpoort",
    "landschap": "sneeuw",
    "punt": {
-    "x": 84.1,
-    "y": 48.9
+    "x": 77.1,
+    "y": 36.4
    },
    "speelbaar": true,
    "intro": "A fort on a frozen lake closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. Snowstorms come down without warning and blind you.",
@@ -1785,8 +1785,8 @@
    "kaart": "rouwburcht",
    "landschap": "rouw",
    "punt": {
-    "x": 88.1,
-    "y": 30.3
+    "x": 85.0,
+    "y": 25.3
    },
    "speelbaar": true,
    "intro": "Three rings of black stone, and the Raven Tower at the back, where Wessel is kept. Reinout has opened a gap in the outer ring. Build your keep and raise an army, and do not grow comfortable: Ottger is saving his Black Guard for the day you look strong. Then reach the tower and bring your son home.",

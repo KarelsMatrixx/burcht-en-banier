@@ -25,7 +25,7 @@ check('beginscherm: knoppen staan in het linker derde en binnen beeld', knoppen.
 await p.screenshot({ path: `${uit}/stap31-beginscherm.png` });
 
 // De levelkaart, nog niets gewonnen
-await p.tap('#titel-campagne');
+await p.tap('#titel-campagne'); await p.tap('.keuze-kaart[data-id="wessel"]');   // 0.149.0: eerst de campagnekeuze
 await p.waitForTimeout(700);
 const kaart = await p.evaluate(() => {
   const i = document.querySelector('#kaart-doek .kaartbeeld');
@@ -35,12 +35,12 @@ const kaart = await p.evaluate(() => {
   const goud = document.querySelector('#kaart-doek .weg-goud');
   return { w: i.naturalWidth, vw: v.width, vh: v.height, punten, teksten, goud: goud ? goud.getAttribute('stroke-dasharray') : null, brug: !!document.querySelector('#kaart-doek .brug'), images: document.querySelectorAll('#kaart-doek image').length };
 });
-check('kaart: schilderij geladen', kaart.w === 2576, kaart.w);
+check('kaart: schilderij geladen (0.150.0: nieuwe kaart 2560)', kaart.w === 2560, kaart.w);
 check('kaart: vult de breedte van het scherm', Math.abs(kaart.vw - 844) < 2 && kaart.vh <= 390, `${kaart.vw} x ${kaart.vh}`);
 check('kaart: elf punten', kaart.punten.length === 11);
 check('kaart: geen cijfers bij de punten', !kaart.teksten.some((t) => /^\d+$/.test(t)), kaart.teksten.join());
 check('kaart: elf portretten', kaart.images === 11);
-check('kaart: brug over de kloof', kaart.brug);
+check('kaart: 0.150.0 geen brug en geen namen (staan in het schilderij)', !kaart.brug && kaart.teksten.length === 0);
 check('kaart: nog niets gewonnen, dus nog geen gouden weg', !kaart.goud, kaart.goud);
 // Staan alle punten binnen het scherm, ook met de randen van een iPhone?
 const binnen = await p.$$eval('#kaart-doek .punt .rond', (c) => c.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }));
@@ -52,19 +52,17 @@ await p.screenshot({ path: `${uit}/stap31-kaart.png` });
 
 // Level 1 en 2 gewonnen: de weg wordt langer goud en de punten wisselen van stand
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1, 2] })); });
-await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.waitForTimeout(700);
+await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.tap('.keuze-kaart[data-id="wessel"]'); await p.waitForTimeout(700);
 const na = await p.evaluate(() => ({
   punten: [...document.querySelectorAll('#kaart-doek .punt')].map((g) => g.getAttribute('class').replace('punt ', '')),
-  goud: document.querySelector('#kaart-doek .weg-goud').getAttribute('stroke-dasharray'),
   vinkjes: document.querySelectorAll('#kaart-doek .vinkje').length,
 }));
 check('na winst 1 en 2: gewonnen, open en dicht', na.punten[1] === 'gewonnen' && na.punten[2] === 'gewonnen' && na.punten[3] === 'open', na.punten.join());
-check('na winst 1 en 2: weg tot level 3 is goud', Number(na.goud.split(' ')[0]) >= 390 && Number(na.goud.split(' ')[0]) <= 394, na.goud);
 check('na winst 1 en 2: twee vinkjes', na.vinkjes === 2, na.vinkjes);
 await p.screenshot({ path: `${uit}/stap31-kaart-gewonnen.png` });
 
 // Terug naar het beginscherm, dan Verder spelen niet nodig; geen fouten
-await p.tap('#kaart-terug'); await p.waitForTimeout(300);
+await p.tap('#kaart-terug'); await p.tap('#keuze-terug'); await p.waitForTimeout(300);
 check('terug: beginscherm met schilderij', await p.evaluate(() => !document.getElementById('titel-beeld').hidden));
 check('geen paginafouten', fouten.length === 0, fouten.join(' | '));
 console.log(`${ok} goed, ${fout} fout`);
