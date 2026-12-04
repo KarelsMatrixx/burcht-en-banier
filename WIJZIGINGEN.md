@@ -1823,3 +1823,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Kaartbeelden van Karel (Gemini): Age of the Lion en Rivers of Silver (beelden/campagnes/*.webp), Standard en Endless (beelden/modes/*.webp). The Search for Wessel houdt het verhaalbeeld van level 1 (Karels keuze). Voorlopige SVG's weg.
 - Nieuwe levelkaart (beelden/levelkaart.webp, 2560 x 1085, opgeschaald uit 1024 x 434): namen staan in het schilderij, dus het spel zet geen namen meer (levelkaart.json `namen: false`). Punten iets kleiner (`straal: 50`) en naast de plekken gezet (campagne.json `punt`). Geen gouden weg en geen brug meer: de weg op dit schilderij vertakt; voortgang zie je aan de vinkjes. Geen vaste uitlegplank meer onderin (dekte The Fen af).
 - Tests: menu149 17 goed, kaart31 aangepast 15 goed, menu19 22 goed (1 bekende).
+
+## 0.150.1: mooiere knoppen voor de moeilijkheid (4 december 2026)
+- Easy, Normal en Hard bij Standard: houten plaatjes met gouden rand en klinknagels, met 1, 2 of 3 zwaardjes; het lopende spel blauw met gouden gloed.
+- Tekst: "the enemy" in plaats van "a red lord" (kaart Standard, doel in Standard) en "enemy waves" bij Endless (Karels wens).

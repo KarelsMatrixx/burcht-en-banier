@@ -698,7 +698,17 @@ export function maakUi() {
           for (const b of k.knoppen) {
             const knop = document.createElement('button');
             knop.type = 'button';
-            knop.textContent = b.tekst;
+            const woord = document.createElement('span');
+            woord.className = 'keuze-woord';
+            woord.textContent = b.tekst;
+            knop.appendChild(woord);
+            if (b.zwaarden) {   // 0.150.1: moeilijkheid als zwaardjes onder het woord
+              const rij = document.createElement('span');
+              rij.className = 'keuze-zwaarden';
+              for (let z = 0; z < 3; z++) { const zw = document.createElement('i'); if (z >= b.zwaarden) zw.className = 'uit'; rij.appendChild(zw); }
+              knop.appendChild(rij);
+            }
+            knop.setAttribute('aria-label', b.tekst);
             knop.dataset.knop = b.id;
             if (b.nu) knop.classList.add('nu');
             rij.appendChild(knop);
