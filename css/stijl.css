@@ -723,17 +723,17 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 }
 #titel-voorpagina[hidden] { display: none; }
 /* Het logo (stap 40): plaat met titel en banier; de ondertitel zet de code op het lint. */
-#titel-voorpagina h1 { position: relative; container-type: inline-size; width: min(340px, calc(41 * var(--vw))); margin: 0 0 6px; line-height: 0; filter: drop-shadow(0 4px 8px #000a); }
+#titel-voorpagina h1 { position: relative; container-type: inline-size; width: min(281px, calc(33.9 * var(--vw))); margin: 0 0 6px; line-height: 0; filter: drop-shadow(0 4px 8px #000a); }
 #titel-logo img { display: block; width: 100%; height: auto; }
 #titel-ondertitel {
   position: absolute;
-  left: 17.5%; width: 49%; top: 81.5%; height: 14%;
+  left: 21.2%; width: 59.3%; top: 77.5%; height: 17%;
   display: flex; align-items: center; justify-content: center;
   font: 700 clamp(7px, calc(1.45 * var(--vw)), 12px)/1 Georgia, 'Times New Roman', serif;
   letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
   color: #f7ecd0; text-shadow: 0 1px 0 #0b1a3a, 0 0 4px #0b1a3a;
 }
-@supports (font-size: 1cqw) { #titel-ondertitel { font-size: 3.5cqw; } }
+@supports (font-size: 1cqw) { #titel-ondertitel { font-size: 4.23cqw; } }
 #titel-voorpagina p { margin: 0 0 10px; opacity: 0.9; font-size: 0.85em; max-width: 260px; text-shadow: 0 1px 4px #000a; }
 #titel-voorpagina { justify-content: flex-start; padding-top: max(10px, var(--sa-top)); width: min(420px, calc(50 * var(--vw))); }
 #titel-knoppen { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 16px; margin-left: calc(min(340px, calc(41 * var(--vw))) * 0.007); }
@@ -752,12 +752,36 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   filter: drop-shadow(0 3px 4px #0009);
 }
 #titel-knoppen .titel-knop:active { background-color: transparent; filter: brightness(0.8) drop-shadow(0 1px 2px #0009); transform: translateY(1px); }
-#titel-verder { order: -1; }   /* Continue staat altijd bovenaan */
-#titel-knoppen #titel-verder:disabled { opacity: 0.38; filter: grayscale(0.4) drop-shadow(0 3px 4px #0009); pointer-events: none; cursor: default; transform: none; }
 #titel-knoppen .titel-knop:focus-visible { outline: 2px solid #f3d37a; outline-offset: 3px; }
 #titel-knoppen #titel-campagne { background-image: url('../beelden/titel/knop_campagne.webp'); }
-#titel-knoppen #titel-verder { background-image: url('../beelden/titel/knop_verder.webp'); }
-#titel-knoppen #titel-vrij { background-image: url('../beelden/titel/knop_vrij.webp'); }
+#titel-knoppen #titel-battle { background-image: url('../beelden/titel/knop_vrij.webp'); position: relative; }
+#titel-knoppen #titel-modes { background-image: url('../beelden/titel/knop_verder.webp'); }
+/* Battle op slot (0.149.0): het woord iets vaag, een slotje rechts op de plaat. Wel in te drukken: dan zegt de melding hoe je hem opent. */
+#titel-knoppen #titel-battle.op-slot { color: #cbbd9c; }
+#titel-battle .knop-slot { display: none; }
+#titel-battle.op-slot .knop-slot {
+  display: block; position: absolute; right: 9%; top: 50%; transform: translateY(-50%);
+  width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6b4a22, #2a1706);
+  box-shadow: 0 0 0 2px #c9a24a, 0 2px 3px #0009;
+}
+#titel-battle.op-slot .knop-slot::before {   /* de beugel */
+  content: ''; position: absolute; left: 7px; top: 3px; width: 6px; height: 6px;
+  border: 2px solid #f3d37a; border-bottom: 0; border-radius: 5px 5px 0 0;
+}
+#titel-battle.op-slot .knop-slot::after {   /* het slot zelf */
+  content: ''; position: absolute; left: 5px; top: 10px; width: 12px; height: 8px; border-radius: 2px; background: #f3d37a;
+}
+/* De melding onder de knoppen: een houten plankje, zoals de uitleg op de levelkaart. */
+#titel-voorpagina #titel-melding {
+  margin: 12px 0 0; max-width: calc(min(281px, calc(33.9 * var(--vw))) * 1.05);
+  padding: 7px 14px; opacity: 1;
+  font: italic 13px/1.3 Georgia, 'Times New Roman', serif; color: #f7ecd0; text-shadow: 0 1px 2px #000;
+  background: repeating-linear-gradient(180deg, transparent 0 8px, rgba(0, 0, 0, 0.18) 8px 9px), linear-gradient(180deg, #5a3a20, #331f10);
+  border: 2px solid #c9a24a; border-radius: 6px;
+  box-shadow: 0 0 0 1px #1f1207, inset 0 0 0 1px #1f1207, 0 4px 8px #0008;
+}
+#titel-melding[hidden] { display: none; }
 
 /* De levelkaart: het schilderij over het hele scherm, met de knoppen erbovenop. */
 #titel-kaart { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -766,19 +790,19 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 .kaartvlak { position: relative; width: min(var(--app-w, calc(100 * var(--vw))), calc(var(--app-h, calc(100 * var(--vh))) * 2.357)); max-height: var(--app-h, calc(100 * var(--vh))); }
 .kaartbeeld, .kaartvlak svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* De kop van de levelkaart: het blauwe lint met gouden rand, midden boven. */
-#kaart-kop {
+.lint-kop {
   position: absolute;
   top: max(2px, var(--sa-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 2;
-  width: 244px;
+  width: 280px;
   aspect-ratio: 640 / 187;
   background: url('../beelden/hud/lint_blauw.webp') center / 100% 100% no-repeat;
   filter: drop-shadow(0 4px 5px #0008);
   pointer-events: none;
 }
-#kaart-kop strong {
+.lint-kop strong {
   position: absolute;
   left: 16%; right: 14%; top: 14%; height: 58%;
   display: flex; align-items: center; justify-content: center;
@@ -787,7 +811,7 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   color: #f7ecd0; text-shadow: 0 2px 0 #0b1a3a, 0 0 6px #0b1a3a;
 }
 /* Terug: een houten medaillon met een gouden pijl, linksboven. */
-#kaart-terug {
+.medaillon-terug {
   position: absolute;
   top: max(8px, var(--sa-top));
   left: max(12px, var(--sa-left));
@@ -798,8 +822,8 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   border: 0; border-radius: 50%; box-shadow: none;
   filter: drop-shadow(0 3px 4px #0009);
 }
-#kaart-terug svg { width: 28px; height: 28px; fill: #f3d37a; stroke: #2a1706; stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
-#kaart-terug:active { background-color: transparent; filter: brightness(0.8) drop-shadow(0 1px 2px #0009); transform: translateY(1px); }
+.medaillon-terug svg { width: 28px; height: 28px; fill: #f3d37a; stroke: #2a1706; stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
+.medaillon-terug:active { background-color: transparent; filter: brightness(0.8) drop-shadow(0 1px 2px #0009); transform: translateY(1px); }
 /* De uitleg onderaan: een houten plank met gouden bies. */
 #kaart-tekst {
   position: absolute;
@@ -1761,3 +1785,77 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #legerpaneel.groot .held-groot { width: 64px; height: 70px; }
 #legerpaneel.groot .held-groot .held-figuur { max-height: 64px; }
 #legerpaneel.groot #leger-opleiden .held-koop { min-height: 42px; }
+
+/* ---------- Keuze uit kaarten (0.149.0): de drie campagnes, of de modes ---------- */
+#titel-keuze {
+  position: absolute; inset: 0; z-index: 2;
+  background: radial-gradient(ellipse at 50% 40%, #2b2216 0%, #120d07 75%);
+}
+#titel-keuze[hidden] { display: none; }
+#titel-keuze::before {   /* een zachte houtnerf over het donker */
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(255, 230, 180, 0.03) 22px 23px);
+}
+#keuze-kaarten {
+  position: absolute; left: 0; right: 0;
+  top: calc(max(2px, var(--sa-top)) + 78px); bottom: calc(max(6px, var(--sa-bottom)) + 44px);
+  padding: 0 max(16px, var(--sa-right)) 0 max(16px, var(--sa-left));
+  display: flex; align-items: stretch; justify-content: center; gap: min(18px, calc(2 * var(--vw)));
+}
+.keuze-kaart {
+  position: relative; flex: 0 1 min(250px, calc(29 * var(--vw))); min-width: 0; min-height: 0; padding: 0;
+  display: flex; flex-direction: column; text-align: center; cursor: pointer;
+  background: linear-gradient(180deg, #4a3019, #2a1a0c);
+  border: 3px solid #c9a24a; border-radius: 8px;
+  box-shadow: 0 0 0 2px #1f1207, inset 0 0 0 2px #1f1207, 0 6px 14px #000c;
+  color: #f7ecd0; font: inherit; overflow: hidden; white-space: normal; line-height: normal;
+}
+.keuze-kaart:active { background-color: transparent; filter: brightness(0.85); transform: translateY(1px); }
+.keuze-kaart:focus-visible { outline: 2px solid #f3d37a; outline-offset: 3px; }
+.keuze-beeld {
+  position: relative; flex: 1 1 auto; min-height: 0;
+  background: #222 center / cover no-repeat;
+  border-bottom: 2px solid #c9a24a;
+}
+.keuze-beeld::after {   /* onderaan iets donkerder, zodat de naam goed leesbaar is */
+  content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, #0008);
+}
+.keuze-naam {
+  padding: 8px 8px 2px;
+  font: 700 clamp(12px, calc(1.8 * var(--vw)), 16px)/1.15 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 2px 0 #000a;
+}
+.keuze-sub { padding: 0 10px 9px; font: italic clamp(10px, calc(1.35 * var(--vw)), 12.5px)/1.25 Georgia, 'Times New Roman', serif; opacity: 0.85; }
+.keuze-stand {
+  position: absolute; z-index: 1; top: 8px; left: 50%; transform: translateX(-50%);
+  padding: 4px 12px; white-space: nowrap;
+  font: 700 11px/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #f7ecd0; background: #1b2f5ccc; border: 1px solid #c9a24a; border-radius: 10px; text-shadow: 0 1px 0 #000;
+}
+/* Op slot: het beeld grijzer, een groot slot in het midden. */
+.keuze-kaart.op-slot .keuze-beeld { filter: grayscale(0.55) brightness(0.62); }
+.keuze-kaart.op-slot .keuze-stand { background: #2a1a0ccc; color: #e8d7a8; }
+.keuze-kaart.op-slot .keuze-beeld::before {
+  content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6b4a22, #2a1706); box-shadow: 0 0 0 3px #c9a24a, 0 3px 6px #000c;
+}
+.keuze-slot { position: absolute; z-index: 2; left: 50%; top: 50%; width: 18px; height: 14px; transform: translate(-50%, -20%); border-radius: 3px; background: #f3d37a; }
+.keuze-slot::before { content: ''; position: absolute; left: 3px; top: -10px; width: 8px; height: 9px; border: 3px solid #f3d37a; border-bottom: 0; border-radius: 7px 7px 0 0; }
+/* Knoppen in een kaart (de moeilijkheid bij Standard). */
+.keuze-rij { display: flex; gap: 5px; justify-content: center; padding: 0 8px 10px; }
+.keuze-rij button {
+  min-width: 0; min-height: 34px; flex: 1 1 0; padding: 0 4px;
+  font: 700 clamp(10px, calc(1.3 * var(--vw)), 12px)/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #f7ecd0; background: linear-gradient(180deg, #6a4524, #3b2410); border: 2px solid #c9a24a; border-radius: 6px;
+  box-shadow: 0 0 0 1px #1f1207, 0 2px 3px #0009; text-shadow: 0 1px 0 #000;
+}
+.keuze-rij button.nu { background: linear-gradient(180deg, #2c4a8c, #1b2f5c); }
+.keuze-rij button:active { filter: brightness(0.85); transform: translateY(1px); }
+#keuze-tekst {
+  position: absolute; bottom: max(6px, var(--sa-bottom)); left: 50%; transform: translateX(-50%); z-index: 2;
+  width: max-content; max-width: calc(86 * var(--vw)); padding: 6px 20px; text-align: center;
+  font: italic 13px/1.3 Georgia, 'Times New Roman', serif; color: #f7ecd0; text-shadow: 0 1px 2px #000;
+  background: repeating-linear-gradient(180deg, transparent 0 8px, rgba(0, 0, 0, 0.18) 8px 9px), linear-gradient(180deg, #5a3a20, #331f10);
+  border: 2px solid #c9a24a; border-radius: 6px; box-shadow: 0 0 0 1px #1f1207, inset 0 0 0 1px #1f1207, 0 4px 8px #0008;
+}
+#keuze-tekst:empty { display: none; }

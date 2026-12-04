@@ -1,3 +1,11 @@
+## 0.150.0
+- Architectengilde (Architect Guild): na level 10 (en in vrij spel) bouw je het gilde bij Village (planken 60, steen 80, koper 20). Tik je het aan, dan opent een paneel zoals bij de barakken met tien wonderen (js/gilde.js, js/kunst.js tekenWonder, data/bouwwerken.json groep gilde). Elk wonder kun je maar een keer bouwen en is duur (80 tot 460 per grondstof en 200 tot 1000 goud; een voorraadkamer houdt 150 per grondstof vast).
+- De tien wonderen en hun effect: Hearth Hall (boeren 2x zo snel, hele kaart), Timber Cathedral (houthakker en zager 2x, 14 tegels), Mason's Colossus (steengroeve en kopermijn 2x, 14), Golden Granary (tarwe, fruit, brood, hop en vis 2x, 14), Merchant's Exchange (verkopen via de haven 2x goud, hele kaart), Falcon Spire (boogschutters en kruisbogen 2x bereik, 14), Banner of Valor (soldaten 1,5x schade, 12), Bulwark Obelisk (bouwwerken de helft van de schade, 12), Sanctuary of Mercy (soldaten herstellen 3 procent leven per seconde, 10), Muster Hall (legergrootte 1,5x, hele kaart).
+- Otger gebruikt het ook (level 10): hij heeft vier wonderen in zijn kasteel, Falcon Spire, Banner of Valor, Bulwark Obelisk en Sanctuary of Mercy. Ze werken voor zijn soldaten en muren, en je kunt ze slopen om het voordeel kwijt te raken (kastelen.json drie_ringen decor, js/strijd.js roodGilde).
+- Beloning level 10: Beul, Ravenmagier, Aleid en het gilde.
+- tests/gilde10.mjs (13), tests/gilde10_rood.mjs (7), screenshots tests/beeld10_gilde.mjs, tests/beeld_wonderen.mjs, tests/beeld10_roodwonderen.mjs.
+- Alle getallen (kosten, vermenigvuldigers, stralen, 3 procent herstel, plekken van Otgers wonderen) en alle Engelse teksten zijn schattingen van Claude en na te lezen. Balans niet gespeeld, de tekeningen zijn een eerste versie (eigen sprites volgen), niet op de iPhone gezien.
+
 ## 0.148.0
 - Level 10 (Mournkeep) is weer een gewoon bouwlevel (economie, bouwen, startgrondstoffen). De Laatste Mars (startleger, slapend kasteel, alarm, js/mars.js) is vervallen; de beschrijving bij 0.146.0 over geen economie en een startleger geldt niet meer.
 - De grote aanval: na 600 s stuurt Ottger 70 tot 140 man uit zijn eigen garnizoen tegen jouw burcht (het kasteel wordt dunner).
@@ -1810,7 +1818,16 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.147.3
 - Zwarte omlijsting rond het adviseurportret en het tandwiel weg: knoppen met een eigen plaatje (portret, tandwiel, oog, medaillons, logboekfilters, sluitknop van Your people) erfden sinds 0.147.0 de schaduw van de houten knop. Controle: tests/beeld_randen.mjs.
 
-## 0.149.0
+## 0.149.0: nieuw beginscherm, campagnekeuze en Modes (4 december 2026)
+- Beginscherm: Campaign, Battle, Modes. Free play en Continue zijn weg. Logo zonder de banier met eikenblad (bestaand plaatje bijgesneden, ondertitel opnieuw op het lint gezet).
+- Campaign opent drie kaarten: The Search for Wessel (speelbaar, telt de gewonnen levels), Age of the Lion en Rivers of Silver (op slot, "Coming soon", voorlopige beelden in beelden/campagnes/*.svg tot er Gemini-schilderijen zijn). Wessel opent de levelkaart; terug op de levelkaart gaat naar de campagnes. Verder spelen: tik op het level waar je bent.
+- Modes: Standard met Easy, Normal en Hard (het oude vrij spel met de profielen rustig, normaal, zwaar; "No attacks" is niet meer te kiezen). Endless op slot, komt in de volgende stap.
+- Battle zit op slot tot level 3 gewonnen is (BATTLE_NA in main.js); het eindscherm van level 3 meldt het de eerste keer. Daarna zegt de knop dat Battle nog gebouwd wordt.
+- Het oude menu met vrij spel en missies (#menu) wordt niet meer geopend.
+- Test: tests/menu149.mjs (17 goed). Aangepast: test_stap17, menu19, haven106, visserij120, legerles121 (geen Continue/Free play meer). Al rood voor deze versie: menu19 "spel loopt weer", haven106 en legerles121 "kaartje".
+- Na te lezen (Engelse teksten door Claude): ondertitels van de kaarten, meldingen bij Battle, Endless en de campagnes op slot.
+
+## 0.151.0: laadschermen, hele kaart, geluid (4 december 2026)
 - Opgelost: op het beginscherm klonk de donder van level 10 door. De kaart wordt achter het menu doorgetekend en elke bliksemflits speelde donder. Donder en kerkklok zwijgen nu op het beginscherm, de levelkaart, het verhaalbeeld en de briefing; wat nog klinkt sterft zacht weg.
 - Echte laadschermen: kies je een level, dan herlaadt het spel meteen en wordt het level achter het verhaalbeeld opgebouwd. "Continue to level" komt na minstens 10 s en niet voor alles klaar is; daarna begint het level direct. Gevolg op de iPhone: na het herladen is de muziek pas te horen na een tik ("Tap anywhere for music").
 - Uitzoomen: op elke kaart kun je uitzoomen tot de hele kaart in beeld is (camera.js zoomMin). Onder zoom 0,4 tekent de grond met de lichte stukken (canvasgeheugen iPhone). Het weer blijft zichtbaar.

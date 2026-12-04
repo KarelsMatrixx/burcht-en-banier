@@ -193,8 +193,11 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   // Hoeveel plekken heeft je leger nu? Per kazerne perKazerne, nooit meer dan de grens van het level.
+  // Muster Hall (js/gilde.js): het leger mag groter zijn.
+  let gilde = null;
   function legerMax() {
-    return perKazerne ? Math.min(maxLevel, perKazerne * aantalKazernes()) : maxLevel;
+    const basis = perKazerne ? Math.min(maxLevel, perKazerne * aantalKazernes()) : maxLevel;
+    return gilde ? Math.round(basis * gilde.keer('leger')) : basis;
   }
 
   // Lege tekst als je deze soldaat kunt opleiden, anders de reden.
@@ -744,7 +747,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
 
   return {
     gekozenHoog: () => gekozen().some(isHoog),
-    soorten, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand, plekkenVan, boerenVan, aantalVan,
+    soorten, zetGilde(g) { gilde = g; }, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand, plekkenVan, boerenVan, aantalVan,
     vergeetHeld: () => { heldGekocht = null; heldTerug = 0; },   // alleen voor tests
     heldTerugOver: () => (heldGekocht && !held() ? Math.ceil(heldTerug / stappenPerSeconde) : 0),
     set opHeldTerug(f) { opHeldTerug = f || (() => {}); },

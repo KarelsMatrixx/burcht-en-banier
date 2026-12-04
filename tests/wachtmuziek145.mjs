@@ -24,6 +24,7 @@ check('hoofdmenu: soundtrack speelt', s.muziek === 'soundtrack' && voor >= 5, JS
 // 0.149.0: een level kiezen herlaadt meteen; het verhaalbeeld is het laadscherm. Na het herladen zwijgt de
 // muziek tot een tik (zoals op de iPhone), daarna speelt de soundtrack op het verhaalbeeld en de briefing.
 await p.tap('#titel-campagne'); await p.waitForTimeout(800);
+await p.locator('.keuze-kaart', { hasText: 'Search for Wessel' }).click(); await p.waitForTimeout(800);
 await Promise.all([p.waitForNavigation({ timeout: 20000 }), p.evaluate(() => { document.querySelector('.punt[data-id="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); })]);
 await p.waitForFunction(() => !document.getElementById('verhaalbeeld').hidden, null, { timeout: 10000 });
 const begin = Date.now();
