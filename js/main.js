@@ -52,7 +52,7 @@ import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
 import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
-import { beloonLevel } from './schatkist.js';
+import { beloonLevel, heeft as inKist } from './schatkist.js';
 import * as winkel from './winkel.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
@@ -142,6 +142,10 @@ async function start() {
   assets.meldingen.forEach((tekst) => ui.toonMelding(tekst, { soort: 'uitleg' }));
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.
   const mag = ontgrendeld(missies.campagne, missie ? missie.id : null);
+  // Het Architectengilde en de vier wonderen van Otger krijg je door level 10 te winnen; in vrij spel en Standard
+  // gelden ze pas als je level 10 gewonnen hebt. De andere zes wonderen koop je in de Store (js/winkel.js).
+  const gildeMag = (sleutel = 'gilde') => (missie ? mag(sleutel) : voortgang().includes(10));
+  const wonderDicht = (w) => (w.wonder.winkel ? (inKist(`wonder:${w.sleutel}`) ? '' : 'buy it in the Store first') : gildeMag(w.sleutel) ? '' : 'win level 10 first');
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
   const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? { roodBouwt: true } : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
@@ -292,7 +296,7 @@ async function start() {
   const gilde = maakGilde({ kaart, bouwwerken });
   economie.zetGilde(gilde);
   const bouwer = maakBouwer({
-    kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
+    kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, beschikbaar: (werk) => (werk.wonder ? wonderDicht(werk) : werk.sleutel === 'gilde' && !gildeMag() ? 'you can build this after level 10' : ''), bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
     opVerandering: () => {
       gilde.ververs(true);
       naBouw();
@@ -533,7 +537,7 @@ async function start() {
   ui.maakBouwbalk(
     groepen,
     [
-      ...Object.values(bouwwerken).filter((werk) => werk.groep !== 'gilde' && mag(werk.sleutel) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
+      ...Object.values(bouwwerken).filter((werk) => werk.groep !== 'gilde' && (werk.sleutel === 'gilde' ? gildeMag() : mag(werk.sleutel)) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
       { sleutel: SLOOP, naam: 'Demolish' },
     ],
     kiesBouw,
@@ -653,7 +657,7 @@ async function start() {
       ui.toonKazerne({
         open: true,
         kop: { titel: gebouw.naam, chips: [{ icoon: 'goud', tekst: String(economie.voorraad.goud), titel: 'Gold' }] },
-        regels: [kazerneBericht || 'Ten wonders, each with a power of its own. Pick one, then place it on the map. Every wonder can be built once.'],
+        regels: [kazerneBericht || 'Ten wonders, each with a power of its own. Pick one, then place it on the map. Every wonder can be built once. Six of them you buy in the Store.'],
         knoppen: gilde.wonderen.map(wonderKaart),
       });
       return;
@@ -743,7 +747,7 @@ async function start() {
     };
   };
   // Architectengilde: het kaartje van een wonder (gebouwd? betaalbaar? wat doet het?).
-  const wonderReden = (w) => (gilde.gebouwd(w.sleutel) ? 'it is already built' : economie.tekort(w.kosten) ? `you lack ${economie.tekort(w.kosten)}` : '');
+  const wonderReden = (w) => (wonderDicht(w) ? wonderDicht(w) : gilde.gebouwd(w.sleutel) ? 'it is already built' : economie.tekort(w.kosten) ? `you lack ${economie.tekort(w.kosten)}` : '');
   const wonderKaart = (w) => {
     let figuur = null;
     try { figuur = assets.haal(OBJECT_ASSET[w.soort]).beeld; } catch (fout) { figuur = null; }
@@ -754,7 +758,7 @@ async function start() {
       kort: `${w.kosten.goud || 0} gold +`, tip: w.tip, rol: w.wonder.rol, waarden: [],
       kostDelen: Object.entries(w.kosten).map(([g, n]) => ({ icoon: g, tekst: `${n} ${g === 'goud' ? 'gold' : economie.kostTekst({ [g]: n }).replace(/^\d+\s*/, '')}`, kort: (economie.voorraad[g] || 0) < n })),
       goudKort: (economie.voorraad.goud || 0) < (w.kosten.goud || 0), aantal: 0, waarom: reden,
-      knopTekst: gebouwd ? `${w.naam} stands` : `Build ${w.naam}`,
+      knopTekst: wonderDicht(w) ? (w.wonder.winkel ? 'In the Store' : 'Win level 10') : gebouwd ? `${w.naam} stands` : `Build ${w.naam}`,
     };
   };
   const sluitKazerne = () => {

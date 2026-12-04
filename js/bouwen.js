@@ -33,7 +33,7 @@ export async function laadBouwwerken() {
 
 // opVerandering wordt aangeroepen na elke keer bouwen of slopen, zodat
 // het kasteel bewaard kan worden.
-export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0 }) {
+export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0, beschikbaar = null }) {
   const B = kaart.breedte;
 
   // Bij elke soort op de kaart het bouwwerk uit bouwwerken.json.
@@ -44,6 +44,8 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
   // Geeft een lege tekst als dit bouwwerk hier mag staan, anders de reden.
   function waaromNiet(x, y, werk) {
     if (!binnenKaart(kaart, x, y)) return 'this is off the map';
+    // beschikbaar: het spel kan een bouwwerk nog dicht houden (wonderen uit de Store of van level 10)
+    if (werk && beschikbaar) { const nee = beschikbaar(werk); if (nee) return nee; }
     // Staat het erts dat dit werk nodig heeft nergens op de kaart (level 9: geen koper), dan zeggen we dat meteen.
     if (werk && werk.dichtbij && werk.dichtbij.geenOpKaart && !kaart.object.includes(werk.dichtbij.soort)) return werk.dichtbij.geenOpKaart;
     const i = y * B + x;

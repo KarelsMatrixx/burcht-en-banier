@@ -2062,3 +2062,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .slag-links .slag-tegel { flex-shrink: 0; }
 .slag-stijl { font: italic 11px/1.3 Georgia, 'Times New Roman', serif; color: #e8d7a8; text-align: center; min-height: 3.9em; }
 .slag-stijl strong { display: block; font-style: normal; color: #f7ecd0; letter-spacing: 0.04em; margin-bottom: 1px; }
+/* Store: wonderen (0.156.0) */
+.winkel-wonder-beeld { position: relative; height: 128px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+.winkel-kaart.wonder .winkel-beeld { align-items: flex-end; padding-top: 6px; }
+.winkel-leeg { padding: 24px; opacity: 0.7; }
