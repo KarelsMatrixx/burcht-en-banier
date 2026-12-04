@@ -811,6 +811,8 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
   color: #f7ecd0; text-shadow: 0 2px 0 #0b1a3a, 0 0 6px #0b1a3a;
 }
+/* 0.160.4: het lint van de levelkaart is langer, zodat "The Search for Wessel" er ruim op past. */
+#kaart-kop { width: 440px; aspect-ratio: 1024 / 187; background-image: url('../beelden/hud/lint_blauw_lang.webp'); }
 /* Terug: een houten medaillon met een gouden pijl, linksboven. */
 .medaillon-terug {
   position: absolute;

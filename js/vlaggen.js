@@ -24,9 +24,12 @@ const VLAGGEN = [
 
 const klem = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// 0.160.4: de nieuwe achtergrond (beelden/titel/achtergrond.webp) heeft zijn eigen geschilderde vlaggen; de losse vlaggen blijven in de map staan maar worden niet meer getekend.
+const UIT = true;
+
 export function maakVlaggen(scherm, kader) {
   const doek = document.getElementById('titel-vlaggen');
-  if (!doek) return { zet() {} };
+  if (!doek || UIT) return { zet() {} };
   const g = doek.getContext('2d');
   const minderBeweging = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let klaar = false, aan = false, raf = 0, laatste = 0, t0 = 0;

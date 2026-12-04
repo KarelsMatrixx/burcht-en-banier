@@ -1,3 +1,9 @@
+## 0.160.4: nieuwe achtergrond beginscherm en langer lint op de levelkaart (4 december 2026)
+- Het beginscherm (en het wachtscherm bij het opstarten) gebruikt nu Karels nieuwe schilderij van het belegerde kasteel: beelden/titel/achtergrond.webp (1024 x 434). De oude achtergrond startscherm.webp staat er nog voor andere schermen.
+- Het schilderij heeft zijn eigen vlaggen, dus de losse wapperende vlaggen worden niet meer getekend (js/vlaggen.js UIT). De vlaggenplaatjes blijven in de map staan.
+- Het blauwe lint boven de levelkaart is langer (440 px, nieuw plaatje beelden/hud/lint_blauw_lang.webp), zodat de tekst The Search for Wessel er ruim op past. Alleen de levelkaart; het lint op andere schermen is hetzelfde gebleven.
+- Let op: het nieuwe schilderij is 1024 breed (het oude 2576), dus op een telefoonscherm iets zachter. Een grotere versie van Gemini kan later zonder codewijziging.
+
 ## 0.160.1: testgeschenk goud en diamanten (4 december 2026)
 - Eenmalig 10.000 Store-goud en 10.000 diamanten erbij bij het openen van het spel (js/schatkist.js, sleutel burcht-banier.geschenk.0.160). Een keer per opslag: Safari en de app op het beginscherm krijgen het elk een keer. Iedereen die het spel opent krijgt het. Mag later weer weg.
 ## 0.160.3: samengevoegd met winkelhelden en 0.160.2 (4 december 2026)

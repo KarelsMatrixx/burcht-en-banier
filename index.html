@@ -16,7 +16,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
 
   <link rel="stylesheet" href="css/stijl.css">
-  <link rel="preload" as="image" href="beelden/startscherm.webp">
+  <link rel="preload" as="image" href="beelden/titel/achtergrond.webp">
 
   <script>
     // Schermmaat (0.65.2). Op een iPhone, vooral bij het opstarten als app van het beginscherm, klopt de hoogte
@@ -124,7 +124,7 @@
 <body>
   <!-- Dekt het scherm af tot het spel klaar is, zodat je niet eerst de knoppen op een leeg veld ziet (0.77.1).
        Dezelfde achtergrond als het beginscherm; main.js haalt hem weg zodra het beginscherm of het spel er staat. -->
-  <div id="laden" aria-hidden="true"><img src="beelden/startscherm.webp" alt=""></div>
+  <div id="laden" aria-hidden="true"><img src="beelden/titel/achtergrond.webp" alt=""></div>
   <!-- 0.149.0: kies je een level, dan niet eerst het plaatje van het beginscherm, maar donker tot het verhaalbeeld er is. -->
   <script>try { if (sessionStorage.getItem('burcht-banier.toonBeeld') === '1') document.getElementById('laden').firstChild.remove(); } catch (e) { /* niet erg */ }</script>
   <!-- Opstart (0.126.0, js/opstart.js): logo van de studio, de eerste keer "Tap to begin" en het intro met Skip. -->
@@ -350,7 +350,7 @@
 
   <!-- Het beginscherm en de levelkaart (stap 19) -->
   <div id="titelscherm" hidden>
-    <img id="titel-beeld" src="beelden/startscherm.webp" alt="" decoding="async">
+    <img id="titel-beeld" src="beelden/titel/achtergrond.webp" alt="" decoding="async">
     <canvas id="titel-vlaggen" aria-hidden="true" hidden></canvas>
     <div id="titel-voorpagina">
       <h1 id="titel-logo"><img src="beelden/titel/logo.webp" alt="Aldervale" decoding="async"><span id="titel-ondertitel">Banners of the Vale</span></h1>
