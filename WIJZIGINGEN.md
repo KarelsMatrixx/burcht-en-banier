@@ -1,4 +1,4 @@
-## 0.156.0: wonderen in de Store (4 december 2026)
+## 0.156.1: wonderen in de Store (4 december 2026)
 - Level 10 geeft nu het Architectengilde en alleen de vier wonderen die Otger zelf gebruikt: Falcon Spire, Banner of Valor, Bulwark Obelisk en Sanctuary of Mercy (beloning in data/campagne.json). Karel noemde drie; Otger heeft er vier, dus dat zijn er vier.
 - De andere zes koop je in de Store, in een nieuw tabblad Wonders, met Store-goud: Hearth Hall 1000, Timber Cathedral 1000, Mason's Colossus 1000, Golden Granary 1500, Merchant's Exchange 2000, Muster Hall 2000 (veld wonder.winkel in data/bouwwerken.json; prijzen zijn schattingen van Claude, na te lezen). Eerste tik vraagt om bevestiging, tweede koopt. Gekocht is voor altijd van jou (js/schatkist.js bezit "wonder:<naam>").
 - In het gilde blijven alle tien kaartjes staan; een wonder dat je nog niet hebt zegt "In the Store" of "Win level 10" en laat zich niet plaatsen (js/bouwen.js beschikbaar).
