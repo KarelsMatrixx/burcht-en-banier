@@ -45,6 +45,7 @@ import { maakDoel } from './doel.js';
 import { maakLoodsen } from './loodsen.js';
 import { maakBevrijding } from './bevrijding.js';
 import { maakHulp } from './hulp.js';
+import { maakGilde } from './gilde.js';
 import { maakGevangene } from './gevangene.js';
 import { SOORT } from './eenheden.js';
 import { maakIjs } from './ijs.js';
@@ -243,9 +244,13 @@ async function start() {
     gevaar: () => !!(doel && doel.stand && doel.stand().onderweg > 0),
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'economie', toon: true }) });
   let naBouw = () => {};       // wordt hieronder ingevuld, als het gevecht er is
+  // Het Architectengilde (js/gilde.js): de wonderen werken in economie, leger en strijd.
+  const gilde = maakGilde({ kaart, bouwwerken });
+  economie.zetGilde(gilde);
   const bouwer = maakBouwer({
     kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
     opVerandering: () => {
+      gilde.ververs(true);
       naBouw();
       bewaar();
     },
@@ -253,6 +258,7 @@ async function start() {
   let naLeger = () => {};      // wordt verderop ingevuld, als de knoppen er zijn
   let legerOpen = null;        // legerbalk: welke groep openstaat (null = het begin)
   const leger = maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVerandering: bewaar, opLeger: () => naLeger() });
+  leger.zetGilde(gilde);
   economie.zetEters(() => leger.soldaten().length);   // soldaten eten ook
   // Het gevecht: de aanvallen van de rode heer, winnen en verliezen.
   let naStrijd = () => {};     // de cijfers in beeld bijwerken
@@ -460,7 +466,11 @@ async function start() {
     if (bouwLes && bouwLes.actief() && !bouwLes.magBevestig(bouw)) { geluid.speel('ui_denied'); return; }
     if (heldenLes && heldenLes.actief() && !heldenLes.magBevestig(bouw)) { geluid.speel('ui_denied'); return; }   // bouwles: pas als het klopt
     if (bouw.sleutel === SLOOP) geluid.speel(bouwer.sloop(bouw.begin.x, bouw.begin.y) ? 'build_demolish' : 'ui_denied');
-    else geluid.speel(bouwer.plaats(bouwwerken[bouw.sleutel], staat.schim.tegels.filter((t) => t.ok)) ? 'build_place' : 'ui_denied');
+    else {
+      const gelukt = bouwer.plaats(bouwwerken[bouw.sleutel], staat.schim.tegels.filter((t) => t.ok));
+      geluid.speel(gelukt ? 'build_place' : 'ui_denied');
+      if (gelukt && bouwwerken[bouw.sleutel].uniek) { ui.toonMelding(`${bouwwerken[bouw.sleutel].naam} stands: ${bouwwerken[bouw.sleutel].wonder.kort}.`, { soort: 'economie', toon: true }); kiesBouw(null); return; }
+    }
     bouw.begin = null;
     bouw.eind = null;
     toonBouw();
@@ -479,7 +489,7 @@ async function start() {
   ui.maakBouwbalk(
     groepen,
     [
-      ...Object.values(bouwwerken).filter((werk) => mag(werk.sleutel) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
+      ...Object.values(bouwwerken).filter((werk) => werk.groep !== 'gilde' && mag(werk.sleutel) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
       { sleutel: SLOOP, naam: 'Demolish' },
     ],
     kiesBouw,
@@ -595,6 +605,15 @@ async function start() {
       ui.toonKazerne({ open: false });
       return;
     }
+    if (gebouw.leidtOp === 'gilde') {
+      ui.toonKazerne({
+        open: true,
+        kop: { titel: gebouw.naam, chips: [{ icoon: 'goud', tekst: String(economie.voorraad.goud), titel: 'Gold' }] },
+        regels: [kazerneBericht || 'Ten wonders, each with a power of its own. Pick one, then place it on the map. Every wonder can be built once.'],
+        knoppen: gilde.wonderen.map(wonderKaart),
+      });
+      return;
+    }
     const volk = economie.bevolking();
     const isHeld = gebouw.leidtOp === 'held';
     ui.toonKazerne({
@@ -679,6 +698,21 @@ async function start() {
       tip: def.tip || '',
     };
   };
+  // Architectengilde: het kaartje van een wonder (gebouwd? betaalbaar? wat doet het?).
+  const wonderReden = (w) => (gilde.gebouwd(w.sleutel) ? 'it is already built' : economie.tekort(w.kosten) ? `you lack ${economie.tekort(w.kosten)}` : '');
+  const wonderKaart = (w) => {
+    let figuur = null;
+    try { figuur = assets.haal(OBJECT_ASSET[w.soort]).beeld; } catch (fout) { figuur = null; }
+    const reden = wonderReden(w);
+    const gebouwd = gilde.gebouwd(w.sleutel);
+    return {
+      sleutel: w.sleutel, naam: w.naam, kost: economie.kostTekst(w.kosten), kan: !reden, figuur,
+      kort: `${w.kosten.goud || 0} gold +`, tip: w.tip, rol: w.wonder.rol, waarden: [],
+      kostDelen: Object.entries(w.kosten).map(([g, n]) => ({ icoon: g, tekst: `${n} ${g === 'goud' ? 'gold' : economie.kostTekst({ [g]: n }).replace(/^\d+\s*/, '')}`, kort: (economie.voorraad[g] || 0) < n })),
+      goudKort: (economie.voorraad.goud || 0) < (w.kosten.goud || 0), aantal: 0, waarom: reden,
+      knopTekst: gebouwd ? `${w.naam} stands` : `Build ${w.naam}`,
+    };
+  };
   const sluitKazerne = () => {
     kazerneVak = -1;
     kazerneBericht = '';
@@ -686,6 +720,14 @@ async function start() {
   };
   ui.opKazerneSluit(sluitKazerne);
   ui.opOpleiden((sleutel) => {
+    // Architectengilde: een wonder kiezen sluit het paneel en zet je in bouwstand.
+    if (bouwwerken[sleutel] && bouwwerken[sleutel].wonder) {
+      const reden = wonderReden(bouwwerken[sleutel]);
+      if (reden) { geluid.speel('ui_denied'); kazerneBericht = `Not possible: ${reden}.`; toonKazerne(); return; }
+      sluitKazerne();
+      kiesBouw(sleutel);
+      return;
+    }
     if (heldenLes && heldenLes.actief() && leger.soorten[sleutel] && leger.soorten[sleutel].held && sleutel !== 'rutger') { geluid.speel('ui_denied'); return; }   // heldenles: eerst Rutger
     const reden = leger.leidOp(sleutel, kazerneVak, heldOpties(sleutel));
     if (reden) geluid.speel('ui_denied');
@@ -804,13 +846,13 @@ async function start() {
       knoppen: Object.keys(h.prijs).filter((n) => regels.grondstoffen[n] && (economie.voorraad[n] > 0 || economie.maakt(n))).map((n) => ({
         sleutel: n,
         naam: `${regels.grondstoffen[n].naam} (${economie.voorraad[n]})`,
-        kost: `${h.per} for ${h.prijs[n]} gold`,
+        kost: `${h.per} for ${economie.verkoopPrijs(n)} gold`,
         kan: economie.voorraad[n] >= h.per,
       })),
     }, (n) => {
       const reden = economie.verkoop(n);
       geluid.speel(reden ? 'ui_denied' : 'coins');
-      handelBericht = reden ? `Not possible: ${reden}.` : `Sold: ${h.per} ${regels.grondstoffen[n].naam.toLowerCase()} for ${h.prijs[n]} gold.`;
+      handelBericht = reden ? `Not possible: ${reden}.` : `Sold: ${h.per} ${regels.grondstoffen[n].naam.toLowerCase()} for ${economie.verkoopPrijs(n)} gold.`;
       toonHandel();
     });
   };
@@ -1617,6 +1659,7 @@ async function start() {
   const storm = missie && missie.storm ? maakStorm(missie.storm, {
     opMelding: (t, wie) => (wie === 'bartholt' ? ui.toonVerhaal({ naam: 'Bartholt', portret: 'bartholt', tekst: t }) : ui.toonMelding(t, { soort: 'uitleg' })),
   }) : null;
+  strijd.zetGilde(gilde, maakGilde({ kaart, bouwwerken, eigenaar: 2 }));
   if (storm) { strijd.zetStorm(storm); staat.storm = storm; }
   // Level 9: de valken van Falconer boven zijn toren (js/valken.js) en sporen in de sneeuw (js/sporen.js).
   const valken = missie && missie.valken ? maakValken({ kaart, strijd, leger, opMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }) }) : null;
@@ -2082,7 +2125,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 }

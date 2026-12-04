@@ -974,6 +974,26 @@
      "kampvuur",
      -3,
      -3
+    ],
+    [
+     "valkenspits",
+     -11,
+     11
+    ],
+    [
+     "schildobelisk",
+     -7,
+     -6
+    ],
+    [
+     "heldenbanier",
+     7,
+     -6
+    ],
+    [
+     "genezingstempel",
+     -7,
+     6
     ]
    ]
   },

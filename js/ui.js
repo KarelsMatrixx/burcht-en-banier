@@ -498,7 +498,7 @@ export function maakUi() {
     // Oud tekstje met de stats en kosten (nog gebruikt als er geen kostDelen zijn)
     if (!held && !(kies.kostDelen || []).length && kies.kosten) kosten.textContent = kies.kosten;
     const koop = balk.querySelector('.held-koop');
-    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : `Train ${kies.naam}`;
+    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : (kies.knopTekst || `Train ${kies.naam}`);
     koop.classList.toggle('kanniet', !kies.kan);
     const waarom = balk.querySelector('.held-waarom');
     waarom.textContent = !kies.kan && kies.waarom ? `Not now: ${kies.waarom}.` : '';

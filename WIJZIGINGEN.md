@@ -1,3 +1,11 @@
+## 0.149.0
+- Architectengilde (Architect Guild): na level 10 (en in vrij spel) bouw je het gilde bij Village (planken 60, steen 80, koper 20). Tik je het aan, dan opent een paneel zoals bij de barakken met tien wonderen (js/gilde.js, js/kunst.js tekenWonder, data/bouwwerken.json groep gilde). Elk wonder kun je maar een keer bouwen en is duur (100 tot 400 per grondstof en 150 tot 400 goud; een voorraadkamer houdt 150 per grondstof vast).
+- De tien wonderen en hun effect: Hearth Hall (boeren 2x zo snel, hele kaart), Timber Cathedral (houthakker en zager 2x, 14 tegels), Mason's Colossus (steengroeve en kopermijn 2x, 14), Golden Granary (tarwe, fruit, brood, hop en vis 2x, 14), Merchant's Exchange (verkopen 2x goud, hele kaart), Falcon Spire (boogschutters en kruisbogen 2x bereik, 14), Banner of Valor (soldaten 1,5x schade, 12), Bulwark Obelisk (bouwwerken de helft van de schade, 12), Sanctuary of Mercy (soldaten herstellen 3 procent leven per seconde, 10), Muster Hall (legergrootte 1,5x, hele kaart).
+- Otger gebruikt het ook (level 10): hij heeft vier wonderen in zijn kasteel, Falcon Spire, Banner of Valor, Bulwark Obelisk en Sanctuary of Mercy. Ze werken voor zijn soldaten en muren, en je kunt ze slopen om het voordeel kwijt te raken (kastelen.json drie_ringen decor, js/strijd.js roodGilde).
+- Beloning level 10: Beul, Ravenmagier, Aleid en het gilde.
+- tests/gilde10.mjs (13), tests/gilde10_rood.mjs (7), screenshots tests/beeld10_gilde.mjs, tests/beeld_wonderen.mjs, tests/beeld10_roodwonderen.mjs.
+- Alle getallen (kosten, vermenigvuldigers, stralen, 3 procent herstel, plekken van Otgers wonderen) en alle Engelse teksten zijn schattingen van Claude en na te lezen. Balans niet gespeeld, de tekeningen zijn een eerste versie (eigen sprites volgen), niet op de iPhone gezien.
+
 ## 0.148.0
 - Level 10 (Mournkeep) is weer een gewoon bouwlevel (economie, bouwen, startgrondstoffen). De Laatste Mars (startleger, slapend kasteel, alarm, js/mars.js) is vervallen; de beschrijving bij 0.146.0 over geen economie en een startleger geldt niet meer.
 - De grote aanval: na 600 s stuurt Ottger 70 tot 140 man uit zijn eigen garnizoen tegen jouw burcht (het kasteel wordt dunner).

@@ -18,7 +18,7 @@
     "kasteel": "Castle",
     "grondstof": "Resources",
     "voedsel": "Food",
-    "dorp": "Village",
+    "dorp": "Village", "gilde": "Architect Guild",
     "leger": "Army"
   },
   "bouwwerken": {
@@ -68,6 +68,17 @@
     "magiertoren": { "naam": "Mystic Lodge", "groep": "leger",   "object": "MAGIERTOREN", "kosten": { "planken": 15, "steen": 15, "koper": 5 }, "leidtOp": "mystiek",
                      "tip": "The mystic barracks: train assassins, flameweavers, healers and wardens here. They cost two peasants." },
     "heldenzaal":  { "naam": "Hall of Heroes", "groep": "leger",  "object": "HELDENZAAL",  "kosten": { "planken": 20, "steen": 30 }, "leidtOp": "held",
-                     "tip": "The lords you defeated now serve you. Tap it to call one hero. Only one hero at a time; if he falls, you can call a new one." }
+                     "tip": "The lords you defeated now serve you. Tap it to call one hero. Only one hero at a time; if he falls, you can call a new one." },
+    "gilde": {"naam": "Architect Guild", "groep": "dorp", "object": "GILDE", "kosten": {"planken": 60, "steen": 80, "koper": 20}, "leven": 400, "leidtOp": "gilde", "tip": "The guild of master builders. Tap it to order a wonder: ten unique and very expensive buildings, each with its own power. Every wonder can be built once."},
+    "haardhal": {"naam": "Hearth Hall", "groep": "gilde", "object": "HAARDHAL", "kosten": {"planken": 120, "steen": 120, "hout": 120, "voedsel": 60, "goud": 150}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "volk", "keer": 2, "straal": 0, "kort": "Peasants arrive 2x as fast", "rol": "Population"}, "tip": "Peasants arrive twice as fast. The effect works everywhere on the map."},
+    "houtkathedraal": {"naam": "Timber Cathedral", "groep": "gilde", "object": "HOUTKATHEDRAAL", "kosten": {"hout": 250, "planken": 200, "steen": 100, "goud": 150}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "productie", "keer": 2, "straal": 14, "beroepen": ["houthakker", "zager"], "kort": "Woodcutters and sawmills work 2x as fast", "rol": "Wood"}, "tip": "Woodcutters and sawmills within 14 tiles work twice as fast."},
+    "steencolossus": {"naam": "Mason's Colossus", "groep": "gilde", "object": "STEENCOLOSSUS", "kosten": {"steen": 300, "planken": 150, "koper": 120, "hout": 100, "goud": 150}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "productie", "keer": 2, "straal": 14, "beroepen": ["steenhouwer", "mijnwerker"], "kort": "Stone and copper mines work 2x as fast", "rol": "Mining"}, "tip": "Stone mines and copper mines within 14 tiles work twice as fast."},
+    "korenschuur": {"naam": "Golden Granary", "groep": "gilde", "object": "KORENSCHUUR", "kosten": {"hout": 150, "planken": 150, "steen": 120, "koper": 40, "goud": 200}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "productie", "keer": 2, "straal": 14, "beroepen": ["fruitteler", "tarweboer", "bakker", "hopboer", "visser"], "kort": "Farms, orchards and bakeries work 2x as fast", "rol": "Food"}, "tip": "Wheat farms, orchards, bakeries, hop farms and fishermen within 14 tiles work twice as fast."},
+    "beurs": {"naam": "Merchant's Exchange", "groep": "gilde", "object": "BEURS", "kosten": {"steen": 200, "planken": 180, "koper": 100, "goud": 400}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "handel", "keer": 2, "straal": 0, "kort": "Sales pay 2x gold", "rol": "Trade"}, "tip": "Everything you sell at a storehouse pays twice as much gold. The effect works everywhere on the map."},
+    "valkenspits": {"naam": "Falcon Spire", "groep": "gilde", "object": "VALKENSPITS", "kosten": {"steen": 260, "planken": 150, "koper": 100, "hout": 100, "goud": 250}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "bereik", "keer": 2, "straal": 14, "kort": "Archers shoot 2x as far", "rol": "Range"}, "tip": "Your archers and crossbowmen within 14 tiles shoot twice as far."},
+    "heldenbanier": {"naam": "Banner of Valor", "groep": "gilde", "object": "HELDENBANIER", "kosten": {"planken": 200, "hout": 200, "steen": 150, "koper": 80, "goud": 300}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "schade", "keer": 1.5, "straal": 12, "kort": "Soldiers deal 1.5x damage", "rol": "Offense"}, "tip": "Your soldiers within 12 tiles deal half as much damage again (x1.5)."},
+    "schildobelisk": {"naam": "Bulwark Obelisk", "groep": "gilde", "object": "SCHILDOBELISK", "kosten": {"steen": 350, "planken": 120, "koper": 150, "goud": 300}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "bouw", "keer": 0.5, "straal": 12, "kort": "Buildings take half damage", "rol": "Defense"}, "tip": "Walls, gates, towers and buildings within 12 tiles take half the damage."},
+    "genezingstempel": {"naam": "Sanctuary of Mercy", "groep": "gilde", "object": "GENEZINGSTEMPEL", "kosten": {"steen": 250, "planken": 200, "voedsel": 100, "koper": 60, "goud": 250}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "heling", "keer": 0.03, "straal": 10, "kort": "Soldiers heal 3% per second", "rol": "Healing"}, "tip": "Your soldiers within 10 tiles heal 3 percent of their life every second."},
+    "verzamelhal": {"naam": "Muster Hall", "groep": "gilde", "object": "VERZAMELHAL", "kosten": {"steen": 250, "planken": 200, "hout": 200, "koper": 100, "goud": 350}, "vereist": "GILDE", "uniek": true, "wonder": {"effect": "leger", "keer": 1.5, "straal": 0, "kort": "Army size 1.5x", "rol": "Army"}, "tip": "Your army can be half as big again (x1.5). The effect works everywhere on the map."}
   }
 }

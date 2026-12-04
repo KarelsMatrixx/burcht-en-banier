@@ -1,0 +1,53 @@
+// Level 10 Mournkeep: gewoon bouwlevel, 300 verdedigers, de grote aanval van Ottger, hulp van drie helden (ook als je er al een kocht), Aleid, Start over.
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { autoVerder } from './hulp_beeld.mjs';
+import { spawn } from 'child_process';
+const srv = spawn('python3', ['-m', 'http.server', '8329'], { cwd: '/home/claude/burcht-en-banier', stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' })).newPage();
+await autoVerder(p);
+const fouten = []; p.on('pageerror', (e) => fouten.push(String(e)));
+let ok = 0, fout = 0;
+const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
+const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 60000 });
+await p.goto('http://localhost:8329/?x=' + Date.now()); await wacht();
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tipGesloten', '1'); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1, 2, 3, 4, 5, 6, 7, 8, 9] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 10 })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
+await p.reload(); await wacht();
+await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, null, { timeout: 60000 }).catch(() => {});
+if (await p.isVisible('#missie-begin')) await p.click('#missie-begin');
+const r = await p.evaluate(() => { const s = window.spel; const k = s.kaart; const B = k.breedte; const lijst = [];
+  for (let i = 0; i < k.object.length; i++) if (k.eigenaar[i] === 2 && k.object[i] >= 64 && k.object[i] <= 72) lijst.push({ vak: i, soort: k.object[i], x: i % B, y: Math.floor(i / B) });
+  const rg = s.strijd; return { lijst, keer: s.gilde.aantal() }; });
+check('Otger heeft vier wonderen', r.lijst.length === 4, JSON.stringify(r.lijst));
+check('jouw gilde telt ze niet mee', r.keer === 0, r.keer);
+const eff = await p.evaluate(() => { const s = window.spel; const k = s.kaart; const B = k.breedte; const w = {};
+  for (let i = 0; i < k.object.length; i++) if (k.eigenaar[i] === 2 && k.object[i] >= 64 && k.object[i] <= 72) w[k.object[i]] = { x: (i % B) + 0.5, y: Math.floor(i / B) + 0.5, vak: i };
+  const hier = s.strijd.alleVijanden().filter((e) => !e.dood && !e.torenPost && e.krijg);
+  return { w, n: hier.length }; });
+console.log(JSON.stringify(eff.w));
+// Zet een vijandelijke boogschutter bij de Falcon Spire en een zwaardvechter bij de heldenbanier en kijk wat er gebeurt.
+const e2 = await p.evaluate(() => { const s = window.spel; const k = s.kaart; const B = k.breedte; const ids = { valk: 68, banier: 69, obelisk: 70, tempel: 71 }; const pos = {};
+  for (let i = 0; i < k.object.length; i++) for (const [n, id] of Object.entries(ids)) if (k.eigenaar[i] === 2 && k.object[i] === id) pos[n] = { x: (i % B) + 0.5, y: Math.floor(i / B) + 0.5, vak: i };
+  const sch = s.strijd.alleVijanden().find((e) => !e.dood && !e.torenPost && e.krijg && /boog|kruis/.test(e.vijand || ''));
+
+  const oud = { x: sch.x, y: sch.y }; sch.x = pos.valk.x + 2; sch.y = pos.valk.y; const ver = s.strijd.bereikVan(sch);
+  const rond = s.strijd.alleVijanden().filter((e) => !e.dood && !e.torenPost && e.krijg && !e.krijg.def.koning && Math.hypot(e.x - pos.tempel.x, e.y - pos.tempel.y) <= 8);
+  for (const e of rond) e.leven = Math.max(1, Math.floor((e.levenMax || e.krijg.def.leven) / 2));
+  const l0 = rond.reduce((t, e) => t + e.leven, 0); const rondIds = rond.map((e) => e.id);
+  return { pos, l0, ids: rondIds, schId: sch.id, ver }; });
+check('alle vier plekken gevonden', Object.keys(e2.pos).length === 4, JSON.stringify(e2.pos));
+await p.waitForTimeout(3500);
+const e3 = await p.evaluate(([zid, sid, ids]) => { const s = window.spel; const al = s.strijd.alleVijanden(); const zw = al.find((e) => e.id === zid); const sch = al.find((e) => e.id === sid);
+  return { n: ids.length, l: al.filter((e) => ids.includes(e.id)).reduce((t, e) => t + e.leven, 0), bereikKeer: sch ? sch.bereikKeer : -1, bereik: sch ? s.strijd.bereikVan(sch) : -1 }; }, [e2.zwId, e2.schId, e2.ids]);
+check('Sanctuary of Mercy geneest zijn soldaten', e3.l > e2.l0, JSON.stringify([e2.l0, e3]));
+check('Falcon Spire: zijn boogschutter schiet 2x zo ver', e3.bereikKeer >= 2, JSON.stringify(e3));
+// Slopen: beschadig de Bulwark Obelisk tot hij valt.
+const e4 = await p.evaluate((pos) => { const s = window.spel; const vak = pos.obelisk.vak; const v0 = s.strijd.bouwSchade(vak); let n = 0;
+  while (s.kaart.object[vak] === 70 && n < 400) { s.strijd.beschadig(vak, 500); n++; } return { n, weg: s.kaart.object[vak] !== 70 }; }, e2.pos);
+check('Otgers wonder is te slopen', e4.weg, JSON.stringify(e4));
+await p.waitForTimeout(1200);
+const e5 = await p.evaluate(() => { const g = window.spel; return window.spel.strijd.alleVijanden().length; });
+check('geen paginafouten', fouten.length === 0, fouten.join('|'));
+console.log(`${ok} goed, ${fout} fout`);
+await b.close(); srv.kill();
