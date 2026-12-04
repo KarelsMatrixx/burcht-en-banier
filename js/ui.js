@@ -48,7 +48,7 @@ export function maakUi() {
   // Alle portretten meteen bij de start laden en uitpakken (0.130.1), zodat
   // Bartholt en de helden direct te zien zijn als een kaartje of de heldenzaal
   // opengaat. De Image-objecten blijven bewaard, dan gooit de browser ze niet weg.
-  const PORTRETTEN = ['aleid', 'bartholt', 'beul', 'brandt', 'everhard', 'gesina', 'hademar', 'ingeborg', 'karel', 'karel_boos', 'karel_rouw', 'lambrecht', 'ludolf', 'mechteld', 'ottger', 'ottger_boos', 'ottger_verdriet', 'ravenmagier', 'reinout', 'rutger', 'valkenier', 'wessel', 'wessel_bang', 'wessel_blij'];
+  const PORTRETTEN = ['aleid', 'amara', 'bartholt', 'beul', 'brandt', 'dirk', 'everhard', 'gesina', 'hademar', 'hugo', 'ingeborg', 'karel', 'karel_boos', 'karel_rouw', 'lambrecht', 'ludolf', 'lysbet', 'mechteld', 'morwen', 'odila', 'ottger', 'ottger_boos', 'ottger_verdriet', 'ravenmagier', 'reinout', 'rutger', 'valkenier', 'wessel', 'wessel_bang', 'wessel_blij'];
   const portretVoorraad = PORTRETTEN.map((naam) => {
     const img = new Image();
     img.src = `beelden/portretten/${naam}.jpg`;
@@ -498,7 +498,7 @@ export function maakUi() {
     // Oud tekstje met de stats en kosten (nog gebruikt als er geen kostDelen zijn)
     if (!held && !(kies.kostDelen || []).length && kies.kosten) kosten.textContent = kies.kosten;
     const koop = balk.querySelector('.held-koop');
-    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : (kies.knopTekst || `Train ${kies.naam}`);
+    koop.textContent = held ? `Buy ${kies.naam.replace(/^(Sister|Sir|Master) /, '').split(' ')[0]} · ${kies.prijs}` : (kies.knopTekst || `Train ${kies.naam}`);
     koop.classList.toggle('kanniet', !kies.kan);
     const waarom = balk.querySelector('.held-waarom');
     waarom.textContent = !kies.kan && kies.waarom ? `Not now: ${kies.waarom}.` : '';

@@ -683,7 +683,7 @@ async function start() {
         gebouw.leidtOp === 'held' ? `${gebouw.naam}. Gold: ${economie.voorraad.goud}. A hero takes no army place and no peasant.` : `${gebouw.naam}. Army places: ${leger.plekken()} of ${leger.max}. Gold: ${economie.voorraad.goud}. Idle peasants: ${Math.max(0, volk.vrij)}.`,
         kazerneBericht || (gebouw.leidtOp === 'held' ? (leger.heldStand() ? (leger.held() ? `${leger.soorten[leger.heldStand().sleutel].naam} is your hero. One hero per game: if he falls, he returns here after 3 minutes.` : `${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns here in ${klok(leger.heldTerugOver())}.`) : 'Call one hero for gold. One hero per game, so choose well: if he falls, he returns here after 3 minutes.') : gebouw.leidtOp === 'mystiek' ? 'Mystic soldiers cost gold, copper and two idle peasants.' : gebouw.leidtOp === 'belegering' ? 'Siege gear costs gold, planks and one idle peasant. Ladder bearers are trained at the barracks.' : gebouw.leidtOp === 'stal' ? 'A mounted knight costs gold, copper, wheat and one idle peasant. Each stable holds five horses and needs a horse keeper.' : 'A soldier costs gold and one idle peasant.'),
       ],
-      knoppen: Object.values(leger.soorten).filter((def) => mag(def.sleutel) && (def.kazerne || 'klassiek') === (gebouw.leidtOp === true ? 'klassiek' : gebouw.leidtOp)).map((def) => ({ sleutel: def.sleutel, naam: def.naam, kost: economie.kostTekst(def.kosten), kan: !leger.waaromNiet(def.sleutel, heldOpties(def.sleutel)) && !(def.held && heldenLes && heldenLes.actief() && def.sleutel !== 'rutger'), ...(def.held ? heldKaart(def) : soldaatKaart(def)) })),
+      knoppen: Object.values(leger.soorten).filter((def) => mag(def.sleutel) && (!def.winkel || inKist(def.winkel)) && (def.kazerne || 'klassiek') === (gebouw.leidtOp === true ? 'klassiek' : gebouw.leidtOp)).map((def) => ({ sleutel: def.sleutel, naam: def.naam, kost: economie.kostTekst(def.kosten), kan: !leger.waaromNiet(def.sleutel, heldOpties(def.sleutel)) && !(def.held && heldenLes && heldenLes.actief() && def.sleutel !== 'rutger'), ...(def.held ? heldKaart(def) : soldaatKaart(def)) })),
     });
   };
   // Level 9 (heldenles): Rutger is gratis. In de les mag alleen Rutger.
@@ -698,7 +698,7 @@ async function start() {
     const bouw = def.schadeBouw || 0;
     const schade = def.schade || 0;
     return [
-      { naam: 'Life', tekst: getal(def.leven || 0), n: def.leven || 0 },
+      { naam: 'Life', tekst: def.onkwetsbaar ? 'Cannot die' : getal(def.leven || 0), n: def.leven || 0 },
       def.alleenBouw ? { naam: 'Wall damage', tekst: getal(bouw), n: bouw } : { naam: 'Damage', tekst: schade > 0 ? `${getal(schade)}${bouw && bouw !== schade ? ` (walls ${getal(bouw)})` : ''}` : '0', n: Math.max(schade, bouw) },
       { naam: 'Range', tekst: getal(def.bereik || 0), n: def.bereik || 0 },
       { naam: 'Speed', tekst: getal(def.snelheid || 0), n: def.snelheid || 0 },

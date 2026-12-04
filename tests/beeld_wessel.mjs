@@ -31,6 +31,7 @@ const tik = async (ox, oy) => { const punt = await p.evaluate(async ([z, ox, oy]
     const sc = s.camera.wereldNaarScherm(w.x, w.y); const r = document.querySelector('canvas').getBoundingClientRect(); return { x: r.left + sc.x, y: r.top + sc.y }; }, [zaal, ox, oy]);
   await p.waitForTimeout(300); await p.touchscreen.tap(punt.x, punt.y); await p.waitForTimeout(600); };
 for (const [ox, oy] of [[0.5, 0.5], [0.5, 0.2], [0.3, 0.5], [0.5, 0.8]]) { await tik(ox, oy); if (await zichtbaar('.held-kaart')) break; }
+await p.evaluate(() => { const k = [...document.querySelectorAll('.held-kaart')].find((e) => /Wessel/.test(e.textContent)); if (k) k.click(); }); await p.waitForTimeout(500);
 await p.screenshot({ path: '/home/claude/shots/wessel_hall.png' });
 await p.click('#leger-sluit'); await p.waitForTimeout(400);
 await p.evaluate(async () => { const iso = await import('/js/iso.js'); const s = window.spel; const h = s.leger.held(); const w = iso.rasterNaarWereld(h.x, h.y); s.camera.zetZoom(2.4); s.camera.kijkNaar(w.x, w.y); });

@@ -12,11 +12,11 @@ import { tekenWonder } from './kunst.js';
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
 export const WINKELHELDEN = [
-  { sleutel: 'held:odila', naam: 'Sister Odila', bij: 'of the Lantern', rol: 'Healer', diamanten: 50, beeld: true, kleur: '#d9a63a',
+  { sleutel: 'held:odila', speelbaar: true, naam: 'Sister Odila', bij: 'of the Lantern', rol: 'Healer', diamanten: 50, beeld: true, kleur: '#d9a63a',
     passief: 'Your soldiers near her slowly heal.', ability: 'Sanctuary', abilityTekst: 'Heals all your soldiers around her.' },
-  { sleutel: 'held:dirk', naam: 'Sir Dirk', bij: 'Stormhoof', rol: 'Cavalry hero', diamanten: 70, beeld: true, kleur: '#7d8790',
+  { sleutel: 'held:dirk', speelbaar: true, naam: 'Sir Dirk', bij: 'Stormhoof', rol: 'Cavalry hero', diamanten: 70, beeld: true, kleur: '#7d8790',
     passief: 'The fastest hero. Riders near him move faster.', ability: 'Thunder Charge', abilityTekst: 'Charges his target and knocks down enemies around it.' },
-  { sleutel: 'held:morwen', naam: 'Morwen', bij: 'Silverwake', rol: 'Moon witch', diamanten: 90, beeld: true, kleur: '#4a5fa8',
+  { sleutel: 'held:morwen', speelbaar: true, naam: 'Morwen', bij: 'Silverwake', rol: 'Moon witch', diamanten: 90, beeld: true, kleur: '#4a5fa8',
     passief: 'Enemies near her move slower.', ability: 'Moonveil', abilityTekst: 'Archers cannot hit your soldiers around her for a while.' },
   { sleutel: 'held:amara', naam: 'Amara', bij: 'of the Golden Mane', rol: 'Lion tamer', diamanten: 200, beeld: true, kleur: '#c98a1e',
     passief: 'Her lion walks beside her and attacks her target.', ability: 'Roar', abilityTekst: 'Amara and her lion freeze nearby enemies with fear.' },
@@ -135,7 +135,7 @@ function tekenHelden(inhoud) {
     if (heeft) {
       knop.textContent = 'Owned';
       knop.disabled = true;
-      kaart.append(maak('div', 'winkel-later', 'Joins your Hall of Heroes in a coming update.'));
+      kaart.append(maak('div', 'winkel-later', h.speelbaar ? 'Ready in your Hall of Heroes.' : 'Joins your Hall of Heroes in a coming update.'));
     } else {
       const wacht = bevestig && bevestig.sleutel === h.sleutel && bevestig.tot > performance.now();
       if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag('diamant', h.diamanten)); }

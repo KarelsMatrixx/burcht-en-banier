@@ -1,3 +1,9 @@
+## 0.158.1: Wessel Young kan niet dood en doet geen schade (4 december 2026)
+- Wessel Young is onkwetsbaar: geen klap, pijl of ander geweld haalt nog leven van hem af, dus hij sneuvelt nooit en hoeft niet terug te komen na 3 minuten. Hij doet zelf ook geen schade meer, niet aan soldaten en niet aan bouwwerken (schade 0, vlaggen onkwetsbaar en geenSchade in data/economie.json).
+- Tekst in de kazerne bij de held aangepast: "A little boy who cannot be killed and cannot hurt anyone", en bij Life staat nu "Cannot die".
+- Zijn aura (50 procent minder schade binnen 6 tegels) en Plea for Peace blijven gelijk. Engelse teksten na te lezen.
+- Test tests/wessel10.mjs uitgebreid (12).
+
 ## 0.156.2: Wessel Young als held (4 december 2026)
 - Level 10 geeft nu ook Wessel Young als held in de Hall of Heroes (beloning "wesseljong" in data/campagne.json). In vrij spel en Standard is hij pas open na winst van level 10, net als het gilde en Otgers vier wonderen.
 - Wessel Young is een klein jongetje (zelfde figuur als in het verhaal), 800 goud, 160 leven, bijna geen schade. Passief (altijd aan): vijanden binnen 6 tegels van hem doen 50 procent minder schade (aura vijandMinder). Ability Plea for Peace (knop, elke 90 s): vijandelijke soldaten binnen 8 tegels houden 10 seconden op met vechten; ze blijven staan (zoals bij Brandts Snare, maar groter en langer).
@@ -1887,7 +1893,17 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Victory-tekst in Standard: "the enemy king" in plaats van "the red king".
 - Test standard154: 57 goed.
 
-## 0.157.0: Standard tegen een bot die zelf opbouwt (4 december 2026)
+## 0.158.0 (4 december 2026): winkelhelden Odila, Dirk en Morwen speelbaar
+- Drie helden uit de Store staan in de Hall of Heroes, alleen als je ze in de Store hebt gekocht (`winkel` in economie.json, filter in main.js). Voor goud op te roepen, zoals de andere helden.
+- Odila (1000 goud): eigen soldaten binnen 5 tegels genezen 0,8% per seconde (aura `helingSoldaten`); Sanctuary (120 s): iedereen van jou binnen 5 tegels 30% leven erbij.
+- Dirk (1500 goud), te paard: snelste held, charge (eerste klap na 5 tegels dubbel), kan niet klimmen; ruiters binnen 5 tegels 15% sneller (`ruiterSnelheid`); Thunder Charge (75 s): stormt tot 7 tegels naar zijn doel (de sprong van de berserker, laag) en wie binnen 2 tegels staat gaat 2 s omver.
+- Morwen (1750 goud): schiet maanlicht (bereik 7); vijanden binnen 4 tegels lopen 15% trager (`vijandTraag`, e.loopKeer in eenheden.js); Moonveil (120 s): 5 s lang kunnen schutters niemand van jou binnen 5 tegels raken.
+- Figuren in js/heren.js (odila, morwen) en js/soldaten.js (tekenRuiterHeld: appelgrauw paard, koperrood haar, lans).
+- Knop "Buy" laat Sister, Sir en Master weg. In de Store staat bij een gekochte held "Ready in your Hall of Heroes".
+- Alle waarden zijn startwaarden van Claude, na te lezen.
+- Test: tests/winkelhelden156.mjs (17).
+
+## 0.159.0 (deel 1): Standard tegen een bot die zelf opbouwt (4 december 2026)
 - In Standard is rood geen kant-en-klaar kasteel meer, maar een bot die net als jij begint: burcht en dorp, jouw beginvoorraad, geen muren en geen werken (kaartrecept `roodBouwt`, js/kaart.js).
 - Bouwplan van de bot (js/rood.js, `bouwt`): houthakker, boomgaard, steengroeve, woning, kazerne, daarna stuk voor stuk een muurring met poort, vier hoektorens, muren en wachttorens, en meer werken en een tweede kazerne. Hij bouwt alleen wat hij kan betalen; hout of steen tekort koopt hij met goud (2 goud per stuk). Pas met een kazerne koopt hij soldaten; zijn aanvallen komen uit de kazerne.
 - Lijfwacht (Karels keuze): ridders rond zijn koning, zodat hij zonder muren niet meteen valt.
@@ -1896,15 +1912,15 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Test: tests/bot157.mjs (9 goed: kaal begin, lijfwacht per moeilijkheid, werken en kazerne na 3 min, ring rond na 12 min op Normal, bewaren, Hard sneller dan Easy). standard154 57, menu149 17, test_stap17 22, test_stap15 21 (bekende wisselvallige).
 - Open: aanvalsgrootte groeit nog niet mee met het rijkere Hard (doel komt uit het profiel); niet echt tegen de bot gespeeld.
 
-## 0.158.0: Standard: kies je tegenstander (4 december 2026)
+## 0.159.0 (deel 2): Standard: kies je tegenstander (4 december 2026)
 - In het keuzescherm van Standard staat boven de slagvelden een rij portretten: The Red Lord (altijd open) en de zeven helden uit de heldenzaal (Folkert Brandt, Mechteld Sevenwinds, Lambrecht Cooper, Rutger the Mad, Aleid of Whirlward, The Executioner, The Raven Mage). Een held gaat open als je het level wint waarin hij in de heldenzaal komt (8 of 10). Rechts staat de stijl van de gekozen tegenstander. Elke tegenstander op elke moeilijkheid.
 - data/tegenstanders.json (nieuw): per tegenstander plan (bouwvolgorde: evenwicht, snel, muren, bouwer), bouwtempo, leger (soldatensoorten naar zijn campagnelevel), tempo, sterkte, eerste aanval, belegering. Sterkte en tempo vermenigvuldigen met die van het slagveld; de moeilijkheid komt erbovenop.
 - De rode koning krijgt het uiterlijk, het leven en (Mechteld) de boog van die heer uit de campagne. The Executioner en The Raven Mage staan zelf als baas naast de burcht (de koning is dan de gewone rode heer).
 - rood.js: vier bouwplannen (PLANNEN). Modus en bewaard Standard-spel onthouden de tegenstander; eindscherm "Victory over ...!".
 - Tests: tests/tegen158.mjs (31 goed: kiezen, slot per held, elke tegenstander laadt, eigen leger, held bij de burcht, koopt soldaten van zijn soort), standard154 57, bot157 9, menu149 17.
 - Stijlen en getallen door Claude, naar de campagne; af te stellen na echt spelen.
-- (0.158.0, vervolg) Eigen architectuur per tegenstander (tegenstanders.json `bouwstijl`): Brandt jagerstenten en kampvuren, Lambrecht kranen, werkbanken, houtstapels, hamervlag en olietorens (moordgatentorens) op de hoeken, Rutger langhuis, kroegen, hopveld en runensteen, Aleid stallen, vlaggen en smederij, The Executioner smederij, graven en ijzeren poortgebouw, The Raven Mage magiertoren, raaftoren en graven, Mechteld tenten, vlaggen en kampvuur, The Red Lord vlaggen en smederij. Ze komen na de eerste kazerne om de drie bouwstappen.
+- (0.159.0, vervolg) Eigen architectuur per tegenstander (tegenstanders.json `bouwstijl`): Brandt jagerstenten en kampvuren, Lambrecht kranen, werkbanken, houtstapels, hamervlag en olietorens (moordgatentorens) op de hoeken, Rutger langhuis, kroegen, hopveld en runensteen, Aleid stallen, vlaggen en smederij, The Executioner smederij, graven en ijzeren poortgebouw, The Raven Mage magiertoren, raaftoren en graven, Mechteld tenten, vlaggen en kampvuur, The Red Lord vlaggen en smederij. Ze komen na de eerste kazerne om de drie bouwstappen.
 - Elke tegenstander bouwt een heldenzaal en kiest een held (`kiestHeld`): The Red Lord Aleid, Brandt Mechteld, Mechteld Brandt, Lambrecht Aleid, Rutger The Executioner, Aleid Lambrecht, The Executioner The Raven Mage, The Raven Mage The Executioner. De held gaat mee met een aanval zodra de zaal staat ("... rides with this attack!"), daarna 4 minuten rust; sloop je de zaal, dan komt hij niet meer.
 - tegen158: 47 goed (ook: bouwt in eigen stijl, held uit de heldenzaal gaat mee).
-- (0.158.0, vervolg) The Red Lord is weg (Karel: die bestaat niet). Je speelt altijd tegen een held. Mechteld is altijd open; de anderen gaan open met het level waarin je tegen ze vocht: Brandt na The Fen (4), Aleid na Stillwater (5), Lambrecht na Giant's Spine (6), Rutger na White Dike (8), The Executioner en The Raven Mage na Mournkeep (10). Een oud bewaard potje tegen 'rood' valt terug op de eerste held. tegen158 43 goed.
-- (0.158.0, vervolg) Modes zit nu, net als Battle, op slot tot level 3 gewonnen is (Karel); slotje op de knop en een melding. Eindscherm level 3: "Modes and Battle are now open in the main menu." Mechteld gaat open met level 2 (Modes komt toch pas na level 3). Tests aangepast: menu149 18, standard154 57, tegen158 43, bot157 9.
+- (0.159.0, vervolg) The Red Lord is weg (Karel: die bestaat niet). Je speelt altijd tegen een held. Mechteld is altijd open; de anderen gaan open met het level waarin je tegen ze vocht: Brandt na The Fen (4), Aleid na Stillwater (5), Lambrecht na Giant's Spine (6), Rutger na White Dike (8), The Executioner en The Raven Mage na Mournkeep (10). Een oud bewaard potje tegen 'rood' valt terug op de eerste held. tegen158 43 goed.
+- (0.159.0, vervolg) Modes zit nu, net als Battle, op slot tot level 3 gewonnen is (Karel); slotje op de knop en een melding. Eindscherm level 3: "Modes and Battle are now open in the main menu." Mechteld gaat open met level 2 (Modes komt toch pas na level 3). Tests aangepast: menu149 18, standard154 57, tegen158 43, bot157 9.
