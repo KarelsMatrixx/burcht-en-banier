@@ -1,0 +1,67 @@
+{
+  "_uitleg": "Endless (0.161.0): geen kasteel van rood, golven vanaf de rand van de kaart. Golf n (0 = de eerste): begin + erbij * n mannen, hoogstens max. leger: soort: aandeel (of {aandeel, vanaf} met vanaf = golfnummer, 0 is de eerste). belegering: soort: {vanaf, begin, erbij, max}, komt bovenop de mannen. kanten: hoeveel kanten van de kaart er hoogstens tegelijk aanvallen (1 erbij elke plekkenPer golven). zwaarElke: elke zoveel golven een zware golf met zwaarFactor keer zoveel mannen. Alle getallen zijn schattingen van Claude, afstelwerk na spelen.",
+  "eerste": 180,
+  "tussen": 75,
+  "begin": 5,
+  "erbij": 2,
+  "max": 70,
+  "plekkenPer": 4,
+  "kanten": 4,
+  "zwaarElke": 10,
+  "zwaarFactor": 1.5,
+  "leger": {
+    "ridder": 1,
+    "boogschutter": {
+      "aandeel": 0.6,
+      "vanaf": 2
+    },
+    "bijlridder": {
+      "aandeel": 0.5,
+      "vanaf": 4
+    },
+    "kruisboog": {
+      "aandeel": 0.4,
+      "vanaf": 7
+    },
+    "sluipmoordenaar": {
+      "aandeel": 0.2,
+      "vanaf": 10
+    },
+    "vlammenwever": {
+      "aandeel": 0.2,
+      "vanaf": 14
+    }
+  },
+  "belegering": {
+    "ram": {
+      "vanaf": 5,
+      "begin": 1,
+      "erbij": 0.25,
+      "max": 6
+    },
+    "ladder": {
+      "vanaf": 7,
+      "begin": 2,
+      "erbij": 0.3,
+      "max": 8
+    },
+    "katapult": {
+      "vanaf": 11,
+      "begin": 1,
+      "erbij": 0.2,
+      "max": 4
+    }
+  },
+  "beelden": [
+    "beelden/verhaal/level01.webp",
+    "beelden/verhaal/level02.webp",
+    "beelden/verhaal/level03.webp",
+    "beelden/verhaal/level04.webp",
+    "beelden/verhaal/level05.webp",
+    "beelden/verhaal/level06.webp",
+    "beelden/verhaal/level07.webp",
+    "beelden/verhaal/level08.webp",
+    "beelden/verhaal/level09.webp",
+    "beelden/verhaal/level10.webp"
+  ]
+}

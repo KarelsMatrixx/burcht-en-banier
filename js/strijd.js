@@ -116,7 +116,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     const y = m.y + 0.5;
     return { team, vx: m.x, vy: m.y, vak: m.y * B + m.x, x, y, leven, max: leven, afkoel: 0, rust: 0, plekken, doel: { burcht: true, team, x, y, straal: 1.5 } };
   }
-  const burchten = [maakBurcht(SPELER, R.burchtLeven), maakBurcht(VIJAND, R.roodBurchtLeven || R.burchtLeven)];
+  const burchten = [maakBurcht(SPELER, R.burchtLeven), maakBurcht(VIJAND, R.zonderRood ? 0 : R.roodBurchtLeven || R.burchtLeven)];   // 0.161.0: Endless (R.zonderRood) heeft geen burcht van rood
   const burcht = burchten[SPELER];   // die van jou
   const rood = burchten[VIJAND];     // die van de rode heer
   const thuis = kaart.start[SPELER];
@@ -3319,7 +3319,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       laatstenTijd = 0;
       golf++;
       burchtGemeld = false;
-      if (!heer && !R.proloog) opMelding(`Attack ${golf}! ${aantal} ${aantal === 1 ? 'enemy is' : 'enemies are'} coming at you from the red keep.`);
+      if (!heer && !R.proloog && !R.zonderRood) opMelding(`Attack ${golf}! ${aantal} ${aantal === 1 ? 'enemy is' : 'enemies are'} coming at you from the red keep.`);
     }
     // De veldheer maakt er een aanval van: groepen, timing, doelkeuze (alleen bij een echte aanval).
     if (veld && telAls && nieuw.length && (!eigenStart || plan) && !R.proloog && (heer || hutVak >= 0)) veld.plan(nieuw, { golf, hut: hutVak });
@@ -4027,7 +4027,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     // Een burcht die net is gevallen: dat merkt de koning.
     for (const b of burchten) {
-      if (b.leven > 0 || b.gemeldKapot) continue;
+      if (b.leven > 0 || b.gemeldKapot || (R.zonderRood && b.team === VIJAND)) continue;
       b.gemeldKapot = true;
       if (koningSleutel) opMelding(b.team === SPELER ? 'Your keep is destroyed! Your king is weaker now and no longer heals. Protect him.' : 'The red keep is destroyed: their king is weaker. Defeat him!');
     }

@@ -729,7 +729,7 @@ export function maakUi() {
     zetKeuzeTekst(tekst) { el('keuze-tekst').textContent = tekst; },
     // Standard (0.154.0): links de slagvelden als kleine kaartjes (een minikaart in ruitvorm), rechts de
     // moeilijkheid, Start en eventueel Continue. velden = [{ id, naam, teken: () => Promise<canvas>, willekeurig }].
-    toonSlagveldKeuze({ kop, velden, moeilijk, veld, moeilijkheid, verder, opKies, opStart, opVerder, tegenstanders = [], tegen = null }) {
+    toonSlagveldKeuze({ kop, velden, moeilijk, veld, moeilijkheid, verder, opKies, opStart, opVerder, tegenstanders = [], tegen = null, startTekst = 'Start battle' }) {
       el('keuze-kop').querySelector('strong').textContent = kop;
       el('keuze-tekst').textContent = '';
       const vak = el('keuze-kaarten');
@@ -779,6 +779,7 @@ export function maakUi() {
         naam.className = 'slag-naam';
         naam.textContent = v.naam;
         t.append(ruit, naam);
+        if (v.record) { const rc = document.createElement('span'); rc.className = 'slag-record'; rc.textContent = v.record; t.append(rc); }   // 0.161.0: Endless: je beste golf
         if (v.gewonnen) { const w = document.createElement('span'); w.className = 'slag-gewonnen'; w.setAttribute('aria-label', 'won'); ruit.appendChild(w); }
         if (v.dicht) { t.classList.add('dicht'); const slot = document.createElement('span'); slot.className = 'keuze-slot'; ruit.appendChild(slot); }
         t.addEventListener('click', () => {
@@ -794,6 +795,7 @@ export function maakUi() {
       const kopje = document.createElement('div');
       kopje.className = 'slag-kopje';
       kopje.textContent = 'Difficulty';
+      kopje.hidden = !moeilijk.length;   // Endless heeft geen moeilijkheid
       const rij = document.createElement('div');
       rij.className = 'keuze-rij';
       const graadKnoppen = moeilijk.map((b) => {
@@ -812,7 +814,7 @@ export function maakUi() {
       start.type = 'button';
       start.id = 'slag-start';
       start.className = 'slag-plank start';
-      start.textContent = 'Start battle';
+      start.textContent = startTekst;
       start.addEventListener('click', () => opStart(gekozen, graad));
       const stijl = document.createElement('div');
       stijl.className = 'slag-stijl';

@@ -1,3 +1,11 @@
+## 0.161.0: Modes > Endless (4 december 2026)
+- Endless is open in Modes (na level 3, net als Standard). Je kiest een slagveld, met dezelfde slotregel als Standard: de eigen velden één voor één, de campagnekaarten na winst van dat level. Geen held, geen moeilijkheid; onder elk slagveld staat je beste golf. Startknop "Start endless", Continue als er een potje loopt. Wacht je 10 seconden op een willekeurig verhaalbeeld, zonder lint en tekst.
+- Geen kasteel, werken of koning van rood (kaartrecept zonderRood, strijd.zonderRood). Vanaf de rand van de kaart komen golven (js/endless.js): tot vier plekken langs de rand, ver van jou, over land met je burcht verbonden. Golf 1 komt na 180 s, daarna elke 75 s nadat de vorige golf verslagen is. Golf n heeft 5 + 2 per golf mannen (hoogstens 70), elke tiende golf is zwaar (anderhalf keer zoveel). Nieuwe soorten komen erbij (boogschutters vanaf golf 3, bijlridders 5, kruisbogen 8, sluipmoordenaars 11, vlammenwevers 15) plus rammen, ladders en katapulten; vanaf golf 5 komen ze van meer kanten tegelijk (om de 4 golven een kant erbij).
+- Valt je koning, dan is het voorbij: "Your king has fallen", hoeveel golven je versloeg en je record op dit slagveld. Start over begint opnieuw, het record blijft (burcht-banier.endlessRecord, per slagveld). Herladen telt verder (burcht-banier.endless en burcht-banier.endless.stand), los van het Standard-spel.
+- Alle getallen staan in data/endless.json en zijn schattingen van Claude; echt spelen moet ze afstellen. Zonder verdediging verliest een speler golf 1 binnen 40 seconden na aankomst (gemeten in de test).
+- Nog niet: beloning in goud en diamanten voor de Store, eigen eindscherm met dit-slagveld-record-viering, een beeld per slagveld voor het laadscherm.
+- Test tests/endless161.mjs (23).
+
 ## 0.160.4: nieuwe achtergrond beginscherm en langer lint op de levelkaart (4 december 2026)
 - Het beginscherm (en het wachtscherm bij het opstarten) gebruikt nu Karels nieuwe schilderij van het belegerde kasteel: beelden/titel/achtergrond.webp (1024 x 434). De oude achtergrond startscherm.webp staat er nog voor andere schermen.
 - Het schilderij heeft zijn eigen vlaggen, dus de losse wapperende vlaggen worden niet meer getekend (js/vlaggen.js UIT). De vlaggenplaatjes blijven in de map staan.

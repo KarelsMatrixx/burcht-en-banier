@@ -11,6 +11,19 @@ const MODUS = 'burcht-banier.modus';
 const VOORTGANG = 'burcht-banier.campagne';
 export const STANDARD = 'burcht-banier.standard';             // het bewaarde Standard-spel (0.154.0)
 export const STANDARD_MODUS = 'burcht-banier.standardModus';  // bij welk slagveld en welke moeilijkheid dat spel hoort
+export const ENDLESS = 'burcht-banier.endless';               // het bewaarde Endless-spel (0.161.0)
+export const ENDLESS_MODUS = 'burcht-banier.endlessModus';    // bij welk slagveld dat spel hoort
+const ENDLESS_RECORD = 'burcht-banier.endlessRecord';          // { slagveld: hoogste aantal verslagen golven }
+export function endlessRecords() {
+  try { const r = JSON.parse(window.localStorage.getItem(ENDLESS_RECORD) || '{}'); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; } catch (fout) { return {}; }
+}
+// Zet een nieuw record als het hoger is. Geeft terug of het een nieuw record was.
+export function endlessRecordZet(veld, golven) {
+  const r = endlessRecords();
+  if (!(golven > (r[veld] || 0))) return false;
+  try { window.localStorage.setItem(ENDLESS_RECORD, JSON.stringify({ ...r, [veld]: golven })); } catch (fout) { return false; }
+  return true;
+}
 const VELDEN_GEWONNEN = 'burcht-banier.veldenGewonnen';     // slagvelden die je in Standard hebt gewonnen (0.156.0)
 export function veldenGewonnen() {
   try { const l = JSON.parse(window.localStorage.getItem(VELDEN_GEWONNEN) || '[]'); return Array.isArray(l) ? l : []; } catch (fout) { return []; }
@@ -60,6 +73,10 @@ export async function laadMissies() {
   const tg = await fetch('data/tegenstanders.json');
   if (!tg.ok) throw new Error('Kon data/tegenstanders.json niet laden.');
   m.tegenstanders = (await tg.json()).tegenstanders;
+  // Endless (0.161.0): hoe de golven groeien.
+  const en = await fetch('data/endless.json');
+  if (!en.ok) throw new Error('Kon data/endless.json niet laden.');
+  m.endless = await en.json();
   return m;
 }
 
@@ -104,6 +121,7 @@ export function leesModus(missies) {
   if (m && m.soort === 'vrij' && missies.profielen[m.profiel]) {
     // 0.154.0: Standard op een gekozen slagveld; zonder slagveld het oude vrij spel (oude opslag blijft werken).
     if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) {
+      if (m.endless) return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, endless: true };   // 0.161.0: Endless, zonder tegenstander
       const tegen = (missies.tegenstanders || []).some((t) => t.id === m.tegenstander) ? m.tegenstander : missies.tegenstanders[0].id;
       return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, tegenstander: tegen };
     }
@@ -129,6 +147,7 @@ export function missieGewonnen(id) {
 // Waar de bewaarde stand van deze modus staat.
 export function opslagSleutel(modus) {
   if (modus.soort === 'campagne') return `burcht-banier.missie.${modus.missie}`;
+  if (modus.endless) return ENDLESS;   // Endless heeft ook één bewaard spel
   if (modus.slagveld) return STANDARD;   // Standard heeft één bewaard spel; een nieuw potje begint schoon
   return modus.profiel === 'normaal' ? 'burcht-banier.kasteel.1' : `burcht-banier.vrij.${modus.profiel}`;
 }
@@ -179,6 +198,7 @@ function pasRoodToe(regels, rood) {
   // hoog: ladders passen niet, alleen een belegeringstoren.
   if (rood.hoog) regels.strijd.roodMuurHoog = true;
   if (Number.isFinite(rood.eersteAanval)) h.eersteAanval = rood.eersteAanval;
+  if (rood.zonderKasteel) regels.strijd.zonderRood = true;   // Endless: geen kasteel van rood, zijn burcht telt niet mee (js/endless.js)
   if (rood.geenKoning) regels.strijd.geenRoodKoning = true;   // White Dike: geen rode koning, de golven beslissen (js/golven.js)
   if (rood.geenHerbouw) h.geenHerbouw = true;   // rood herstelt zijn gesneuvelde muren en werken niet (Greyford)
   // begin: extra grondstoffen voor rood bij de start (bijvoorbeeld goud: een groter eerste leger).

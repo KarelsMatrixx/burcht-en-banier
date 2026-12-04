@@ -37,6 +37,7 @@ import { maakLegerLes } from './legerles.js';
 import { maakBouwLes } from './bouwles.js';
 import { maakHeldenLes } from './heldenles.js';
 import { maakGolven } from './golven.js';
+import { maakEndless } from './endless.js';
 import { maakZeeleven } from './zeeleven.js';
 import { maakHeerRoep } from './heerroep.js';
 import { maakFiguranten } from './figuranten.js';
@@ -54,7 +55,7 @@ import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
 import { beloonLevel, heeft as inKist } from './schatkist.js';
 import * as winkel from './winkel.js';
-import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
+import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
 async function laadLandschap(naam) {
@@ -85,7 +86,9 @@ async function start() {
   // 0.154.0: Standard op een slagveld uit data/slagvelden.json (kaartrecept, eigen zaad, landschap).
   const slagveld = !missie && modus.slagveld ? missies.slagvelden.find((v) => v.id === modus.slagveld) : null;
   // 0.158.0: tegen wie je speelt in Standard (data/tegenstanders.json).
-  const tegenstander = slagveld ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
+  // 0.161.0: Endless: hetzelfde slagveld, maar zonder kasteel en koning van rood; golven vanaf de rand (js/endless.js).
+  const endless = !!(slagveld && modus.endless);
+  const tegenstander = slagveld && !endless ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
   const tegenKoning = tegenstander && tegenstander.koning != null ? ((missies.campagne.find((c) => c.id === tegenstander.koning) || {}).rood || {}).koning || null : null;
 
   // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
@@ -111,7 +114,7 @@ async function start() {
     // 0.159.1: het beeld hoort bij de held tegen wie je speelt; zonder lint en tekst (Karel).
     const geladen = new Promise((ok) => { meldGeladen = ok; });
     vroegBeeld = ui.toonVerhaalbeeld({
-      beeld: (tegenstander && tegenstander.beeld) || 'beelden/verhaal/level10.webp', reserve: 'beelden/verhaal/level10.webp',
+      beeld: (tegenstander && tegenstander.beeld) || (endless && missies.endless.beelden && missies.endless.beelden.length ? missies.endless.beelden[Math.floor(Math.random() * missies.endless.beelden.length)] : 'beelden/verhaal/level10.webp'), reserve: 'beelden/verhaal/level10.webp',
       seconden: 10, wachtOp: geladen, vanzelf: true, zonderLint: true,
     });
     const dek = document.getElementById('laden');
@@ -163,7 +166,7 @@ async function start() {
   const wonderDicht = (w) => (w.wonder.winkel ? (inKist(`wonder:${w.sleutel}`) ? '' : 'buy it in the Store first') : gildeMag(w.sleutel) ? '' : 'win level 10 first');
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? { roodBouwt: true } : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (endless ? { zonderRood: true } : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -225,7 +228,7 @@ async function start() {
   const regels = await laadEconomie();
   // Vrij spel of een missie: de regels van die modus over de gewone regels heen.
   // 0.157.0: in Standard is rood een bot met een lijfwacht rond zijn koning (zonder muren is hij anders in het begin te makkelijk).
-  const botCfg = slagveld ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
+  const botCfg = slagveld && !endless ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
   // De tegenstander (0.158.0) legt zijn eigen stijl over het slagveld heen: sterkte en tempo vermenigvuldigen.
   const standaardRood = () => {
     const v = slagveld.rood || {}, t = (tegenstander && tegenstander.rood) || {};
@@ -239,7 +242,8 @@ async function start() {
       ...(tegenstander && tegenstander.held ? { helden: [tegenstander.held], ringGarnizoen: [] } : {}),
     };
   };
-  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? standaardRood() : null);   // 0.156.0: latere slagvelden hebben een sterker rood
+  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (endless ? { geenKoning: true, zonderKasteel: true } : standaardRood()) : null);
+  if (endless) regels.strijd.golven = [];   // Endless: de golven komen uit js/endless.js, niet uit de strijd zelf   // 0.156.0: latere slagvelden hebben een sterker rood
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
   if (ontwerp && ontwerp.hoog) regels.strijd.roodMuurHoog = true;   // te hoog voor ladders
   // De proloog: geen winst of verlies, geen rode heer in zijn burcht (js/proloog.js).
@@ -355,7 +359,7 @@ async function start() {
   if (veld) strijd.koppelVeld(veld);
   // De rode heer: eigen voorraad, eigen werken, beslist zelf wanneer hij aanvalt.
   // In de proloog is er nog geen rode heer met een eigen economie.
-  const rood = missie && missie.proloog ? null : maakRood({
+  const rood = (missie && missie.proloog) || endless ? null : maakRood({
     regels, kaart, bouwwerken, leger, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
@@ -1385,9 +1389,20 @@ async function start() {
         lang = `Wave ${st.golven + 1} of ${totaal} lands in ${tijd(nog)}.`;
       }
     }
+    if (endless && doel && doel.stand) {
+      const st = doel.stand();
+      if (st.golfBezig) {
+        kort = `Attack! Wave ${st.golven}`;
+        lang = `Wave ${st.golven}: ${doel.mannenOver()} enemies left. The next wave comes ${tijd(missies.endless.tussen || 75)} after the last one falls. Record: wave ${st.record}.`;
+      } else {
+        const nog = Math.max(0, Math.ceil(doel.volgende()));
+        kort = `${tijd(nog)} \u00b7 Wave ${st.golven}`;
+        lang = `Wave ${st.golven + 1} comes in ${tijd(nog)}. Record: wave ${st.record}.`;
+      }
+    }
     lang += ` Keep: ${s.burcht} of ${s.burchtMax}.`;
     if (!s.vrede && !regels.strijd.proloog) lang += ' Defeating the red king wins the level.';
-    ui.toonStrijd({ kort, lang: lang.trim(), slecht: missie && missie.doel && missie.doel.soort === 'golven' && doel && doel.stand ? doel.stand().golfBezig : s.vijanden > 0 });
+    ui.toonStrijd({ kort, lang: lang.trim(), slecht: (missie && missie.doel && missie.doel.soort === 'golven') || endless ? !!(doel && doel.stand && doel.stand().golfBezig) : s.vijanden > 0 });
     // De uitleg bij je soldaten verandert als er vijanden zijn.
     if (vijandInBeeld !== s.vijanden > 0) {
       vijandInBeeld = s.vijanden > 0;
@@ -1460,7 +1475,11 @@ async function start() {
     } else {
       ui.verbergVerhaal();
       const hut = strijd.hut();
-      if (hut && hut.gevallen) ui.toonEinde({ open: true, titel: 'Defeat', tekst: "Brandt's hunters broke into Gesina's hut. The Silent Folk will not come now. Start again and try once more.", verloren: true, portret: { naam: 'Mother Gesina', portret: 'gesina' } });
+      if (endless && doel && doel.stand) {
+        const st = doel.stand();
+        const w = st.verslagen;
+        ui.toonEinde({ open: true, titel: 'Your king has fallen', tekst: `You beat ${w} ${w === 1 ? 'wave' : 'waves'} on ${slagveld.naam}. Your record here: wave ${Math.max(st.record, w)}. Start again and go further.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
+      } else if (hut && hut.gevallen) ui.toonEinde({ open: true, titel: 'Defeat', tekst: "Brandt's hunters broke into Gesina's hut. The Silent Folk will not come now. Start again and try once more.", verloren: true, portret: { naam: 'Mother Gesina', portret: 'gesina' } });
       else ui.toonEinde({ open: true, titel: 'Defeat', tekst: `Your king fell during attack ${s.golf}. Start again and try once more.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
     }
   };
@@ -1474,7 +1493,7 @@ async function start() {
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
   // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
-  const modusNaam = missie ? missie.titel : `Standard: ${tegenstander ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
+  const modusNaam = missie ? missie.titel : endless ? `Endless: ${slagveld.naam}` : `Standard: ${tegenstander ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
   // sleutel = 'missie:N' of 'vrij:profiel'; of een modus-object (Standard: { soort: 'vrij', profiel, slagveld }).
@@ -1489,8 +1508,8 @@ async function start() {
     bewaar();   // wat je nu hebt blijft bewaard bij deze modus
     if (nieuw.slagveld) {
       try {
-        if (nieuwStandard) window.localStorage.removeItem(STANDARD);
-        window.localStorage.setItem(STANDARD_MODUS, JSON.stringify(nieuw));
+        if (nieuwStandard) { window.localStorage.removeItem(nieuw.endless ? ENDLESS : STANDARD); if (nieuw.endless) window.localStorage.removeItem('burcht-banier.endless.stand'); }
+        window.localStorage.setItem(nieuw.endless ? ENDLESS_MODUS : STANDARD_MODUS, JSON.stringify(nieuw));
       } catch (fout) { /* dan gewoon verder */ }
     }
     // 0.159.0: Standard ook een laadscherm
@@ -1554,11 +1573,11 @@ async function start() {
       kop: 'Modes',
       kaarten: [
         { id: 'standard', naam: 'Standard', sub: 'Choose a battlefield and how hard the enemy is.', beeld: 'beelden/modes/standard.webp', stand: standardBewaard() ? 'Game in progress' : '' },
-        { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger enemy waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: 'Coming soon', slot: true },
+        { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger enemy waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: endlessBewaard() ? 'Game in progress' : '' },
       ],
       tekst: '',
       opKies: (id) => {
-        if (id === 'endless') { geluid.speel('ui_denied'); ui.zetKeuzeTekst('Endless is being built. It will arrive soon.'); return; }
+        if (id === 'endless') { toonEndless(); return; }
         toonStandard();
       },
     });
@@ -1568,6 +1587,14 @@ async function start() {
     try {
       const m = JSON.parse(window.localStorage.getItem(STANDARD_MODUS) || 'null');
       if (!m || !window.localStorage.getItem(STANDARD) || !missies.slagvelden.some((v) => v.id === m.slagveld) || !missies.profielen[m.profiel]) return null;
+      return m;
+    } catch (fout) { return null; }
+  };
+  // Endless (0.161.0): kies een slagveld; dezelfde slotregel als Standard. Elk slagveld heeft zijn eigen record.
+  const endlessBewaard = () => {
+    try {
+      const m = JSON.parse(window.localStorage.getItem(ENDLESS_MODUS) || 'null');
+      if (!m || !m.endless || !window.localStorage.getItem(ENDLESS) || !missies.slagvelden.some((v) => v.id === m.slagveld)) return null;
       return m;
     } catch (fout) { return null; }
   };
@@ -1603,6 +1630,35 @@ async function start() {
     if (v.level != null) return `Win ${v.naam} in The Search for Wessel to unlock this battlefield.`;
     const vorig = missies.slagvelden.find((w) => w.reeks === v.reeks - 1);
     return `Win ${vorig ? vorig.naam : 'the battlefield before it'} to unlock this battlefield.`;
+  };
+  const toonEndless = () => {
+    titelOpen = true;
+    keuzeTerugNaar = toonModes;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const bewaard = endlessBewaard();
+    if (bewaard) keuzeVeld = bewaard.slagveld;
+    if (missies.slagvelden.some((v) => v.id === keuzeVeld && veldDicht(v))) keuzeVeld = missies.slagvelden.find((v) => !veldDicht(v)).id;
+    const naamVeld = (id) => (missies.slagvelden.find((v) => v.id === id) || { naam: 'a random battlefield' }).naam;
+    const rec = endlessRecords();
+    ui.toonSlagveldKeuze({
+      kop: 'Endless',
+      velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v), dicht: veldDicht(v) ? dichtTekst(v) : null, record: rec[v.id] ? `Best: wave ${rec[v.id]}` : '' })), { id: 'random', naam: 'Random', willekeurig: true }],
+      moeilijk: [], tegenstanders: [], startTekst: 'Start endless',
+      veld: keuzeVeld, moeilijkheid: 'normaal',
+      verder: bewaard ? `Continue: ${naamVeld(bewaard.slagveld)}` : null,
+      opKies: (veld) => { keuzeVeld = veld; },
+      opStart: () => {
+        const open = missies.slagvelden.filter((v) => !veldDicht(v));
+        const veld = keuzeVeld === 'random' ? open[Math.floor(Math.random() * open.length)].id : keuzeVeld;
+        kiesModus({ soort: 'vrij', profiel: 'normaal', slagveld: veld, endless: true }, { nieuwStandard: true });
+      },
+      opVerder: () => {
+        const b = endlessBewaard();
+        if (!b) return;
+        if (!missie && modus.endless && modus.slagveld === b.slagveld) { sluitTitel(); return; }   // dit potje loopt al
+        kiesModus(b);
+      },
+    });
   };
   const toonStandard = () => {
     titelOpen = true;
@@ -1784,6 +1840,15 @@ async function start() {
     kaartGewijzigd,
     opSlot: (aan) => tekenaar.zetZon(aan),
   }) : null;
+  // Endless (0.161.0): de golven van js/endless.js doen dienst als doel.
+  if (endless) {
+    doel = maakEndless({
+      slagveld, instellingen: missies.endless, kaart, strijd, wegvinder,
+      toonTaak: (t) => ui.toonTaak(t),
+      toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
+      kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
+    });
+  }
   // Level 10 (Mournkeep): een gewoon bouwlevel; op een gegeven moment trekt Ottger zijn Zwarte Garde uit en krijg je hulp van drie helden (js/hulp.js).
   const hulp = missie && missie.hulp ? maakHulp({
     missie, kaart, strijd, leger, geluid,
