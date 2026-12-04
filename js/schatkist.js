@@ -1,0 +1,92 @@
+// DE SCHATKIST (0.150.0): goud en diamanten buiten de levels.
+// Dit goud staat los van het goud in een level (de voorraad van je burcht).
+// Je verdient het door levels te winnen en geeft het uit in de Store (js/winkel.js).
+// Alles staat in localStorage, dus alleen op deze telefoon. Voor echt geld is later
+// een server nodig (zie claude/plan-winkel-goud-diamanten.md).
+
+const SLEUTEL = 'burcht-banier.schatkist';
+
+// Beloning per campagnelevel. Startwaarden van Claude, na te lezen en af te stellen.
+export const BELONING = {
+  proloog: { goud: 100, diamanten: 2 },
+  level: (id) => ({ goud: 150 + 50 * id, diamanten: 3 }),   // level 1 t/m 9
+  laatste: { goud: 1000, diamanten: 15 },                     // level 10
+  campagneUit: { goud: 0, diamanten: 25 },                    // eenmalig, bij het winnen van het laatste level
+  opnieuw: 0.25,                                              // een gewonnen level nog eens winnen: een kwart van het goud, geen diamanten
+};
+export const LAATSTE_LEVEL = 10;
+
+const leeg = () => ({ goud: 0, diamanten: 0, eerste: [], bezit: [] });
+
+function lees() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SLEUTEL));
+    if (!v || typeof v !== 'object') return leeg();
+    return {
+      goud: Number.isFinite(v.goud) ? Math.max(0, Math.floor(v.goud)) : 0,
+      diamanten: Number.isFinite(v.diamanten) ? Math.max(0, Math.floor(v.diamanten)) : 0,
+      eerste: Array.isArray(v.eerste) ? v.eerste.filter(Number.isInteger) : [],
+      bezit: Array.isArray(v.bezit) ? v.bezit.filter((s) => typeof s === 'string') : [],
+    };
+  } catch { return leeg(); }
+}
+
+function schrijf(v) {
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(v)); } catch { /* vol of geblokkeerd: dan maar niet bewaard */ }
+  for (const f of luisteraars) { try { f(stand()); } catch { /* een kapotte luisteraar mag de rest niet stoppen */ } }
+}
+
+const luisteraars = new Set();
+// Een functie die elke keer wordt aangeroepen als goud of diamanten veranderen.
+export function opVerandering(f) { luisteraars.add(f); return () => luisteraars.delete(f); }
+
+export function stand() { const v = lees(); return { goud: v.goud, diamanten: v.diamanten }; }
+export const heeft = (sleutel) => lees().bezit.includes(sleutel);
+export const bezit = () => lees().bezit.slice();
+
+// Wat een gewonnen level oplevert, zonder iets te veranderen.
+export function berekenBeloning(id) {
+  const v = lees();
+  const eerste = !v.eerste.includes(id);
+  const basis = id === 0 ? BELONING.proloog : id >= LAATSTE_LEVEL ? BELONING.laatste : BELONING.level(id);
+  if (!eerste) return { goud: Math.max(5, Math.round(basis.goud * BELONING.opnieuw / 5) * 5), diamanten: 0, eerste: false, campagneUit: false };
+  const uit = id >= LAATSTE_LEVEL;
+  return {
+    goud: basis.goud + (uit ? BELONING.campagneUit.goud : 0),
+    diamanten: basis.diamanten + (uit ? BELONING.campagneUit.diamanten : 0),
+    eerste: true,
+    campagneUit: uit,
+  };
+}
+
+// Een level gewonnen: de beloning gaat in de schatkist. Geeft terug wat erbij kwam.
+export function beloonLevel(id) {
+  const b = berekenBeloning(id);
+  const v = lees();
+  v.goud += b.goud;
+  v.diamanten += b.diamanten;
+  if (b.eerste) v.eerste.push(id);
+  schrijf(v);
+  return b;
+}
+
+// Kopen in de Store. prijs = { goud } of { diamanten }. Geeft true als het lukte.
+export function koop(sleutel, prijs) {
+  const v = lees();
+  if (v.bezit.includes(sleutel)) return false;
+  const g = prijs.goud || 0, d = prijs.diamanten || 0;
+  if (v.goud < g || v.diamanten < d) return false;
+  v.goud -= g;
+  v.diamanten -= d;
+  v.bezit.push(sleutel);
+  schrijf(v);
+  return true;
+}
+
+// Voor tests en later de Treasury: munten erbij (of eraf, met een negatief getal).
+export function geef({ goud = 0, diamanten = 0 }) {
+  const v = lees();
+  v.goud = Math.max(0, v.goud + Math.floor(goud));
+  v.diamanten = Math.max(0, v.diamanten + Math.floor(diamanten));
+  schrijf(v);
+}

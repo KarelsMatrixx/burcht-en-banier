@@ -1758,3 +1758,92 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #legerpaneel.groot .held-groot { width: 64px; height: 70px; }
 #legerpaneel.groot .held-groot .held-figuur { max-height: 64px; }
 #legerpaneel.groot #leger-opleiden .held-koop { min-height: 42px; }
+
+/* ===== 0.150.0: goud, diamanten en de Store (js/schatkist.js, js/winkel.js) ===== */
+.munt { display: inline-block; width: 18px; height: 18px; flex: none; background: center / contain no-repeat; vertical-align: -4px; }
+.munt-goud { background-image: url(../beelden/hud/res/goud.svg); }
+.munt-diamant { background-image: url(../beelden/hud/res/diamant.svg); }
+.bedrag { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* Tellers: een houten plankje met gouden bies. */
+.schat-tellers { display: flex; align-items: center; gap: 12px; padding: 6px 14px; color: #f7ecd0; font: 700 15px/1 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 2px #000c;
+  background: repeating-linear-gradient(180deg, transparent 0 9px, rgba(0, 0, 0, 0.16) 9px 10px), linear-gradient(180deg, rgba(104, 69, 38, 0.95), rgba(52, 32, 17, 0.95));
+  border: 2px solid #b8913f; border-radius: 22px; box-shadow: inset 0 0 0 1px #1f1207, 0 2px 4px #0008; }
+.schat-teller { display: inline-flex; align-items: center; gap: 5px; }
+.schat-teller .munt { width: 22px; height: 22px; }
+.schat-teller b { min-width: 2ch; font-variant-numeric: tabular-nums; }
+
+/* Op het beginscherm rechtsboven. */
+#titel-schat { position: absolute; z-index: 3; top: max(10px, var(--sa-top)); right: max(12px, var(--sa-right)); display: flex; align-items: center; gap: 8px; }
+#titelscherm.op-kaart #titel-schat { display: none; }
+#titel-schat .winkel-open { min-height: 44px; padding: 0 18px; font-size: 16px; border-radius: 22px; }
+
+/* Het Store-scherm. */
+#winkel { position: fixed; inset: 0; z-index: 80; color: #f7ecd0; font-family: Georgia, 'Times New Roman', serif; pointer-events: auto; overflow: hidden;
+  background: linear-gradient(90deg, rgba(10, 9, 7, 0.9), rgba(10, 9, 7, 0.72)), #14130f url(../beelden/startscherm.webp) 85% 50% / cover no-repeat; }
+#winkel[hidden] { display: none; }
+#winkel .winkel-terug { position: absolute; top: max(8px, var(--sa-top)); left: max(12px, var(--sa-left)); width: 54px; height: 54px; min-width: 0; min-height: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center; background: transparent url('../beelden/hud/medaillon.webp') center / 100% 100% no-repeat; border: 0; border-radius: 50%; box-shadow: none; filter: drop-shadow(0 3px 4px #0009); }
+#winkel .winkel-terug svg { width: 26px; height: 26px; fill: #f3d37a; stroke: #2a1706; stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
+#winkel .winkel-terug:active { background-color: transparent; filter: brightness(0.8) drop-shadow(0 1px 2px #0009); }
+#winkel .winkel-kop { position: absolute; top: max(10px, var(--sa-top)); left: calc(max(12px, var(--sa-left)) + 66px); right: 260px; display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+#winkel .winkel-titel { font-size: 26px; color: #f3d37a; letter-spacing: 0.06em; text-shadow: 0 2px 6px #000; }
+#winkel .winkel-uitleg { font: italic 13px/1.3 Georgia, serif; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#winkel > .schat-tellers { position: absolute; top: max(10px, var(--sa-top)); right: max(12px, var(--sa-right)); }
+#winkel .winkel-tabs { position: absolute; top: calc(max(8px, var(--sa-top)) + 62px); bottom: max(8px, var(--sa-bottom)); left: max(12px, var(--sa-left)); width: 112px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+#winkel .winkel-tab { min-height: 40px; width: 100%; padding: 0 10px; font-size: 14px; text-align: left; }
+#winkel .winkel-tab.actief { color: #2a1706; text-shadow: none; background: linear-gradient(180deg, #f3d37a, #c99a3a); border-color: #fff0b8; }
+#winkel .winkel-tab[data-tab="schatkamer"] { margin-top: auto; }
+#winkel .winkel-inhoud { position: absolute; top: calc(max(8px, var(--sa-top)) + 62px); bottom: max(8px, var(--sa-bottom)); left: calc(max(12px, var(--sa-left)) + 126px); right: max(8px, var(--sa-right));
+  display: flex; gap: 10px; align-items: stretch; overflow-x: auto; overflow-y: hidden; padding: 2px 6px 4px 2px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+#winkel .winkel-inhoud:not([data-tab="helden"]) { align-items: center; }
+
+.winkel-kaart { position: relative; flex: none; width: 196px; display: flex; flex-direction: column; scroll-snap-align: start; overflow: hidden;
+  background: linear-gradient(180deg, rgba(58, 40, 24, 0.96), rgba(28, 20, 12, 0.97)); border: 2px solid #b8913f; border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #1f1207, inset 0 2px 0 1px rgba(255, 222, 150, 0.12), 0 3px 8px #000a; }
+.winkel-kaart.bezit { border-color: #7fb069; }
+.winkel-beeld { position: relative; flex: none; height: 104px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--heldkleur) 70%, #fff 10%), color-mix(in srgb, var(--heldkleur) 35%, #000) 70%); border-bottom: 1px solid #b8913f88; }
+.winkel-beeld img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.winkel-letter { width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; font-size: 36px; color: #f3d37a; text-shadow: 0 2px 3px #000;
+  background: transparent url('../beelden/hud/medaillon.webp') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px #0009); }
+.winkel-beeld.met-beeld .winkel-letter { display: none; }
+.winkel-tekst { flex: 1; min-height: 0; padding: 6px 9px 2px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.winkel-naam { font-size: 15px; color: #f3d37a; line-height: 1.15; }
+.winkel-bij { font: italic 11.5px/1.2 Georgia, serif; opacity: 0.8; }
+.winkel-passief, .winkel-ability { margin: 0; font: 11.5px/1.3 Georgia, serif; }
+.winkel-ability b { color: #e9c46a; }
+.winkel-later { padding: 0 9px 4px; font: italic 11px/1.25 Georgia, serif; color: #a9d18e; }
+.winkel-kaart .winkel-koop { flex: none; margin: 4px 8px 8px; min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 15px; }
+.winkel-koop.te-weinig { opacity: 0.55; filter: grayscale(0.35); }
+.winkel-koop.bevestig { color: #2a1706; text-shadow: none; background: linear-gradient(180deg, #f3d37a, #c99a3a); border-color: #fff0b8; animation: winkel-puls 0.9s ease-in-out infinite; }
+.winkel-koop:disabled { opacity: 1; color: #a9d18e; background: rgba(30, 40, 22, 0.9); border-color: #7fb069; }
+@keyframes winkel-puls { 50% { filter: brightness(1.2); } }
+.winkel-kaart.klein { width: 160px; min-height: 180px; padding: 10px 10px 0; gap: 4px; text-align: center; align-items: center; }
+.winkel-kaart.klein .winkel-koop { align-self: stretch; margin: 6px 0 10px; }
+.winkel-prijs { margin-top: auto; padding: 6px 0 10px; font-size: 15px; }
+.winkel-kaart.binnenkort { opacity: 0.85; }
+.winkel-kaart.binnenkort .winkel-prijs { opacity: 0.6; }
+.winkel-lint { position: absolute; top: 14px; right: -34px; width: 130px; transform: rotate(35deg); text-align: center; padding: 2px 0; font: 700 10.5px/1.2 Georgia, serif; letter-spacing: 0.05em;
+  color: #2a1706; background: linear-gradient(180deg, #f3d37a, #c99a3a); box-shadow: 0 1px 3px #000a; }
+.winkel-kaart.pakket .winkel-prijs { margin-top: 0; padding: 2px 0 0; }
+.winkel-stapel .munt { width: 46px; height: 46px; filter: drop-shadow(0 3px 4px #000a); }
+.winkel-melding { position: absolute; left: 50%; bottom: max(14px, var(--sa-bottom)); transform: translateX(-50%); max-width: 70%; padding: 8px 18px; border-radius: 18px; pointer-events: none;
+  font: italic 14px/1.3 Georgia, serif; background: rgba(20, 14, 8, 0.94); border: 1px solid #b8913f; opacity: 0; }
+.winkel-melding.aan { animation: winkel-melding 3.6s ease forwards; }
+@keyframes winkel-melding { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* De beloning in het venster na winst. */
+#einde-schat { margin-top: 8px; }
+#einde-schat[hidden] { display: none; }
+.einde-schat-rij { display: inline-flex; align-items: center; gap: 14px; padding: 5px 16px; border-radius: 16px; font-size: 17px; background: rgba(233, 196, 106, 0.12); border: 1px solid rgba(233, 196, 106, 0.5); }
+.einde-schat-rij small { font: italic 12px/1 Georgia, serif; opacity: 0.8; }
+.einde-schat-rij .munt { width: 22px; height: 22px; }
+.einde-schat-extra { margin-top: 4px; font-size: 13px; color: #9fd3f0; }
+
+/* Korte melding na de proloog. */
+.schat-buit { position: fixed; z-index: 95; left: 50%; top: calc(max(8px, var(--sa-top)) + 70px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 20px;
+  color: #f7ecd0; font: 700 17px/1 Georgia, serif; border-radius: 20px; background: rgba(28, 20, 12, 0.95); border: 2px solid #b8913f; box-shadow: 0 3px 10px #000b; pointer-events: none; transition: opacity 0.8s; }
+.schat-buit small { font: italic 12px/1 Georgia, serif; opacity: 0.85; }
+.schat-buit .munt { width: 22px; height: 22px; }
+.schat-buit.weg { opacity: 0; }

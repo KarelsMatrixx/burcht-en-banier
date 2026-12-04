@@ -51,6 +51,8 @@ import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
 import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
+import { beloonLevel } from './schatkist.js';
+import * as winkel from './winkel.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
@@ -188,9 +190,10 @@ async function start() {
   // Bewaren: na elke keer bouwen, slopen, hakken of afleveren.
   let bewaarFoutGemeld = false;
   let bewaren = false;   // pas aan als het spel helemaal is opgebouwd
+  let buitUit = false;   // 0.150.0: de buit van dit spel is al uitbetaald (ook na herladen van een gewonnen stand)
   const bewaar = () => {
     if (!bewaren) return;
-    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldStand() };
+    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldStand(), buitUit };
     if (opslag.bewaar(stand) || bewaarFoutGemeld) return;
     bewaarFoutGemeld = true;
     ui.toonMelding('Saving does not work here. Your progress is lost when you close the game.', { soort: 'uitleg', toon: true });
@@ -303,6 +306,7 @@ async function start() {
   // De stand van de vorige keer terugzetten, voordat de soldaten komen:
   // eerst de omgehakte bomen en de voorraad, dan wat je had gebouwd.
   const bewaard = opslag.laad();
+  buitUit = !!(bewaard && bewaard.buitUit);
   if (bewaard) {
     const bomenWeg = economie.zetStand(bewaard);
     if (bomenWeg.size) kaartGewijzigd(bomenWeg);
@@ -1304,7 +1308,8 @@ async function start() {
   };
 
   // Gewonnen of verloren: het spel staat stil tot je kiest.
-  naEinde = (wat) => {
+  naEinde = (wat, herladen = false) => {
+    winkel.toonBeloning(null);
     stopBouw();
     sluitKazerne();
     leger.kiesGeen();
@@ -1319,6 +1324,8 @@ async function start() {
       const na = s.golf ? ` You withstood ${s.golf} ${s.golf === 1 ? 'attack' : 'attacks'}.` : '';
       if (missie) {
         missieGewonnen(missie.id);
+        const buit = herladen || buitUit ? null : beloonLevel(missie.id);   // 0.150.0: goud en diamanten voor de Store, niet opnieuw na herladen
+        if (buit) { buitUit = true; bewaar(); }
         if (gevangene) gevangene.bevrijd();
         const volgende = missies.campagne.find((c) => c.id === missie.id + 1 && c.speelbaar);
         const erbij = (missie.beloning || []).map(naamVan).filter(Boolean);
@@ -1333,6 +1340,7 @@ async function start() {
           verder: true,
           volgende: !!volgende,
         });
+        winkel.toonBeloning(buit);
       } else {
         ui.toonEinde({ open: true, titel: 'Victory!', tekst: `The red king is defeated and yours still lives.${na}`, verder: true });
       }
@@ -1480,6 +1488,7 @@ async function start() {
   // Het beginscherm komt bij het openen van de pagina, niet na het kiezen van een level.
   let geenTitel = false;
   try { geenTitel = window.sessionStorage.getItem(GEEN_TITEL) === '1'; window.sessionStorage.removeItem(GEEN_TITEL); } catch (fout) { /* geen geheugen: dan toon je het gewoon */ }
+  winkel.zetOpBeginscherm();
   if (!geenTitel) toonTitel();
   // De afdekking van het laden weg (index.html): het beginscherm of het spel staat er nu.
   { const laden = document.getElementById('laden'); if (laden) { laden.classList.add('weg'); setTimeout(() => laden.remove(), 400); } }
@@ -1543,6 +1552,7 @@ async function start() {
     toonScene: (kaarten) => { titelOpen = true; stopBouw(); sluitKazerne(); leger.kiesGeen(); ui.verbergVerhaal(); ui.toonScene(kaarten, () => {
       // Klaar: de proloog telt als gedaan, de stand gaat weg, door naar de levelkaart.
       missieGewonnen(missie.id);
+      const buit = beloonLevel(missie.id);   // 0.150.0: de proloog levert ook goud en diamanten op
       bewaren = false;
       opslag.wis();
       proloog.stop();
@@ -1550,6 +1560,7 @@ async function start() {
       verhaal.wis();
       titelOpen = true;
       toonKaart();
+      winkel.toonBuit(buit);
     }); },
   }) : null;
   // In de proloog staat je volk stil: populariteit en boeren dalen of stijgen niet door tijd of honger (economie.js bevries).
@@ -1664,7 +1675,7 @@ async function start() {
   } else {
     beginLevel();
   }
-  if (strijd.uitslag()) naEinde(strijd.uitslag());
+  if (strijd.uitslag()) naEinde(strijd.uitslag(), true);
   else if (strijd.stand().golf === 0 && !strijd.stand().vrede && !proloog && !doel) {
     const hh = strijd.stand().heer;
     ui.toonMelding(hh ? 'The enemy is gathering an army. Their workshops stand outside their wall: destroy them and they earn less. Build barracks and train soldiers.' : `The enemy attacks in ${tijd(strijd.stand().klok)}. Build barracks and train soldiers.`, { soort: 'uitleg', toon: true });

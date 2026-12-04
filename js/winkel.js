@@ -1,0 +1,321 @@
+// DE STORE (0.150.0): goud en diamanten uitgeven.
+// - Tellers met goud en diamanten op het beginscherm, met de knop Store.
+// - Het Store-scherm met tabbladen. Heroes is te koop voor diamanten; King, Banners,
+//   Army en Castle tonen wat er komt; Treasury toont pakketten voor echt geld (werkt nog niet).
+// - De beloning in het venster na een gewonnen level, met optellende munten.
+// Alle Engelse teksten, namen en prijzen zijn voorstellen van Claude: na te lezen.
+// Ontwerp: claude/winkelhelden-ontwerp.md en claude/plan-winkel-goud-diamanten.md.
+import * as schatkist from './schatkist.js';
+import { geluid } from './geluid.js';
+
+// De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
+// beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
+export const WINKELHELDEN = [
+  { sleutel: 'held:odila', naam: 'Sister Odila', bij: 'of the Lantern', rol: 'Healer', diamanten: 50, kleur: '#d9a63a',
+    passief: 'Your soldiers near her slowly heal.', ability: 'Sanctuary', abilityTekst: 'Heals all your soldiers around her.' },
+  { sleutel: 'held:dirk', naam: 'Sir Dirk', bij: 'Stormhoof', rol: 'Cavalry hero', diamanten: 70, kleur: '#7d8790',
+    passief: 'The fastest hero. Riders near him move faster.', ability: 'Thunder Charge', abilityTekst: 'Charges his target and knocks down enemies around it.' },
+  { sleutel: 'held:morwen', naam: 'Morwen', bij: 'Silverwake', rol: 'Moon witch', diamanten: 90, kleur: '#4a5fa8',
+    passief: 'Enemies near her move slower.', ability: 'Moonveil', abilityTekst: 'Archers cannot hit your soldiers around her for a while.' },
+  { sleutel: 'held:amara', naam: 'Amara', bij: 'of the Golden Mane', rol: 'Lion tamer', diamanten: 200, kleur: '#c98a1e',
+    passief: 'Her lion walks beside her and attacks her target.', ability: 'Roar', abilityTekst: 'Amara and her lion freeze nearby enemies with fear.' },
+  { sleutel: 'held:lysbet', naam: 'Lysbet', bij: 'the Grey', rol: 'Spy', diamanten: 150, kleur: '#8a8f96',
+    passief: 'Backstab: her first strike after a disguise deals triple damage.', ability: 'Disguise', abilityTekst: 'For 60 seconds she looks like an enemy soldier. Attacking ends it.' },
+  { sleutel: 'held:hugo', naam: 'Master Hugo', bij: 'Delver', rol: 'Tunnel digger', diamanten: 150, kleur: '#9a6a2c',
+    passief: 'Strong against gates and walls.', ability: 'Tunnel', abilityTekst: 'Digs under a wall so your soldiers can walk through.' },
+];
+
+// Wat later komt: alleen te zien, nog niet te koop.
+const BINNENKORT = {
+  koning: [
+    { naam: 'Black Iron', tekst: 'Dark plate for your king.', goud: 800 },
+    { naam: 'Gilded Guard', tekst: 'Gold trim and a white cloak.', goud: 1200 },
+    { naam: 'Winter Fur', tekst: 'Furs from the northern passes.', goud: 1500 },
+    { naam: 'Stormcrown', tekst: 'Legendary: lightning trails his sword.', diamanten: 80 },
+  ],
+  banieren: [
+    { naam: 'Swallowtail', tekst: 'A new banner shape.', goud: 100 },
+    { naam: 'Royal Colours', tekst: 'Purple, crimson and gold.', goud: 200 },
+    { naam: 'Lion Sign', tekst: 'A lion for your banner.', goud: 300 },
+    { naam: 'Living Banner', tekst: 'Legendary: glows and moves.', diamanten: 40 },
+  ],
+  leger: [
+    { naam: 'Ash Grey', tekst: 'Grey cloaks for your whole army.', goud: 1000 },
+    { naam: 'Forest Watch', tekst: 'Green and brown, for every soldier.', goud: 1500 },
+  ],
+  burcht: [
+    { naam: 'Snowstone', tekst: 'White walls and frosted towers.', goud: 1500 },
+    { naam: 'Sandstone', tekst: 'Warm yellow stone.', goud: 1500 },
+    { naam: 'Black Basalt', tekst: 'Dark walls like Mournkeep.', goud: 1500 },
+  ],
+};
+
+// Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
+const SCHATKAMER = [
+  { naam: 'Purse of Gold', goud: 1000, prijs: '€0.99' },
+  { naam: 'Chest of Gold', goud: 5500, prijs: '€4.99' },
+  { naam: 'Vault of Gold', goud: 12000, prijs: '€9.99' },
+  { naam: 'Handful of Diamonds', diamanten: 50, prijs: '€1.99' },
+  { naam: 'Pouch of Diamonds', diamanten: 160, prijs: '€4.99' },
+  { naam: 'Casket of Diamonds', diamanten: 350, prijs: '€9.99' },
+];
+
+const TABS = [
+  { sleutel: 'helden', naam: 'Heroes' },
+  { sleutel: 'koning', naam: 'King' },
+  { sleutel: 'banieren', naam: 'Banners' },
+  { sleutel: 'leger', naam: 'Army' },
+  { sleutel: 'burcht', naam: 'Castle' },
+  { sleutel: 'schatkamer', naam: 'Treasury' },
+];
+
+const maak = (tag, klas, tekst) => { const e = document.createElement(tag); if (klas) e.className = klas; if (tekst !== undefined) e.textContent = tekst; return e; };
+const munt = (soort) => maak('i', `munt munt-${soort}`);
+const getal = (n) => n.toLocaleString('en-US');
+const bedrag = (soort, n) => { const s = maak('span', 'bedrag'); s.append(munt(soort), document.createTextNode(getal(n))); return s; };
+
+// Tellers: goud en diamanten naast elkaar.
+function maakTellers() {
+  const t = maak('div', 'schat-tellers');
+  const g = maak('span', 'schat-teller'); g.append(munt('goud'), maak('b'));
+  const d = maak('span', 'schat-teller'); d.append(munt('diamant'), maak('b'));
+  t.append(g, d);
+  const zet = ({ goud, diamanten }) => { g.querySelector('b').textContent = getal(goud); d.querySelector('b').textContent = getal(diamanten); };
+  zet(schatkist.stand());
+  schatkist.opVerandering(zet);
+  return t;
+}
+
+// Een portret van een held: het Gemini-beeld als het er is, anders een medaillon met een letter.
+function heldBeeld(h) {
+  const vak = maak('div', 'winkel-beeld');
+  vak.style.setProperty('--heldkleur', h.kleur);
+  const letter = maak('span', 'winkel-letter', h.naam.replace(/^(Sister|Sir|Master) /, '')[0]);
+  vak.append(letter);
+  // Alleen laden als het beeld er echt is (h.beeld = true): een ontbrekend bestand geeft anders de foutmelding van het spel.
+  if (h.beeld) {
+    const img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.onload = () => { vak.classList.add('met-beeld'); };
+    img.src = `beelden/winkel/${h.sleutel.slice(5)}_kaart.webp`;
+    vak.append(img);
+  }
+  return vak;
+}
+
+let scherm = null;
+let tab = 'helden';
+let bevestig = null;   // { sleutel, tot }: de knop vraagt eerst "Confirm?"
+
+function melding(tekst) {
+  const m = scherm.querySelector('.winkel-melding');
+  m.textContent = tekst;
+  m.classList.remove('aan'); void m.offsetWidth; m.classList.add('aan');
+}
+
+function tekenHelden(inhoud) {
+  const { diamanten } = schatkist.stand();
+  for (const h of WINKELHELDEN) {
+    const kaart = maak('div', 'winkel-kaart held');
+    const heeft = schatkist.heeft(h.sleutel);
+    if (heeft) kaart.classList.add('bezit');
+    kaart.append(heldBeeld(h));
+    const tekst = maak('div', 'winkel-tekst');
+    const naam = maak('strong', 'winkel-naam', h.naam);
+    tekst.append(naam, maak('small', 'winkel-bij', `${h.bij} · ${h.rol}`));
+    tekst.append(maak('p', 'winkel-passief', h.passief));
+    const ab = maak('p', 'winkel-ability'); ab.append(maak('b', '', `${h.ability}: `), document.createTextNode(h.abilityTekst));
+    tekst.append(ab);
+    kaart.append(tekst);
+    const knop = maak('button', 'winkel-koop');
+    knop.type = 'button';
+    if (heeft) {
+      knop.textContent = 'Owned';
+      knop.disabled = true;
+      kaart.append(maak('div', 'winkel-later', 'Joins your Hall of Heroes in a coming update.'));
+    } else {
+      const wacht = bevestig && bevestig.sleutel === h.sleutel && bevestig.tot > performance.now();
+      if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag('diamant', h.diamanten)); }
+      else knop.append(bedrag('diamant', h.diamanten));
+      if (diamanten < h.diamanten) knop.classList.add('te-weinig');
+      knop.addEventListener('click', () => koopHeld(h));
+    }
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+
+function koopHeld(h) {
+  const { diamanten } = schatkist.stand();
+  if (diamanten < h.diamanten) {
+    geluid.speel('ui_denied');
+    melding(`You need ${h.diamanten - diamanten} more diamonds for ${h.naam}. Win battles to earn them.`);
+    return;
+  }
+  if (!bevestig || bevestig.sleutel !== h.sleutel || bevestig.tot < performance.now()) {
+    geluid.speel('ui_click');
+    bevestig = { sleutel: h.sleutel, tot: performance.now() + 3500 };
+    teken();
+    setTimeout(() => { if (bevestig && bevestig.sleutel === h.sleutel && bevestig.tot <= performance.now() + 50) { bevestig = null; if (scherm && !scherm.hidden) teken(); } }, 3600);
+    return;
+  }
+  bevestig = null;
+  if (schatkist.koop(h.sleutel, { diamanten: h.diamanten })) {
+    geluid.speel('unit_unlocked');
+    melding(`${h.naam} ${h.bij} joins your cause.`);
+  }
+  teken();
+}
+
+function tekenBinnenkort(inhoud, lijst) {
+  for (const w of lijst) {
+    const kaart = maak('div', 'winkel-kaart klein binnenkort');
+    kaart.append(maak('strong', 'winkel-naam', w.naam), maak('p', 'winkel-passief', w.tekst));
+    const prijs = maak('div', 'winkel-prijs');
+    prijs.append(w.diamanten ? bedrag('diamant', w.diamanten) : bedrag('goud', w.goud));
+    kaart.append(prijs, maak('div', 'winkel-lint', 'Coming soon'));
+    inhoud.append(kaart);
+  }
+}
+
+function tekenSchatkamer(inhoud) {
+  for (const p of SCHATKAMER) {
+    const kaart = maak('div', 'winkel-kaart klein pakket');
+    const groot = maak('div', 'winkel-stapel');
+    groot.append(munt(p.goud ? 'goud' : 'diamant'));
+    kaart.append(groot, maak('strong', 'winkel-naam', p.naam));
+    const hoeveel = maak('div', 'winkel-prijs');
+    hoeveel.append(p.goud ? bedrag('goud', p.goud) : bedrag('diamant', p.diamanten));
+    kaart.append(hoeveel);
+    const knop = maak('button', 'winkel-koop', p.prijs);
+    knop.type = 'button';
+    knop.addEventListener('click', () => { geluid.speel('ui_denied'); melding('The Treasury is not open yet. Real purchases come in a later update.'); });
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+
+function teken() {
+  if (!scherm) return;
+  for (const k of scherm.querySelectorAll('.winkel-tab')) k.classList.toggle('actief', k.dataset.tab === tab);
+  const inhoud = scherm.querySelector('.winkel-inhoud');
+  const scroll = inhoud.scrollLeft;
+  inhoud.replaceChildren();
+  inhoud.dataset.tab = tab;
+  if (tab === 'helden') tekenHelden(inhoud);
+  else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
+  else tekenBinnenkort(inhoud, BINNENKORT[tab]);
+  inhoud.scrollLeft = scroll;
+  const uitleg = {
+    helden: 'New heroes for diamonds. Once bought, they are yours for good.',
+    koning: 'Armour for your king. Coming soon.',
+    banieren: 'Shapes, colours and signs for your own banner. Coming soon.',
+    leger: 'New colours for your whole army. Coming soon.',
+    burcht: 'New stone for your walls and towers. Coming soon.',
+    schatkamer: 'Gold and diamonds for real money. Not open yet.',
+  }[tab];
+  scherm.querySelector('.winkel-uitleg').textContent = uitleg;
+}
+
+function bouwScherm() {
+  scherm = maak('div');
+  scherm.id = 'winkel';
+  scherm.hidden = true;
+  const terug = maak('button', 'winkel-terug');
+  terug.type = 'button';
+  terug.setAttribute('aria-label', 'Back');
+  terug.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L4 12l7 7v-4.2h9V9.2h-9z"/></svg>';
+  terug.addEventListener('click', () => { geluid.speel('ui_click'); sluit(); });
+  const kop = maak('div', 'winkel-kop');
+  kop.append(maak('strong', 'winkel-titel', 'Store'), maak('span', 'winkel-uitleg'));
+  const tabs = maak('div', 'winkel-tabs');
+  for (const t of TABS) {
+    const k = maak('button', 'winkel-tab', t.naam);
+    k.type = 'button';
+    k.dataset.tab = t.sleutel;
+    k.addEventListener('click', () => { if (tab === t.sleutel) return; geluid.speel('ui_click'); tab = t.sleutel; bevestig = null; scherm.querySelector('.winkel-inhoud').scrollLeft = 0; teken(); });
+    tabs.append(k);
+  }
+  const inhoud = maak('div', 'winkel-inhoud');
+  scherm.append(terug, kop, maakTellers(), tabs, inhoud, maak('div', 'winkel-melding'));
+  document.body.append(scherm);
+  schatkist.opVerandering(() => { if (!scherm.hidden) teken(); });
+}
+
+let naSluiten = null;
+export function open(tabNaam = 'helden', opSluit = null) {
+  if (!scherm) bouwScherm();
+  tab = tabNaam;
+  bevestig = null;
+  naSluiten = opSluit;
+  scherm.hidden = false;
+  teken();
+}
+export function sluit() {
+  if (!scherm || scherm.hidden) return;
+  scherm.hidden = true;
+  const f = naSluiten; naSluiten = null;
+  if (f) f();
+}
+export const isOpen = () => !!scherm && !scherm.hidden;
+
+// Op het beginscherm: tellers rechtsboven en de knop Store.
+export function zetOpBeginscherm() {
+  const titel = document.getElementById('titelscherm');
+  if (!titel || document.getElementById('titel-schat')) return;
+  const vak = maak('div');
+  vak.id = 'titel-schat';
+  const knop = maak('button', 'winkel-open', 'Store');
+  knop.type = 'button';
+  knop.id = 'titel-winkel';
+  knop.addEventListener('click', () => { geluid.speel('ui_click'); open(); });
+  vak.append(maakTellers(), knop);
+  titel.append(vak);
+}
+
+// In het venster na een gewonnen level: wat je verdiende, de munten tellen op.
+// beloning = { goud, diamanten, eerste, campagneUit } of null (dan weg).
+export function toonBeloning(beloning) {
+  const einde = document.getElementById('einde');
+  if (!einde) return;
+  let regel = document.getElementById('einde-schat');
+  if (!regel) {
+    regel = maak('div');
+    regel.id = 'einde-schat';
+    const knoppen = einde.querySelector('.knoppen');
+    einde.insertBefore(regel, knoppen);
+  }
+  if (!beloning) { regel.hidden = true; return; }
+  regel.hidden = false;
+  regel.replaceChildren();
+  const g = bedrag('goud', 0), d = bedrag('diamant', 0);
+  const rij = maak('div', 'einde-schat-rij');
+  rij.append(maak('small', '', beloning.eerste ? 'Spoils of war' : 'Spoils (won before)'), g);
+  if (beloning.diamanten) rij.append(d);
+  regel.append(rij);
+  if (beloning.campagneUit) regel.append(maak('div', 'einde-schat-extra', `The campaign is won: ${BELONING_UIT} bonus diamonds.`));
+  const doelG = beloning.goud, doelD = beloning.diamanten;
+  const start = performance.now(), duur = 1400;
+  const stap = (nu) => {
+    const f = Math.min(1, (nu - start) / duur);
+    const e = 1 - (1 - f) ** 3;
+    g.lastChild.textContent = getal(Math.round(doelG * e));
+    d.lastChild.textContent = getal(Math.round(doelD * e));
+    if (f < 1) requestAnimationFrame(stap);
+  };
+  setTimeout(() => { geluid.speel('coins'); requestAnimationFrame(stap); }, 500);
+}
+const BELONING_UIT = schatkist.BELONING.campagneUit.diamanten;
+
+// Een korte melding bovenin, bijvoorbeeld na de proloog op de levelkaart.
+export function toonBuit(beloning) {
+  if (!beloning || (!beloning.goud && !beloning.diamanten)) return;
+  const m = maak('div', 'schat-buit');
+  m.append(maak('small', '', 'Spoils of war'), bedrag('goud', beloning.goud));
+  if (beloning.diamanten) m.append(bedrag('diamant', beloning.diamanten));
+  document.body.append(m);
+  geluid.speel('coins', { wacht: 300 });
+  setTimeout(() => m.classList.add('weg'), 3800);
+  setTimeout(() => m.remove(), 4600);
+}

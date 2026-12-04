@@ -1809,3 +1809,11 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.147.3
 - Zwarte omlijsting rond het adviseurportret en het tandwiel weg: knoppen met een eigen plaatje (portret, tandwiel, oog, medaillons, logboekfilters, sluitknop van Your people) erfden sinds 0.147.0 de schaduw van de houten knop. Controle: tests/beeld_randen.mjs.
+
+## 0.150.0 (4 december 2026): goud, diamanten en de Store
+- Nieuw: js/schatkist.js (goud en diamanten buiten de levels, localStorage `burcht-banier.schatkist`) en js/winkel.js (Store-scherm, tellers op het beginscherm, buit in het eindvenster).
+- Beloning per gewonnen campagnelevel: proloog 100 goud en 2 diamanten; level N (1 t/m 9) 150 + 50N goud en 3 diamanten; level 10 1000 goud en 15 + 25 diamanten. Opnieuw winnen: een kwart van het goud, geen diamanten. Een gewonnen stand herladen betaalt niet opnieuw (`buitUit` in de bewaarde stand).
+- Store: tabs Heroes (zes winkelhelden te koop voor diamanten, met bevestigtik), King, Banners, Army, Castle (Coming soon) en Treasury (pakketten voor echt geld, werkt nog niet).
+- Winkelhelden zijn nog niet speelbaar in de Hall of Heroes. Beelden: `beeld: true` zetten zodra beelden/winkel/<naam>_kaart.webp er staat.
+- Na te lezen: alle Engelse teksten, namen, prijzen en bedragen.
+- Test: tests/winkel150.mjs (29 goed).
