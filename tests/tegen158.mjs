@@ -12,7 +12,7 @@ let ok = 0, fout = 0; const check = (n, w, x = '') => { if (w) ok++; else { fout
 const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 60000 });
 const map = process.argv[2] || '/home/claude/shots';
 await p.goto('http://localhost:8158/'); await wacht();
-await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wacht();
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); }); await p.reload(); await wacht();   // 0.158.0: Modes pas na level 3
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
 check('zeven helden, geen Red Lord; alleen Mechteld open', (await p.$$('.slag-held')).length === 7 && (await p.$$('.slag-held.dicht')).length === 6 && !(await p.$('.slag-held[data-tegen="rood"]')) && await p.evaluate(() => document.querySelector('.slag-held.gekozen').dataset.tegen === 'mechteld'));
 await p.tap('.slag-held[data-tegen="rutger"]');

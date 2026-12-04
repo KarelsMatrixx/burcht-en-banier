@@ -757,19 +757,20 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 #titel-knoppen #titel-battle { background-image: url('../beelden/titel/knop_vrij.webp'); position: relative; }
 #titel-knoppen #titel-modes { background-image: url('../beelden/titel/knop_verder.webp'); }
 /* Battle op slot (0.149.0): het woord iets vaag, een slotje rechts op de plaat. Wel in te drukken: dan zegt de melding hoe je hem opent. */
-#titel-knoppen #titel-battle.op-slot { color: #cbbd9c; }
-#titel-battle .knop-slot { display: none; }
-#titel-battle.op-slot .knop-slot {
+#titel-knoppen #titel-battle.op-slot, #titel-knoppen #titel-modes.op-slot { color: #cbbd9c; }
+#titel-knoppen #titel-modes { position: relative; }
+#titel-battle .knop-slot, #titel-modes .knop-slot { display: none; }
+#titel-battle.op-slot .knop-slot, #titel-modes.op-slot .knop-slot {
   display: block; position: absolute; right: 9%; top: 50%; transform: translateY(-50%);
   width: 22px; height: 22px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #6b4a22, #2a1706);
   box-shadow: 0 0 0 2px #c9a24a, 0 2px 3px #0009;
 }
-#titel-battle.op-slot .knop-slot::before {   /* de beugel */
+#titel-battle.op-slot .knop-slot::before, #titel-modes.op-slot .knop-slot::before {   /* de beugel */
   content: ''; position: absolute; left: 7px; top: 3px; width: 6px; height: 6px;
   border: 2px solid #f3d37a; border-bottom: 0; border-radius: 5px 5px 0 0;
 }
-#titel-battle.op-slot .knop-slot::after {   /* het slot zelf */
+#titel-battle.op-slot .knop-slot::after, #titel-modes.op-slot .knop-slot::after {   /* het slot zelf */
   content: ''; position: absolute; left: 5px; top: 10px; width: 12px; height: 8px; border-radius: 2px; background: #f3d37a;
 }
 /* De melding onder de knoppen: een houten plankje, zoals de uitleg op de levelkaart. */

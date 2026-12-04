@@ -1431,7 +1431,7 @@ async function start() {
           tekst: `${missie.uit}${na}`,
           portret: { naam: missie.heer, portret: missie.portret },
           wessel: missie.wessel || '',
-          erbij: [erbij.length ? `Unlocked: ${erbij.join(', ')}.` : '', battleNu ? 'Battle is now open in the main menu.' : ''].filter(Boolean).join(' '),
+          erbij: [erbij.length ? `Unlocked: ${erbij.join(', ')}.` : '', battleNu ? 'Modes and Battle are now open in the main menu.' : ''].filter(Boolean).join(' '),
           verder: true,
           volgende: !!volgende,
         });
@@ -1630,7 +1630,11 @@ async function start() {
     if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
     ui.toonTitelMelding('Battle is being built: online play against other players. It will arrive soon.');
   };
-  ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: toonModes, kaartTerug: toonCampagnes, keuzeTerug: () => keuzeTerugNaar() });
+  const tikModes = () => {   // 0.158.0: Modes pas na level 3, net als Battle
+    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Modes.'); return; }
+    toonModes();
+  };
+  ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: tikModes, kaartTerug: toonCampagnes, keuzeTerug: () => keuzeTerugNaar() });
   // Het oog: gebouwen en bomen doorzichtig, zodat je ziet wie erachter staat.
   const oog = document.getElementById('knop-oog');
   oog.addEventListener('click', () => {
