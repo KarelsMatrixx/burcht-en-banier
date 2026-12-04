@@ -1934,3 +1934,8 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Hugo (2000 goud): zware klappen op muren en poorten (schadeBouw 30). Tunnel (180 s): naast een muur van de tegenstander (niet de hoofdburcht, hoogstens 3 tegels dik, vrije grond erachter) graaft hij 15 s; daarna kan zijn team 60 s onder de muur door (wegvinder.zetTunnel). Wie bij het sluiten nog in de tunnel zit, komt aan de overkant uit.
 - SOORT: LYSBET 57, HUGO 58, AMARA 59, LEEUW 60.
 - Tests: tests/winkelhelden159.mjs (20); winkelhelden156 herlaadt opnieuw als het beginscherm er toch staat.
+
+
+## 0.160.2: eikenblad overal weg (4 december 2026)
+- Op verzoek van Karel: het eikenblad op de blauwe banier is niet meer van deze game. Weggehaald uit: het logo aan het einde van de introfilm (nu het huidige logo zonder banier, met "Banners of the Vale" op het lint; film 37,5 s), de app-icoontjes (nu de gouden A uit het logo op donkerblauw), en de wapperende vlaggen op het beginscherm (banier, top, wimpel a, b en c).
+- Uitzondering, bewust: Karel en Wessel houden het eikenblad. Het is nu hun persoonlijke banierembleem; de zes portretten (karel, karel_boos, karel_rouw, wessel, wessel_bang, wessel_blij) zijn ongewijzigd. De verhaalbeelden van level 0 en level 1 (beelden/verhaal/level00.webp en level01.webp) zijn ook niet aangepast; daar staat het blad op banieren, tabberds en schilden van Karels volk. Of dat mag blijven, besluit Karel nog.
