@@ -225,6 +225,9 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.beul_blauw', 'eenheid.beul_rood'],
     ['eenheid.ravenmagier_blauw', 'eenheid.ravenmagier_rood'],
     ['eenheid.aleid_blauw', 'eenheid.aleid_rood'],
+    ['eenheid.odila_blauw', 'eenheid.odila_rood'],
+    ['eenheid.dirk_blauw', 'eenheid.dirk_rood'],
+    ['eenheid.morwen_blauw', 'eenheid.morwen_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {

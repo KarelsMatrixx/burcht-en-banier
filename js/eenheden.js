@@ -17,7 +17,7 @@
 import { CONFIG } from './config.js';
 import { maakToeval } from './toeval.js';
 
-export const SOORT = { RIDDER: 0, BOOGSCHUTTER: 1, HOUTHAKKER: 2, STEENHOUWER: 3, FRUITTELER: 4, BOER: 5, RAM: 6, LADDER: 7, KATAPULT: 8, TOREN: 9, ZAGER: 10, TARWEBOER: 11, BAKKER: 12, MIJNWERKER: 13, BIJLRIDDER: 14, KRUISBOOG: 15, SLUIP: 16, VLAM: 17, KONING: 18, ZWAARD: 19, BANIER: 20, HELER: 21, STEEN: 22, BARTHOLT: 23, WESSEL: 24, PRIESTER: 25, DORP1: 26, DORP2: 27, DORP3: 28, DORP4: 29, KIND: 30, RUITER: 31, PAARDENBOER: 32, PAARD: 33, WIND: 34, SABOTEUR: 35, ZIENER: 36, INGENIEUR: 37, TREBUCHET: 38, BALLISTA: 39, HELLEBAARDIER: 40, VUURBOOG: 41, HOPBOER: 42, WAARD: 43, RUTGER: 44, BERSERKER: 45, VISSER: 46, MECHTELD: 47, LAMBRECHT: 48, BRANDT: 49, BEUL: 50, RAVENMAGIER: 51, ALEID: 52 };
+export const SOORT = { RIDDER: 0, BOOGSCHUTTER: 1, HOUTHAKKER: 2, STEENHOUWER: 3, FRUITTELER: 4, BOER: 5, RAM: 6, LADDER: 7, KATAPULT: 8, TOREN: 9, ZAGER: 10, TARWEBOER: 11, BAKKER: 12, MIJNWERKER: 13, BIJLRIDDER: 14, KRUISBOOG: 15, SLUIP: 16, VLAM: 17, KONING: 18, ZWAARD: 19, BANIER: 20, HELER: 21, STEEN: 22, BARTHOLT: 23, WESSEL: 24, PRIESTER: 25, DORP1: 26, DORP2: 27, DORP3: 28, DORP4: 29, KIND: 30, RUITER: 31, PAARDENBOER: 32, PAARD: 33, WIND: 34, SABOTEUR: 35, ZIENER: 36, INGENIEUR: 37, TREBUCHET: 38, BALLISTA: 39, HELLEBAARDIER: 40, VUURBOOG: 41, HOPBOER: 42, WAARD: 43, RUTGER: 44, BERSERKER: 45, VISSER: 46, MECHTELD: 47, LAMBRECHT: 48, BRANDT: 49, BEUL: 50, RAVENMAGIER: 51, ALEID: 52, ODILA: 53, DIRK: 54, MORWEN: 55 };
 
 // hoogteOp(vak) geeft hoe hoog je staat boven op het bouwwerk op dat vak.
 export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muurHoogte) {
@@ -143,7 +143,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
         continue;
       }
 
-      let rest = e.snelheid * dt;
+      let rest = e.snelheid * dt * (e.loopKeer || 1);   // 0.156.0: trager door Morwen, sneller door Dirk
       while (rest > 0 && e.stap < e.pad.length) {
         let vak = e.pad[e.stap];
         // Een route die op een dak of muurtop eindigt (vak + N) is niets voor wie de muur niet op kan, zoals een
