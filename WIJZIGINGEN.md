@@ -1,3 +1,7 @@
+## 0.159.2: eigen laadbeeld voor The Executioner en The Raven Mage (4 december 2026)
+- Karel maakte de twee beelden met Gemini: beelden/tegenstanders/beul.webp en ravenmagier.webp (1024 x 434). Ze staan in sw.js KERN, dus ze werken ook offline.
+- Tegen de Executioner of de Raven Mage toont het laadscherm van Standard nu hun eigen beeld, zonder lint en tekst. Het beeld van level 10 blijft alleen nog als reserve staan.
+
 ## 0.158.1: Wessel Young kan niet dood en doet geen schade (4 december 2026)
 - Wessel Young is onkwetsbaar: geen klap, pijl of ander geweld haalt nog leven van hem af, dus hij sneuvelt nooit en hoeft niet terug te komen na 3 minuten. Hij doet zelf ook geen schade meer, niet aan soldaten en niet aan bouwwerken (schade 0, vlaggen onkwetsbaar en geenSchade in data/economie.json).
 - Tekst in de kazerne bij de held aangepast: "A little boy who cannot be killed and cannot hurt anyone", en bij Life staat nu "Cannot die".
