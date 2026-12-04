@@ -118,7 +118,7 @@ await p.waitForTimeout(10500);
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.visserij);
 await p.waitForTimeout(1500);
-if (await zichtbaar('#titel-verder')) await tikOp('#titel-verder');
+if (await zichtbaar('#titelscherm')) { await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1')); await p.reload(); await p.waitForFunction(() => window.spel && window.spel.strijd); await p.waitForTimeout(1500); }   // 0.149.0: geen Continue meer
 check('na herladen: hut en bootje terug', await p.evaluate(() => window.spel.visserij.hutten().length === 1));
 check('na herladen: visles blijft klaar', await p.evaluate(() => !window.spel.visLes || window.spel.visLes.klaar()));
 check('geen fouten', fouten.length === 0, fouten.join(' | '));

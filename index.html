@@ -125,6 +125,8 @@
   <!-- Dekt het scherm af tot het spel klaar is, zodat je niet eerst de knoppen op een leeg veld ziet (0.77.1).
        Dezelfde achtergrond als het beginscherm; main.js haalt hem weg zodra het beginscherm of het spel er staat. -->
   <div id="laden" aria-hidden="true"><img src="beelden/startscherm.webp" alt=""></div>
+  <!-- 0.149.0: kies je een level, dan niet eerst het plaatje van het beginscherm, maar donker tot het verhaalbeeld er is. -->
+  <script>try { if (sessionStorage.getItem('burcht-banier.toonBeeld') === '1') document.getElementById('laden').firstChild.remove(); } catch (e) { /* niet erg */ }</script>
   <!-- Opstart (0.126.0, js/opstart.js): logo van de studio, de eerste keer "Tap to begin" en het intro met Skip. -->
   <div id="opstart" hidden>
     <div id="opstart-studio">
@@ -354,13 +356,21 @@
       <h1 id="titel-logo"><img src="beelden/titel/logo.webp" alt="Aldervale" decoding="async"><span id="titel-ondertitel">Banners of the Vale</span></h1>
       <div id="titel-knoppen">
         <button id="titel-campagne" class="titel-knop" type="button">Campaign</button>
-        <button id="titel-vrij" class="titel-knop" type="button">Free play</button>
-        <button id="titel-verder" class="titel-knop" type="button" disabled>Continue</button>
+        <button id="titel-battle" class="titel-knop" type="button">Battle<span class="knop-slot" aria-hidden="true"></span></button>
+        <button id="titel-modes" class="titel-knop" type="button">Modes</button>
       </div>
+      <p id="titel-melding" role="status" hidden></p>
+    </div>
+    <!-- Een keuze uit kaarten (0.149.0): de drie campagnes of de modes. -->
+    <div id="titel-keuze" hidden>
+      <button id="keuze-terug" class="medaillon-terug" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L4 12l7 7v-4.2h9V9.2h-9z"/></svg></button>
+      <div id="keuze-kop" class="lint-kop"><strong></strong></div>
+      <div id="keuze-kaarten"></div>
+      <div id="keuze-tekst"></div>
     </div>
     <div id="titel-kaart" hidden>
-      <button id="kaart-terug" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L4 12l7 7v-4.2h9V9.2h-9z"/></svg></button>
-      <div id="kaart-kop"><strong>Choose a level</strong></div>
+      <button id="kaart-terug" class="medaillon-terug" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L4 12l7 7v-4.2h9V9.2h-9z"/></svg></button>
+      <div id="kaart-kop" class="lint-kop"><strong>The Search for Wessel</strong></div>
       <div id="kaart-doek"></div>
       <div id="kaart-tekst"></div>
     </div>

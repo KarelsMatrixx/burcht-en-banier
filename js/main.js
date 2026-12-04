@@ -45,6 +45,7 @@ import { maakDoel } from './doel.js';
 import { maakLoodsen } from './loodsen.js';
 import { maakBevrijding } from './bevrijding.js';
 import { maakHulp } from './hulp.js';
+import { maakGilde } from './gilde.js';
 import { maakGevangene } from './gevangene.js';
 import { SOORT } from './eenheden.js';
 import { maakIjs } from './ijs.js';
@@ -69,8 +70,8 @@ async function laadLandschap(naam) {
 }
 
 const GEEN_TITEL = 'burcht-banier.geenTitel';
-const WACHT_KLAAR = 'burcht-banier.wachtKlaar';   // beeld en briefing zijn al getoond voor het herladen
 const TOON_BEELD = 'burcht-banier.toonBeeld';   // na het kiezen van een level op de kaart: eerst het verhaalbeeld
+const BATTLE_NA = 3;   // 0.149.0: wie level 3 van The Search for Wessel wint, opent Battle (online)
 
 async function start() {
   const canvas = document.getElementById('spel');
@@ -81,6 +82,25 @@ async function start() {
   const missies = await laadMissies();
   const modus = leesModus(missies);
   const missie = modus.soort === 'campagne' ? missies.campagne.find((c) => c.id === modus.missie) : null;
+
+  // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
+  // wordt het level opgebouwd. De knop komt na minstens 10 seconden, en niet eerder dan dat alles klaar is.
+  let viaKaart = false;
+  try { viaKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; window.sessionStorage.removeItem(TOON_BEELD); } catch (fout) { /* geen beeld */ }
+  let meldGeladen = null;
+  let vroegBeeld = null;
+  if (viaKaart && missie && missie.beeld && missie.verhaal) {
+    // De muziek vast koppelen, zodat een tik tijdens het laden hem meteen aanzet.
+    if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
+    geluid.zetLevel(missie.id);
+    const geladen = new Promise((ok) => { meldGeladen = ok; });
+    vroegBeeld = ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden, wachtOp: geladen });
+    const dek = document.getElementById('laden');
+    if (dek) dek.remove();
+    toonMuziekTip();
+    // Eerst het scherm laten tekenen, dan pas het zware werk.
+    await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 300); });
+  }
 
   // Het kasteel van rood: in de campagne het ontwerp van het level (stap 33).
   const { kastelen, materialen } = await laadKastelen();
@@ -120,13 +140,15 @@ async function start() {
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || 'standaard';
   const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(ontwerp ? { kasteel: ontwerp } : {}) });
-  let wachtKlaar = null;   // gezet als de briefing voor een ander level openstaat: Begin herlaadt dan naar dat level
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
   if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
   geluid.zetLandschap(missie && missie.proloog ? 'proloog' : (missie && missie.landschap) || 'vrij');
-  geluid.zetStil(() => titelOpen || !document.getElementById('titelscherm').hidden);
+  geluid.zetStil(() => {
+    try { return titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || !document.getElementById('missie').hidden; }
+    catch (e) { return true; }   // nog aan het opstarten
+  });
   // Muziek (0.144.0): stil tijdens het intro (dat heeft zijn eigen geluid), de soundtrack op het
   // beginscherm, de levelkaart, het verhaalbeeld en na winst of verlies, anders spelmuziek (rust of strijd).
   geluid.zetLevel(missie ? missie.id : null);
@@ -246,9 +268,13 @@ async function start() {
     gevaar: () => !!(doel && doel.stand && doel.stand().onderweg > 0),
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'economie', toon: true }) });
   let naBouw = () => {};       // wordt hieronder ingevuld, als het gevecht er is
+  // Het Architectengilde (js/gilde.js): de wonderen werken in economie, leger en strijd.
+  const gilde = maakGilde({ kaart, bouwwerken });
+  economie.zetGilde(gilde);
   const bouwer = maakBouwer({
     kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
     opVerandering: () => {
+      gilde.ververs(true);
       naBouw();
       bewaar();
     },
@@ -256,6 +282,7 @@ async function start() {
   let naLeger = () => {};      // wordt verderop ingevuld, als de knoppen er zijn
   let legerOpen = null;        // legerbalk: welke groep openstaat (null = het begin)
   const leger = maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVerandering: bewaar, opLeger: () => naLeger() });
+  leger.zetGilde(gilde);
   economie.zetEters(() => leger.soldaten().length);   // soldaten eten ook
   // Het gevecht: de aanvallen van de rode heer, winnen en verliezen.
   let naStrijd = () => {};     // de cijfers in beeld bijwerken
@@ -313,10 +340,8 @@ async function start() {
     const teruggezet = bouwer.zetTerug(bewaard.bouwwerken);
     haven.laad(bewaard.haven);
     // De havenles begint elke keer dat je het level vanaf de levelkaart start; bij een herlaad midden in het level blijft hij gedaan.
-    let vanKaart = false;
-    try { vanKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; } catch (fout) { /* niet erg */ }
-    havenLesKlaar = !!bewaard.havenLes && !vanKaart;
-    visLesKlaar = !!bewaard.visLes && !vanKaart;   // de visles net zo
+    havenLesKlaar = !!bewaard.havenLes && !viaKaart;
+    visLesKlaar = !!bewaard.visLes && !viaKaart;   // de visles net zo
     visserij.zoek();
     handelLesKlaar = !!bewaard.handelLes;
     bouwLesKlaar = !!bewaard.bouwLes;
@@ -464,7 +489,11 @@ async function start() {
     if (bouwLes && bouwLes.actief() && !bouwLes.magBevestig(bouw)) { geluid.speel('ui_denied'); return; }
     if (heldenLes && heldenLes.actief() && !heldenLes.magBevestig(bouw)) { geluid.speel('ui_denied'); return; }   // bouwles: pas als het klopt
     if (bouw.sleutel === SLOOP) geluid.speel(bouwer.sloop(bouw.begin.x, bouw.begin.y) ? 'build_demolish' : 'ui_denied');
-    else geluid.speel(bouwer.plaats(bouwwerken[bouw.sleutel], staat.schim.tegels.filter((t) => t.ok)) ? 'build_place' : 'ui_denied');
+    else {
+      const gelukt = bouwer.plaats(bouwwerken[bouw.sleutel], staat.schim.tegels.filter((t) => t.ok));
+      geluid.speel(gelukt ? 'build_place' : 'ui_denied');
+      if (gelukt && bouwwerken[bouw.sleutel].uniek) { ui.toonMelding(`${bouwwerken[bouw.sleutel].naam} stands: ${bouwwerken[bouw.sleutel].wonder.kort}.`, { soort: 'economie', toon: true }); kiesBouw(null); return; }
+    }
     bouw.begin = null;
     bouw.eind = null;
     toonBouw();
@@ -483,7 +512,7 @@ async function start() {
   ui.maakBouwbalk(
     groepen,
     [
-      ...Object.values(bouwwerken).filter((werk) => mag(werk.sleutel) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
+      ...Object.values(bouwwerken).filter((werk) => werk.groep !== 'gilde' && mag(werk.sleutel) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
       { sleutel: SLOOP, naam: 'Demolish' },
     ],
     kiesBouw,
@@ -599,6 +628,15 @@ async function start() {
       ui.toonKazerne({ open: false });
       return;
     }
+    if (gebouw.leidtOp === 'gilde') {
+      ui.toonKazerne({
+        open: true,
+        kop: { titel: gebouw.naam, chips: [{ icoon: 'goud', tekst: String(economie.voorraad.goud), titel: 'Gold' }] },
+        regels: [kazerneBericht || 'Ten wonders, each with a power of its own. Pick one, then place it on the map. Every wonder can be built once.'],
+        knoppen: gilde.wonderen.map(wonderKaart),
+      });
+      return;
+    }
     const volk = economie.bevolking();
     const isHeld = gebouw.leidtOp === 'held';
     ui.toonKazerne({
@@ -683,6 +721,21 @@ async function start() {
       tip: def.tip || '',
     };
   };
+  // Architectengilde: het kaartje van een wonder (gebouwd? betaalbaar? wat doet het?).
+  const wonderReden = (w) => (gilde.gebouwd(w.sleutel) ? 'it is already built' : economie.tekort(w.kosten) ? `you lack ${economie.tekort(w.kosten)}` : '');
+  const wonderKaart = (w) => {
+    let figuur = null;
+    try { figuur = assets.haal(OBJECT_ASSET[w.soort]).beeld; } catch (fout) { figuur = null; }
+    const reden = wonderReden(w);
+    const gebouwd = gilde.gebouwd(w.sleutel);
+    return {
+      sleutel: w.sleutel, naam: w.naam, kost: economie.kostTekst(w.kosten), kan: !reden, figuur,
+      kort: `${w.kosten.goud || 0} gold +`, tip: w.tip, rol: w.wonder.rol, waarden: [],
+      kostDelen: Object.entries(w.kosten).map(([g, n]) => ({ icoon: g, tekst: `${n} ${g === 'goud' ? 'gold' : economie.kostTekst({ [g]: n }).replace(/^\d+\s*/, '')}`, kort: (economie.voorraad[g] || 0) < n })),
+      goudKort: (economie.voorraad.goud || 0) < (w.kosten.goud || 0), aantal: 0, waarom: reden,
+      knopTekst: gebouwd ? `${w.naam} stands` : `Build ${w.naam}`,
+    };
+  };
   const sluitKazerne = () => {
     kazerneVak = -1;
     kazerneBericht = '';
@@ -690,6 +743,14 @@ async function start() {
   };
   ui.opKazerneSluit(sluitKazerne);
   ui.opOpleiden((sleutel) => {
+    // Architectengilde: een wonder kiezen sluit het paneel en zet je in bouwstand.
+    if (bouwwerken[sleutel] && bouwwerken[sleutel].wonder) {
+      const reden = wonderReden(bouwwerken[sleutel]);
+      if (reden) { geluid.speel('ui_denied'); kazerneBericht = `Not possible: ${reden}.`; toonKazerne(); return; }
+      sluitKazerne();
+      kiesBouw(sleutel);
+      return;
+    }
     if (heldenLes && heldenLes.actief() && leger.soorten[sleutel] && leger.soorten[sleutel].held && sleutel !== 'rutger') { geluid.speel('ui_denied'); return; }   // heldenles: eerst Rutger
     const reden = leger.leidOp(sleutel, kazerneVak, heldOpties(sleutel));
     if (reden) geluid.speel('ui_denied');
@@ -739,7 +800,7 @@ async function start() {
       som = { tekst: koop ? 'Choose goods to buy.' : 'Choose goods to sell.', sub: koop ? `You pay now. The ship is back in ${klok(hr.reis)}.` : `The ship takes the goods now. It is back in ${klok(hr.reis)} with the gold.` };
       bevestig = { tekst: koop ? 'Buy' : 'Sell', kan: false, verkoop: !koop };
     } else {
-      const goud = lijst[havenGoed] * havenPartij;
+      const goud = Math.round(lijst[havenGoed] * (koop ? 1 : economie.havenKeer()) * havenPartij);
       const reden = haven.waaromNiet(handelVak, havenModus, havenGoed, havenPartij);
       const na = economie.voorraad.goud + (koop ? -goud : 0);
       som = { tekst: `${per} ${klein(havenGoed)}, ${goud} gold`, sub: koop ? `Gold ${economie.voorraad.goud} \u2192 ${na}. Back in ${klok(hr.reis)}.` : `You get ${goud} gold when the ship is back in ${klok(hr.reis)}.` };
@@ -757,9 +818,9 @@ async function start() {
       ],
       partijen: (hr.partijen || [1]).map((p) => ({ sleutel: `partij:${p}`, naam: `${p * hr.per}`, gekozen: havenPartij === p })),
       goederen: goederen.map((n) => {
-        const goud = lijst[n] * havenPartij;
+        const goud = Math.round(lijst[n] * (koop ? 1 : economie.havenKeer()) * havenPartij);
         const kan = !o && (koop ? economie.voorraad.goud >= goud && economie.opslagMax(n) - economie.voorraad[n] >= per : economie.voorraad[n] >= per);
-        return { sleutel: `goed:${n}`, n, naam: naam(n), prijs: `${hr.per} for ${lijst[n]} gold`, voorraad: economie.voorraad[n], gekozen: havenGoed === n, kan };
+        return { sleutel: `goed:${n}`, n, naam: naam(n), prijs: `${hr.per} for ${Math.round(lijst[n] * (koop ? 1 : economie.havenKeer()))} gold`, voorraad: economie.voorraad[n], gekozen: havenGoed === n, kan };
       }),
       som,
       bevestig,
@@ -808,13 +869,13 @@ async function start() {
       knoppen: Object.keys(h.prijs).filter((n) => regels.grondstoffen[n] && (economie.voorraad[n] > 0 || economie.maakt(n))).map((n) => ({
         sleutel: n,
         naam: `${regels.grondstoffen[n].naam} (${economie.voorraad[n]})`,
-        kost: `${h.per} for ${h.prijs[n]} gold`,
+        kost: `${h.per} for ${economie.verkoopPrijs(n)} gold`,
         kan: economie.voorraad[n] >= h.per,
       })),
     }, (n) => {
       const reden = economie.verkoop(n);
       geluid.speel(reden ? 'ui_denied' : 'coins');
-      handelBericht = reden ? `Not possible: ${reden}.` : `Sold: ${h.per} ${regels.grondstoffen[n].naam.toLowerCase()} for ${h.prijs[n]} gold.`;
+      handelBericht = reden ? `Not possible: ${reden}.` : `Sold: ${h.per} ${regels.grondstoffen[n].naam.toLowerCase()} for ${economie.verkoopPrijs(n)} gold.`;
       toonHandel();
     });
   };
@@ -1323,6 +1384,7 @@ async function start() {
       if (doel && doel.klaar) doel.klaar();   // de klok van dit level begint de volgende keer opnieuw
       const na = s.golf ? ` You withstood ${s.golf} ${s.golf === 1 ? 'attack' : 'attacks'}.` : '';
       if (missie) {
+        const battleNu = missie.id === BATTLE_NA && !voortgang().includes(BATTLE_NA);   // dit level opent Battle, en dat is nieuw
         missieGewonnen(missie.id);
         const buit = herladen || buitUit ? null : beloonLevel(missie.id);   // 0.150.0: goud en diamanten voor de Store, niet opnieuw na herladen
         if (buit) { buitUit = true; bewaar(); }
@@ -1336,7 +1398,7 @@ async function start() {
           tekst: `${missie.uit}${na}`,
           portret: { naam: missie.heer, portret: missie.portret },
           wessel: missie.wessel || '',
-          erbij: erbij.length ? `Unlocked: ${erbij.join(', ')}.` : '',
+          erbij: [erbij.length ? `Unlocked: ${erbij.join(', ')}.` : '', battleNu ? 'Battle is now open in the main menu.' : ''].filter(Boolean).join(' '),
           verder: true,
           volgende: !!volgende,
         });
@@ -1360,22 +1422,10 @@ async function start() {
 
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
-  // --- Het menu: vrij spel en de campagne -------------------------------------------------
-  const modusNaam = missie ? missie.titel : `Free play: ${missies.profielen[modus.profiel].naam}`;
+  // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
+  const modusNaam = missie ? missie.titel : `Standard: ${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
-  const menuItems = () => { const gewonnen = gewonnenNu(); return [
-    ...missies.campagne.filter((c) => c.speelbaar).map((c) => ({
-      groep: 'Campaign', sleutel: `missie:${c.id}`, naam: `${c.titel}${gewonnen.includes(c.id) ? ' (won)' : ''}`,
-      tekst: isOpen(c, gewonnen) ? c.intro.split('. ')[0] + '.' : eerstWinnen(c.id),
-      kan: isOpen(c, gewonnen),
-      nu: modus.soort === 'campagne' && modus.missie === c.id,
-    })),
-    ...missies.vrij.map((v) => ({
-      groep: 'Free play', sleutel: `vrij:${v.profiel}`, naam: missies.profielen[v.profiel].naam, tekst: v.tekst,
-      nu: modus.soort === 'vrij' && modus.profiel === v.profiel,
-    })),
-  ]; };
   const kiesModus = (sleutel) => {
     const [soort, waarde] = sleutel.split(':');
     const nieuw = soort === 'missie' ? { soort: 'campagne', missie: Number(waarde) } : { soort: 'vrij', profiel: waarde };
@@ -1389,36 +1439,7 @@ async function start() {
     geluid.bewaarPlek();   // de soundtrack gaat na het herladen verder waar hij was
     window.location.reload();
   };
-  // 0.145.4: het verhaalbeeld en de briefing komen VOOR het herladen, op de pagina waar de soundtrack al speelt.
-  // Na een herlaadbeurt mag de iPhone geen geluid starten zonder tik, dus daar zou het stil blijven.
-  const startViaWacht = (c) => {
-    if (!(c.beeld && c.verhaal)) { kiesModus(`missie:${c.id}`); return; }
-    let heeftSpel = false;
-    try { heeftSpel = !!window.localStorage.getItem(opslagSleutel({ soort: 'campagne', missie: c.id })); } catch (fout) { /* dan met briefing */ }
-    try { window.localStorage.setItem(GEZIEN, String(c.id)); } catch (fout) { /* niet erg */ }
-    const klaar = () => {
-      try { window.sessionStorage.setItem(WACHT_KLAAR, '1'); } catch (fout) { /* dan na het herladen nog eens */ }
-      kiesModus(`missie:${c.id}`);
-    };
-    ui.toonVerhaalbeeld({ beeld: c.beeld, tekst: c.verhaal, seconden: CONFIG.verhaalbeeldSeconden }).then(() => {
-      if (heeftSpel) { klaar(); return; }   // een bewaard spel: geen briefing, zoals eerst
-      const vorige = missies.campagne.find((m) => m.id === c.id - 1);
-      const erbij = vorige ? (vorige.beloning || []).map(naamVan).filter(Boolean) : [];
-      const kaartnaam = (kaarten[c.kaart || 'standaard'] || {}).naam;
-      wachtKlaar = klaar;
-      ui.toonTitel({ open: false });   // de levelkaart ligt anders over de briefing; titelOpen blijft waar, het spel blijft stil
-      ui.toonMissie({
-        open: true,
-        titel: c.titel,
-        tekst: c.intro,
-        spreker: missies.figuren[c.verteller || 'bartholt'] || null,
-        tegen: c.heer ? { naam: c.heer, portret: c.portret } : null,
-        extra: [erbij.length ? `New for you: ${erbij.join(', ')}.` : '', kaartnaam ? `Map: ${kaartnaam}.` : ''].filter(Boolean),
-      });
-    });
-  };
-  const openMenu = () => ui.toonMenu({ open: true, nu: `Now: ${modusNaam}. Each mode keeps its own game.`, items: menuItems() });
-  const kanVerder = !!bewaard || !!missie;   // is er al iets gespeeld?
+  const battleOpen = () => gewonnenNu().includes(BATTLE_NA);
   const toonKaart = () => {
     const open = (c) => isOpen(c, gewonnenNu());
     ui.toonTitel({ open: true, weergave: 'kaart' });
@@ -1437,12 +1458,58 @@ async function start() {
         if (c.beeld && c.verhaal) toonLevelBeeld();   // ook als je verder speelt: eerst het verhaalbeeld
         return;
       }
-      startViaWacht(c);
+      kiesModus(`missie:${id}`);   // herladen: het verhaalbeeld is dan het laadscherm (0.149.0)
     }, 'Tap a level to start it. You can replay a level you have won.', missies.levelkaart);
   };
-  const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', kanVerder }); };
+  const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', battleOpen: battleOpen() }); };
   const sluitTitel = () => { titelOpen = false; ui.toonTitel({ open: false }); };
-  ui.opTitel({ campagne: toonKaart, vrij: () => { sluitTitel(); openMenu(); }, verder: sluitTitel, terug: toonTitel });
+  // De drie campagnes (0.149.0). Alleen The Search for Wessel is speelbaar; de andere twee komen later.
+  const toonCampagnes = () => {
+    titelOpen = true;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const levels = missies.campagne.filter((c) => c.speelbaar);
+    const won = levels.filter((c) => gewonnenNu().includes(c.id)).length;
+    ui.toonKeuze({
+      kop: 'Campaign',
+      kaarten: [
+        { id: 'wessel', naam: 'The Search for Wessel', sub: 'Karel Zwart crosses the Vale to win back his stolen son.', beeld: 'beelden/verhaal/level01.webp', beeldPlek: '62% 40%', stand: `${won} of ${levels.length} won` },
+        { id: 'leeuw', naam: 'Age of the Lion', sub: 'Jungle and lions. The fall of the house that once ruled the Vale.', beeld: 'beelden/campagnes/leeuw.svg', stand: 'Coming soon', slot: true },
+        { id: 'zilver', naam: 'Rivers of Silver', sub: 'Moonlight, silver rivers and dark magic.', beeld: 'beelden/campagnes/zilver.svg', stand: 'Coming soon', slot: true },
+      ],
+      opKies: (id) => {
+        if (id === 'wessel') { toonKaart(); return; }
+        geluid.speel('ui_denied');
+        ui.zetKeuzeTekst(`${id === 'leeuw' ? 'Age of the Lion' : 'Rivers of Silver'} is still being made. It will arrive soon.`);
+      },
+    });
+  };
+  // Modes (0.149.0): Standard (tegen een rode heer, met moeilijkheid) en Endless (komt in de volgende stap).
+  const MOEILIJK = ['rustig', 'normaal', 'zwaar'];
+  const toonModes = () => {
+    titelOpen = true;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const nu = !missie && modus.soort === 'vrij' && !!bewaard ? modus.profiel : null;   // alleen als er echt een spel loopt
+    ui.toonKeuze({
+      kop: 'Modes',
+      kaarten: [
+        { id: 'standard', naam: 'Standard', sub: 'Build your keep and defeat a red lord. Choose how hard he is.', beeld: 'beelden/verhaal/level03.webp', beeldPlek: '50% 40%',
+          knoppen: MOEILIJK.map((p) => ({ id: p, tekst: missies.profielen[p].naam, nu: nu === p })) },
+        { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger red waves. How far can you get?', beeld: 'beelden/verhaal/level08.webp', beeldPlek: '45% 50%', stand: 'Coming soon', slot: true },
+      ],
+      tekst: nu ? `You are playing Standard on ${missies.profielen[nu].naam}. Tap it to go on.` : '',
+      opKies: (id, knop) => {
+        if (id === 'endless') { geluid.speel('ui_denied'); ui.zetKeuzeTekst('Endless is being built. It will arrive soon.'); return; }
+        if (!knop) { ui.zetKeuzeTekst('Choose a difficulty: Easy, Normal or Hard.'); return; }
+        if (knop === nu) { sluitTitel(); return; }   // dit spel loopt al: gewoon verder
+        kiesModus(`vrij:${knop}`);
+      },
+    });
+  };
+  const tikBattle = () => {
+    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
+    ui.toonTitelMelding('Battle is being built: online play against other players. It will arrive soon.');
+  };
+  ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: toonModes, kaartTerug: toonCampagnes, keuzeTerug: toonTitel });
   // Het oog: gebouwen en bomen doorzichtig, zodat je ziet wie erachter staat.
   const oog = document.getElementById('knop-oog');
   oog.addEventListener('click', () => {
@@ -1628,6 +1695,7 @@ async function start() {
   const storm = missie && missie.storm ? maakStorm(missie.storm, {
     opMelding: (t, wie) => (wie === 'bartholt' ? ui.toonVerhaal({ naam: 'Bartholt', portret: 'bartholt', tekst: t }) : ui.toonMelding(t, { soort: 'uitleg' })),
   }) : null;
+  strijd.zetGilde(gilde, maakGilde({ kaart, bouwwerken, eigenaar: 2 }));
   if (storm) { strijd.zetStorm(storm); staat.storm = storm; }
   // Level 9: de valken van Falconer boven zijn toren (js/valken.js) en sporen in de sneeuw (js/sporen.js).
   const valken = missie && missie.valken ? maakValken({ kaart, strijd, leger, opMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }) }) : null;
@@ -1639,25 +1707,21 @@ async function start() {
   const toonLevelBeeld = () => {
     beeldOpen = true;
     try { window.localStorage.setItem(GEZIEN, String(missie.id)); } catch (fout) { /* dan zien we het soms nog eens */ }
-    return ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden })
+    const staatAl = vroegBeeld;   // het laadscherm staat er al (0.149.0)
+    vroegBeeld = null;
+    return (staatAl || ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden }))
       .then(() => { beeldOpen = false; });
   };
   const beginLevel = () => { verhaal.start(); if (proloog) proloog.start(); if (hulp) hulp.start(); if (doel) doel.start(); };
   ui.opMissieBegin(() => {
-    if (wachtKlaar) { const k = wachtKlaar; wachtKlaar = null; k(); return; }
     ui.toonMissie({ open: false }); beginLevel();
   });
-  // Is dit een start via de levelkaart? Dan eerst het beeld, ook bij een bewaard spel.
-  let viaKaart = false;
-  try { viaKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; window.sessionStorage.removeItem(TOON_BEELD); } catch (fout) { /* geen beeld */ }
+  // Is dit een start via de levelkaart (viaKaart, hierboven)? Dan eerst het beeld, ook bij een bewaard spel.
   const heeftBeeld = !!(missie && missie.beeld && missie.verhaal);
   let alGezien = false;
   try { alGezien = window.localStorage.getItem(GEZIEN) === String(missie && missie.id); } catch (fout) { /* niet bekend */ }
-  let wachtGehad = false;
-  try { wachtGehad = window.sessionStorage.getItem(WACHT_KLAAR) === '1'; window.sessionStorage.removeItem(WACHT_KLAAR); } catch (fout) { /* niet erg */ }
-  if (wachtGehad && !strijd.uitslag()) {
-    beginLevel();   // beeld en briefing waren al
-  } else if (missie && !bewaard && !strijd.uitslag()) {
+  if (vroegBeeld && strijd.uitslag()) { vroegBeeld = null; }
+  if (missie && !bewaard && !strijd.uitslag()) {
     const verteller = missies.figuren[missie.verteller || 'bartholt'];
     const toonBriefing = () => ui.toonMissie({
       open: true,
@@ -2093,9 +2157,31 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
+
+  // Het laadscherm (0.149.0): ook de hele kaart voor het uitzoomen vast klaarzetten en een paar beelden
+  // laten tekenen (dan zijn de poppetjes gemaakt). Pas dan mag de knop komen.
+  const kaartKlaar = tekenaar.maakOverzichtKlaar();
+  if (meldGeladen) {
+    await kaartKlaar;
+    await new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 500); });
+    meldGeladen();
+  }
+}
+
+// Op de iPhone mag er na het herladen pas geluid komen na een tik. Zeg dat op het laadscherm.
+function toonMuziekTip() {
+  const scherm = document.getElementById('verhaalbeeld');
+  setTimeout(() => {
+    if (!scherm || scherm.hidden || !geluid.muziekAan() || geluid.stand().ctx === 'running') return;
+    const tip = document.createElement('div');
+    tip.id = 'verhaalbeeld-muziek';
+    tip.textContent = 'Tap anywhere for music';
+    scherm.appendChild(tip);
+    window.addEventListener('pointerdown', () => tip.remove(), { once: true, capture: true });
+  }, 700);
 }
 
 // Zorgt dat het spel ook zonder internet start (zie sw.js) en dat je na

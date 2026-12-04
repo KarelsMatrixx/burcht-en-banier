@@ -127,7 +127,7 @@ export function maakHaven({ kaart, economie, regels, grondstoffen, opMelding = (
       economie.neem(munt, goud);
       h.order = { soort, naam, aantal, partijen, goud, tijd: regels.reis, rest: aantal };
     } else {
-      const goud = regels.verkoop[naam] * partijen;
+      const goud = Math.round(regels.verkoop[naam] * (economie.havenKeer ? economie.havenKeer() : 1) * partijen);
       economie.neem(naam, aantal);
       h.order = { soort, naam, aantal, partijen, goud, tijd: regels.reis, rest: goud };
     }

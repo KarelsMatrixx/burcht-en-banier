@@ -20,7 +20,7 @@ const wachtTot = async (fn, ms = 8000, arg) => { try { await p.waitForFunction(f
 
 async function startLevel(n, klaar) {
   await p.goto(`http://localhost:${POORT}/`);
-  await p.waitForFunction(() => window.spel);
+  await p.waitForFunction(() => window.spel && window.spel.strijd);
   await p.evaluate(([m, k]) => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: k })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: m })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, [n, klaar]);
   await p.reload();
   await p.waitForFunction(() => window.spel && window.spel.strijd);
@@ -133,7 +133,7 @@ await p.waitForTimeout(10500);
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd);
 await p.waitForTimeout(1500);
-if (await zichtbaar('#titel-verder')) await tikOp('#titel-verder');
+if (await zichtbaar('#titelscherm')) { await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1')); await p.reload(); await p.waitForFunction(() => window.spel && window.spel.strijd); await p.waitForTimeout(1500); }   // 0.149.0: geen Continue meer
 await p.waitForTimeout(1500);
 const herladen = await p.evaluate(() => ({ order: (window.spel.haven.havens().find((x) => !x.rood) || {}).order, les: window.spel.havenLes ? window.spel.havenLes.fase() : 'geen' }));
 check('na herladen: schip nog op zee', herladen.order && herladen.order.soort === 'koop', JSON.stringify(herladen));
