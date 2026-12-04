@@ -13,13 +13,13 @@ const zicht = (id) => p.evaluate((id) => !document.getElementById(id).hidden, id
 await p.goto('http://localhost:8127/?x=' + Date.now()); await wacht();
 await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wacht();
 check('beginscherm bij openen', await zicht('titelscherm') && await zicht('titel-voorpagina'));
-check('verder zichtbaar maar uit bij eerste keer', (await zicht('titel-verder')) && await p.evaluate(() => document.getElementById('titel-verder').disabled));
+check('0.149.0: geen Continue meer', !(await p.$('#titel-verder')));
 const t0 = await p.evaluate(() => JSON.stringify(window.spel.strijd.stand().heer.voorraad));
 await p.waitForTimeout(2500);
 const t1 = await p.evaluate(() => JSON.stringify(window.spel.strijd.stand().heer.voorraad));
 check('spel staat stil achter beginscherm', t0 === t1, `${t0} ${t1}`);
 await p.screenshot({ path: '/home/claude/stap19-titel.png' });
-await p.tap('#titel-campagne');
+await p.tap('#titel-campagne'); await p.tap('.keuze-kaart[data-id="wessel"]');
 check('levelkaart open', await zicht('titel-kaart'));
 const pt = await p.$$eval('#kaart-doek .punt', (g) => g.map((x) => x.getAttribute('class')));
 console.log(pt.join(' | '));
@@ -30,7 +30,7 @@ const bx = async (i) => { const r = await (await p.$$('#kaart-doek .punt .tikvla
 let [x, y] = await bx(2); await p.touchscreen.tap(x, y);
 check('dicht level geeft uitleg', /first/.test(await p.textContent('#kaart-tekst')), await p.textContent('#kaart-tekst'));
 // level 1 starten (kan pas na de proloog)
-await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.waitForTimeout(500);
+await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.tap('.keuze-kaart[data-id="wessel"]'); await p.waitForTimeout(500);
 [x, y] = await bx(1);
 await p.touchscreen.tap(x, y);
 // 0.145.4: eerst het verhaalbeeld en de briefing (nog op dezelfde pagina, zodat de muziek doorloopt), dan pas herladen.
@@ -69,12 +69,10 @@ await p.waitForTimeout(1500);
 check('spel loopt weer', (await p.evaluate(() => JSON.stringify(window.spel.strijd.stand().heer.voorraad))) > k0);
 // vrij spel via voorpagina na verversen
 await p.reload(); await wacht();
-check('na verversen weer beginscherm met verder aan', await zicht('titelscherm') && await zicht('titel-verder') && await p.evaluate(() => !document.getElementById('titel-verder').disabled));
-await p.tap('#titel-vrij');
-check('vrij spel opent menu', await zicht('menu') && !(await zicht('titelscherm')));
+check('na verversen weer beginscherm', await zicht('titelscherm') && await zicht('titel-voorpagina'));
 // gewonnen level 1 -> level 2 open en getoond als gewonnen
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1] })); }); await p.reload(); await wacht();
-await p.tap('#titel-campagne');
+await p.tap('#titel-campagne'); await p.tap('.keuze-kaart[data-id="wessel"]');
 const pt3 = await p.$$eval('#kaart-doek .punt', (g) => g.map((x) => x.getAttribute('class')));
 check('level 1 gewonnen, 2 open, 3 dicht', /gewonnen/.test(pt3[1]) && /(open|nu)/.test(pt3[2]) && /dicht/.test(pt3[3]), pt3.join('|'));
 console.log('fouten', fouten, 'ok', ok, 'fout', fout);

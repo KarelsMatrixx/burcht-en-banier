@@ -650,16 +650,70 @@ export function maakUi() {
       if (el('volk-strijd').textContent !== lang) el('volk-strijd').textContent = lang || '';
     },
     // Het beginscherm. weergave = 'voorpagina' of 'kaart'.
-    toonTitel({ open, weergave = 'voorpagina', kanVerder = false }) {
+    // weergave = 'voorpagina', 'kaart' (de levelkaart) of 'keuze' (kaarten: campagnes of modes).
+    // battleOpen: Battle is vrijgespeeld (de eerste drie levels gewonnen).
+    toonTitel({ open, weergave = 'voorpagina', battleOpen = false }) {
       el('titelscherm').hidden = !open;
       if (!open) { vlaggen.zet(false); return; }
-      el('titelscherm').classList.toggle('op-kaart', weergave === 'kaart');
+      el('titelscherm').classList.toggle('op-kaart', weergave === 'kaart' || weergave === 'keuze');
       el('titel-beeld').hidden = weergave !== 'voorpagina';
       el('titel-voorpagina').hidden = weergave !== 'voorpagina';
       el('titel-kaart').hidden = weergave !== 'kaart';
-      el('titel-verder').disabled = !kanVerder;   // altijd zichtbaar; zonder bewaard spel vaag en niet in te drukken
+      el('titel-keuze').hidden = weergave !== 'keuze';
+      el('titel-battle').classList.toggle('op-slot', !battleOpen);
+      el('titel-battle').setAttribute('aria-label', battleOpen ? 'Battle' : 'Battle (locked)');
+      el('titel-melding').hidden = true;
       vlaggen.zet(weergave === 'voorpagina');
     },
+    // Een korte melding onder de knoppen van het beginscherm (bijv. waarom Battle nog dicht is).
+    toonTitelMelding(tekst) {
+      const m = el('titel-melding');
+      m.textContent = tekst;
+      m.hidden = !tekst;
+    },
+    // Kaarten om uit te kiezen (de campagnes, de modes).
+    // kop = tekst op het lint; kaarten = [{ id, naam, sub, beeld, stand, slot, knoppen: [{ id, tekst, nu }] }];
+    // opKies(kaartId, knopId) bij een tik op een kaart (knopId null) of op een knop in een kaart.
+    toonKeuze({ kop, kaarten, tekst = '', opKies }) {
+      el('keuze-kop').querySelector('strong').textContent = kop;
+      const vak = el('keuze-kaarten');
+      vak.replaceChildren();
+      for (const k of kaarten) {
+        const kaart = document.createElement(k.knoppen ? 'div' : 'button');
+        if (!k.knoppen) kaart.type = 'button';
+        kaart.className = `keuze-kaart${k.slot ? ' op-slot' : ''}`;
+        kaart.dataset.id = k.id;
+        const beeld = document.createElement('div');
+        beeld.className = 'keuze-beeld';
+        if (k.beeld) beeld.style.backgroundImage = `url('${k.beeld}')`;
+        if (k.beeldPlek) beeld.style.backgroundPosition = k.beeldPlek;
+        if (k.slot) { const s = document.createElement('span'); s.className = 'keuze-slot'; beeld.appendChild(s); }
+        kaart.appendChild(beeld);
+        if (k.stand) { const st = document.createElement('span'); st.className = 'keuze-stand'; st.textContent = k.stand; kaart.appendChild(st); }
+        const naam = document.createElement('div'); naam.className = 'keuze-naam'; naam.textContent = k.naam; kaart.appendChild(naam);
+        if (k.sub) { const sub = document.createElement('div'); sub.className = 'keuze-sub'; sub.textContent = k.sub; kaart.appendChild(sub); }
+        if (k.knoppen) {
+          const rij = document.createElement('div');
+          rij.className = 'keuze-rij';
+          for (const b of k.knoppen) {
+            const knop = document.createElement('button');
+            knop.type = 'button';
+            knop.textContent = b.tekst;
+            knop.dataset.knop = b.id;
+            if (b.nu) knop.classList.add('nu');
+            rij.appendChild(knop);
+          }
+          kaart.appendChild(rij);
+        }
+        kaart.addEventListener('click', (e) => {
+          const knop = e.target.closest('[data-knop]');
+          opKies(k.id, knop ? knop.dataset.knop : null);
+        });
+        vak.appendChild(kaart);
+      }
+      el('keuze-tekst').textContent = tekst;
+    },
+    zetKeuzeTekst(tekst) { el('keuze-tekst').textContent = tekst; },
     // De levelkaart: het schilderij met de weg, de brug en de punten erbovenop.
     // levels = [{ id, naam, portret, x, y (procenten van het beeld), staat: 'open'|'gewonnen'|'dicht'|'nu'|'later' }].
     // kaartdata = data/levelkaart.json (beeld, route, brug, pos per level).
@@ -759,11 +813,12 @@ export function maakUi() {
       doek.appendChild(vlak);
       el('kaart-tekst').textContent = tekst;
     },
-    opTitel({ campagne, vrij, verder, terug }) {
+    opTitel({ campagne, battle, modes, kaartTerug, keuzeTerug }) {
       el('titel-campagne').addEventListener('click', campagne);
-      el('titel-vrij').addEventListener('click', vrij);
-      el('titel-verder').addEventListener('click', verder);
-      el('kaart-terug').addEventListener('click', terug);
+      el('titel-battle').addEventListener('click', battle);
+      el('titel-modes').addEventListener('click', modes);
+      el('kaart-terug').addEventListener('click', kaartTerug);
+      el('keuze-terug').addEventListener('click', keuzeTerug);
     },
     // Het menu. items = [{ groep, naam, tekst, sleutel, nu, kan }] (groep zet een kopje neer
     // als hij verschilt van de vorige), nu = tekst bovenaan.

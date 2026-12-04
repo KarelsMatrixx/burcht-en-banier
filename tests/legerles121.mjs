@@ -137,7 +137,7 @@ await p.waitForTimeout(11000);
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd);
 await p.waitForTimeout(1500);
-if (await zichtbaar('#titel-verder')) await tikOp('#titel-verder');
+if (await zichtbaar('#titelscherm')) { await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1')); await p.reload(); await p.waitForFunction(() => window.spel && window.spel.strijd); await p.waitForTimeout(1500); }   // 0.149.0: geen Continue meer
 await p.waitForTimeout(800);
 check('na herladen: les blijft klaar', await p.evaluate(() => !window.spel.legerLes || window.spel.legerLes.klaar()));
 check('na herladen: 8 houden nog', await p.evaluate(() => window.spel.leger.lijst.filter((e) => e.houdt).length === 8), await p.evaluate(() => window.spel.leger.lijst.filter((e) => e.houdt).length));
