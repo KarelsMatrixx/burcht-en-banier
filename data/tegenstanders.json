@@ -1,30 +1,46 @@
 {
-  "_uitleg": "De tegenstanders van Modes > Standard (0.158.0). Elke tegenstander is een bot met een eigen stijl. open = level van de campagne dat je moet winnen (de held komt vrij in de heldenzaal); null = altijd open. koning = level waarvan de rode koning het uiterlijk, het leven en eventueel de boog krijgt (campagne.json rood.koning); null = de gewone rode heer. held = een held die naast zijn burcht staat en die verdedigt (als baas). plan = bouwvolgorde van de bot (evenwicht, snel, muren, bouwer; js/rood.js). elke = factor op de bouwtijd (0,8 = 20% sneller). rood = zelfde velden als rood in de campagne: leger (welke soldaten, aandeel, vanaf welke aanval), tempo en sterkte in procenten, eersteAanval in seconden, extra_soorten (belegering). De moeilijkheid (Easy, Normal, Hard) komt daar nog bovenop. Stijlen door Claude, naar de campagne; af te stellen. bouwstijl (0.158.1): extra = gebouwen in zijn eigen stijl die hij tussen zijn plan door neerzet (namen uit OBJECT in js/kaart.js), hoektoren = welke toren op de hoeken van zijn muur. kiestHeld = de held die hij in zijn heldenzaal kiest; die gaat mee met een aanval (daarna 4 minuten rust).",
+  "_uitleg": "De tegenstanders van Modes > Standard (0.158.0). Elke tegenstander is een bot met een eigen stijl. open = level van de campagne dat je moet winnen (het level waarin je tegen die heer vocht, 0.158.0); null = altijd open (Mechteld, zodat Standard altijd te spelen is). Er is geen naamloze rode heer: je speelt altijd tegen een held. koning = level waarvan de rode koning het uiterlijk, het leven en eventueel de boog krijgt (campagne.json rood.koning); null = de gewone rode heer. held = een held die naast zijn burcht staat en die verdedigt (als baas). plan = bouwvolgorde van de bot (evenwicht, snel, muren, bouwer; js/rood.js). elke = factor op de bouwtijd (0,8 = 20% sneller). rood = zelfde velden als rood in de campagne: leger (welke soldaten, aandeel, vanaf welke aanval), tempo en sterkte in procenten, eersteAanval in seconden, extra_soorten (belegering). De moeilijkheid (Easy, Normal, Hard) komt daar nog bovenop. Stijlen door Claude, naar de campagne; af te stellen. bouwstijl (0.158.1): extra = gebouwen in zijn eigen stijl die hij tussen zijn plan door neerzet (namen uit OBJECT in js/kaart.js), hoektoren = welke toren op de hoeken van zijn muur. kiestHeld = de held die hij in zijn heldenzaal kiest; die gaat mee met een aanval (daarna 4 minuten rust).",
   "tegenstanders": [
     {
-      "id": "rood",
-      "naam": "The Red Lord",
-      "portret": null,
+      "id": "mechteld",
+      "naam": "Mechteld Sevenwinds",
+      "portret": "mechteld",
       "open": null,
-      "koning": null,
+      "koning": 2,
       "held": null,
-      "plan": "evenwicht",
+      "plan": "muren",
       "elke": 1,
-      "stijl": "A plain red lord. Builds, walls himself in and attacks with knights and archers.",
-      "rood": {},
+      "stijl": "Walls first, then a storm of arrows. Her archers outshoot yours.",
+      "rood": {
+        "tempo": 90,
+        "sterkte": 105,
+        "leger": {
+          "boogschutter": {
+            "aandeel": 4
+          },
+          "kruisboog": {
+            "aandeel": 1,
+            "vanaf": 2
+          },
+          "ridder": {
+            "aandeel": 1
+          }
+        }
+      },
       "bouwstijl": {
         "extra": [
           "VLAGGEN",
-          "SMEDERIJ"
+          "TENT",
+          "KAMPVUUR"
         ]
       },
-      "kiestHeld": "aleid"
+      "kiestHeld": "brandt"
     },
     {
       "id": "brandt",
       "naam": "Folkert Brandt",
       "portret": "brandt",
-      "open": 8,
+      "open": 4,
       "koning": 4,
       "held": null,
       "plan": "snel",
@@ -57,45 +73,54 @@
       "kiestHeld": "mechteld"
     },
     {
-      "id": "mechteld",
-      "naam": "Mechteld Sevenwinds",
-      "portret": "mechteld",
-      "open": 8,
-      "koning": 2,
+      "id": "aleid",
+      "naam": "Aleid of Whirlward",
+      "portret": "aleid",
+      "open": 5,
+      "koning": 5,
       "held": null,
-      "plan": "muren",
+      "plan": "evenwicht",
       "elke": 1,
-      "stijl": "Walls first, then a storm of arrows. Her archers outshoot yours.",
+      "stijl": "The commander. Disciplined swordsmen with banners, healers and riders.",
       "rood": {
-        "tempo": 90,
-        "sterkte": 105,
+        "tempo": 100,
+        "sterkte": 120,
         "leger": {
-          "boogschutter": {
-            "aandeel": 4
+          "zwaardvechter": {
+            "aandeel": 3
           },
-          "kruisboog": {
+          "banierdrager": {
+            "aandeel": 1,
+            "vanaf": 1
+          },
+          "heler": {
             "aandeel": 1,
             "vanaf": 2
           },
-          "ridder": {
-            "aandeel": 1
+          "ruiter": {
+            "aandeel": 2,
+            "vanaf": 2
+          },
+          "boogschutter": {
+            "aandeel": 2
           }
         }
       },
       "bouwstijl": {
         "extra": [
+          "STAL",
           "VLAGGEN",
-          "TENT",
-          "KAMPVUUR"
+          "SMEDERIJ",
+          "STAL"
         ]
       },
-      "kiestHeld": "brandt"
+      "kiestHeld": "lambrecht"
     },
     {
       "id": "lambrecht",
       "naam": "Lambrecht Cooper",
       "portret": "lambrecht",
-      "open": 8,
+      "open": 6,
       "koning": 6,
       "held": null,
       "plan": "bouwer",
@@ -180,50 +205,6 @@
         ]
       },
       "kiestHeld": "beul"
-    },
-    {
-      "id": "aleid",
-      "naam": "Aleid of Whirlward",
-      "portret": "aleid",
-      "open": 10,
-      "koning": 5,
-      "held": null,
-      "plan": "evenwicht",
-      "elke": 1,
-      "stijl": "The commander. Disciplined swordsmen with banners, healers and riders.",
-      "rood": {
-        "tempo": 100,
-        "sterkte": 120,
-        "leger": {
-          "zwaardvechter": {
-            "aandeel": 3
-          },
-          "banierdrager": {
-            "aandeel": 1,
-            "vanaf": 1
-          },
-          "heler": {
-            "aandeel": 1,
-            "vanaf": 2
-          },
-          "ruiter": {
-            "aandeel": 2,
-            "vanaf": 2
-          },
-          "boogschutter": {
-            "aandeel": 2
-          }
-        }
-      },
-      "bouwstijl": {
-        "extra": [
-          "STAL",
-          "VLAGGEN",
-          "SMEDERIJ",
-          "STAL"
-        ]
-      },
-      "kiestHeld": "lambrecht"
     },
     {
       "id": "beul",

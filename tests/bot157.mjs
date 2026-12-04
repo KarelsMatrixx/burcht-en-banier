@@ -11,7 +11,7 @@ const fouten = []; p.on('pageerror', (e) => fouten.push(String(e)));
 let ok = 0, fout = 0; const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
 const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd);
 const start = async (profiel, veld) => {
-  await p.evaluate(([pr, v]) => { localStorage.clear(); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: pr, slagveld: v })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, [profiel, veld]);
+  await p.evaluate(([pr, v]) => { localStorage.clear(); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: pr, slagveld: v, tegenstander: 'aleid' })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, [profiel, veld]);
   await p.reload(); await wacht();
 };
 const info = () => p.evaluate(() => { const s = window.spel, k = s.kaart, m = k.start[1], h = s.strijd.stand().heer; let ring = 0, rood = 0;

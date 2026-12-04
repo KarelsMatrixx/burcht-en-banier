@@ -14,7 +14,7 @@ const map = process.argv[2] || '/home/claude/shots';
 await p.goto('http://localhost:8158/'); await wacht();
 await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
-check('acht tegenstanders, alleen de Red Lord open', (await p.$$('.slag-held')).length === 8 && (await p.$$('.slag-held.dicht')).length === 7);
+check('zeven helden, geen Red Lord; alleen Mechteld open', (await p.$$('.slag-held')).length === 7 && (await p.$$('.slag-held.dicht')).length === 6 && !(await p.$('.slag-held[data-tegen="rood"]')) && await p.evaluate(() => document.querySelector('.slag-held.gekozen').dataset.tegen === 'mechteld'));
 await p.tap('.slag-held[data-tegen="rutger"]');
 check('dichte held zegt welk level', /White Dike/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)), await p.evaluate(() => document.getElementById('keuze-tekst').textContent));
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] })); sessionStorage.clear(); }); await p.reload(); await wacht();

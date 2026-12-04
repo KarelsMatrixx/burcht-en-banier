@@ -1441,7 +1441,7 @@ async function start() {
         const nieuwWon = slagveld && !herladen ? veldGewonnen(slagveld.id) : false;
         const daarna = slagveld && slagveld.reeks ? missies.slagvelden.find((v) => v.reeks === slagveld.reeks + 1) : null;
         ui.toonEinde({
-          open: true, titel: slagveld ? (tegenstander && tegenstander.id !== 'rood' ? `Victory over ${tegenstander.naam}!` : `Victory on ${slagveld.naam}!`) : 'Victory!', tekst: `The enemy king is defeated and yours still lives.${na}`, verder: true,
+          open: true, titel: slagveld ? (tegenstander ? `Victory over ${tegenstander.naam}!` : `Victory on ${slagveld.naam}!`) : 'Victory!', tekst: `The enemy king is defeated and yours still lives.${na}`, verder: true,
           erbij: nieuwWon && daarna ? `New battlefield unlocked: ${daarna.naam}.` : '',
         });
       }
@@ -1462,7 +1462,7 @@ async function start() {
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
   // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
-  const modusNaam = missie ? missie.titel : `Standard: ${tegenstander && tegenstander.id !== 'rood' ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
+  const modusNaam = missie ? missie.titel : `Standard: ${tegenstander ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
   // sleutel = 'missie:N' of 'vrij:profiel'; of een modus-object (Standard: { soort: 'vrij', profiel, slagveld }).
@@ -1584,7 +1584,7 @@ async function start() {
     miniKaarten.set(v.id, doek);
     return doek;
   };
-  let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal', keuzeTegen = 'rood';
+  let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal', keuzeTegen = null;
   const veldDicht = (v) => veldIsDicht(v, missies.slagvelden, gewonnenNu());
   const dichtTekst = (v) => {
     if (v.level != null) return `Win ${v.naam} in The Search for Wessel to unlock this battlefield.`;
@@ -1596,7 +1596,8 @@ async function start() {
     keuzeTerugNaar = toonModes;
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
     const bewaard = standardBewaard();
-    if (bewaard) { keuzeVeld = bewaard.slagveld; keuzeMoeilijk = bewaard.profiel; keuzeTegen = bewaard.tegenstander || 'rood'; }
+    if (bewaard) { keuzeVeld = bewaard.slagveld; keuzeMoeilijk = bewaard.profiel; keuzeTegen = bewaard.tegenstander; }
+    if (!missies.tegenstanders.some((t) => t.id === keuzeTegen && (t.open == null || gewonnenNu().includes(t.open)))) keuzeTegen = missies.tegenstanders[0].id;   // geen of een dichte keuze: de eerste
     const naamTegen = (id) => (missies.tegenstanders.find((t) => t.id === id) || missies.tegenstanders[0]).naam;
     const naamVeld = (id) => (missies.slagvelden.find((v) => v.id === id) || { naam: 'a random battlefield' }).naam;
     ui.toonSlagveldKeuze({
@@ -1619,7 +1620,7 @@ async function start() {
       opVerder: () => {
         const b = standardBewaard();
         if (!b) return;
-        if (!missie && modus.slagveld === b.slagveld && modus.profiel === b.profiel && modus.tegenstander === (b.tegenstander || 'rood')) { sluitTitel(); return; }   // dit potje loopt al
+        if (!missie && modus.slagveld === b.slagveld && modus.profiel === b.profiel && modus.tegenstander === b.tegenstander) { sluitTitel(); return; }   // dit potje loopt al
         kiesModus(b);
       },
     });

@@ -104,7 +104,7 @@ export function leesModus(missies) {
   if (m && m.soort === 'vrij' && missies.profielen[m.profiel]) {
     // 0.154.0: Standard op een gekozen slagveld; zonder slagveld het oude vrij spel (oude opslag blijft werken).
     if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) {
-      const tegen = (missies.tegenstanders || []).some((t) => t.id === m.tegenstander) ? m.tegenstander : 'rood';
+      const tegen = (missies.tegenstanders || []).some((t) => t.id === m.tegenstander) ? m.tegenstander : missies.tegenstanders[0].id;
       return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, tegenstander: tegen };
     }
     return { soort: 'vrij', profiel: m.profiel };
