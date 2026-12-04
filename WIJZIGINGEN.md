@@ -1,3 +1,13 @@
+## 0.148.0
+- Level 10 (Mournkeep) is weer een gewoon bouwlevel (economie, bouwen, startgrondstoffen). De Laatste Mars (startleger, slapend kasteel, alarm, js/mars.js) is vervallen; de beschrijving bij 0.146.0 over geen economie en een startleger geldt niet meer.
+- De grote aanval: na 600 s stuurt Ottger 70 tot 140 man uit zijn eigen garnizoen tegen jouw burcht (het kasteel wordt dunner).
+- Hulp (js/hulp.js): dan komen de helden Rutger, Mechteld en Aleid als gasten, vanaf de kaartrand naar je burcht. Heb je er al een gekocht in de heldenzaal, dan wordt die overgeslagen en blijft hij jouw held. Gasthelden tellen niet als je ene gekochte held en keren niet terug. `hulp.max` in campagne.json begrenst het aantal.
+- Nieuwe held Aleid (Commander Aleid of Whirlward): aura (minder schade voor mannen naast haar) en Shield Wall.
+- Beul: ability Executie vervangen door Whirlwind (3 s rondtollen, elke 0,75 s 45 schade binnen 2,5 tegels, wacht 45 s).
+- Portretten van de Beul en de Ravenmagiër (Gemini) toegevoegd.
+- Kaart: startgrondstoffen (steen, ijzer, bomen) bij je start; de Raaftoren blijft te voet bereikbaar.
+- Alle getallen (600 s, 70 tot 140 man, Aleids waarden, rood legerMax 80, eersteAanval 200) en alle Engelse teksten zijn schattingen van Claude en na te lezen. Balans niet gespeeld, wakker kasteel niet op de iPhone gemeten.
+
 ## 0.146.0
 - Level 10 (Mournkeep) is een ander level: geen eigen basis en geen economie, je begint met een leger van 150 en drie helden (Rutger, Mechteld, Lambrecht) en verovert de Rouwburcht (js/mars.js). Het kasteel slaapt tot je te dichtbij komt, iemand van rood gewond raakt of na 15 minuten; dan luiden de klokken en komt er versterking van de eerder verslagen heren (Hademar, Mechteld, Gesina, Ludolf).
 - Kaart twee keer zo groot (128 x 128) met terrassen in zwart basalt, het grootste kasteel tot nu toe (drie ringen, Raaftoren, kapel met graven, kampvuren) en ruim 300 verdedigers, ruim 100 daarvan op de muren. Het legerkamp heeft tenten en kampvuren.

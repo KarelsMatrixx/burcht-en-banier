@@ -1001,6 +1001,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // Held Rutger in Berserker (0.125.0): dubbele schade uitdelen, de helft incasseren.
     if (door && door.berserkTot > stapNr) hoeveel *= 2;
     if (doel.berserkTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel / 2));
+    // Aleid (level 10, ook als held te koop): Schildmuur laat bijna alles afketsen, haar aura haalt een deel van de klap eraf.
+    if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
+    else if (doel.auraTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.auraMinder || 0.2))));
     doel.leven -= hoeveel;
     if (hoeveel > 0) doel.geraaktStap = stapNr;   // voor het herstel van helden: wanneer kreeg hij de laatste klap
     if (hoeveel > 0) {
@@ -3388,6 +3391,33 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     return n;
   }
 
+  // Level 10, de grote aanval van Ottger: het garnizoen stuurt er een deel op uit. De mannen die het dichtst bij de
+  // voorkant van de burcht (de kant van jou) staan, op de grond en niet de lijfwacht of een held, gaan op weg
+  // naar jouw burcht. Het kasteel blijft daarna dunner bezet. Geeft de mannen terug.
+  function stuurUitGarnizoen(aantal) {
+    const rood = kaart.start[VIJAND];
+    const jij = kaart.start[SPELER];
+    const hoek = Math.atan2(jij.y - rood.y, jij.x - rood.x);
+    const kandidaten = vijanden.filter((e) => e.garnizoen && !e.dood && !e.baas && !e.lijfwacht && !e.koning && !e.torenPost && !e.opMuur && !krijgVan(e).def.held && !krijgVan(e).def.koning);
+    // Wie het meest naar jou toe staat, gaat het eerst: de punt van de kolom.
+    const voor = (e) => (e.x - rood.x) * Math.cos(hoek) + (e.y - rood.y) * Math.sin(hoek);
+    kandidaten.sort((a, b) => voor(b) - voor(a));
+    const uit = kandidaten.slice(0, aantal);
+    for (const e of uit) {
+      e.garnizoen = false;
+      e.post = undefined;
+      e.slenter = 0;
+      e.alarmTot = 0;
+      const k = krijgVan(e);
+      if (k.tak) { k.tak.houd = false; k.tak.via = -1; }
+      e.pad = null;
+      k.denk = 1;
+      e.aanvalGestuurd = true;
+    }
+    if (uit.length) { opVerandering(); opStand(); }
+    return uit;
+  }
+
   // De opmars is klaar: iedereen die wachtte, gaat naar de burcht.
   function laatOpmarsLos() {
     let n = 0;
@@ -3492,8 +3522,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   function heldStap() {
     // Aura van Mechteld: eigen schutters dichtbij schieten verder. Elke halve seconde opnieuw.
     for (const e of leger.lijst) e.bereikKeer = 0;
-    const held = heldVan(SPELER);
-    if (!held) return;
+    // Level 10: er kunnen drie helden tegelijk rondlopen (de gasthelden), elk met zijn eigen aura.
+    for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
+  }
+  function heldBeurt(held) {
     if (held.berserkActief && !(held.berserkTot > stapNr)) held.berserkActief = false;   // de rode gloed gaat uit
     // Een held krijgt langzaam zijn leven terug: weinig midden in een gevecht, meer als hij even
     // geen klap heeft gehad (CONFIG.held). Elke halve seconde; hele punten, de rest spaart hij op.
@@ -3511,6 +3543,14 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         if (e.dood || e === held || !isSchutter(krijgVan(e))) continue;
         if (Math.hypot(e.x - held.x, e.y - held.y) <= aura.bereik) e.bereikKeer = aura.schutterBereik;
       }
+    }
+    // Aleid: de soldaten om haar heen incasseren minder schade. Elke halve seconde opnieuw, een seconde geldig.
+    if (aura && aura.minderSchade) {
+      for (const e of leger.lijst) {
+        if (e.dood || e === held) continue;
+        if (Math.hypot(e.x - held.x, e.y - held.y) <= aura.bereik) e.auraTot = stapNr + stappen(1);
+      }
+      held.auraMinder = aura.minderSchade;
     }
     // Lambrecht: beschadigde eigen bouwwerken in de buurt worden langzaam hersteld.
     if (aura && aura.herstelPerSeconde) {
@@ -3553,6 +3593,13 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       geraakt.forEach((v) => raak(v, Math.max(1, Math.round(a.schade * dekkingVan(v))), e));
       geluid.speel('amb_wind', { x: e.x, y: e.y, duur: 1500, volume: 2.5 });
       for (let i = 0; i < 4; i++) setTimeout(() => geluid.speel('arrow_release', { x: e.x, y: e.y }), i * 110);
+    } else if (a.soort === 'schildmuur') {
+      // Aleid: iedereen van jou binnen de straal (zijzelf ook) incasseert acht seconden bijna niets.
+      const maten = leger.lijst.filter((m) => !m.dood && Math.hypot(m.x - e.x, m.y - e.y) <= a.straal);
+      for (const m of maten) { m.schildTot = stapNr + stappen(a.duur); m.schildMinder = a.minder; }
+      maten.slice(0, 14).forEach((m) => effect({ soort: 'vonken', x: m.x, y: m.y, h: 14, duur: 900 }));
+      geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
+      geluid.speel('arrow_hit_shield', { x: e.x, y: e.y });
     } else if (a.soort === 'noodherstel') {
       const lijst = beschadigdBinnen(e.x, e.y, a.straal, 1);
       if (!lijst.length) return 'nothing of yours nearby is damaged';
@@ -4033,7 +4080,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
     },
     gestaakt: () => gestaakt,
-    reserveSoldaat, laatReserveLos, reserveZicht,
+    reserveSoldaat, laatReserveLos, reserveZicht, stuurUitGarnizoen,
     reserve: () => vijanden.filter((e) => e.reserveWacht && !e.dood),
     koningBeschermd: () => koningBeschermd,
     stap, stand, effecten, balken, kaartVeranderd, bloed, vermoord, rook, ruiter, laatOpmarsLos, opmarsDirect, opmarsStand, hinderlaag, duikOp,

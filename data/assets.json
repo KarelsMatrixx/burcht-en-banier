@@ -149,6 +149,8 @@
     "eenheid.mechteld_rood":       { "vorm": "koning", "figuur": "mechteld", "kleur": "#c23a2e", "sprite": "" },
     "eenheid.lambrecht_blauw":     { "vorm": "koning", "figuur": "lambrecht", "kleur": "#2f5fc4", "accent": "#2f5fc4", "sprite": "" },
     "eenheid.lambrecht_rood":      { "vorm": "koning", "figuur": "lambrecht", "kleur": "#c23a2e", "sprite": "" },
+    "eenheid.aleid_blauw":         { "vorm": "koning", "figuur": "aleid", "kleur": "#2f5fc4", "accent": "#2f5fc4", "sprite": "" },
+    "eenheid.aleid_rood":          { "vorm": "koning", "figuur": "aleid", "kleur": "#c23a2e", "sprite": "" },
     "eenheid.brandt_blauw":        { "vorm": "koning", "figuur": "brandt", "kleur": "#2f5fc4", "accent": "#2f5fc4", "sprite": "" },
     "eenheid.brandt_rood":         { "vorm": "koning", "figuur": "brandt", "kleur": "#c23a2e", "sprite": "" },
     "eenheid.koning_rood":         { "vorm": "koning", "figuur": "koning", "kleur": "#c23a2e", "wapen": "#1d1d22", "rouwband": false, "sprite": "" },

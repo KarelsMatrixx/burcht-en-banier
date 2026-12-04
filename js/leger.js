@@ -111,7 +111,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     return -1;
   }
 
-  function maak(sleutel, vak, leven, opMuur = false) {
+  function maak(sleutel, vak, leven, opMuur = false, gast = false) {
     const def = soorten[sleutel];
     const e = eenheden.maakWerker(vak, TEAM, SOORT[def.soort], def.snelheid);
     e.soldaat = { sleutel, doel: -1, wacht: 0, pogingen: 0 };
@@ -121,18 +121,19 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     if (opMuur) e.hoogte = eenheden.hoogteOp(vak);
     e.levenMax = def.leven;
     e.leven = Number.isFinite(leven) ? Math.max(1, Math.min(def.leven, Math.round(leven))) : def.leven;
+    e.gast = !!gast;   // een gastheld (level 10, js/hulp.js) helpt een tijdje mee: hij is niet jouw gekochte held
     soldaten.push(e);
-    if (def.held) { heldGekocht = sleutel; heldTerug = 0; }   // een held per spel (0.127.0)
+    if (def.held && !gast) { heldGekocht = sleutel; heldTerug = 0; }   // een held per spel (0.127.0)
     return e;
   }
 
   // Een geschenk: een soldaat die erbij komt zonder dat je hem opleidt (level 4: het Stille Volk).
   // Hij telt wel mee in je leger, maar de grens houdt hem niet tegen: die geldt alleen voor wie je zelf opleidt.
-  function geef(sleutel, vak, ver = 14) {
+  function geef(sleutel, vak, ver = 14, gast = false) {
     if (!soorten[sleutel] || soorten[sleutel].koning) return null;
     const plek = plekBij(vak, ver);
     if (plek < 0) return null;
-    const e = maak(sleutel, plek);
+    const e = maak(sleutel, plek, undefined, false, gast);
     opVerandering();
     opLeger();
     return e;
@@ -156,7 +157,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   const plekkenVan = (def) => (def.held ? 0 : def.legerPlekken || 1);
   const boerenVan = (def) => (def.held ? 0 : def.boeren || 1);
   // De levende held van de speler, of null. Er loopt er maar een tegelijk.
-  const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held) || null;
+  const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast) || null;   // een gastheld telt hier niet mee
   // Een held per spel (0.127.0): wie je kocht, blijft je held. Sneuvelt hij, dan komt hij na
   // CONFIG.held.terugNa seconden terug bij de heldenzaal (of de burcht). Telt in rekenstappen.
   let heldGekocht = null;
@@ -669,8 +670,9 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
   const bewaarStand = () => soldaten.filter((e) => !e.dood).map((e) => {
     const regel = [e.soldaat.sleutel, Math.floor(e.x), Math.floor(e.y), Math.max(1, Math.round(e.leven))];
-    if (e.opMuur || e.houdt) regel.push(e.opMuur ? 1 : 0);
-    if (e.houdt) regel.push(1);   // Hold (0.121.0): hij houdt zijn plek
+    if (e.opMuur || e.houdt || e.gast) regel.push(e.opMuur ? 1 : 0);
+    if (e.houdt || e.gast) regel.push(e.houdt ? 1 : 0);   // Hold (0.121.0): hij houdt zijn plek
+    if (e.gast) regel.push(1);   // gastheld
     return regel;
   });
 
@@ -680,21 +682,21 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     let aantal = 0;
     for (const regel of lijst) {
       if (!Array.isArray(regel)) continue;
-      const [sleutel, x, y, leven, boven, houdt] = regel;
+      const [sleutel, x, y, leven, boven, houdt, gastVlag] = regel;
       if (!Object.prototype.hasOwnProperty.call(soorten, sleutel)) continue;
       if (soorten[sleutel].held && soldaten.some((e) => !e.dood && e.soldaat.sleutel === sleutel)) continue;   // nooit twee keer dezelfde held (level 10: wel drie verschillende)
       if (plekken() + plekkenVan(soorten[sleutel]) > maxLevel) break;
       if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= B || y >= H) continue;
       // Stond hij op de muur en staat die er nog, dan staat hij er weer op.
       if (boven === 1 && isMuur(y * B + x) && !bezet(N + y * B + x)) {
-        const e = maak(sleutel, y * B + x, leven, true);
+        const e = maak(sleutel, y * B + x, leven, true, gastVlag === 1);
         if (houdt === 1) e.houdt = true;
         aantal++;
         continue;
       }
       const vak = plekBij(y * B + x, 6);
       if (vak < 0) continue;
-      const e = maak(sleutel, vak, leven);
+      const e = maak(sleutel, vak, leven, false, gastVlag === 1);
       if (houdt === 1) { e.houdt = true; e.post = vak; }
       aantal++;
     }

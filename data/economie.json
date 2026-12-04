@@ -906,7 +906,7 @@
    "soort": "BEUL",
    "kazerne": "held",
    "held": true,
-   "portret": false,
+   "portret": "beul",
    "baas": {
     "leven": 2400,
     "schade": 48,
@@ -945,7 +945,7 @@
    "soort": "RAVENMAGIER",
    "kazerne": "held",
    "held": true,
-   "portret": false,
+   "portret": "ravenmagier",
    "baas": {
     "leven": 1400,
     "schade": 30
@@ -1018,6 +1018,41 @@
    "uitleg": {"ability": "Everything of yours within 5 tiles is mended by 30% at once.", "passief": "A weak fighter. Your damaged walls and buildings near him slowly mend."},
    "tip": "Master Builder Lambrecht, now your hero. A weak fighter. Damaged walls, gates, towers and buildings of yours within 6 tiles slowly mend while he is near. Ability Quick Repair: everything of yours within 5 tiles is mended by 30% at once."
   },
+  "aleid": {
+  "naam": "Aleid of Whirlward",
+  "meervoud": "Aleids",
+  "soort": "ALEID",
+  "figuur": "aleid",
+  "kazerne": "held",
+  "held": true,
+  "kosten": {
+   "goud": 1500
+  },
+  "snelheid": 2.0,
+  "leven": 900,
+  "schade": 26,
+  "schadeBouw": 6,
+  "slagTijd": 1.2,
+  "bereik": 1.6,
+  "zicht": 7,
+  "aura": {
+   "bereik": 5,
+   "minderSchade": 0.2
+  },
+  "ability": {
+   "soort": "schildmuur",
+   "naam": "Shield Wall",
+   "straal": 5,
+   "duur": 8,
+   "minder": 0.9,
+   "wacht": 90
+  },
+  "uitleg": {
+   "ability": "For 8 seconds everyone of yours within 5 tiles takes almost no damage.",
+   "passief": "A hard fighter. Your soldiers within 5 tiles take 20% less damage."
+  },
+  "tip": "Commander Aleid of Whirlward, now your hero. A hard fighter with sword and shield. Your soldiers within 5 tiles take 20% less damage. Ability Shield Wall: for 8 seconds everyone of yours within 5 tiles takes almost no damage."
+ },
   "brandt": {
    "naam": "Folkert Brandt",
    "meervoud": "Brandts",

@@ -15,7 +15,7 @@ await p.reload(); await wacht();
 await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, null, { timeout: 60000 }).catch(() => {});
 if (await p.isVisible('#missie-begin')) await p.click('#missie-begin');
 await p.waitForTimeout(1500);
-const pos = await p.evaluate(() => { const s = window.spel; const B = s.kaart.breedte; s.mars.slaAlarm('beeld');
+const pos = await p.evaluate(() => { const s = window.spel; const B = s.kaart.breedte;
   const r = s.strijd.alleVijanden().find((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
   const m = s.leger.geef('beul', Math.floor(r.y) * B + Math.floor(r.x) + 1, 3); m.x = r.x + 1; m.y = r.y; m.pad = null;
   s.strijd.heldDaad(m); return { x: m.x, y: m.y }; });

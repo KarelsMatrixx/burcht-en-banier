@@ -658,7 +658,26 @@
     0.2,
     0.8
    ],
-   "vindplaatsen": [],
+   "vindplaatsen": [
+    {
+     "soort": "STEEN",
+     "dx": -14,
+     "dy": -12,
+     "straal": 2.6
+    },
+    {
+     "soort": "IJZER",
+     "dx": 8,
+     "dy": 8,
+     "straal": 2.2
+    },
+    {
+     "soort": "BOOM",
+     "dx": -8,
+     "dy": 6,
+     "straal": 2.4
+    }
+   ],
    "midden": [],
    "nest": {
     "plateau": 20,
@@ -687,9 +706,7 @@
     "oeverStenen": 0.2,
     "ijs": false,
     "stijl": "rouw"
-   },
-   "geenAkkers": true,
-   "legerkamp": true
+   }
   }
  }
 }

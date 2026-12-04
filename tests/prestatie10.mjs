@@ -50,7 +50,7 @@ await camera(k.r.x, k.r.y, 1.2);
 await meet('level 10 slapend kasteel, ingezoomd');
 // Alarm, en het hele leger stormt naar de buitenste ring.
 await p.evaluate(() => {
-  const s = window.spel; s.mars.slaAlarm('proef');
+  const s = window.spel; const st0 = s.kaart.start[0]; const plek0 = st0.y * s.kaart.breedte + st0.x; for (const [sl, n] of Object.entries({ ridder: 30, zwaardvechter: 20, boogschutter: 30, kruisboog: 20, bijlridder: 20, hellebaardier: 10 })) for (let i = 0; i < n; i++) s.leger.geef(sl, plek0, 24);
   const r = s.kaart.start[1]; const B = s.kaart.breedte;
   for (const e of s.leger.lijst) { if (e.dood) continue; s.leger.wandel(e, r.x - 18 - Math.floor(Math.random() * 5), r.y - 2 + Math.floor(Math.random() * 5)); }
 });

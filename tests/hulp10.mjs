@@ -1,4 +1,4 @@
-// Level 10 Mournkeep, De Laatste Mars: startleger, drie helden, slapend kasteel, alarm, versterking, 300 verdedigers, Start over.
+// Level 10 Mournkeep: gewoon bouwlevel, 300 verdedigers, de grote aanval van Ottger, hulp van drie helden (ook als je er al een kocht), Aleid, Start over.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { autoVerder } from './hulp_beeld.mjs';
 import { spawn } from 'child_process';
@@ -18,15 +18,14 @@ await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, nu
 if (await p.isVisible('#missie-begin')) await p.click('#missie-begin');
 await p.waitForTimeout(1000);
 const a = await p.evaluate(() => { const s = window.spel; const L = s.leger.lijst.filter((e) => !e.dood);
-  return { B: s.kaart.breedte, jij: L.length, helden: L.filter((e) => s.leger.soorten[e.soldaat.sleutel].held).map((e) => e.soldaat.sleutel).sort(), rood: s.strijd.alleVijanden().filter((e) => !e.dood).length,
-    muur: s.strijd.alleVijanden().filter((e) => e.torenPost && e.opMuur).length, slaapt: s.mars.stand().slaapt, hamer: document.getElementById('knop-hamer').hidden }; });
+  return { B: s.kaart.breedte, jij: L.length, rood: s.strijd.alleVijanden().filter((e) => !e.dood).length,
+    muur: s.strijd.alleVijanden().filter((e) => e.torenPost && e.opMuur).length, slaapt: s.strijd.slaapt(), hamer: document.getElementById('knop-hamer').hidden }; });
 check('kaart van 128 x 128', a.B === 128, a.B);
-check('startleger van ongeveer 150', a.jij >= 145 && a.jij <= 160, a.jij);
-check('drie helden: Rutger, Mechteld, Lambrecht', a.helden.join() === 'lambrecht,mechteld,rutger', a.helden.join());
+check('je begint met alleen je koning: geen startleger', a.jij <= 2, a.jij);
+check('gewoon bouwlevel: het bouwmenu is er', a.hamer === false);
 check('ongeveer 300 verdedigers', a.rood >= 290 && a.rood <= 345, a.rood);
 check('meer dan 100 man op de muren', a.muur >= 100, a.muur);
-check('het kasteel slaapt', a.slaapt === true);
-check('geen bouwmenu', a.hamer === true);
+check('het kasteel is wakker (geen slaapstand)', a.slaapt === false);
 const n = await p.evaluate(() => { const t = {}; for (const e of window.spel.strijd.alleVijanden()) if (!e.dood) t[e.vijand] = (t[e.vijand] || 0) + 1; return t; });
 check('Beul en Ravenmagiër alleen als held: elk precies één bij rood', n.beul === 1 && n.ravenmagier === 1, JSON.stringify(n));
 const helden = await p.evaluate(() => { const s = window.spel; const m = s.kaart.start[1]; return s.strijd.alleVijanden().filter((e) => e.baas).map((e) => ({ s: e.vijand, d: Math.hypot(e.x - m.x, e.y - m.y), leven: e.leven })); });
@@ -43,7 +42,7 @@ const exe = await p.evaluate(() => { const s = window.spel; const r = s.strijd.a
   return { fout, tweede, n: buren.length, gewond }; });
 check('Wervelslag raakt meerdere vijanden om de Beul heen', exe.fout === '' && exe.n >= 2 && exe.gewond >= 2 && /not ready/.test(exe.tweede), JSON.stringify(exe));
 // Kettingbliksem: een ravenmagiër van jou schiet op een groepje van rood; meer dan één man raakt gewond.
-const keten = await p.evaluate(() => { const s = window.spel; s.mars.slaAlarm('test'); const r = s.strijd.alleVijanden().filter((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
+const keten = await p.evaluate(() => { const s = window.spel; const r = s.strijd.alleVijanden().filter((e) => !e.dood && !e.opMuur && e.garnizoen && !e.baas);
   const doel = r[0]; const groep = r.slice(1, 4); const B = s.kaart.breedte;
   groep.forEach((g, i) => { g.x = doel.x + 0.8 * (i + 1) * (i % 2 ? 1 : -1); g.y = doel.y + 0.3; g.pad = null; });
   const m = s.leger.geef('ravenmagier', Math.floor(doel.y) * B + Math.floor(doel.x) + 5, 4); if (!m) return { geen: true };
@@ -51,22 +50,38 @@ const keten = await p.evaluate(() => { const s = window.spel; s.mars.slaAlarm('t
   let effecten = 0; for (let i = 0; i < 60; i++) { s.strijd.stap(); effecten = Math.max(effecten, s.strijd.effecten.filter((f) => f.soort === 'bliksem').length); }
   return { gewond: s.strijd.alleVijanden().filter((g) => g.dood || g.leven < g.levenMax).length, effecten }; });
 check('kettingbliksem raakt meer dan één man', keten.gewond >= 2 && keten.effecten >= 2, JSON.stringify(keten));
-await p.evaluate(() => { window.spel.mars.wis(); });
-// Een man van jou loopt tot vlak bij een wachter: alarm.
-const b1 = await p.evaluate(() => { const s = window.spel; const r = s.strijd.alleVijanden().find((e) => !e.dood && !e.opMuur && e.garnizoen);
-  const e = s.leger.lijst.find((x) => !x.dood && x.soldaat.sleutel === 'ridder'); e.x = r.x + 1.5; e.y = r.y; e.pad = null;
-  for (let i = 0; i < 4; i++) s.mars.stap(0.5);
-  return s.mars.stand(); });
-check('dichtbij gezien: alarm, het kasteel is wakker', b1.alarm === true && b1.slaapt === false, JSON.stringify(b1));
-// Hademar komt 25 s na het alarm.
-const voor = await p.evaluate(() => window.spel.leger.lijst.filter((e) => !e.dood).length);
-await p.evaluate(() => { for (let i = 0; i < 70; i++) window.spel.mars.stap(0.5); });
-const na = await p.evaluate(() => window.spel.leger.lijst.filter((e) => !e.dood).length);
-check('versterking van Hademar na het alarm', na - voor >= 20, `${voor} -> ${na}`);
-// Start over: weer slapend, startleger opnieuw.
-await p.evaluate(() => document.getElementById('knop-opnieuw') && 0);
-const c = await p.evaluate(() => { const s = window.spel; s.mars.wis(); return s.mars.stand(); });
-check('Start over: het kasteel slaapt weer', c.alarm === false && c.slaapt === true, JSON.stringify(c));
+
+// De grote aanval en de hulp.
+const h0 = await p.evaluate(() => window.spel.hulp.stand());
+check('voor de tijd: nog geen aanval', h0.gestuurd === false && h0.geroepen === false, JSON.stringify(h0));
+const w1 = await p.evaluate(() => window.spel.hulp.wieKomt());
+check('zonder gekochte held komen alle drie: Rutger, Mechteld en Aleid', w1.join() === 'rutger,mechteld,aleid', w1.join());
+const g = await p.evaluate(() => { const s = window.spel; const voor = s.strijd.garnizoen().length; const n = s.hulp.lanceer(); const na = s.strijd.garnizoen().length;
+  const uit = s.strijd.alleVijanden().filter((e) => e.aanvalGestuurd && !e.dood).length; return { voor, na, n, uit, stand: s.hulp.stand() }; });
+check('de grote aanval: 70 tot 140 man uit het garnizoen, het kasteel wordt dunner', g.n >= 70 && g.n <= 140 && g.uit === g.n && g.voor - g.na === g.n && g.stand.gestuurd, JSON.stringify(g));
+// Je hebt Rutger al gekocht (heldenzaal): dan komen alleen Mechteld en Aleid. Rutger blijft jouw held.
+const k = await p.evaluate(() => { const s = window.spel; const st = s.kaart.start[0]; const plek = st.y * s.kaart.breedte + st.x;
+  s.leger.geef('rutger', plek, 6);   // geeft hij als gekochte held (zoals de heldenzaal)
+  const komt = s.hulp.wieKomt();
+  const nu = s.hulp.roepHulp();
+  const L = s.leger.lijst.filter((e) => !e.dood);
+  const gasten = L.filter((e) => e.gast).map((e) => e.soldaat.sleutel).sort();
+  const eigen = s.leger.heldStand() && s.leger.heldStand().sleutel;
+  const held = !!s.leger.held() && !s.leger.held().gast;   // (in deze test lopen er ook nog een Beul en Ravenmagiër van de vorige checks rond)
+  return { komt, nu, gasten, eigen, held, rutgers: L.filter((e) => e.soldaat.sleutel === 'rutger').length }; });
+check('al een held gekocht: de andere twee komen', k.komt.join() === 'mechteld,aleid' && k.nu.join() === 'mechteld,aleid', JSON.stringify(k));
+check('de gasthelden zijn gasten: Rutger blijft jouw held', k.gasten.join() === 'aleid,mechteld' && k.eigen === 'rutger' && k.held === true && k.rutgers === 1, JSON.stringify(k));
+// Aleid: Schildmuur, en haar aura.
+const al = await p.evaluate(() => { const s = window.spel; const a = s.leger.lijst.find((e) => !e.dood && e.soldaat.sleutel === 'aleid'); const m = s.leger.lijst.find((e) => !e.dood && e.soldaat.sleutel === 'mechteld');
+  m.x = a.x + 1; m.y = a.y; const r = s.strijd.heldDaad(a); const tweede = s.strijd.heldDaad(a);
+  for (let i = 0; i < 12; i++) s.strijd.stap();
+  return { r, tweede, schild: m.schildTot > 0, auraTot: m.auraTot > 0 }; });
+check('Aleid: Shield Wall beschermt de mannen naast haar', al.r === '' && /not ready/.test(al.tweede) && al.schild, JSON.stringify(al));
+check('Aleid: haar aura beschermt (tot een seconde)', al.auraTot === true, JSON.stringify(al));
+// Zonder gekochte held en met tijd erbij: de hulp komt vanzelf als de aanvallers dichtbij zijn.
+await p.evaluate(() => { window.spel.hulp.wis(); });
+const w = await p.evaluate(() => window.spel.hulp.stand());
+check('Start over: de grote aanval komt weer op zijn tijd', w.gestuurd === false && w.geroepen === false && w.helden.length === 0, JSON.stringify(w));
 check('geen scriptfouten', fouten.length === 0, fouten.join('|'));
 console.log('ok', ok, 'fout', fout);
 srv.kill(); await b.close();
