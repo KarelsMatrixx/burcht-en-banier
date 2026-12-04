@@ -37,8 +37,9 @@ await p.tap('.keuze-kaart[data-id="standard"]');
 await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]');
 await p.tap('#slag-start'); await p.waitForLoadState('load'); await wacht();
 // 0.159.0: eerst 10 seconden een laadscherm met een willekeurig verhaalbeeld en tegen wie je speelt
-const laad = await p.evaluate(() => ({ open: !document.getElementById('verhaalbeeld').hidden, tekst: document.getElementById('verhaalbeeld-tekst').textContent, beeld: document.getElementById('verhaalbeeld-plaat').getAttribute('src') || '' }));
-check('laadscherm met beeld en tekst', laad.open && /awaits you on The Frozen Fields/.test(laad.tekst), JSON.stringify(laad));
+await p.waitForTimeout(600);
+const laad = await p.evaluate(() => ({ open: !document.getElementById('verhaalbeeld').hidden, lint: getComputedStyle(document.getElementById('verhaalbeeld-lint')).display, beeld: document.getElementById('verhaalbeeld-plaat').getAttribute('src') || '' }));
+check('laadscherm: beeld van de held (Mechteld: level 2), geen lint', laad.open && laad.lint === 'none' && /level02/.test(laad.beeld), JSON.stringify(laad));
 await p.waitForTimeout(800); await p.screenshot({ path: `${map}/14-laadscherm.png` });
 await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, null, { timeout: 20000 });
 check('laadscherm gaat vanzelf weg', true);

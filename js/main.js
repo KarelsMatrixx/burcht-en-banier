@@ -108,13 +108,11 @@ async function start() {
   } else if (viaKaart && slagveld) {
     // 0.159.0: Standard (en later Endless): 10 seconden een willekeurig verhaalbeeld, met tegen wie en waar je speelt.
     if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
-    const beelden = missies.campagne.map((c) => c.beeld).filter(Boolean);
+    // 0.159.1: het beeld hoort bij de held tegen wie je speelt; zonder lint en tekst (Karel).
     const geladen = new Promise((ok) => { meldGeladen = ok; });
-    const t = tegenstander;
     vroegBeeld = ui.toonVerhaalbeeld({
-      beeld: beelden[Math.floor(Math.random() * beelden.length)] || '',
-      tekst: `${t ? `${t.naam} awaits you on ${slagveld.naam}. ${t.stijl || ''}` : `The battle on ${slagveld.naam} begins.`} Difficulty: ${missies.profielen[modus.profiel].naam}.`,
-      seconden: 10, wachtOp: geladen, vanzelf: true,
+      beeld: (tegenstander && tegenstander.beeld) || 'beelden/verhaal/level10.webp', reserve: 'beelden/verhaal/level10.webp',
+      seconden: 10, wachtOp: geladen, vanzelf: true, zonderLint: true,
     });
     const dek = document.getElementById('laden');
     if (dek) dek.remove();

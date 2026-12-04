@@ -1,5 +1,5 @@
 {
-  "_uitleg": "De tegenstanders van Modes > Standard (0.158.0). Elke tegenstander is een bot met een eigen stijl. open = level van de campagne dat je moet winnen (het level waarin je tegen die heer vocht, 0.158.0); null = altijd open. Modes gaat pas open na level 3, dus Mechteld (level 2) is er dan altijd. Er is geen naamloze rode heer: je speelt altijd tegen een held. koning = level waarvan de rode koning het uiterlijk, het leven en eventueel de boog krijgt (campagne.json rood.koning); null = de gewone rode heer. held = een held die naast zijn burcht staat en die verdedigt (als baas). plan = bouwvolgorde van de bot (evenwicht, snel, muren, bouwer; js/rood.js). elke = factor op de bouwtijd (0,8 = 20% sneller). rood = zelfde velden als rood in de campagne: leger (welke soldaten, aandeel, vanaf welke aanval), tempo en sterkte in procenten, eersteAanval in seconden, extra_soorten (belegering). De moeilijkheid (Easy, Normal, Hard) komt daar nog bovenop. Stijlen door Claude, naar de campagne; af te stellen. bouwstijl (0.158.1): extra = gebouwen in zijn eigen stijl die hij tussen zijn plan door neerzet (namen uit OBJECT in js/kaart.js), hoektoren = welke toren op de hoeken van zijn muur. kiestHeld = de held die hij in zijn heldenzaal kiest; die gaat mee met een aanval (daarna 4 minuten rust).",
+  "_uitleg": "De tegenstanders van Modes > Standard (0.158.0). Elke tegenstander is een bot met een eigen stijl. open = level van de campagne dat je moet winnen (het level waarin je tegen die heer vocht, 0.158.0); null = altijd open. Modes gaat pas open na level 3, dus Mechteld (level 2) is er dan altijd. Er is geen naamloze rode heer: je speelt altijd tegen een held. koning = level waarvan de rode koning het uiterlijk, het leven en eventueel de boog krijgt (campagne.json rood.koning); null = de gewone rode heer. held = een held die naast zijn burcht staat en die verdedigt (als baas). plan = bouwvolgorde van de bot (evenwicht, snel, muren, bouwer; js/rood.js). elke = factor op de bouwtijd (0,8 = 20% sneller). rood = zelfde velden als rood in de campagne: leger (welke soldaten, aandeel, vanaf welke aanval), tempo en sterkte in procenten, eersteAanval in seconden, extra_soorten (belegering). De moeilijkheid (Easy, Normal, Hard) komt daar nog bovenop. Stijlen door Claude, naar de campagne; af te stellen. bouwstijl (0.158.1): extra = gebouwen in zijn eigen stijl die hij tussen zijn plan door neerzet (namen uit OBJECT in js/kaart.js), hoektoren = welke toren op de hoeken van zijn muur. kiestHeld = de held die hij in zijn heldenzaal kiest; die gaat mee met een aanval (daarna 4 minuten rust). beeld (0.159.1) = het laadscherm van 10 seconden als je tegen deze held speelt (het verhaalbeeld van zijn level, of een eigen Gemini-beeld in beelden/tegenstanders/); ontbreekt het bestand, dan het beeld van level 10.",
   "tegenstanders": [
     {
       "id": "mechteld",
@@ -34,7 +34,8 @@
           "KAMPVUUR"
         ]
       },
-      "kiestHeld": "brandt"
+      "kiestHeld": "brandt",
+      "beeld": "beelden/verhaal/level02.webp"
     },
     {
       "id": "brandt",
@@ -70,7 +71,8 @@
           "TENT"
         ]
       },
-      "kiestHeld": "mechteld"
+      "kiestHeld": "mechteld",
+      "beeld": "beelden/verhaal/level04.webp"
     },
     {
       "id": "aleid",
@@ -114,7 +116,8 @@
           "STAL"
         ]
       },
-      "kiestHeld": "lambrecht"
+      "kiestHeld": "lambrecht",
+      "beeld": "beelden/verhaal/level05.webp"
     },
     {
       "id": "lambrecht",
@@ -163,7 +166,8 @@
         ],
         "hoektoren": "MOORDGATENTOREN"
       },
-      "kiestHeld": "aleid"
+      "kiestHeld": "aleid",
+      "beeld": "beelden/verhaal/level06.webp"
     },
     {
       "id": "rutger",
@@ -204,7 +208,8 @@
           "KROEG"
         ]
       },
-      "kiestHeld": "beul"
+      "kiestHeld": "beul",
+      "beeld": "beelden/verhaal/level08.webp"
     },
     {
       "id": "beul",
@@ -242,7 +247,8 @@
           "IJZERPOORT"
         ]
       },
-      "kiestHeld": "ravenmagier"
+      "kiestHeld": "ravenmagier",
+      "beeld": "beelden/tegenstanders/beul.webp"
     },
     {
       "id": "ravenmagier",
@@ -283,7 +289,8 @@
           "GRAF"
         ]
       },
-      "kiestHeld": "beul"
+      "kiestHeld": "beul",
+      "beeld": "beelden/tegenstanders/ravenmagier.webp"
     }
   ]
 }

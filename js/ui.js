@@ -1069,7 +1069,8 @@ export function maakUi() {
     // tikt pas als hij zover is. Dan pas geeft de belofte terug.
     // Ontbreekt het beeld, dan blijft de tekst op donker.
     // vanzelf (0.159.0, Standard en Endless): geen knop; na de seconden (en het laden) gaat het scherm zelf weg.
-    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10, wachtOp = null, vanzelf = false }) {
+    // reserve: dit beeld als beeld ontbreekt. zonderLint: geen blauw lint en geen tekst (Standard, Endless).
+    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10, wachtOp = null, vanzelf = false, reserve = '', zonderLint = false }) {
       return new Promise((klaar) => {
         const plaat = el('verhaalbeeld-plaat');
         const verder = el('verhaalbeeld-verder');
@@ -1077,7 +1078,8 @@ export function maakUi() {
         plaat.hidden = true;
         if (beeld) {
           const proef = new Image();
-          proef.onload = () => { plaat.src = beeld; plaat.hidden = false; };
+          proef.onload = () => { plaat.src = proef.src; plaat.hidden = false; };
+          if (reserve) proef.onerror = () => { proef.onerror = null; proef.src = reserve; };
           proef.src = beeld;
         }
         el('verhaalbeeld-tekst').textContent = tekst;
@@ -1087,6 +1089,7 @@ export function maakUi() {
         balk.style.animation = `verhaalbalk ${seconden}s linear forwards`;
         verder.hidden = true;
         el('verhaalbeeld').classList.remove('klaar');
+        el('verhaalbeeld').classList.toggle('zonder-lint', zonderLint);
         el('verhaalbeeld').hidden = false;
         geluid.speel('hourglass');
         const sluit = () => {

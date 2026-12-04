@@ -2067,3 +2067,6 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-wonder-beeld { position: relative; height: 128px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
 .winkel-kaart.wonder .winkel-beeld { align-items: flex-end; padding-top: 6px; }
 .winkel-leeg { padding: 24px; opacity: 0.7; }
+
+/* Laadscherm van Standard en Endless (0.159.1): alleen het beeld en de zandloper, geen lint en geen tekst. */
+#verhaalbeeld.zonder-lint #verhaalbeeld-lint { display: none; }
