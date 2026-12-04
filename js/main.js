@@ -777,7 +777,7 @@ async function start() {
       som = { tekst: koop ? 'Choose goods to buy.' : 'Choose goods to sell.', sub: koop ? `You pay now. The ship is back in ${klok(hr.reis)}.` : `The ship takes the goods now. It is back in ${klok(hr.reis)} with the gold.` };
       bevestig = { tekst: koop ? 'Buy' : 'Sell', kan: false, verkoop: !koop };
     } else {
-      const goud = lijst[havenGoed] * havenPartij;
+      const goud = Math.round(lijst[havenGoed] * (koop ? 1 : economie.havenKeer()) * havenPartij);
       const reden = haven.waaromNiet(handelVak, havenModus, havenGoed, havenPartij);
       const na = economie.voorraad.goud + (koop ? -goud : 0);
       som = { tekst: `${per} ${klein(havenGoed)}, ${goud} gold`, sub: koop ? `Gold ${economie.voorraad.goud} \u2192 ${na}. Back in ${klok(hr.reis)}.` : `You get ${goud} gold when the ship is back in ${klok(hr.reis)}.` };
@@ -795,9 +795,9 @@ async function start() {
       ],
       partijen: (hr.partijen || [1]).map((p) => ({ sleutel: `partij:${p}`, naam: `${p * hr.per}`, gekozen: havenPartij === p })),
       goederen: goederen.map((n) => {
-        const goud = lijst[n] * havenPartij;
+        const goud = Math.round(lijst[n] * (koop ? 1 : economie.havenKeer()) * havenPartij);
         const kan = !o && (koop ? economie.voorraad.goud >= goud && economie.opslagMax(n) - economie.voorraad[n] >= per : economie.voorraad[n] >= per);
-        return { sleutel: `goed:${n}`, n, naam: naam(n), prijs: `${hr.per} for ${lijst[n]} gold`, voorraad: economie.voorraad[n], gekozen: havenGoed === n, kan };
+        return { sleutel: `goed:${n}`, n, naam: naam(n), prijs: `${hr.per} for ${Math.round(lijst[n] * (koop ? 1 : economie.havenKeer()))} gold`, voorraad: economie.voorraad[n], gekozen: havenGoed === n, kan };
       }),
       som,
       bevestig,

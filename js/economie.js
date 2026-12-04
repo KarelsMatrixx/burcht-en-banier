@@ -916,14 +916,16 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
   let verkocht = 0;
   return {
     zetGilde(g) { gilde = g; },
-    verkoopPrijs: (naam) => Math.round(((regels.handel && regels.handel.prijs[naam]) || 0) * (gilde ? gilde.keer('handel') : 1)),
+    verkoopPrijs: (naam) => Math.round((regels.handel && regels.handel.prijs[naam]) || 0),
+    // Merchant's Exchange: alleen wat je via de haven verkoopt levert meer goud op.
+    havenKeer: () => (gilde ? gilde.keer('handel') : 1),
     // Verkoop handel.per stuks van een grondstof voor goud. Geeft '' of de reden.
     verkoop(naam) {
       const h = regels.handel;
       if (!h || !h.prijs[naam]) return 'nobody buys that';
       if (voorraad[naam] < h.per) return `you have less than ${h.per} ${klein(naam)}`;
       voorraad[naam] -= h.per;
-      voorraad[volkRegels.munt] += Math.round(h.prijs[naam] * (gilde ? gilde.keer('handel') : 1));
+      voorraad[volkRegels.munt] += h.prijs[naam];
       verkocht++;
       opVoorraad();
       opVerandering();

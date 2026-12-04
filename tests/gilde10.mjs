@@ -43,7 +43,8 @@ const e = await p.evaluate((wd) => { const s = window.spel; const g = s.gilde; g
     bereik: g.bereik(bij('valkenspits').x, bij('valkenspits').y), schade: g.schade(bij('heldenbanier').x, bij('heldenbanier').y), bouw: g.bouw(bij('schildobelisk').x, bij('schildobelisk').y), heling: g.heling(bij('genezingstempel').x, bij('genezingstempel').y),
     prijs: eg.verkoopPrijs('hout'), prijsBasis: s.regels.handel.prijs.hout, max: s.leger.max }; }, wd);
 check('tien wonderen staan', e.aantal === 10, e.aantal);
-check('Hearth Hall: boeren 2x, Exchange: verkoop 2x, Muster Hall: leger 1.5x', e.volk === 2 && e.handel === 2 && e.leger === 1.5 && e.prijs === e.prijsBasis * 2, JSON.stringify(e));
+const window_havenKeer = await p.evaluate(() => window.spel.economie.havenKeer());
+check('Hearth Hall: boeren 2x, Exchange: haven 2x (voorraadkamer niet), Muster Hall: leger 1.5x', e.volk === 2 && e.handel === 2 && e.leger === 1.5 && e.prijs === e.prijsBasis && window_havenKeer === 2, JSON.stringify(e));
 check('productie 2x in de buurt, 1x ver weg; per beroep', e.hout === 2 && e.houtVer === 1 && e.zager === 2 && e.steen === 2 && e.koren === 2, JSON.stringify(e));
 check('Falcon 2x, Banner 1.5x, Obelisk 0.5x, Sanctuary 3%', e.bereik === 2 && e.schade === 1.5 && e.bouw === 0.5 && Math.abs(e.heling - 0.03) < 1e-9, JSON.stringify(e));
 const v = await p.evaluate((wd) => { const s = window.spel; const w = wd.valkenspits; const vak = w.vak + 1; const sch = s.leger.geef('boogschutter', vak, 4); const veraf = s.leger.geef('boogschutter', s.kaart.start[0].y * s.kaart.breedte + s.kaart.start[0].x, 4);
@@ -53,7 +54,7 @@ const v = await p.evaluate((wd) => { const s = window.spel; const w = wd.valkens
 check('boogschutter bij Falcon Spire schiet 2x zo ver, elders niet', v.bereikKeer === 2 && v.verKeer === 0, JSON.stringify(v));
 check('soldaat bij Sanctuary geneest', v.na > v.voor, JSON.stringify(v));
 const gk = await p.evaluate((wd) => { const s = window.spel; const g = s.gilde; const w = wd.haardhal; const voor = s.economie.voorraad.goud; s.economie.voorraad.hout = 200; const r = s.economie.verkoop('hout'); return { r, plus: s.economie.voorraad.goud - voor, basis: s.regels.handel.prijs.hout }; }, wd);
-check('verkopen levert dubbel op', gk.r === '' && gk.plus === gk.basis * 2, JSON.stringify(gk));
+check('voorraadkamer: verkopen blijft gewone prijs', gk.r === '' && gk.plus === gk.basis, JSON.stringify(gk));
 // Het paneel: tik op het gilde
 await p.evaluate(() => { document.querySelectorAll('button').forEach((k) => { if (k.textContent.trim() === 'Close' && k.offsetWidth && !k.closest('#legerpaneel')) k.click(); }); window.spel.leger.kies([]); });
 for (const [ox, oy] of [[0.5, 0.5], [0.5, 0.2], [0.3, 0.5], [0.5, 0.8], [0.5, 0.5], [0.5, 0.3], [0.4, 0.6], [0.6, 0.4]]) {
