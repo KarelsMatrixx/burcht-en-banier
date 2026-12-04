@@ -750,7 +750,12 @@ export function maakUi() {
         naam.className = 'slag-naam';
         naam.textContent = v.naam;
         t.append(ruit, naam);
-        t.addEventListener('click', () => { gekozen = v.id; zet(); opKies(gekozen, graad); });
+        if (v.dicht) { t.classList.add('dicht'); const slot = document.createElement('span'); slot.className = 'keuze-slot'; ruit.appendChild(slot); }
+        t.addEventListener('click', () => {
+          if (v.dicht) { el('keuze-tekst').textContent = v.dicht; return; }
+          el('keuze-tekst').textContent = '';
+          gekozen = v.id; zet(); opKies(gekozen, graad);
+        });
         raster.appendChild(t);
         tegels.push(t);
       }

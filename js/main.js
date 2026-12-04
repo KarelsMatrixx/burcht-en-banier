@@ -141,7 +141,7 @@ async function start() {
   const mag = ontgrendeld(missies.campagne, missie ? missie.id : null);
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -1525,7 +1525,7 @@ async function start() {
   const tekenMini = async (v) => {
     if (miniKaarten.has(v.id)) return miniKaarten.get(v.id);
     const doek = document.createElement('canvas');
-    const r = { ...(kaarten[v.kaart] || kaarten.standaard), ...(v.zaad ? { zaad: v.zaad } : {}) };
+    const r = { ...(kaarten[v.kaart] || kaarten.standaard), ...(v.zaad ? { zaad: v.zaad } : {}), ...(v.aanpassing || {}) };
     const k = maakKaart(r);
     const p = (await laadLandschap(v.landschap)) || {};
     const kl = (c, n) => (Array.isArray(c) ? (Array.isArray(c[0]) ? c[n] || c[0] : c) : null);
@@ -1548,6 +1548,7 @@ async function start() {
     return doek;
   };
   let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal';
+  const veldDicht = (v) => v.level != null && !gewonnenNu().includes(v.level);
   const toonStandard = () => {
     titelOpen = true;
     keuzeTerugNaar = toonModes;
@@ -1557,13 +1558,15 @@ async function start() {
     const naamVeld = (id) => (missies.slagvelden.find((v) => v.id === id) || { naam: 'a random battlefield' }).naam;
     ui.toonSlagveldKeuze({
       kop: 'Standard',
-      velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v) })), { id: 'random', naam: 'Random', willekeurig: true }],
+      // 0.155.0: kaarten uit de campagne gaan open als je dat level hebt gewonnen.
+      velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v), dicht: veldDicht(v) ? `Win ${v.naam} in The Search for Wessel to unlock this battlefield.` : null })), { id: 'random', naam: 'Random', willekeurig: true }],
       moeilijk: MOEILIJK.map((p, i) => ({ id: p, tekst: missies.profielen[p].naam, zwaarden: i + 1 })),
       veld: keuzeVeld, moeilijkheid: keuzeMoeilijk,
       verder: bewaard ? `Continue: ${naamVeld(bewaard.slagveld)}, ${missies.profielen[bewaard.profiel].naam}` : null,
       opKies: (veld, moeilijk) => { keuzeVeld = veld; keuzeMoeilijk = moeilijk; },
       opStart: () => {
-        const veld = keuzeVeld === 'random' ? missies.slagvelden[Math.floor(Math.random() * missies.slagvelden.length)].id : keuzeVeld;
+        const open = missies.slagvelden.filter((v) => !veldDicht(v));
+        const veld = keuzeVeld === 'random' ? open[Math.floor(Math.random() * open.length)].id : keuzeVeld;
         kiesModus({ soort: 'vrij', profiel: keuzeMoeilijk, slagveld: veld }, { nieuwStandard: true });
       },
       opVerder: () => {

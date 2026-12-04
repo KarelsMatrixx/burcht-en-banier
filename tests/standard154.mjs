@@ -15,9 +15,12 @@ const map = process.argv[2] || '/home/claude/shots';
 await p.goto('http://localhost:8154/?x=' + Date.now()); await wacht();
 await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
-check('keuzescherm Standard', (await p.$$('.slag-tegel')).length === 9 && !!(await p.$('#slag-start')) && !(await p.$('#slag-verder')));
-await p.waitForTimeout(1500);
-check('minikaarten getekend', (await p.$$('.slag-mini')).length === 8);
+check('keuzescherm Standard', (await p.$$('.slag-tegel')).length === 19 && !!(await p.$('#slag-start')) && !(await p.$('#slag-verder')));
+await p.waitForTimeout(4000);
+check('minikaarten getekend', (await p.$$('.slag-mini')).length === 18, (await p.$$('.slag-mini')).length);
+check('campagnekaarten op slot zonder winst', (await p.$$('.slag-tegel.dicht')).length === 10);
+await p.tap('.slag-tegel[data-veld="level3"]');
+check('dichte kaart zegt hoe je hem opent', /Win Ironmarsh/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)) && await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld !== 'level3'));
 await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]');
 check('keuze zichtbaar', await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld === 'frost' && document.querySelector('.slag-zij .keuze-rij .nu').dataset.knop === 'zwaar'));
 await p.screenshot({ path: `${map}/9-standard.png` });
@@ -42,14 +45,24 @@ check('Continue zichtbaar', await zicht('slag-verder'));
 await p.tap('#slag-verder'); await p.waitForLoadState('load'); await wacht();
 s = await p.evaluate(() => ({ m: window.spel.modus, z: window.spel.kaart.zaad }));
 check('verder op Frozen Fields', s.m.slagveld === 'frost' && s.z === 44021, JSON.stringify(s));
+// na winst van level 3 is Ironmarsh open
+await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); sessionStorage.clear(); }); await p.reload(); await wacht();
+await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]'); await p.waitForTimeout(300);
+check('na winst level 3: drie campagnekaarten open', (await p.$$('.slag-tegel.dicht')).length === 7);
+await p.tap('.slag-tegel[data-veld="level3"]');
+check('Ironmarsh te kiezen', await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld === 'level3'));
+await p.screenshot({ path: `${map}/11-standard-campagne.png` });
 // elk slagveld laadt zonder fouten
 const velden = await p.evaluate(() => window.spel.missies.slagvelden.map((v) => v.id));
 for (const v of velden) {
   const voor = fouten.length;
   await p.evaluate((v) => { localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal', slagveld: v })); localStorage.removeItem('burcht-banier.standard'); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, v);
   await p.reload(); await wacht();
-  const r = await p.evaluate(() => { const s = window.spel; for (let i = 0; i < 600; i++) s.strijd.stap(); const st = s.strijd.stand(); return { m: s.modus.slagveld, rood: st.rood, koningen: [s.strijd.koning(0), s.strijd.koning(1)].filter(Boolean).length, w: s.kaart.breedte }; });
+  const r = await p.evaluate(() => { const s = window.spel; for (let i = 0; i < 600; i++) s.strijd.stap(); const st = s.strijd.stand(); return { m: s.modus.slagveld, rood: st.rood, koningen: [s.strijd.koning(0), s.strijd.koning(1)].filter(Boolean).length, w: s.kaart.breedte, verbonden: s.kaart.verbonden, pad: (() => {
+    const w = s.wegvinder; const vrij = (st) => { for (let r = 1; r < 14; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (w.isVrij(st.x + dx, st.y + dy, 1)) return { x: st.x + dx, y: st.y + dy }; return null; };
+    const a = vrij(s.kaart.start[1]), b = vrij(s.kaart.start[0]); return !!(a && b && w.zoekPad(a.x, a.y, b.x, b.y, 1)); })() }; });
   check(`slagveld ${v} laadt`, r.m === v && r.koningen === 2 && fouten.length === voor, JSON.stringify(r) + fouten.slice(voor).join('|'));
+  check(`slagveld ${v}: weg tussen de twee burchten`, r.pad, JSON.stringify(r));
   await p.screenshot({ path: `${map}/veld-${v}.png` });
 }
 check('geen fouten', fouten.length === 0, fouten.join(' | '));

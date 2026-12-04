@@ -1856,3 +1856,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Modus { soort: 'vrij', profiel, slagveld }. Standard heeft één bewaard spel (burcht-banier.standard, plus burcht-banier.standardModus); Start battle begint schoon, Continue hervat. Het oude vrij spel zonder slagveld blijft laden (oude opslag).
 - Terug in het keuzescherm gaat naar Modes. Modes toont "Game in progress" bij een bewaard potje.
 - Tests: tests/standard154.mjs (18 goed: kiezen, starten, bewaren, hervatten, elk slagveld laadt 60 s zonder fouten), menu149 aangepast (17 goed), test_stap17 22 goed, test_stap15 21 goed met de bekende wisselvallige "bewaren: reserve terug".
+
+## 0.155.0: campagnekaarten als slagveld in Standard (4 december 2026)
+- De kaarten van level 1 tot en met 10 staan nu ook in Standard (data/slagvelden.json, veld `level`). Ze gaan open zodra je dat level in de campagne hebt gewonnen; tot dan een slotje en de melding welk level je moet winnen. Random kiest alleen uit open slagvelden. Samen 18 slagvelden.
+- De rode burcht is daar de gewone van Standard, niet die van het level. White Dike (geen eilanden), Mourngate en Mournkeep (geen nest op het meer) krijgen een `aanpassing`, anders kan niemand de overkant bereiken.
+- Het raster scrolt; boven en onder loopt het zacht weg.
+- Test standard154: 50 goed (ook: elke kaart laadt en heeft een weg tussen de burchten).

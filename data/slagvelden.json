@@ -1,13 +1,140 @@
 {
-  "_uitleg": "De slagvelden van Modes > Standard (0.154.0). kaart = een recept uit data/kaarten.json, zaad = een eigen zaad (zelfde recept, andere kaart), landschap = uit data/landschappen.json (alleen het uiterlijk). Een nieuw slagveld toevoegen kan hier zonder code; het spel valt terug op de Midlands als een sleutel niet klopt.",
+  "_uitleg": "De slagvelden van Modes > Standard (0.154.0). kaart = een recept uit data/kaarten.json, zaad = een eigen zaad (zelfde recept, andere kaart), landschap = uit data/landschappen.json (alleen het uiterlijk). Een nieuw slagveld toevoegen kan hier zonder code; het spel valt terug op de Midlands als een sleutel niet klopt. level = dit slagveld is een kaart uit de campagne en gaat pas open als dat level gewonnen is (0.155.0); de rode burcht is dan de gewone van Standard, niet die van het level. aanpassing = velden die over het kaartrecept heen gaan (null = weg); nodig waar het campagnelevel een eigen vorm heeft die zonder het verhaal niet bereikbaar is (eilanden, het nest op het meer).",
   "slagvelden": [
-    { "id": "midlands", "naam": "The Midlands", "kaart": "standaard", "landschap": "groen" },
-    { "id": "meadows", "naam": "Pale Meadows", "kaart": "dal", "zaad": 51207, "landschap": "meer" },
-    { "id": "twolakes", "naam": "The Two Lakes", "kaart": "meren", "landschap": "polder" },
-    { "id": "borderland", "naam": "The Borderland", "kaart": "grensland", "landschap": "heide" },
-    { "id": "windpass", "naam": "The Windswept Pass", "kaart": "zevenwind", "zaad": 77310, "landschap": "wind" },
-    { "id": "coalmarsh", "naam": "The Coal Marsh", "kaart": "ijzerbroek", "zaad": 30411, "landschap": "kool" },
-    { "id": "ridge", "naam": "The Rocky Ridge", "kaart": "reuzenrug", "zaad": 90233, "landschap": "rug" },
-    { "id": "frost", "naam": "The Frozen Fields", "kaart": "standaard", "zaad": 44021, "landschap": "sneeuw" }
+    {
+      "id": "midlands",
+      "naam": "The Midlands",
+      "kaart": "standaard",
+      "landschap": "groen"
+    },
+    {
+      "id": "meadows",
+      "naam": "Pale Meadows",
+      "kaart": "dal",
+      "zaad": 51207,
+      "landschap": "meer"
+    },
+    {
+      "id": "twolakes",
+      "naam": "The Two Lakes",
+      "kaart": "meren",
+      "landschap": "polder"
+    },
+    {
+      "id": "borderland",
+      "naam": "The Borderland",
+      "kaart": "grensland",
+      "landschap": "heide"
+    },
+    {
+      "id": "windpass",
+      "naam": "The Windswept Pass",
+      "kaart": "zevenwind",
+      "zaad": 77310,
+      "landschap": "wind"
+    },
+    {
+      "id": "coalmarsh",
+      "naam": "The Coal Marsh",
+      "kaart": "ijzerbroek",
+      "zaad": 30411,
+      "landschap": "kool"
+    },
+    {
+      "id": "ridge",
+      "naam": "The Rocky Ridge",
+      "kaart": "reuzenrug",
+      "zaad": 90233,
+      "landschap": "rug"
+    },
+    {
+      "id": "frost",
+      "naam": "The Frozen Fields",
+      "kaart": "standaard",
+      "zaad": 44021,
+      "landschap": "sneeuw"
+    },
+    {
+      "id": "level1",
+      "naam": "Witherheath",
+      "kaart": "dal",
+      "landschap": "heide",
+      "level": 1
+    },
+    {
+      "id": "level2",
+      "naam": "Sevenwinds",
+      "kaart": "zevenwind",
+      "landschap": "wind",
+      "level": 2
+    },
+    {
+      "id": "level3",
+      "naam": "Ironmarsh",
+      "kaart": "ijzerbroek",
+      "landschap": "kool",
+      "level": 3
+    },
+    {
+      "id": "level4",
+      "naam": "The Fen",
+      "kaart": "veen",
+      "landschap": "veen",
+      "level": 4
+    },
+    {
+      "id": "level5",
+      "naam": "Stillwater",
+      "kaart": "meren",
+      "landschap": "meer",
+      "level": 5
+    },
+    {
+      "id": "level6",
+      "naam": "Giant's Spine",
+      "kaart": "reuzenrug",
+      "landschap": "rug",
+      "level": 6
+    },
+    {
+      "id": "level7",
+      "naam": "Greyford",
+      "kaart": "grauwvoort",
+      "landschap": "berg",
+      "level": 7
+    },
+    {
+      "id": "level8",
+      "naam": "White Dike",
+      "kaart": "witte_dijk",
+      "landschap": "polder",
+      "level": 8,
+      "aanpassing": {
+        "vorm": null,
+        "witteDijk": null,
+        "eilandjes": 0,
+        "havens": null
+      }
+    },
+    {
+      "id": "level9",
+      "naam": "Mourngate",
+      "kaart": "rouwpoort",
+      "landschap": "sneeuw",
+      "level": 9,
+      "aanpassing": {
+        "nest": null
+      }
+    },
+    {
+      "id": "level10",
+      "naam": "Mournkeep",
+      "kaart": "rouwburcht",
+      "landschap": "rouw",
+      "level": 10,
+      "aanpassing": {
+        "nest": null
+      }
+    }
   ]
 }
