@@ -1798,7 +1798,11 @@
     "beul",
     "ravenmagier",
     "aleid",
-    "gilde"
+    "gilde",
+    "valkenspits",
+    "heldenbanier",
+    "schildobelisk",
+    "genezingstempel"
    ],
    "rood": {
     "legerMax": 80,

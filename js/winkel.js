@@ -7,6 +7,7 @@
 // Ontwerp: claude/winkelhelden-ontwerp.md en claude/plan-winkel-goud-diamanten.md.
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
+import { tekenWonder } from './kunst.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -62,6 +63,7 @@ const SCHATKAMER = [
 
 const TABS = [
   { sleutel: 'helden', naam: 'Heroes' },
+  { sleutel: 'wonders', naam: 'Wonders' },
   { sleutel: 'koning', naam: 'King' },
   { sleutel: 'banieren', naam: 'Banners' },
   { sleutel: 'leger', naam: 'Army' },
@@ -146,6 +148,80 @@ function tekenHelden(inhoud) {
   }
 }
 
+// WONDERS (0.156.0): de zes wonderen van het Architectengilde die je koopt met Store-goud.
+// De vier wonderen die Otger in level 10 gebruikt krijg je door dat level te winnen; die staan hier niet.
+// De gegevens (namen, effect, prijs) staan in data/bouwwerken.json (veld wonder.winkel) en worden hier eenmalig gelezen.
+let wonderData = null;
+async function laadWonderData() {
+  if (wonderData) return wonderData;
+  try {
+    const [b, a] = await Promise.all([fetch('data/bouwwerken.json').then((r) => r.json()), fetch('data/assets.json').then((r) => r.json())]);
+    wonderData = Object.entries(b.bouwwerken).filter(([, w]) => w.wonder && w.wonder.winkel).map(([sleutel, w]) => ({ sleutel, w, def: (a.assets || {})[`wonder.${sleutel}`] }));
+  } catch { wonderData = []; }
+  return wonderData;
+}
+
+function tekenWonderen(inhoud) {
+  if (!wonderData) {
+    inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));
+    laadWonderData().then(() => { if (scherm && !scherm.hidden && tab === 'wonders') teken(); });
+    return;
+  }
+  const { goud } = schatkist.stand();
+  for (const { sleutel, w, def } of wonderData) {
+    const sl = `wonder:${sleutel}`;
+    const heeft = schatkist.heeft(sl);
+    const kaart = maak('div', 'winkel-kaart wonder');
+    if (heeft) kaart.classList.add('bezit');
+    const beeld = maak('div', 'winkel-beeld');
+    beeld.style.setProperty('--heldkleur', (def && def.kleur) || '#d4a83a');
+    try { if (def) { const t = tekenWonder(sleutel, def).beeld; t.className = 'winkel-wonder-beeld'; beeld.append(t); } } catch { /* zonder plaatje blijft het medaillon */ }
+    kaart.append(beeld);
+    const tekst = maak('div', 'winkel-tekst');
+    tekst.append(maak('strong', 'winkel-naam', w.naam), maak('small', 'winkel-bij', `Wonder · ${w.wonder.rol}`));
+    tekst.append(maak('p', 'winkel-passief', w.wonder.kort));
+    kaart.append(tekst);
+    const knop = maak('button', 'winkel-koop');
+    knop.type = 'button';
+    if (heeft) {
+      knop.textContent = 'Owned';
+      knop.disabled = true;
+      kaart.append(maak('div', 'winkel-later', 'Build it at your Architect Guild.'));
+    } else {
+      const wacht = bevestig && bevestig.sleutel === sl && bevestig.tot > performance.now();
+      if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag('goud', w.wonder.winkel)); }
+      else knop.append(bedrag('goud', w.wonder.winkel));
+      if (goud < w.wonder.winkel) knop.classList.add('te-weinig');
+      knop.addEventListener('click', () => koopWonder(sl, w));
+    }
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+
+function koopWonder(sl, w) {
+  const prijs = w.wonder.winkel;
+  const { goud } = schatkist.stand();
+  if (goud < prijs) {
+    geluid.speel('ui_denied');
+    melding(`You need ${prijs - goud} more gold for ${w.naam}. Win battles to earn it.`);
+    return;
+  }
+  if (!bevestig || bevestig.sleutel !== sl || bevestig.tot < performance.now()) {
+    geluid.speel('ui_click');
+    bevestig = { sleutel: sl, tot: performance.now() + 3500 };
+    teken();
+    setTimeout(() => { if (bevestig && bevestig.sleutel === sl && bevestig.tot <= performance.now() + 50) { bevestig = null; if (scherm && !scherm.hidden) teken(); } }, 3600);
+    return;
+  }
+  bevestig = null;
+  if (schatkist.koop(sl, { goud: prijs })) {
+    geluid.speel('unit_unlocked');
+    melding(`${w.naam} is yours. Build it at your Architect Guild.`);
+  }
+  teken();
+}
+
 function koopHeld(h) {
   const { diamanten } = schatkist.stand();
   if (diamanten < h.diamanten) {
@@ -204,11 +280,13 @@ function teken() {
   inhoud.replaceChildren();
   inhoud.dataset.tab = tab;
   if (tab === 'helden') tekenHelden(inhoud);
+  else if (tab === 'wonders') tekenWonderen(inhoud);
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
   else tekenBinnenkort(inhoud, BINNENKORT[tab]);
   inhoud.scrollLeft = scroll;
   const uitleg = {
     helden: 'New heroes for diamonds. Once bought, they are yours for good.',
+    wonders: 'Wonders for your Architect Guild, bought with gold.',
     koning: 'Armour for your king. Coming soon.',
     banieren: 'Shapes, colours and signs for your own banner. Coming soon.',
     leger: 'New colours for your whole army. Coming soon.',
