@@ -54,7 +54,7 @@ import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
 import { beloonLevel, heeft as heeftGekocht } from './schatkist.js';
 import * as winkel from './winkel.js';
-import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
+import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
 async function laadLandschap(naam) {
@@ -202,7 +202,7 @@ async function start() {
   };
   const regels = await laadEconomie();
   // Vrij spel of een missie: de regels van die modus over de gewone regels heen.
-  pasProfielToe(regels, profielVan(missies, modus), missie && missie.rood);
+  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld && slagveld.rood);   // 0.156.0: latere slagvelden hebben een sterker rood
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
   if (ontwerp && ontwerp.hoog) regels.strijd.roodMuurHoog = true;   // te hoog voor ladders
   // De proloog: geen winst of verlies, geen rode heer in zijn burcht (js/proloog.js).
@@ -1406,7 +1406,13 @@ async function start() {
         });
         winkel.toonBeloning(buit);
       } else {
-        ui.toonEinde({ open: true, titel: 'Victory!', tekst: `The red king is defeated and yours still lives.${na}`, verder: true });
+        // 0.156.0: Standard: dit slagveld telt als gewonnen; het volgende in de reeks gaat open.
+        const nieuwWon = slagveld && !herladen ? veldGewonnen(slagveld.id) : false;
+        const daarna = slagveld && slagveld.reeks ? missies.slagvelden.find((v) => v.reeks === slagveld.reeks + 1) : null;
+        ui.toonEinde({
+          open: true, titel: slagveld ? `Victory on ${slagveld.naam}!` : 'Victory!', tekst: `The enemy king is defeated and yours still lives.${na}`, verder: true,
+          erbij: nieuwWon && daarna ? `New battlefield unlocked: ${daarna.naam}.` : '',
+        });
       }
     } else {
       ui.verbergVerhaal();
@@ -1548,7 +1554,12 @@ async function start() {
     return doek;
   };
   let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal';
-  const veldDicht = (v) => v.level != null && !gewonnenNu().includes(v.level);
+  const veldDicht = (v) => veldIsDicht(v, missies.slagvelden, gewonnenNu());
+  const dichtTekst = (v) => {
+    if (v.level != null) return `Win ${v.naam} in The Search for Wessel to unlock this battlefield.`;
+    const vorig = missies.slagvelden.find((w) => w.reeks === v.reeks - 1);
+    return `Win ${vorig ? vorig.naam : 'the battlefield before it'} to unlock this battlefield.`;
+  };
   const toonStandard = () => {
     titelOpen = true;
     keuzeTerugNaar = toonModes;
@@ -1559,7 +1570,7 @@ async function start() {
     ui.toonSlagveldKeuze({
       kop: 'Standard',
       // 0.155.0: kaarten uit de campagne gaan open als je dat level hebt gewonnen.
-      velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v), dicht: veldDicht(v) ? `Win ${v.naam} in The Search for Wessel to unlock this battlefield.` : null })), { id: 'random', naam: 'Random', willekeurig: true }],
+      velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v), dicht: veldDicht(v) ? dichtTekst(v) : null, gewonnen: veldenGewonnen().includes(v.id) })), { id: 'random', naam: 'Random', willekeurig: true }],
       moeilijk: MOEILIJK.map((p, i) => ({ id: p, tekst: missies.profielen[p].naam, zwaarden: i + 1 })),
       veld: keuzeVeld, moeilijkheid: keuzeMoeilijk,
       verder: bewaard ? `Continue: ${naamVeld(bewaard.slagveld)}, ${missies.profielen[bewaard.profiel].naam}` : null,

@@ -11,6 +11,24 @@ const MODUS = 'burcht-banier.modus';
 const VOORTGANG = 'burcht-banier.campagne';
 export const STANDARD = 'burcht-banier.standard';             // het bewaarde Standard-spel (0.154.0)
 export const STANDARD_MODUS = 'burcht-banier.standardModus';  // bij welk slagveld en welke moeilijkheid dat spel hoort
+const VELDEN_GEWONNEN = 'burcht-banier.veldenGewonnen';     // slagvelden die je in Standard hebt gewonnen (0.156.0)
+export function veldenGewonnen() {
+  try { const l = JSON.parse(window.localStorage.getItem(VELDEN_GEWONNEN) || '[]'); return Array.isArray(l) ? l : []; } catch (fout) { return []; }
+}
+export function veldGewonnen(id) {
+  const l = veldenGewonnen();
+  if (l.includes(id)) return false;
+  try { window.localStorage.setItem(VELDEN_GEWONNEN, JSON.stringify([...l, id])); } catch (fout) { /* dan niet bewaard */ }
+  return true;
+}
+// Is dit slagveld nog dicht? Campagnekaarten: tot je dat level wint. Eigen velden: één voor één (reeks),
+// tot je het vorige in de reeks hebt gewonnen.
+export function veldDicht(v, slagvelden, gewonnenLevels) {
+  if (v.level != null) return !gewonnenLevels.includes(v.level);
+  if (!v.reeks || v.reeks <= 1) return false;
+  const vorig = slagvelden.find((w) => w.reeks === v.reeks - 1);
+  return !!vorig && !veldenGewonnen().includes(vorig.id);
+}
 
 export async function laadMissies() {
   const antwoord = await fetch('data/missies.json');

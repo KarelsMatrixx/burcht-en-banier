@@ -750,6 +750,7 @@ export function maakUi() {
         naam.className = 'slag-naam';
         naam.textContent = v.naam;
         t.append(ruit, naam);
+        if (v.gewonnen) { const w = document.createElement('span'); w.className = 'slag-gewonnen'; w.setAttribute('aria-label', 'won'); ruit.appendChild(w); }
         if (v.dicht) { t.classList.add('dicht'); const slot = document.createElement('span'); slot.className = 'keuze-slot'; ruit.appendChild(slot); }
         t.addEventListener('click', () => {
           if (v.dicht) { el('keuze-tekst').textContent = v.dicht; return; }
