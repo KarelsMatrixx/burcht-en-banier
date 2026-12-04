@@ -1,3 +1,6 @@
+## 0.160.1: samengevoegd met winkelhelden 0.160.0 (4 december 2026)
+- Laadscherm per held (0.159.1) en eigen beelden voor The Executioner en The Raven Mage (0.159.2) staan nu samen met de winkelhelden Amara, Lysbet en Hugo op main.
+
 ## 0.159.2: eigen laadbeeld voor The Executioner en The Raven Mage (4 december 2026)
 - Karel maakte de twee beelden met Gemini: beelden/tegenstanders/beul.webp en ravenmagier.webp (1024 x 434). Ze staan in sw.js KERN, dus ze werken ook offline.
 - Tegen de Executioner of de Raven Mage toont het laadscherm van Standard nu hun eigen beeld, zonder lint en tekst. Het beeld van level 10 blijft alleen nog als reserve staan.
@@ -1930,3 +1933,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - (0.159.0, vervolg) Modes zit nu, net als Battle, op slot tot level 3 gewonnen is (Karel); slotje op de knop en een melding. Eindscherm level 3: "Modes and Battle are now open in the main menu." Mechteld gaat open met level 2 (Modes komt toch pas na level 3). Tests aangepast: menu149 18, standard154 57, tegen158 43, bot157 9.
 - (0.159.0, vervolg) Laadscherm voor Standard (en straks Endless): 10 seconden een willekeurig verhaalbeeld uit de campagne met de zandloper, in het lint tegen wie en waar je speelt, zijn stijl en de moeilijkheid. Geen knop: het gaat vanzelf weg (en niet voordat het spel geladen is); het spel staat zolang stil. ui.toonVerhaalbeeld kreeg `vanzelf`. standard154 59 goed.
 - 0.159.1: laadscherm van Standard hoort bij de held (tegenstanders.json `beeld`: het verhaalbeeld van zijn level; The Executioner en The Raven Mage krijgen een eigen Gemini-beeld in beelden/tegenstanders/, tot die tijd level 10). Geen blauw lint en geen tekst meer op dit laadscherm (Karel). ui.toonVerhaalbeeld: `reserve`, `zonderLint`.
+## 0.160.0 (4 december 2026): winkelhelden Amara, Lysbet en Hugo speelbaar
+- Amara (2500 goud): haar leeuw (`leeuw`, kazerne metgezel, geen legerplek) loopt mee en valt haar doel aan; sneuvelt hij, dan na 60 s een nieuwe; sneuvelt zij, dan gaat hij mee. Roar (90 s): vijanden binnen 4 tegels van Amara of 2 van de leeuw 3 s vast.
+- Lysbet (2000 goud): Disguise (wacht 120 s na afloop): 60 s lang ziet ze eruit als een rode ridder (tekenaar: e.vermomd) en ziet de tegenstander haar niet (verborgenVoor). Vermomd valt ze alleen aan wat jij opdraagt; binnen bereik van haar doel valt de vermomming, ze staat 3 s stil (e.stilTot) en haar eerste klap doet driedubbel (Backstab). Een gebiedsaanval ontmaskert haar ook.
+- Hugo (2000 goud): zware klappen op muren en poorten (schadeBouw 30). Tunnel (180 s): naast een muur van de tegenstander (niet de hoofdburcht, hoogstens 3 tegels dik, vrije grond erachter) graaft hij 15 s; daarna kan zijn team 60 s onder de muur door (wegvinder.zetTunnel). Wie bij het sluiten nog in de tunnel zit, komt aan de overkant uit.
+- SOORT: LYSBET 57, HUGO 58, AMARA 59, LEEUW 60.
+- Tests: tests/winkelhelden159.mjs (20); winkelhelden156 herlaadt opnieuw als het beginscherm er toch staat.

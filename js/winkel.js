@@ -18,11 +18,11 @@ export const WINKELHELDEN = [
     passief: 'The fastest hero. Riders near him move faster.', ability: 'Thunder Charge', abilityTekst: 'Charges his target and knocks down enemies around it.' },
   { sleutel: 'held:morwen', speelbaar: true, naam: 'Morwen', bij: 'Silverwake', rol: 'Moon witch', diamanten: 90, beeld: true, kleur: '#4a5fa8',
     passief: 'Enemies near her move slower.', ability: 'Moonveil', abilityTekst: 'Archers cannot hit your soldiers around her for a while.' },
-  { sleutel: 'held:amara', naam: 'Amara', bij: 'of the Golden Mane', rol: 'Lion tamer', diamanten: 200, beeld: true, kleur: '#c98a1e',
+  { sleutel: 'held:amara', speelbaar: true, naam: 'Amara', bij: 'of the Golden Mane', rol: 'Lion tamer', diamanten: 200, beeld: true, kleur: '#c98a1e',
     passief: 'Her lion walks beside her and attacks her target.', ability: 'Roar', abilityTekst: 'Amara and her lion freeze nearby enemies with fear.' },
-  { sleutel: 'held:lysbet', naam: 'Lysbet', bij: 'the Grey', rol: 'Spy', diamanten: 150, beeld: true, kleur: '#8a8f96',
+  { sleutel: 'held:lysbet', speelbaar: true, naam: 'Lysbet', bij: 'the Grey', rol: 'Spy', diamanten: 150, beeld: true, kleur: '#8a8f96',
     passief: 'Her first strike after a disguise deals triple damage.', ability: 'Disguise', abilityTekst: 'Looks like an enemy soldier for 60 seconds.' },
-  { sleutel: 'held:hugo', naam: 'Master Hugo', bij: 'Delver', rol: 'Tunnel digger', diamanten: 150, beeld: true, kleur: '#9a6a2c',
+  { sleutel: 'held:hugo', speelbaar: true, naam: 'Master Hugo', bij: 'Delver', rol: 'Tunnel digger', diamanten: 150, beeld: true, kleur: '#9a6a2c',
     passief: 'Strong against gates and walls.', ability: 'Tunnel', abilityTekst: 'Digs under a wall so your soldiers can walk through.' },
 ];
 

@@ -45,6 +45,8 @@ export function maakWegvinder(kaart) {
   // Daar kan dat team de muur op en aan beide kanten weer af, en over het
   // stuk muur van de ander dat eraan vastzit lopen.
   const ladderVan = [new Uint8Array(N), new Uint8Array(N)];
+  // Tunnels (0.159.0, held Hugo): muurtegels waar dat team onderdoor kan lopen, zolang de tunnel open is.
+  const tunnelVan = [new Uint8Array(N), new Uint8Array(N)];
   let vrij = vrijVan[0];        // het beeld van het team waar we nu voor rekenen
   let gebied = gebiedVan[0];
   let grootsteGebied = 0;
@@ -180,7 +182,8 @@ export function maakWegvinder(kaart) {
       const eigenPoort = !hoog && kaart.object[i] === OBJECT.POORT && !dicht.has(i) && (kaart.eigenaar[i] === team + 1 || (team === 1 && kaart.eigenaar[i] === 1));
       // Wat de speler heeft gebouwd, kan de vijand kapotmaken.
       const breekbaar = basis === BREEK && kaart.eigenaar[i] === 1 && !(hoog && kaart.object[i] === OBJECT.POORT);
-      vrij[i] = land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar) ? 1 : 0;
+      const tunnel = !hoog && basis !== BREEK && tunnelVan[team][i] === 1;
+      vrij[i] = land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar || tunnel) ? 1 : 0;
     }
     gebied.fill(0);
     const stapel = new Int32Array(N);
@@ -402,6 +405,9 @@ export function maakWegvinder(kaart) {
     zetLadder: (vak, team, aan = true) => {
       if (vak >= 0 && vak < N) ladderVan[team][vak] = aan ? 1 : 0;
     },
+    // Een tunnel onder de muur door (of weer dicht). Daarna herbereken().
+    zetTunnel: (vakken, team, aan = true) => { for (const v of vakken) if (v >= 0 && v < N) tunnelVan[team][v] = aan ? 1 : 0; },
+    isTunnel: (vak, team = 0) => vak >= 0 && vak < N && tunnelVan[team][vak] === 1,
     isLadder: (vak, team = 0) => vak >= 0 && vak < N && ladderVan[team][vak] === 1,
     ladders: (team = 0) => {
       const lijst = [];
