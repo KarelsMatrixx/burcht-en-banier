@@ -1817,3 +1817,4 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Winkelhelden zijn nog niet speelbaar in de Hall of Heroes. Beelden: `beeld: true` zetten zodra beelden/winkel/<naam>_kaart.webp er staat.
 - Na te lezen: alle Engelse teksten, namen, prijzen en bedragen.
 - Test: tests/winkel150.mjs (29 goed).
+- Beelden van Karel (Gemini): portretten beelden/portretten/{odila,dirk,morwen,amara,lysbet,hugo}.jpg (256 px; bij Dirk en Amara de papieren rand weggesneden) en winkelkaarten beelden/winkel/<naam>_kaart.webp (384 x 514). Beeldvak op de winkelkaart 138 px hoog.

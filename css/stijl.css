@@ -1802,9 +1802,9 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
   background: linear-gradient(180deg, rgba(58, 40, 24, 0.96), rgba(28, 20, 12, 0.97)); border: 2px solid #b8913f; border-radius: 9px;
   box-shadow: inset 0 0 0 1px #1f1207, inset 0 2px 0 1px rgba(255, 222, 150, 0.12), 0 3px 8px #000a; }
 .winkel-kaart.bezit { border-color: #7fb069; }
-.winkel-beeld { position: relative; flex: none; height: 104px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+.winkel-beeld { position: relative; flex: none; height: 138px; display: flex; align-items: center; justify-content: center; overflow: hidden;
   background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--heldkleur) 70%, #fff 10%), color-mix(in srgb, var(--heldkleur) 35%, #000) 70%); border-bottom: 1px solid #b8913f88; }
-.winkel-beeld img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.winkel-beeld img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
 .winkel-letter { width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; font-size: 36px; color: #f3d37a; text-shadow: 0 2px 3px #000;
   background: transparent url('../beelden/hud/medaillon.webp') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px #0009); }
 .winkel-beeld.met-beeld .winkel-letter { display: none; }

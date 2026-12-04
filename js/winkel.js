@@ -11,17 +11,17 @@ import { geluid } from './geluid.js';
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
 export const WINKELHELDEN = [
-  { sleutel: 'held:odila', naam: 'Sister Odila', bij: 'of the Lantern', rol: 'Healer', diamanten: 50, kleur: '#d9a63a',
+  { sleutel: 'held:odila', naam: 'Sister Odila', bij: 'of the Lantern', rol: 'Healer', diamanten: 50, beeld: true, kleur: '#d9a63a',
     passief: 'Your soldiers near her slowly heal.', ability: 'Sanctuary', abilityTekst: 'Heals all your soldiers around her.' },
-  { sleutel: 'held:dirk', naam: 'Sir Dirk', bij: 'Stormhoof', rol: 'Cavalry hero', diamanten: 70, kleur: '#7d8790',
+  { sleutel: 'held:dirk', naam: 'Sir Dirk', bij: 'Stormhoof', rol: 'Cavalry hero', diamanten: 70, beeld: true, kleur: '#7d8790',
     passief: 'The fastest hero. Riders near him move faster.', ability: 'Thunder Charge', abilityTekst: 'Charges his target and knocks down enemies around it.' },
-  { sleutel: 'held:morwen', naam: 'Morwen', bij: 'Silverwake', rol: 'Moon witch', diamanten: 90, kleur: '#4a5fa8',
+  { sleutel: 'held:morwen', naam: 'Morwen', bij: 'Silverwake', rol: 'Moon witch', diamanten: 90, beeld: true, kleur: '#4a5fa8',
     passief: 'Enemies near her move slower.', ability: 'Moonveil', abilityTekst: 'Archers cannot hit your soldiers around her for a while.' },
-  { sleutel: 'held:amara', naam: 'Amara', bij: 'of the Golden Mane', rol: 'Lion tamer', diamanten: 200, kleur: '#c98a1e',
+  { sleutel: 'held:amara', naam: 'Amara', bij: 'of the Golden Mane', rol: 'Lion tamer', diamanten: 200, beeld: true, kleur: '#c98a1e',
     passief: 'Her lion walks beside her and attacks her target.', ability: 'Roar', abilityTekst: 'Amara and her lion freeze nearby enemies with fear.' },
-  { sleutel: 'held:lysbet', naam: 'Lysbet', bij: 'the Grey', rol: 'Spy', diamanten: 150, kleur: '#8a8f96',
-    passief: 'Backstab: her first strike after a disguise deals triple damage.', ability: 'Disguise', abilityTekst: 'For 60 seconds she looks like an enemy soldier. Attacking ends it.' },
-  { sleutel: 'held:hugo', naam: 'Master Hugo', bij: 'Delver', rol: 'Tunnel digger', diamanten: 150, kleur: '#9a6a2c',
+  { sleutel: 'held:lysbet', naam: 'Lysbet', bij: 'the Grey', rol: 'Spy', diamanten: 150, beeld: true, kleur: '#8a8f96',
+    passief: 'Her first strike after a disguise deals triple damage.', ability: 'Disguise', abilityTekst: 'Looks like an enemy soldier for 60 seconds.' },
+  { sleutel: 'held:hugo', naam: 'Master Hugo', bij: 'Delver', rol: 'Tunnel digger', diamanten: 150, beeld: true, kleur: '#9a6a2c',
     passief: 'Strong against gates and walls.', ability: 'Tunnel', abilityTekst: 'Digs under a wall so your soldiers can walk through.' },
 ];
 
