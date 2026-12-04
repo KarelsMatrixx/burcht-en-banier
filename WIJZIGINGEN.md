@@ -1809,3 +1809,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.147.3
 - Zwarte omlijsting rond het adviseurportret en het tandwiel weg: knoppen met een eigen plaatje (portret, tandwiel, oog, medaillons, logboekfilters, sluitknop van Your people) erfden sinds 0.147.0 de schaduw van de houten knop. Controle: tests/beeld_randen.mjs.
+
+## 0.149.0
+- Opgelost: op het beginscherm klonk de donder van level 10 door. De kaart wordt achter het menu doorgetekend en elke bliksemflits speelde donder. Donder en kerkklok zwijgen nu op het beginscherm, de levelkaart, het verhaalbeeld en de briefing; wat nog klinkt sterft zacht weg.
+- Echte laadschermen: kies je een level, dan herlaadt het spel meteen en wordt het level achter het verhaalbeeld opgebouwd. "Continue to level" komt na minstens 10 s en niet voor alles klaar is; daarna begint het level direct. Gevolg op de iPhone: na het herladen is de muziek pas te horen na een tik ("Tap anywhere for music").
+- Uitzoomen: op elke kaart kun je uitzoomen tot de hele kaart in beeld is (camera.js zoomMin). Onder zoom 0,4 tekent de grond met de lichte stukken (canvasgeheugen iPhone). Het weer blijft zichtbaar.
+- Geluid ver uitgezoomd: wind en regen ("weer": true in data/geluiden.json) blijven klinken; de spelmuziek (rust) van 0,55 naar 0,8.

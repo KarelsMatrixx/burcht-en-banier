@@ -881,7 +881,7 @@ export function maakUi() {
     // verschijnt de knop "Continue to level": wie nog niet klaar is met lezen,
     // tikt pas als hij zover is. Dan pas geeft de belofte terug.
     // Ontbreekt het beeld, dan blijft de tekst op donker.
-    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10 }) {
+    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10, wachtOp = null }) {
       return new Promise((klaar) => {
         const plaat = el('verhaalbeeld-plaat');
         const verder = el('verhaalbeeld-verder');
@@ -907,12 +907,13 @@ export function maakUi() {
           el('verhaalbeeld').hidden = true;
           klaar();
         };
-        setTimeout(() => {
+        // 0.149.0: minstens zoveel seconden, en langer als het level nog niet klaar is (wachtOp).
+        Promise.all([new Promise((ok) => setTimeout(ok, seconden * 1000)), wachtOp]).then(() => {
           // Het laden is "klaar": zandloper stil, balk weg, knop erbij.
           el('verhaalbeeld').classList.add('klaar');
           verder.hidden = false;
           verder.addEventListener('click', sluit);
-        }, seconden * 1000);
+        });
       });
     },
     // De intro van een missie.

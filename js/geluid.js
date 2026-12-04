@@ -239,6 +239,9 @@ function maakGeluid() {
     return Math.max(0, Math.min(1, (zoom - z.stil) / (z.vol - z.stil)));
   }
 
+  // 0.149.0: weer (wind, regen; "weer": true) blijft altijd klinken, ook helemaal uitgezoomd.
+  function omgevingSterkte(g, zoom) { return g.weer ? 1 : zoomSterkte(zoom); }
+
   // Hoe hard klinkt iets op deze plek? Alleen wat je op je scherm ziet, klinkt.
   // Knoppen en meldingen (zonder plek) klinken altijd.
   function sterkteOp(x, y) {
@@ -299,6 +302,8 @@ function maakGeluid() {
   function speel(naam, opt = {}) {
     if (lijst && lijst.geluiden[naam] && lijst.geluiden[naam].gevecht) klap();
     if (!ctx || !stand.aan || !lijst || ctx.state !== 'running') return;
+    // 0.149.0: weer en omgeving (opt.omgeving: donder, kerkklok) zwijgen op het beginscherm en de wachtschermen.
+    if (opt.omgeving && stil && stil()) return;
     const g = lijst.geluiden[naam];
     if (!g || !g.bestanden.length) return;
     const nu = performance.now();
@@ -327,7 +332,7 @@ function maakGeluid() {
       const basis = (g.volume === undefined ? 1 : g.volume) * (opt.volume === undefined ? 1 : opt.volume);
       // opt.duur (0.133.0): alleen een stukje van een lang geluid (de wind), met een korte uitloop.
       const lengte = opt.duur ? Math.min(buf.duration, opt.duur / 1000) : buf.duration;
-      const k = { prio, gevecht: !!g.gevecht, bron, v, basis, x: opt.x, y: opt.y, start: nu, eind: nu + (wacht + lengte / snel) * 1000 };
+      const k = { naam, omgeving: !!opt.omgeving, prio, gevecht: !!g.gevecht, bron, v, basis, x: opt.x, y: opt.y, start: nu, eind: nu + (wacht + lengte / snel) * 1000 };
       klinkt.add(k);
       gestart++;
       maxKlonk = Math.max(maxKlonk, klinkt.size);
@@ -354,12 +359,14 @@ function maakGeluid() {
 
   // Het omgevingsgeluid volgt de zoom: uitgezoomd stil, ingezoomd vol.
   function zoomOmgeving() {
+    // Ga je naar het menu terwijl het nog dondert, dan sterft dat zacht weg.
+    if (ctx && stil && stil()) for (const k of klinkt) if (k.omgeving) stopZacht(k);
     if (!lus || !plek || !lijst) return;
     const p = plek(0, 0);
     if (!p) return;
     const g = lijst.geluiden[lus.naam] || {};
     // Op het startscherm en de levelkaart geen omgevingsgeluid.
-    const doel = stil && stil() ? 0 : (g.volume === undefined ? 0.3 : g.volume) * zoomSterkte(p.zoom);
+    const doel = stil && stil() ? 0 : (g.volume === undefined ? 0.3 : g.volume) * omgevingSterkte(g, p.zoom);
     try { lus.v.gain.setTargetAtTime(doel, ctx.currentTime, 0.25); } catch (e) { /* weg */ }
   }
 
@@ -389,7 +396,7 @@ function maakGeluid() {
       bron.loop = true;
       const v = ctx.createGain();
       v.gain.value = 0;
-      v.gain.setTargetAtTime(stil && stil() ? 0 : (g.volume === undefined ? 0.3 : g.volume) * (plek && plek(0, 0) ? zoomSterkte(plek(0, 0).zoom) : 1), ctx.currentTime, 0.8);
+      v.gain.setTargetAtTime(stil && stil() ? 0 : (g.volume === undefined ? 0.3 : g.volume) * (plek && plek(0, 0) ? omgevingSterkte(g, plek(0, 0).zoom) : 1), ctx.currentTime, 0.8);
       bron.connect(v);
       v.connect(hoofd);
       bron.start();
@@ -418,7 +425,7 @@ function maakGeluid() {
     for (const k of klokken) {
       if (--k.volgende > 0) continue;
       k.volgende = k.elke * (0.6 + Math.random() * 0.8);
-      speel(k.naam, { volume: 0.7 });
+      speel(k.naam, { volume: 0.7, omgeving: true });
     }
   }
 
@@ -496,7 +503,7 @@ function maakGeluid() {
     zetAan(a) { stand.aan = !!a; bewaar(); zetVolume(); },
     zetVolumeNiveau(v) { stand.volume = Math.max(0, Math.min(1, v)); bewaar(); zetVolume(); },
     // Voor tests
-    stand: () => ({ omgeving: lus ? lus.naam : null, gehoord: [...laatst.keys()], ctx: ctx ? ctx.state : 'geen', geladen: [...buffers.values()].filter((b) => b && !(b instanceof Promise)).length, spelend, klinkt: klinkt.size, volumes: [...klinkt].map((k) => Math.round(k.v.gain.value * 100) / 100), gestart, maxKlonk, zoom: plek && plek(0, 0) ? zoomSterkte(plek(0, 0).zoom) : null, lusVolume: lus ? lus.v.gain.value : null, aan: stand.aan, volume: stand.volume, muziek: huidig === undefined ? null : huidig, inStrijd, muziekAan: stand.muziek, nummers: [...nummers.values()].filter(Boolean).map((n) => ({ naam: n.naam, speelt: !n.el.paused, volume: Math.round(n.v.gain.value * 100) / 100, tijd: Math.round(n.el.currentTime) })) }),
+    stand: () => ({ klinktNu: [...klinkt].map((k) => k.naam), omgeving: lus ? lus.naam : null, gehoord: [...laatst.keys()], ctx: ctx ? ctx.state : 'geen', geladen: [...buffers.values()].filter((b) => b && !(b instanceof Promise)).length, spelend, klinkt: klinkt.size, volumes: [...klinkt].map((k) => Math.round(k.v.gain.value * 100) / 100), gestart, maxKlonk, zoom: plek && plek(0, 0) ? zoomSterkte(plek(0, 0).zoom) : null, lusVolume: lus ? lus.v.gain.value : null, aan: stand.aan, volume: stand.volume, muziek: huidig === undefined ? null : huidig, inStrijd, muziekAan: stand.muziek, nummers: [...nummers.values()].filter(Boolean).map((n) => ({ naam: n.naam, speelt: !n.el.paused, volume: Math.round(n.v.gain.value * 100) / 100, tijd: Math.round(n.el.currentTime) })) }),
   };
 }
 

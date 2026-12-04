@@ -425,6 +425,7 @@
    "prio": 1
   },
   "amb_rain": {
+   "weer": true,
    "bestanden": [
     "amb_rain_1.mp3"
    ],
@@ -457,6 +458,7 @@
    "prio": 1
   },
   "amb_wind": {
+   "weer": true,
    "bestanden": [
     "amb_wind_1.mp3"
    ],
@@ -679,7 +681,7 @@
    },
    "rust": {
     "bestand": "rust.mp3",
-    "volume": 0.55
+    "volume": 0.8
    },
    "strijd": {
     "bestand": "strijd.mp3",

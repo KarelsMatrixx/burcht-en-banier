@@ -67,7 +67,6 @@ async function laadLandschap(naam) {
 }
 
 const GEEN_TITEL = 'burcht-banier.geenTitel';
-const WACHT_KLAAR = 'burcht-banier.wachtKlaar';   // beeld en briefing zijn al getoond voor het herladen
 const TOON_BEELD = 'burcht-banier.toonBeeld';   // na het kiezen van een level op de kaart: eerst het verhaalbeeld
 
 async function start() {
@@ -79,6 +78,25 @@ async function start() {
   const missies = await laadMissies();
   const modus = leesModus(missies);
   const missie = modus.soort === 'campagne' ? missies.campagne.find((c) => c.id === modus.missie) : null;
+
+  // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
+  // wordt het level opgebouwd. De knop komt na minstens 10 seconden, en niet eerder dan dat alles klaar is.
+  let viaKaart = false;
+  try { viaKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; window.sessionStorage.removeItem(TOON_BEELD); } catch (fout) { /* geen beeld */ }
+  let meldGeladen = null;
+  let vroegBeeld = null;
+  if (viaKaart && missie && missie.beeld && missie.verhaal) {
+    // De muziek vast koppelen, zodat een tik tijdens het laden hem meteen aanzet.
+    if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
+    geluid.zetLevel(missie.id);
+    const geladen = new Promise((ok) => { meldGeladen = ok; });
+    vroegBeeld = ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden, wachtOp: geladen });
+    const dek = document.getElementById('laden');
+    if (dek) dek.remove();
+    toonMuziekTip();
+    // Eerst het scherm laten tekenen, dan pas het zware werk.
+    await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 300); });
+  }
 
   // Het kasteel van rood: in de campagne het ontwerp van het level (stap 33).
   const { kastelen, materialen } = await laadKastelen();
@@ -118,13 +136,15 @@ async function start() {
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || 'standaard';
   const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(ontwerp ? { kasteel: ontwerp } : {}) });
-  let wachtKlaar = null;   // gezet als de briefing voor een ander level openstaat: Begin herlaadt dan naar dat level
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
   if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
   geluid.zetLandschap(missie && missie.proloog ? 'proloog' : (missie && missie.landschap) || 'vrij');
-  geluid.zetStil(() => titelOpen || !document.getElementById('titelscherm').hidden);
+  geluid.zetStil(() => {
+    try { return titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || !document.getElementById('missie').hidden; }
+    catch (e) { return true; }   // nog aan het opstarten
+  });
   // Muziek (0.144.0): stil tijdens het intro (dat heeft zijn eigen geluid), de soundtrack op het
   // beginscherm, de levelkaart, het verhaalbeeld en na winst of verlies, anders spelmuziek (rust of strijd).
   geluid.zetLevel(missie ? missie.id : null);
@@ -309,10 +329,8 @@ async function start() {
     const teruggezet = bouwer.zetTerug(bewaard.bouwwerken);
     haven.laad(bewaard.haven);
     // De havenles begint elke keer dat je het level vanaf de levelkaart start; bij een herlaad midden in het level blijft hij gedaan.
-    let vanKaart = false;
-    try { vanKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; } catch (fout) { /* niet erg */ }
-    havenLesKlaar = !!bewaard.havenLes && !vanKaart;
-    visLesKlaar = !!bewaard.visLes && !vanKaart;   // de visles net zo
+    havenLesKlaar = !!bewaard.havenLes && !viaKaart;
+    visLesKlaar = !!bewaard.visLes && !viaKaart;   // de visles net zo
     visserij.zoek();
     handelLesKlaar = !!bewaard.handelLes;
     bouwLesKlaar = !!bewaard.bouwLes;
@@ -1381,34 +1399,6 @@ async function start() {
     geluid.bewaarPlek();   // de soundtrack gaat na het herladen verder waar hij was
     window.location.reload();
   };
-  // 0.145.4: het verhaalbeeld en de briefing komen VOOR het herladen, op de pagina waar de soundtrack al speelt.
-  // Na een herlaadbeurt mag de iPhone geen geluid starten zonder tik, dus daar zou het stil blijven.
-  const startViaWacht = (c) => {
-    if (!(c.beeld && c.verhaal)) { kiesModus(`missie:${c.id}`); return; }
-    let heeftSpel = false;
-    try { heeftSpel = !!window.localStorage.getItem(opslagSleutel({ soort: 'campagne', missie: c.id })); } catch (fout) { /* dan met briefing */ }
-    try { window.localStorage.setItem(GEZIEN, String(c.id)); } catch (fout) { /* niet erg */ }
-    const klaar = () => {
-      try { window.sessionStorage.setItem(WACHT_KLAAR, '1'); } catch (fout) { /* dan na het herladen nog eens */ }
-      kiesModus(`missie:${c.id}`);
-    };
-    ui.toonVerhaalbeeld({ beeld: c.beeld, tekst: c.verhaal, seconden: CONFIG.verhaalbeeldSeconden }).then(() => {
-      if (heeftSpel) { klaar(); return; }   // een bewaard spel: geen briefing, zoals eerst
-      const vorige = missies.campagne.find((m) => m.id === c.id - 1);
-      const erbij = vorige ? (vorige.beloning || []).map(naamVan).filter(Boolean) : [];
-      const kaartnaam = (kaarten[c.kaart || 'standaard'] || {}).naam;
-      wachtKlaar = klaar;
-      ui.toonTitel({ open: false });   // de levelkaart ligt anders over de briefing; titelOpen blijft waar, het spel blijft stil
-      ui.toonMissie({
-        open: true,
-        titel: c.titel,
-        tekst: c.intro,
-        spreker: missies.figuren[c.verteller || 'bartholt'] || null,
-        tegen: c.heer ? { naam: c.heer, portret: c.portret } : null,
-        extra: [erbij.length ? `New for you: ${erbij.join(', ')}.` : '', kaartnaam ? `Map: ${kaartnaam}.` : ''].filter(Boolean),
-      });
-    });
-  };
   const openMenu = () => ui.toonMenu({ open: true, nu: `Now: ${modusNaam}. Each mode keeps its own game.`, items: menuItems() });
   const kanVerder = !!bewaard || !!missie;   // is er al iets gespeeld?
   const toonKaart = () => {
@@ -1429,7 +1419,7 @@ async function start() {
         if (c.beeld && c.verhaal) toonLevelBeeld();   // ook als je verder speelt: eerst het verhaalbeeld
         return;
       }
-      startViaWacht(c);
+      kiesModus(`missie:${id}`);   // herladen: het verhaalbeeld is dan het laadscherm (0.149.0)
     }, 'Tap a level to start it. You can replay a level you have won.', missies.levelkaart);
   };
   const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', kanVerder }); };
@@ -1628,25 +1618,21 @@ async function start() {
   const toonLevelBeeld = () => {
     beeldOpen = true;
     try { window.localStorage.setItem(GEZIEN, String(missie.id)); } catch (fout) { /* dan zien we het soms nog eens */ }
-    return ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden })
+    const staatAl = vroegBeeld;   // het laadscherm staat er al (0.149.0)
+    vroegBeeld = null;
+    return (staatAl || ui.toonVerhaalbeeld({ beeld: missie.beeld, tekst: missie.verhaal, seconden: CONFIG.verhaalbeeldSeconden }))
       .then(() => { beeldOpen = false; });
   };
   const beginLevel = () => { verhaal.start(); if (proloog) proloog.start(); if (hulp) hulp.start(); if (doel) doel.start(); };
   ui.opMissieBegin(() => {
-    if (wachtKlaar) { const k = wachtKlaar; wachtKlaar = null; k(); return; }
     ui.toonMissie({ open: false }); beginLevel();
   });
-  // Is dit een start via de levelkaart? Dan eerst het beeld, ook bij een bewaard spel.
-  let viaKaart = false;
-  try { viaKaart = window.sessionStorage.getItem(TOON_BEELD) === '1'; window.sessionStorage.removeItem(TOON_BEELD); } catch (fout) { /* geen beeld */ }
+  // Is dit een start via de levelkaart (viaKaart, hierboven)? Dan eerst het beeld, ook bij een bewaard spel.
   const heeftBeeld = !!(missie && missie.beeld && missie.verhaal);
   let alGezien = false;
   try { alGezien = window.localStorage.getItem(GEZIEN) === String(missie && missie.id); } catch (fout) { /* niet bekend */ }
-  let wachtGehad = false;
-  try { wachtGehad = window.sessionStorage.getItem(WACHT_KLAAR) === '1'; window.sessionStorage.removeItem(WACHT_KLAAR); } catch (fout) { /* niet erg */ }
-  if (wachtGehad && !strijd.uitslag()) {
-    beginLevel();   // beeld en briefing waren al
-  } else if (missie && !bewaard && !strijd.uitslag()) {
+  if (vroegBeeld && strijd.uitslag()) { vroegBeeld = null; }
+  if (missie && !bewaard && !strijd.uitslag()) {
     const verteller = missies.figuren[missie.verteller || 'bartholt'];
     const toonBriefing = () => ui.toonMissie({
       open: true,
@@ -2085,6 +2071,28 @@ async function start() {
   window.spel = { hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
+
+  // Het laadscherm (0.149.0): ook de hele kaart voor het uitzoomen vast klaarzetten en een paar beelden
+  // laten tekenen (dan zijn de poppetjes gemaakt). Pas dan mag de knop komen.
+  const kaartKlaar = tekenaar.maakOverzichtKlaar();
+  if (meldGeladen) {
+    await kaartKlaar;
+    await new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 500); });
+    meldGeladen();
+  }
+}
+
+// Op de iPhone mag er na het herladen pas geluid komen na een tik. Zeg dat op het laadscherm.
+function toonMuziekTip() {
+  const scherm = document.getElementById('verhaalbeeld');
+  setTimeout(() => {
+    if (!scherm || scherm.hidden || !geluid.muziekAan() || geluid.stand().ctx === 'running') return;
+    const tip = document.createElement('div');
+    tip.id = 'verhaalbeeld-muziek';
+    tip.textContent = 'Tap anywhere for music';
+    scherm.appendChild(tip);
+    window.addEventListener('pointerdown', () => tip.remove(), { once: true, capture: true });
+  }, 700);
 }
 
 // Zorgt dat het spel ook zonder internet start (zie sw.js) en dat je na
