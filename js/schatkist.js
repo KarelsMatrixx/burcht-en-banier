@@ -90,3 +90,14 @@ export function geef({ goud = 0, diamanten = 0 }) {
   v.diamanten = Math.max(0, v.diamanten + Math.floor(diamanten));
   schrijf(v);
 }
+
+// 0.160.0: eenmalig testgeschenk voor Karel, 10.000 goud en 10.000 diamanten.
+// Werkt in Safari en in de app op het beginscherm (die hebben elk hun eigen opslag),
+// en maar een keer per opslag dankzij de eigen sleutel. Mag later weer weg.
+const GESCHENK = 'burcht-banier.geschenk.0.160';
+try {
+  if (!localStorage.getItem(GESCHENK)) {
+    localStorage.setItem(GESCHENK, '1');
+    geef({ goud: 10000, diamanten: 10000 });
+  }
+} catch { /* geen opslag: dan geen geschenk */ }
