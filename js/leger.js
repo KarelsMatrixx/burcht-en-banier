@@ -154,7 +154,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
 
   // --- Opleiden ---------------------------------------------------------------------
   // Een held (0.125.0) neemt geen plek in het leger in en kost geen boer.
-  const plekkenVan = (def) => (def.held ? 0 : def.legerPlekken || 1);
+  const plekkenVan = (def) => (def.held || def.metgezel ? 0 : def.legerPlekken || 1);   // 0.159.0: de leeuw van Amara neemt geen plek in
   const boerenVan = (def) => (def.held ? 0 : def.boeren || 1);
   // De levende held van de speler, of null. Er loopt er maar een tegelijk.
   const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast) || null;   // een gastheld telt hier niet mee
