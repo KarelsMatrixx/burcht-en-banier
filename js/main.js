@@ -141,10 +141,13 @@ async function start() {
   const assets = await laadAssets(aanpassingen, roodKasteel);
   assets.meldingen.forEach((tekst) => ui.toonMelding(tekst, { soort: 'uitleg' }));
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.
-  const mag = ontgrendeld(missies.campagne, missie ? missie.id : null);
+  const magCampagne = ontgrendeld(missies.campagne, missie ? missie.id : null);
+  // Wat level 10 geeft en nieuw is (gilde, Otgers vier wonderen, Wessel Young): in vrij spel en Standard pas open na winst van level 10.
+  const NA_LEVEL10 = new Set(['gilde', 'valkenspits', 'heldenbanier', 'schildobelisk', 'genezingstempel', 'wesseljong']);
+  const mag = (sleutel) => (!missie && NA_LEVEL10.has(sleutel) ? voortgang().includes(10) : magCampagne(sleutel));
   // Het Architectengilde en de vier wonderen van Otger krijg je door level 10 te winnen; in vrij spel en Standard
   // gelden ze pas als je level 10 gewonnen hebt. De andere zes wonderen koop je in de Store (js/winkel.js).
-  const gildeMag = (sleutel = 'gilde') => (missie ? mag(sleutel) : voortgang().includes(10));
+  const gildeMag = (sleutel = 'gilde') => mag(sleutel);
   const wonderDicht = (w) => (w.wonder.winkel ? (inKist(`wonder:${w.sleutel}`) ? '' : 'buy it in the Store first') : gildeMag(w.sleutel) ? '' : 'win level 10 first');
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
@@ -636,6 +639,7 @@ async function start() {
     berserker: 'Rutger roars: Berserker! Double damage, half the pain, for ten seconds.',
     windvlaag: 'Mechteld calls the wind: a volley of arrows falls on the enemy.',
     noodherstel: 'Lambrecht and his hammer: your walls and buildings nearby are mended.',
+    vrede: 'Wessel steps forward: the enemy soldiers around him stop fighting.',
     valstrik: 'Brandt springs his snares: the enemies around him are caught.',
     wervelslag: 'The Executioner spins his axe: everyone around him is cut down.',
     bliksemstorm: 'The Raven Mage calls the storm: lightning falls from the sky.',
@@ -2269,7 +2273,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 

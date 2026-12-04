@@ -1053,6 +1053,27 @@
   },
   "tip": "Commander Aleid of Whirlward, now your hero. A hard fighter with sword and shield. Your soldiers within 5 tiles take 20% less damage. Ability Shield Wall: for 8 seconds everyone of yours within 5 tiles takes almost no damage."
  },
+  "wesseljong": {
+   "naam": "Wessel Young",
+   "meervoud": "Wessels",
+   "soort": "WESSELJONG",
+   "figuur": "hoofdpersoon",
+   "portret": "wessel",
+   "kazerne": "held",
+   "held": true,
+   "kosten": {"goud": 800},
+   "snelheid": 2.3,
+   "leven": 160,
+   "schade": 4,
+   "schadeBouw": 1,
+   "slagTijd": 1.4,
+   "bereik": 1.4,
+   "zicht": 7,
+   "aura": {"bereik": 6, "vijandMinder": 0.5},
+   "ability": {"soort": "vrede", "naam": "Plea for Peace", "straal": 8, "duur": 10, "wacht": 90},
+   "uitleg": {"ability": "Enemy soldiers within 8 tiles stop fighting for 10 seconds.", "passief": "A little boy, no fighter. Enemies within 6 tiles of him deal 50% less damage."},
+   "tip": "Wessel Young, now your hero. A little boy, no fighter. Enemies within 6 tiles of him deal half the damage. Ability Plea for Peace: enemy soldiers within 8 tiles stop fighting for 10 seconds."
+  },
   "brandt": {
    "naam": "Folkert Brandt",
    "meervoud": "Brandts",
