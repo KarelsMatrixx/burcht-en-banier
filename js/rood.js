@@ -113,9 +113,23 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       ...W(OBJECT.WONING), ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.KAZERNE), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.WONING),
     ],
   };
-  const PLAN = bouwt ? PLANNEN[bouwt.plan] || PLANNEN.evenwicht : [];
+  // Eigen bouwstijl (0.158.1): extra gebouwen van die heer tussen het plan door (na de eerste kazerne om de drie stappen),
+  // een heldenzaal (voor zijn held, zie stuur), en eventueel een eigen hoektoren.
+  const HOEK = bouwt && Number.isInteger(bouwt.hoektoren) ? bouwt.hoektoren : OBJECT.TOREN;
+  const PLAN = (() => {
+    if (!bouwt) return [];
+    const basis = (PLANNEN[bouwt.plan] || PLANNEN.evenwicht).slice();
+    const extra = [...(bouwt.held ? [OBJECT.HELDENZAAL] : []), ...(bouwt.extra || []).filter(Number.isInteger)];
+    const kz = basis.findIndex((p) => p.soort === OBJECT.KAZERNE);
+    const uit = [];
+    let e = 0;
+    basis.forEach((p, i) => { uit.push(p); if (i > kz && (i - kz) % 3 === 0 && e < extra.length) uit.push({ soort: extra[e++] }); });
+    while (e < extra.length) uit.push({ soort: extra[e++] });
+    return uit;
+  })();
   const geplaatst = [];   // [vak, soort]: wat de bot heeft gebouwd (bewaard)
   let planStap = 0;
+  let heldKlok = 0;   // seconden tot zijn held weer mee mag (na een aanval met de held)
   let bouwKlok = bouwt ? bouwt.elke * 0.5 : Infinity;
   const kazernes = () => geplaatst.filter(([v, s]) => s === OBJECT.KAZERNE && kaart.object[v] === OBJECT.KAZERNE && kaart.eigenaar[v] === 2).map(([v]) => v);
   let rngB = (kaart.zaad * 7 + 13) >>> 0;
@@ -165,7 +179,8 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
   function bouwStap() {
     if (planStap >= PLAN.length) return true;   // klaar: niets meer te doen
     const p = PLAN[planStap];
-    const kosten = bouwKosten(p.soort);
+    const plaats = p.ring && p.soort === OBJECT.TOREN ? HOEK : p.soort;   // de hoektorens in zijn eigen stijl
+    const kosten = bouwKosten(plaats);
     ruil(p.ring && p.soort === OBJECT.MUUR ? Object.fromEntries(Object.entries(kosten).map(([k, n]) => [k, n * 4])) : kosten);
     if (!kanBetalen(kosten)) return false;   // sparen
     let vakken;
@@ -176,7 +191,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       if (!vakken.length) { planStap++; return true; }
       // betaal per stuk wat hij kan
       let gezet = 0;
-      for (const v of vakken) { if (!kanBetalen(kosten)) break; if (zetNeer(v, p.soort)) { betaal(kosten); gezet++; } }
+      for (const v of vakken) { if (!kanBetalen(kosten)) break; if (zetNeer(v, plaats)) { betaal(kosten); gezet++; } }
       if (gezet === vakken.length || !vrij.length) planStap++;
       return gezet > 0;
     }
@@ -342,6 +357,15 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     const inhoud = { ...reserve };
     // Een deel van de mannen blijft thuis (veldheer, niveau 2): voor een uitval en de volgende aanval.
     const thuis = telAls && veld ? veld.behoud(inhoud, aanvallen + 1) : {};
+    // Zijn held uit de heldenzaal (0.158.1) gaat mee met een aanval als de zaal staat en hij niet al in het veld is.
+    let heldMee = false;
+    if (bouwt && bouwt.held && telAls && heldKlok <= 0 && soorten[bouwt.held]
+      && geplaatst.some(([v, s]) => s === OBJECT.HELDENZAAL && kaart.object[v] === OBJECT.HELDENZAAL && kaart.eigenaar[v] === 2)
+      && !strijd.alleVijanden().some((e) => e.vijand === bouwt.held && !e.dood && !e.garnizoen)) {
+      inhoud[bouwt.held] = 1;
+      heldMee = true;
+      heldKlok = bouwt.heldPauze || 240;
+    }
     // De bot: zijn mannen komen uit zijn kazerne (0.157.0).
     const kz = bouwt ? kazernes() : [];
     const n = kz.length ? strijd.stuurLeger(inhoud, telAls, { rond: { x: kz[0] % B, y: Math.floor(kz[0] / B) }, straal: 3 }) : strijd.stuurLeger(inhoud, telAls);
@@ -351,6 +375,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       sinds = 0;
     }
     if (melding && n) opMelding(melding(n));
+    if (heldMee && n) opMelding(`${soorten[bouwt.held].naam || 'A hero'} rides with this attack!`);
     return n;
   }
 
@@ -403,6 +428,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     // van zijn bondgenoten). Zonder die hulp zou een sterke speler nooit meer aangevallen worden.
     if (RO) roosterStap();
     if (!RO && veld && sinds >= wachtTijd() && (sterkte() < doel() || belegNu())) voorraad.goud = Math.min(H.voorraadMax, voorraad.goud + veld.hulp(aanvallen + 1) * dt);
+    if (heldKlok > 0) heldKlok -= dt;
     if (bouwt && (bouwKlok -= dt) <= 0) {
       if (bouwStap()) bouwKlok += bouwt.elke; else bouwKlok += 2;   // kan hij het niet betalen, dan probeert hij het straks weer
     }

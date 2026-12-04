@@ -27,19 +27,26 @@ await p.screenshot({ path: `${map}/13-tegenstander.png` });
 await p.tap('#slag-start'); await p.waitForLoadState('load'); await wacht();
 check('gestart tegen Mechteld', await p.evaluate(() => window.spel.modus.tegenstander === 'mechteld'));
 // elke tegenstander: laadt, eigen stijl, held naast de burcht, en zijn soldaten
-const lijst = await p.evaluate(() => window.spel.missies.tegenstanders.map((t) => ({ id: t.id, held: t.held, plan: t.plan, leger: Object.keys((t.rood && t.rood.leger) || {}) })));
+const lijst = await p.evaluate(() => window.spel.missies.tegenstanders.map((t) => ({ id: t.id, held: t.held, plan: t.plan, kiest: t.kiestHeld, extra: (t.bouwstijl && t.bouwstijl.extra) || [], hoek: t.bouwstijl && t.bouwstijl.hoektoren, leger: Object.keys((t.rood && t.rood.leger) || {}) })));
 for (const t of lijst) {
   const voor = fouten.length;
   await p.evaluate((id) => { localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal', slagveld: 'midlands', tegenstander: id })); localStorage.removeItem('burcht-banier.standard'); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, t.id);
   await p.reload(); await wacht();
-  const r = await p.evaluate(() => { const s = window.spel; const gekocht = new Set();
-    for (let i = 0; i < 6000; i++) { s.strijd.stap(); if (i % 300 === 0) for (const k of Object.keys(s.strijd.stand().heer.reserve)) gekocht.add(k); for (const e of s.strijd.alleVijanden()) if (!e.lijfwacht && !e.koning && !e.garnizoen && e.vijand) gekocht.add(e.vijand); }
-    const st = s.strijd.stand();
-    return { tegen: s.modus.tegenstander, koning: !!s.strijd.koning(1), held: s.strijd.alleVijanden().filter((e) => e.garnizoen && !e.dood).map((e) => e.vijand), gekocht: [...gekocht], bot: st.heer.bot, leger: Object.keys(s.regels.heer.leger) }; });
+  const r = await p.evaluate((t) => { const s = window.spel; const gekocht = new Set(); let heldGezien = false;
+    // 14 minuten; jouw kant doet niets, dus om de 30 s vallen zijn aanvallers om (anders komt er geen nieuwe aanval)
+    for (let i = 0; i < 8400; i++) { s.strijd.stap(); if (i % 300 === 0) for (const k of Object.keys(s.strijd.stand().heer.reserve)) gekocht.add(k);
+      for (const e of s.strijd.alleVijanden()) { if (!e.lijfwacht && !e.koning && !e.garnizoen && e.vijand) { gekocht.add(e.vijand); if (e.vijand === t.kiest) heldGezien = true; } }
+      if (i % 300 === 299) for (const e of s.strijd.alleVijanden()) if (!e.lijfwacht && !e.koning && !e.garnizoen) e.dood = true; }
+    const st = s.strijd.stand(); const { OBJECT } = window.spel.kaartModule || {};
+    const rood = new Map(); for (let i = 0; i < s.kaart.eigenaar.length; i++) if (s.kaart.eigenaar[i] === 2 && s.kaart.object[i]) rood.set(s.kaart.object[i], (rood.get(s.kaart.object[i]) || 0) + 1);
+    return { tegen: s.modus.tegenstander, koning: !!s.strijd.koning(1), held: s.strijd.alleVijanden().filter((e) => e.garnizoen && !e.dood).map((e) => e.vijand), gekocht: [...gekocht], bot: st.heer.bot, leger: Object.keys(s.regels.heer.leger), heldGezien, soorten: [...rood.keys()] }; }, t);
+  const OBJ = await p.evaluate(async () => (await import('/js/kaart.js')).OBJECT);
+  check(`${t.id}: bouwt in zijn eigen stijl`, t.extra.every((n) => r.soorten.includes(OBJ[n])) && (!t.hoek || r.soorten.includes(OBJ[t.hoek])), JSON.stringify({ extra: t.extra, soorten: r.soorten, bot: r.bot }));
+  check(`${t.id}: zijn held uit de heldenzaal (${t.kiest}) gaat mee`, r.heldGezien && r.soorten.includes(OBJ.HELDENZAAL), JSON.stringify({ gezien: r.heldGezien, zaal: r.soorten.includes(OBJ.HELDENZAAL) }));
   check(`${t.id}: laadt zonder fouten`, r.tegen === t.id && r.koning && fouten.length === voor, JSON.stringify(r) + fouten.slice(voor).join('|'));
   if (t.leger.length) check(`${t.id}: zijn eigen leger`, t.leger.every((k) => r.leger.includes(k)) && r.leger.length === t.leger.length, JSON.stringify(r.leger));
   if (t.held) check(`${t.id}: held bij de burcht`, r.held.includes(t.held), JSON.stringify(r.held));
-  check(`${t.id}: kocht soldaten van zijn soort`, r.gekocht.length > 0 && r.gekocht.every((k) => r.leger.includes(k) || ['ram', 'ladder', 'katapult', 'toren'].includes(k)), JSON.stringify(r.gekocht));
+  check(`${t.id}: kocht soldaten van zijn soort`, r.gekocht.length > 0 && r.gekocht.every((k) => r.leger.includes(k) || k === t.kiest || ['ram', 'ladder', 'katapult', 'toren'].includes(k)), JSON.stringify(r.gekocht));
 }
 check('geen fouten', fouten.length === 0, fouten.join(' | '));
 console.log(`tegen158: ${ok} goed, ${fout} fout`);

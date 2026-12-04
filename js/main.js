@@ -347,7 +347,11 @@ async function start() {
     regels, kaart, bouwwerken, leger, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
-    bouwt: botCfg ? { inkomen: botCfg.inkomen, elke: botCfg.elke * ((tegenstander && tegenstander.elke) || 1), plan: (tegenstander && tegenstander.plan) || 'evenwicht', ring: 5, begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
+    bouwt: botCfg ? { inkomen: botCfg.inkomen, elke: botCfg.elke * ((tegenstander && tegenstander.elke) || 1), plan: (tegenstander && tegenstander.plan) || 'evenwicht', ring: 5,
+      // 0.158.1: zijn eigen architectuur en de held die hij uit zijn heldenzaal kiest
+      extra: ((tegenstander && tegenstander.bouwstijl && tegenstander.bouwstijl.extra) || []).map((n) => OBJECT[n]).filter(Number.isInteger),
+      hoektoren: tegenstander && tegenstander.bouwstijl && OBJECT[tegenstander.bouwstijl.hoektoren],
+      held: (tegenstander && tegenstander.kiestHeld) || null, begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
     opVerandering: bewaar,

@@ -1,28 +1,308 @@
 {
-  "_uitleg": "De tegenstanders van Modes > Standard (0.158.0). Elke tegenstander is een bot met een eigen stijl. open = level van de campagne dat je moet winnen (de held komt vrij in de heldenzaal); null = altijd open. koning = level waarvan de rode koning het uiterlijk, het leven en eventueel de boog krijgt (campagne.json rood.koning); null = de gewone rode heer. held = een held die naast zijn burcht staat en die verdedigt (als baas). plan = bouwvolgorde van de bot (evenwicht, snel, muren, bouwer; js/rood.js). elke = factor op de bouwtijd (0,8 = 20% sneller). rood = zelfde velden als rood in de campagne: leger (welke soldaten, aandeel, vanaf welke aanval), tempo en sterkte in procenten, eersteAanval in seconden, extra_soorten (belegering). De moeilijkheid (Easy, Normal, Hard) komt daar nog bovenop. Stijlen door Claude, naar de campagne; af te stellen.",
+  "_uitleg": "De tegenstanders van Modes > Standard (0.158.0). Elke tegenstander is een bot met een eigen stijl. open = level van de campagne dat je moet winnen (de held komt vrij in de heldenzaal); null = altijd open. koning = level waarvan de rode koning het uiterlijk, het leven en eventueel de boog krijgt (campagne.json rood.koning); null = de gewone rode heer. held = een held die naast zijn burcht staat en die verdedigt (als baas). plan = bouwvolgorde van de bot (evenwicht, snel, muren, bouwer; js/rood.js). elke = factor op de bouwtijd (0,8 = 20% sneller). rood = zelfde velden als rood in de campagne: leger (welke soldaten, aandeel, vanaf welke aanval), tempo en sterkte in procenten, eersteAanval in seconden, extra_soorten (belegering). De moeilijkheid (Easy, Normal, Hard) komt daar nog bovenop. Stijlen door Claude, naar de campagne; af te stellen. bouwstijl (0.158.1): extra = gebouwen in zijn eigen stijl die hij tussen zijn plan door neerzet (namen uit OBJECT in js/kaart.js), hoektoren = welke toren op de hoeken van zijn muur. kiestHeld = de held die hij in zijn heldenzaal kiest; die gaat mee met een aanval (daarna 4 minuten rust).",
   "tegenstanders": [
-    { "id": "rood", "naam": "The Red Lord", "portret": null, "open": null, "koning": null, "held": null, "plan": "evenwicht", "elke": 1,
-      "stijl": "A plain red lord. Builds, walls himself in and attacks with knights and archers.", "rood": {} },
-    { "id": "brandt", "naam": "Folkert Brandt", "portret": "brandt", "open": 8, "koning": 4, "held": null, "plan": "snel", "elke": 0.95,
+    {
+      "id": "rood",
+      "naam": "The Red Lord",
+      "portret": null,
+      "open": null,
+      "koning": null,
+      "held": null,
+      "plan": "evenwicht",
+      "elke": 1,
+      "stijl": "A plain red lord. Builds, walls himself in and attacks with knights and archers.",
+      "rood": {},
+      "bouwstijl": {
+        "extra": [
+          "VLAGGEN",
+          "SMEDERIJ"
+        ]
+      },
+      "kiestHeld": "aleid"
+    },
+    {
+      "id": "brandt",
+      "naam": "Folkert Brandt",
+      "portret": "brandt",
+      "open": 8,
+      "koning": 4,
+      "held": null,
+      "plan": "snel",
+      "elke": 0.95,
       "stijl": "The huntmaster. Early, small raids with assassins and archers.",
-      "rood": { "tempo": 130, "sterkte": 85, "eersteAanval": 150, "leger": { "sluipmoordenaar": { "aandeel": 2 }, "boogschutter": { "aandeel": 2 }, "ridder": { "aandeel": 1 } } } },
-    { "id": "mechteld", "naam": "Mechteld Sevenwinds", "portret": "mechteld", "open": 8, "koning": 2, "held": null, "plan": "muren", "elke": 1,
+      "rood": {
+        "tempo": 130,
+        "sterkte": 85,
+        "eersteAanval": 150,
+        "leger": {
+          "sluipmoordenaar": {
+            "aandeel": 2
+          },
+          "boogschutter": {
+            "aandeel": 2
+          },
+          "ridder": {
+            "aandeel": 1
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "JAGERSTENT",
+          "KAMPVUUR",
+          "JAGERSTENT",
+          "TENT"
+        ]
+      },
+      "kiestHeld": "mechteld"
+    },
+    {
+      "id": "mechteld",
+      "naam": "Mechteld Sevenwinds",
+      "portret": "mechteld",
+      "open": 8,
+      "koning": 2,
+      "held": null,
+      "plan": "muren",
+      "elke": 1,
       "stijl": "Walls first, then a storm of arrows. Her archers outshoot yours.",
-      "rood": { "tempo": 90, "sterkte": 105, "leger": { "boogschutter": { "aandeel": 4 }, "kruisboog": { "aandeel": 1, "vanaf": 2 }, "ridder": { "aandeel": 1 } } } },
-    { "id": "lambrecht", "naam": "Lambrecht Cooper", "portret": "lambrecht", "open": 8, "koning": 6, "held": null, "plan": "bouwer", "elke": 0.75,
+      "rood": {
+        "tempo": 90,
+        "sterkte": 105,
+        "leger": {
+          "boogschutter": {
+            "aandeel": 4
+          },
+          "kruisboog": {
+            "aandeel": 1,
+            "vanaf": 2
+          },
+          "ridder": {
+            "aandeel": 1
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "VLAGGEN",
+          "TENT",
+          "KAMPVUUR"
+        ]
+      },
+      "kiestHeld": "brandt"
+    },
+    {
+      "id": "lambrecht",
+      "naam": "Lambrecht Cooper",
+      "portret": "lambrecht",
+      "open": 8,
+      "koning": 6,
+      "held": null,
+      "plan": "bouwer",
+      "elke": 0.75,
       "stijl": "The master builder. Builds fast and strong, then comes with rams and catapults.",
-      "rood": { "tempo": 85, "sterkte": 110, "rammenVanaf": 1, "leger": { "ridder": { "aandeel": 2 }, "boogschutter": { "aandeel": 1 }, "kruisboog": { "aandeel": 1, "vanaf": 2 } }, "extra_soorten": { "katapult": { "vanaf": 2, "max": 2 }, "toren": { "vanaf": 4, "max": 1 } } } },
-    { "id": "rutger", "naam": "Rutger the Mad", "portret": "rutger", "open": 8, "koning": 8, "held": null, "plan": "snel", "elke": 0.9,
+      "rood": {
+        "tempo": 85,
+        "sterkte": 110,
+        "rammenVanaf": 1,
+        "leger": {
+          "ridder": {
+            "aandeel": 2
+          },
+          "boogschutter": {
+            "aandeel": 1
+          },
+          "kruisboog": {
+            "aandeel": 1,
+            "vanaf": 2
+          }
+        },
+        "extra_soorten": {
+          "katapult": {
+            "vanaf": 2,
+            "max": 2
+          },
+          "toren": {
+            "vanaf": 4,
+            "max": 1
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "KRAAN",
+          "WERKBANK",
+          "HOUTSTAPEL",
+          "HAMERVLAG",
+          "KRAAN"
+        ],
+        "hoektoren": "MOORDGATENTOREN"
+      },
+      "kiestHeld": "aleid"
+    },
+    {
+      "id": "rutger",
+      "naam": "Rutger the Mad",
+      "portret": "rutger",
+      "open": 8,
+      "koning": 8,
+      "held": null,
+      "plan": "snel",
+      "elke": 0.9,
       "stijl": "No patience at all. Berserkers and axes, attack after attack.",
-      "rood": { "tempo": 145, "sterkte": 100, "eersteAanval": 170, "leger": { "berserker": { "aandeel": 3 }, "bijlridder": { "aandeel": 3 }, "boogschutter": { "aandeel": 1 }, "kruisboog": { "aandeel": 1, "vanaf": 2 } } } },
-    { "id": "aleid", "naam": "Aleid of Whirlward", "portret": "aleid", "open": 10, "koning": 5, "held": null, "plan": "evenwicht", "elke": 1,
+      "rood": {
+        "tempo": 145,
+        "sterkte": 100,
+        "eersteAanval": 170,
+        "leger": {
+          "berserker": {
+            "aandeel": 3
+          },
+          "bijlridder": {
+            "aandeel": 3
+          },
+          "boogschutter": {
+            "aandeel": 1
+          },
+          "kruisboog": {
+            "aandeel": 1,
+            "vanaf": 2
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "LANGHUIS",
+          "KROEG",
+          "HOPVELD",
+          "RUNENSTEEN",
+          "KROEG"
+        ]
+      },
+      "kiestHeld": "beul"
+    },
+    {
+      "id": "aleid",
+      "naam": "Aleid of Whirlward",
+      "portret": "aleid",
+      "open": 10,
+      "koning": 5,
+      "held": null,
+      "plan": "evenwicht",
+      "elke": 1,
       "stijl": "The commander. Disciplined swordsmen with banners, healers and riders.",
-      "rood": { "tempo": 100, "sterkte": 120, "leger": { "zwaardvechter": { "aandeel": 3 }, "banierdrager": { "aandeel": 1, "vanaf": 1 }, "heler": { "aandeel": 1, "vanaf": 2 }, "ruiter": { "aandeel": 2, "vanaf": 2 }, "boogschutter": { "aandeel": 2 } } } },
-    { "id": "beul", "naam": "The Executioner", "portret": "beul", "open": 10, "koning": null, "held": "beul", "plan": "evenwicht", "elke": 1,
+      "rood": {
+        "tempo": 100,
+        "sterkte": 120,
+        "leger": {
+          "zwaardvechter": {
+            "aandeel": 3
+          },
+          "banierdrager": {
+            "aandeel": 1,
+            "vanaf": 1
+          },
+          "heler": {
+            "aandeel": 1,
+            "vanaf": 2
+          },
+          "ruiter": {
+            "aandeel": 2,
+            "vanaf": 2
+          },
+          "boogschutter": {
+            "aandeel": 2
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "STAL",
+          "VLAGGEN",
+          "SMEDERIJ",
+          "STAL"
+        ]
+      },
+      "kiestHeld": "lambrecht"
+    },
+    {
+      "id": "beul",
+      "naam": "The Executioner",
+      "portret": "beul",
+      "open": 10,
+      "koning": null,
+      "held": "beul",
+      "plan": "evenwicht",
+      "elke": 1,
       "stijl": "Heavy steel: axes, halberds and swords. He waits at the keep himself.",
-      "rood": { "tempo": 110, "sterkte": 125, "leger": { "bijlridder": { "aandeel": 3 }, "hellebaardier": { "aandeel": 2 }, "zwaardvechter": { "aandeel": 2 }, "kruisboog": { "aandeel": 1 } } } },
-    { "id": "ravenmagier", "naam": "The Raven Mage", "portret": "ravenmagier", "open": 10, "koning": null, "held": "ravenmagier", "plan": "muren", "elke": 0.9,
+      "rood": {
+        "tempo": 110,
+        "sterkte": 125,
+        "leger": {
+          "bijlridder": {
+            "aandeel": 3
+          },
+          "hellebaardier": {
+            "aandeel": 2
+          },
+          "zwaardvechter": {
+            "aandeel": 2
+          },
+          "kruisboog": {
+            "aandeel": 1
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "SMEDERIJ",
+          "GRAF",
+          "GRAF",
+          "IJZERPOORT"
+        ]
+      },
+      "kiestHeld": "ravenmagier"
+    },
+    {
+      "id": "ravenmagier",
+      "naam": "The Raven Mage",
+      "portret": "ravenmagier",
+      "open": 10,
+      "koning": null,
+      "held": "ravenmagier",
+      "plan": "muren",
+      "elke": 0.9,
       "stijl": "Behind high walls with fire and wind. His lightning guards the keep.",
-      "rood": { "tempo": 95, "sterkte": 115, "leger": { "vlammenwever": { "aandeel": 2 }, "windzanger": { "aandeel": 1 }, "ziener": { "aandeel": 1 }, "boogschutter": { "aandeel": 2 }, "ridder": { "aandeel": 1 } } } }
+      "rood": {
+        "tempo": 95,
+        "sterkte": 115,
+        "leger": {
+          "vlammenwever": {
+            "aandeel": 2
+          },
+          "windzanger": {
+            "aandeel": 1
+          },
+          "ziener": {
+            "aandeel": 1
+          },
+          "boogschutter": {
+            "aandeel": 2
+          },
+          "ridder": {
+            "aandeel": 1
+          }
+        }
+      },
+      "bouwstijl": {
+        "extra": [
+          "MAGIERTOREN",
+          "RAAFTOREN",
+          "GRAF",
+          "GRAF"
+        ]
+      },
+      "kiestHeld": "beul"
+    }
   ]
 }
