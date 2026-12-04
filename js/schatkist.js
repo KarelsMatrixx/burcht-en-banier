@@ -91,7 +91,7 @@ export function geef({ goud = 0, diamanten = 0 }) {
   schrijf(v);
 }
 
-// 0.160.0: eenmalig testgeschenk voor Karel, 10.000 goud en 10.000 diamanten.
+// 0.160.1: eenmalig testgeschenk voor Karel, 10.000 goud en 10.000 diamanten.
 // Werkt in Safari en in de app op het beginscherm (die hebben elk hun eigen opslag),
 // en maar een keer per opslag dankzij de eigen sleutel. Mag later weer weg.
 const GESCHENK = 'burcht-banier.geschenk.0.160';

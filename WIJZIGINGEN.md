@@ -1,4 +1,4 @@
-## 0.160.0: testgeschenk goud en diamanten (4 december 2026)
+## 0.160.1: testgeschenk goud en diamanten (4 december 2026)
 - Eenmalig 10.000 Store-goud en 10.000 diamanten erbij bij het openen van het spel (js/schatkist.js, sleutel burcht-banier.geschenk.0.160). Een keer per opslag: Safari en de app op het beginscherm krijgen het elk een keer. Iedereen die het spel opent krijgt het. Mag later weer weg.
 
 ## 0.158.1: Wessel Young kan niet dood en doet geen schade (4 december 2026)
