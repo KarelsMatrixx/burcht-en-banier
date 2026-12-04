@@ -5065,3 +5065,165 @@ export function tekenVisboot(naam, def) {
   };
   return { varianten: [maak(1, 'vaar'), maak(-1, 'vaar'), maak(1, 'vist'), maak(-1, 'vist'), maak(1, 'vol'), maak(-1, 'vol')] };
 }
+
+// --- Het Architectengilde en zijn tien wonderen (beloning level 10) ---------
+// Elk wonder heeft een eigen silhouet en een gouden plaat op de sokkel, zodat ze
+// tussen gewone gebouwen opvallen. Zelf getekend; een eigen plaatje kan later via "sprite".
+export function tekenWonder(naam, def) {
+  const b = 84;
+  const h = 150;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const cy = h - 1 - HH;
+  const toeval = toevalVoor(naam);
+  const acc = def.kleur || '#d4a83a';
+  const sokkel = () => {
+    ovaal(ctx, cx + 1, cy + 2, 34, 15, 'rgba(0,0,0,0.3)');
+    steenBlok(ctx, cx, cy, 25, 12.5, 4, '#8f897c', toeval);
+  };
+  const L = [cx - 25, cy], B = [cx, cy + 12.5], R = [cx + 25, cy];
+  const voor = (t, hoog) => { const p = tussen(B, R, t); return [p[0], p[1] - hoog]; };   // plek op de lichte voorwand
+  const links = (t, hoog) => { const p = tussen(L, B, t); return [p[0], p[1] - hoog]; };  // plek op de donkere wand
+  const plaat = () => {   // gouden plaat op de sokkel
+    const p = tussen(B, R, 0.5);
+    blok(ctx, p[0] - 5, p[1] - 3.2, 10, 2.8, '#2a1d12');
+    blok(ctx, p[0] - 4.4, p[1] - 2.9, 8.8, 2.1, acc);
+  };
+  const glans = (x, y, r, kleur) => { ovaal(ctx, x, y, r * 1.9, r * 1.9, kleur.replace('A', '0.12')); ovaal(ctx, x, y, r * 1.2, r * 1.2, kleur.replace('A', '0.24')); };
+  const venster = (p, hoog = 9) => warmVenster(ctx, p[0], p[1] - hoog, hoog);
+  const stijl = def.stijl;
+
+  if (stijl === 'gilde') {
+    // Architectengilde: een gemetselde hal met een groot tekenraam, een koperen koepel en passer en winkelhaak.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 22, 11, 24, def.wand || '#d9cfb6', toeval);
+    dakPiramide(ctx, cx, cy - 28, 24, 12, 16, ['#2f5a63', '#3f7a85']);
+    for (const t of [0.25, 0.75]) venster(voor(t, 8), 9);
+    const ap = voor(0.5, 6); vlak(ctx, [[ap[0] - 4, ap[1]], [ap[0] - 4, ap[1] - 12], [ap[0], ap[1] - 16], [ap[0] + 4, ap[1] - 12], [ap[0] + 4, ap[1]]], '#2a1d12');
+    vlak(ctx, [[ap[0] - 3, ap[1]], [ap[0] - 3, ap[1] - 11.5], [ap[0], ap[1] - 14.6], [ap[0] + 3, ap[1] - 11.5], [ap[0] + 3, ap[1]]], '#7a4a2a');
+    // winkelhaak en passer op de gevel
+    const e = links(0.5, 18); lijn(ctx, e[0] - 5, e[1] - 6, e[0] - 5, e[1] + 5, acc, 1.6); lijn(ctx, e[0] - 5, e[1] + 5, e[0] + 5, e[1] + 7, acc, 1.6);
+    lijn(ctx, e[0] + 3, e[1] - 6, e[0] + 1, e[1] + 6, '#e8e0cc', 1.2); lijn(ctx, e[0] + 3, e[1] - 6, e[0] + 6, e[1] + 6, '#e8e0cc', 1.2);
+    ovaal(ctx, cx, cy - 46, 3, 3, acc); lijn(ctx, cx, cy - 47, cx, cy - 56, '#3a2a1c', 1.4); vlaggetje(ctx, cx, cy - 46, def.banier || '#2f5fc4');
+    plaat();
+  } else if (stijl === 'haardhal') {
+    // Haardhal: een lange, warme houten hal met een enorme schoorsteen en een gloeiende haard in de deur.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 22, 11, 16, '#a2754a', toeval);
+    dakPiramide(ctx, cx, cy - 20, 24, 12, 18, ['#7a2f26', '#9a3d30']);
+    steenBlok(ctx, cx + 11, cy - 24, 5, 2.5, 34, '#9d9484', toeval);
+    for (const [dy, r] of [[-62, 3], [-70, 4], [-79, 5]]) ovaal(ctx, cx + 12, cy + dy, r, r * 0.85, 'rgba(210,205,200,0.45)');
+    const d = voor(0.4, 4); blok(ctx, d[0] - 5, d[1] - 13, 10, 13, '#1e130a'); glans(d[0], d[1] - 6, 9, 'rgba(255,150,50,A)');
+    vlak(ctx, [[d[0] - 3, d[1]], [d[0] - 2, d[1] - 6], [d[0], d[1] - 3], [d[0] + 1, d[1] - 8], [d[0] + 3, d[1]]], '#f08a1a');
+    venster(voor(0.78, 4), 8); venster(links(0.5, 3), 8);
+    plaat();
+  } else if (stijl === 'houtkathedraal') {
+    // Houtkathedraal: een hoge houten kerk met een spitse gevel, twee torentjes en een boom op het raam.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 20, 10, 30, '#b88a58', toeval);
+    dakPiramide(ctx, cx, cy - 34, 22, 11, 30, ['#4f6a3a', '#6b8c4a']);
+    for (const s of [-1, 1]) { steenBlok(ctx, cx + s * 17, cy - 3 + (s > 0 ? 3 : -3), 5, 2.5, 38, '#a2754a', toeval); dakPiramide(ctx, cx + s * 17, cy - 41 + (s > 0 ? 3 : -3), 6, 3, 18, ['#4f6a3a', '#6b8c4a']); }
+    const r = voor(0.5, 14); vlak(ctx, [[r[0] - 5, r[1] + 12], [r[0] - 5, r[1] + 1], [r[0], r[1] - 8], [r[0] + 5, r[1] + 1], [r[0] + 5, r[1] + 12]], '#2a1d12');
+    vlak(ctx, [[r[0] - 3.6, r[1] + 11], [r[0] - 3.6, r[1] + 1.6], [r[0], r[1] - 5.6], [r[0] + 3.6, r[1] + 1.6], [r[0] + 3.6, r[1] + 11]], '#f0b550');
+    lijn(ctx, r[0], r[1] + 11, r[0], r[1] - 1, '#3d6a2a', 1.4); ovaal(ctx, r[0], r[1] - 1, 3.2, 2.6, '#4f8a3a');
+    ovaal(ctx, cx, cy - 66, 2.2, 2.2, acc); lijn(ctx, cx, cy - 66, cx, cy - 74, acc, 1.4); lijn(ctx, cx - 3, cy - 70, cx + 3, cy - 70, acc, 1.4);
+    plaat();
+  } else if (stijl === 'steencolossus') {
+    // Steencolossus: een trapsgewijs blok van graniet met kopererts, een pikhouweel en een hamer als wapenschild.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 24, 12, 18, '#7d7a78', toeval);
+    steenBlok(ctx, cx, cy - 22, 17, 8.5, 22, '#8e8a86', toeval);
+    steenBlok(ctx, cx, cy - 44, 10, 5, 22, '#a09b96', toeval);
+    for (const [px, py, kl] of [[-18, -10, '#b87333'], [-8, -14, '#d98a3a'], [15, -8, '#b87333'], [20, -13, '#d98a3a']]) ovaal(ctx, cx + px, cy + py + 6, 2.6, 1.6, kl);
+    const k = voor(0.5, 22); lijn(ctx, k[0] - 6, k[1] + 3, k[0] + 6, k[1] - 5, '#5a3a1c', 1.8); vlak(ctx, [[k[0] + 3, k[1] - 7], [k[0] + 10, k[1] - 6], [k[0] + 8, k[1] - 2]], '#cfd4db');
+    lijn(ctx, k[0] + 5, k[1] + 3, k[0] - 5, k[1] - 5, '#5a3a1c', 1.8); blok(ctx, k[0] - 8, k[1] - 8, 6, 3.4, '#9aa0a8');
+    blok(ctx, cx - 2, cy - 72, 4, 6, '#b87333'); glans(cx, cy - 72, 7, 'rgba(255,170,70,A)');
+    plaat();
+  } else if (stijl === 'korenschuur') {
+    // Gouden graanschuur: een ronde silo met strodak, korenschoven en zakken tegen de wand.
+    sokkel();
+    ronde(ctx, cx, cy - 3, 19, 36, '#e2b64a');
+    for (let k = -3; k <= 3; k++) lijn(ctx, cx + k * 5.4, cy - 38, cx + k * 5.4, cy - 3 + Math.sqrt(1 - (k * 5.4 / 19) ** 2) * 9, 'rgba(110,70,10,0.28)', 0.7);
+    for (const y of [-12, -24]) { ctx.strokeStyle = 'rgba(110,70,10,0.45)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(cx, cy - 3 - y, 19, 9.5, 0, 0.04 * Math.PI, 0.96 * Math.PI); ctx.stroke(); }
+    kegel(ctx, cx, cy - 40, 19, 30, ['#a6783a', '#c8964a']);
+    for (let k = 1; k < 6; k++) lijn(ctx, cx, cy - 70, cx - 21 + k * 7, cy - 40, 'rgba(60,35,10,0.35)', 0.6);
+    const d = voor(0.45, 3); blok(ctx, d[0] - 4, d[1] - 12, 8, 12, '#3a2614');
+    for (const [dx, dy] of [[-10, 2], [-6, 5], [11, 4]]) { ovaal(ctx, d[0] + dx + 6, d[1] + dy + 1, 3.4, 2.4, '#d8c79a'); ovaal(ctx, d[0] + dx + 6, d[1] + dy - 1, 2.6, 2, '#e8dcb4'); }
+    ovaal(ctx, cx, cy - 71, 2.4, 2.4, acc); lijn(ctx, cx, cy - 71, cx, cy - 80, '#3a2a1c', 1.2);
+    for (const a of [-0.6, 0, 0.6]) lijn(ctx, cx, cy - 80, cx + Math.sin(a) * 5, cy - 80 - Math.cos(a) * 6, '#e8c050', 1.2);
+    plaat();
+  } else if (stijl === 'beurs') {
+    // Handelsbeurs: wit marmer met vier zuilen, een driehoekig fronton en een gouden munt op het dak.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 22, 11, 22, '#e6e1d4', toeval);
+    for (const t of [0.14, 0.38, 0.62, 0.86]) { const p = voor(t, 4); blok(ctx, p[0] - 2.2, p[1] - 22, 4.4, 22, '#f4efe2'); blok(ctx, p[0] - 2.2, p[1] - 22, 1.6, 22, '#cfc9ba'); blok(ctx, p[0] - 3, p[1] - 24, 6, 2, '#f4efe2'); }
+    const f1 = voor(0.04, 26), f2 = voor(0.96, 26), f3 = voor(0.5, 40);
+    vlak(ctx, [[f1[0] - 3, f1[1]], f3, [f2[0] + 3, f2[1]]], '#d9d3c3'); vlak(ctx, [[f1[0] - 3, f1[1]], [f3[0], f3[1]], [f3[0], f3[1] + 4], [f1[0] - 3, f1[1] + 4]], '#cbc4b2');
+    ovaal(ctx, f3[0], f3[1] - 3, 6.4, 6.4, '#8a6a10'); ovaal(ctx, f3[0], f3[1] - 3, 5.4, 5.4, '#e9c24a'); lijn(ctx, f3[0], f3[1] - 6.5, f3[0], f3[1] + 0.5, '#8a6a10', 1.4);
+    dakPiramide(ctx, cx - 2, cy - 27, 20, 10, 12, ['#a89f8a', '#c2baa4']);
+    plaat();
+  } else if (stijl === 'valkenspits') {
+    // Valkenspits: een slanke steile toren met pijlsleuven, een blauwe leien spits en een zilveren valk.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 13, 6.5, 70, '#9a9fae', toeval);
+    for (const hoog of [20, 38, 56]) { const p = voor(0.5, hoog + 4); lijn(ctx, p[0] + 4, p[1], p[0] + 4, p[1] - 8, '#1d1a14', 2); }
+    steenBlok(ctx, cx, cy - 74, 16, 8, 4, '#b3b8c6', toeval);
+    dakPiramide(ctx, cx, cy - 78, 14, 7, 26, ['#2f4f8a', '#3f6cb4']);
+    lijn(ctx, cx, cy - 104, cx, cy - 112, '#3a2a1c', 1.2);
+    vlak(ctx, [[cx - 8, cy - 112], [cx - 2, cy - 116], [cx, cy - 113], [cx + 2, cy - 116], [cx + 8, cy - 112], [cx + 2, cy - 112], [cx, cy - 108], [cx - 2, cy - 112]], '#d7dbe2');
+    ovaal(ctx, cx + 1, cy - 115, 1.4, 1.4, '#d7dbe2');
+    plaat();
+  } else if (stijl === 'heldenbanier') {
+    // Heldenbanier: een houten pyloon met drie enorme banieren en gekruiste zwaarden bovenop.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 14, 7, 14, '#8a6a46', toeval);
+    for (const [dx, kl] of [[-14, def.banier || '#2f5fc4'], [0, '#c23a2e'], [14, def.banier || '#2f5fc4']]) {
+      const top = cy - (dx === 0 ? 96 : 80);
+      lijn(ctx, cx + dx, cy - 6, cx + dx, top, '#3a2a1c', 2.4);
+      vlak(ctx, [[cx + dx + 1, top + 3], [cx + dx + 15, top + 6], [cx + dx + 15, top + 36], [cx + dx + 8, top + 31], [cx + dx + 1, top + 36]], kl);
+      vlak(ctx, [[cx + dx + 1, top + 3], [cx + dx + 4, top + 4], [cx + dx + 4, top + 33], [cx + dx + 1, top + 36]], 'rgba(0,0,0,0.25)');
+      ovaal(ctx, cx + dx + 8, top + 15, 3, 3, acc); lijn(ctx, cx + dx + 8, top + 18, cx + dx + 8, top + 28, '#f1ead6', 1.2);
+      ovaal(ctx, cx + dx, top - 1, 2, 2, acc);
+    }
+    lijn(ctx, cx - 7, cy - 108, cx + 7, cy - 96, '#cfd4db', 1.6); lijn(ctx, cx + 7, cy - 108, cx - 7, cy - 96, '#cfd4db', 1.6);
+    plaat();
+  } else if (stijl === 'schildobelisk') {
+    // Schildobelisk: een zwarte obelisk met een groot schild en blauwe, gloeiende runen.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 18, 9, 8, '#5d5a63', toeval);
+    vlak(ctx, [[cx - 11, cy - 11], [cx, cy - 5.5], [cx, cy - 104], [cx - 3, cy - 102]], '#2f2d38');
+    vlak(ctx, [[cx, cy - 5.5], [cx + 11, cy - 11], [cx + 3, cy - 102], [cx, cy - 104]], '#403d4c');
+    vlak(ctx, [[cx - 3, cy - 102], [cx, cy - 104], [cx + 3, cy - 102], [cx, cy - 112]], '#5a5668');
+    const s = [cx + 5.5, cy - 60]; glans(s[0], s[1], 12, 'rgba(90,170,255,A)');
+    vlak(ctx, [[s[0] - 7, s[1] - 9], [s[0] + 7, s[1] - 9], [s[0] + 7, s[1] + 3], [s[0], s[1] + 12], [s[0] - 7, s[1] + 3]], '#1f2a44');
+    vlak(ctx, [[s[0] - 5.4, s[1] - 7.5], [s[0] + 5.4, s[1] - 7.5], [s[0] + 5.4, s[1] + 2.4], [s[0], s[1] + 9.5], [s[0] - 5.4, s[1] + 2.4]], '#4a8fe0');
+    lijn(ctx, s[0], s[1] - 7, s[0], s[1] + 8, '#d7e8ff', 1.2); lijn(ctx, s[0] - 5, s[1] - 1, s[0] + 5, s[1] - 1, '#d7e8ff', 1.2);
+    for (const y of [-30, -42, -80, -90]) { lijn(ctx, cx + 4, cy + y, cx + 4 + 3, cy + y - 2, '#6fb3ff', 1.1); lijn(ctx, cx + 7, cy + y - 2, cx + 7, cy + y + 3, '#6fb3ff', 1.1); }
+    plaat();
+  } else if (stijl === 'genezingstempel') {
+    // Tempel der genade: een rond marmeren paviljoen met zuilen, een lichte koepel en een zachte gloed.
+    sokkel();
+    glans(cx, cy - 24, 16, 'rgba(150,255,200,A)');
+    ovaal(ctx, cx, cy - 4, 22, 11, '#d9d6cc');
+    for (const a of [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92]) { const ang = a * Math.PI; const px = cx + Math.cos(ang + Math.PI) * 19, py = cy - 3 + Math.sin(ang) * 9; if (Math.sin(ang) > 0.05) { blok(ctx, px - 1.8, py - 26, 3.6, 26, '#f4efe2'); blok(ctx, px - 1.8, py - 26, 1.3, 26, '#cfc9ba'); } }
+    ovaal(ctx, cx, cy - 28, 22, 11, '#e9e5d8');
+    vlak(ctx, [[cx - 22, cy - 28], [cx - 16, cy - 50], [cx, cy - 60], [cx + 16, cy - 50], [cx + 22, cy - 28], [cx, cy - 17]], '#7fc9b4');
+    vlak(ctx, [[cx, cy - 17], [cx + 22, cy - 28], [cx + 16, cy - 50], [cx, cy - 60]], '#9ae0cb');
+    lijn(ctx, cx, cy - 60, cx, cy - 70, acc, 1.6); lijn(ctx, cx - 4, cy - 66, cx + 4, cy - 66, acc, 1.6);
+    ovaal(ctx, cx, cy - 20, 5, 4, 'rgba(255,255,255,0.7)'); lijn(ctx, cx, cy - 25, cx, cy - 15, '#3d9a6a', 1.6); lijn(ctx, cx - 4.5, cy - 20, cx + 4.5, cy - 20, '#3d9a6a', 1.6);
+    plaat();
+  } else if (stijl === 'verzamelhal') {
+    // Verzamelhal: een vestingzaal met twee kantelentorens, een grote deur en een oorlogstrom.
+    sokkel();
+    steenBlok(ctx, cx, cy - 4, 20, 10, 22, '#9b958a', toeval);
+    for (const s of [-1, 1]) { const tx = cx + s * 20, ty = cy - 2 + (s > 0 ? 4 : -4); ronde(ctx, tx, ty, 8, 40, '#8a847a'); ovaal(ctx, tx, ty - 40, 8.6, 4.5, '#a8a296'); kegel(ctx, tx, ty - 41, 8, 20, [def.banier ? '#1f3f86' : '#4a5a8a', def.banier || '#2f5fc4']); vlaggetje(ctx, tx, ty - 59, def.banier || '#2f5fc4'); }
+    const d = voor(0.5, 4); vlak(ctx, [[d[0] - 6, d[1]], [d[0] - 6, d[1] - 12], [d[0], d[1] - 18], [d[0] + 6, d[1] - 12], [d[0] + 6, d[1]]], '#2a1d12');
+    vlak(ctx, [[d[0] - 4.6, d[1]], [d[0] - 4.6, d[1] - 11.5], [d[0], d[1] - 16], [d[0] + 4.6, d[1] - 11.5], [d[0] + 4.6, d[1]]], '#6a4a2a');
+    ovaal(ctx, d[0], d[1] - 4, 3.6, 3.6, '#7a2f26'); ovaal(ctx, d[0], d[1] - 4, 3, 3, '#c8b48a');
+    lijn(ctx, cx - 10, cy - 38, cx - 4, cy - 28, '#cfd4db', 1.4); lijn(ctx, cx - 4, cy - 38, cx - 10, cy - 28, '#cfd4db', 1.4);
+    plaat();
+  } else {
+    throw new Error(`assets.json: onbekende wonderstijl "${stijl}" bij ${naam}`);
+  }
+  return { beeld: doek, b, h, ax: cx, ay: h - 1 };
+}

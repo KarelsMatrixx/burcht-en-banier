@@ -93,6 +93,9 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
   // Held Brandt (0.125.0): zolang hij leeft werken sommige beroepen sneller (keer < 1 = kortere werktijd).
   let oogst = null;   // { keer, beroepen: Set }
   const oogstVan = (beroep) => (oogst && oogst.beroepen.has(beroep.sleutel) ? oogst.keer : 1);
+  // Het gilde (js/gilde.js): wonderen versnellen werkers in de buurt, de komst van boeren en de verkoop.
+  let gilde = null;
+  const gildeWerk = (w, beroep) => (gilde ? 1 / gilde.productie(beroep.sleutel, (w.plaats % B) + 0.5, Math.floor(w.plaats / B) + 0.5) : 1);
   function zetOogst(o) { oogst = o && o.keer ? { keer: o.keer, beroepen: new Set(o.beroepen || []) } : null; }
 
   function geefTerug(kosten) {
@@ -509,7 +512,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
     }
     w.staat = 'werk';
     w.genomen = false;
-    w.tel = Math.round(beroep.werkTijd * oogstVan(beroep) * stappenPerSeconde);
+    w.tel = Math.max(1, Math.round(beroep.werkTijd * oogstVan(beroep) * gildeWerk(w, beroep) * stappenPerSeconde));
     if (beroep.sleutel === 'bakker') geluid.speel('bakery_oven', { x: e.x, y: e.y });
     e.houding = 'hak';
     e.snelheid = beroep.snelheid;
@@ -595,7 +598,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
       if (e.pad) return;                     // nog onderweg
       if (hier !== w.sta) return opnieuw(e); // de route is afgesneden: er is gebouwd
       w.staat = 'werk';
-      w.tel = Math.round(beroep.werkTijd * oogstVan(beroep) * stappenPerSeconde);
+      w.tel = Math.max(1, Math.round(beroep.werkTijd * oogstVan(beroep) * gildeWerk(w, beroep) * stappenPerSeconde));
       e.houding = 'hak';
       const dx = (w.bron % B) - (hier % B);
       const dy = Math.floor(w.bron / B) - Math.floor(hier / B);
@@ -791,7 +794,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
   function volkStap() {
     if (bevroren) populariteit = 100;   // proloog: de populariteit staat vast op het maximum
     if (--totBoer <= 0) {
-      totBoer = stappen(volkRegels.komtElke);
+      totBoer = stappen(volkRegels.komtElke / (gilde ? gilde.keer('volk') : 1));
       if (populariteit < stem.grens) vertrekBoer();
       else {
         // Bij een heel hoge populariteit komen er meer boeren tegelijk.
@@ -912,6 +915,10 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
 
   let verkocht = 0;
   return {
+    zetGilde(g) { gilde = g; },
+    verkoopPrijs: (naam) => Math.round((regels.handel && regels.handel.prijs[naam]) || 0),
+    // Merchant's Exchange: alleen wat je via de haven verkoopt levert meer goud op.
+    havenKeer: () => (gilde ? gilde.keer('handel') : 1),
     // Verkoop handel.per stuks van een grondstof voor goud. Geeft '' of de reden.
     verkoop(naam) {
       const h = regels.handel;

@@ -29,6 +29,7 @@ const CB = 256;              // breedte van een stuk in wereldpixels
 const CH = 128;              // hoogte van een stuk
 const S = 2;                 // pixels per wereldpixel (scherpte van de afgewerkte stukken)
 const S_GROF = 0.5;          // snelle voorlopige versie, tot het scherpe stuk klaar is
+const OVERZICHT = 0.4;       // 0.149.0: onder deze zoom zijn de voorlopige (lichte) stukken scherp genoeg
 const BUDGET_MS = 14;        // zoveel tijd per beeld voor het verscherpen van stukken
 const OVERLAP = 2;           // stukken overlappen, zodat er geen naden zijn
 const MAX_STUKKEN = 90;      // zoveel stukken bewaren we (ca. 0,5 MB per stuk)
@@ -581,11 +582,43 @@ export function maakLandschap(kaart, profiel = null) {
   // Tekent alle stukken die in beeld zijn. Ontbreekt het scherpe stuk nog,
   // dan staat er eerst een vlugge voorlopige versie. Elk beeld verscherpen
   // we binnen een vaste tijd een paar stukken, zodat het spel nooit hapert.
-  function teken(ctx, links, boven, rechts, onder) {
+  // 0.149.0: ver uitgezoomd (overzicht van de hele kaart) tekenen we alleen de lichte stukken.
+  // Honderden scherpe stukken zouden het canvasgeheugen van de iPhone laten vollopen.
+  function tekenOverzicht(ctx, c0, c1, r0, r1) {
+    for (let cy = r0; cy <= r1; cy++) {
+      for (let cx = c0; cx <= c1; cx++) {
+        if (!opKaart(cx, cy)) continue;
+        const s = voorlopig(cx, cy);
+        ctx.drawImage(s.doek, s.x0, s.y0, s.b, s.h);
+      }
+    }
+  }
+
+  // Alle lichte stukken van de hele kaart alvast maken (tijdens het laadscherm), in porties,
+  // zodat het laadscherm blijft bewegen.
+  async function maakOverzichtKlaar() {
+    const c0 = Math.floor((-kaart.hoogte * HB) / CB);
+    const c1 = Math.floor((kaart.breedte * HB) / CB);
+    const r1 = Math.floor(((kaart.breedte + kaart.hoogte) * HH) / CH);
+    let start = performance.now();
+    for (let cy = 0; cy <= r1; cy++) {
+      for (let cx = c0; cx <= c1; cx++) {
+        if (!opKaart(cx, cy)) continue;
+        voorlopig(cx, cy);
+        if (performance.now() - start > 30) {
+          await new Promise((ok) => setTimeout(ok, 0));
+          start = performance.now();
+        }
+      }
+    }
+  }
+
+  function teken(ctx, links, boven, rechts, onder, zoom = 1) {
     const c0 = Math.floor(links / CB);
     const c1 = Math.floor(rechts / CB);
     const r0 = Math.floor(boven / CH);
     const r1 = Math.floor(onder / CH);
+    if (zoom < OVERZICHT) { tekenOverzicht(ctx, c0, c1, r0, r1); return; }
     const middenX = (c0 + c1) / 2;
     const middenY = (r0 + r1) / 2;
     const nodig = [];
@@ -635,5 +668,5 @@ export function maakLandschap(kaart, profiel = null) {
     }, 40);
   }
 
-  return { teken, herbouw, aantalStukken: () => stukken.size, soortOp };
+  return { teken, maakOverzichtKlaar, herbouw, aantalStukken: () => stukken.size, soortOp };
 }

@@ -16,13 +16,13 @@ await p.goto(url + '/?x=' + Date.now()); await laad();
 await p.evaluate(() => localStorage.clear()); await p.reload(); await laad();
 // 1. standaard: vrij normaal, bestaande bewaarsleutel
 let i = await p.evaluate(() => ({ v: window.spel.CONFIG.versie, m: window.spel.modus, eerste: window.spel.regels.heer.eersteAanval, hout: window.spel.regels.grondstoffen.hout.begin }));
-check('versie', i.v === '0.150.1', i.v);
+check('versie', i.v === '0.152.0', i.v);
 check('standaard vrij normaal', i.m.soort === 'vrij' && i.m.profiel === 'normaal', JSON.stringify(i.m));
 check('normaal: ongewijzigde regels', i.eerste === 200 && i.hout === 60, JSON.stringify(i));
 await p.evaluate(() => window.spel.bouwer && 0);
 // 2. menu
 await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await laad();   // level 1 is pas open na de proloog
-// 0.150.1: het oude menu met vrij spel is weg; een missie kies je op de levelkaart. Hier direct via de opslag.
+// 0.149.0: het oude menu met vrij spel is weg; een missie kies je op de levelkaart. Hier direct via de opslag.
 await p.click('#knop-instellingen'); await p.click('#knop-levels'); await p.click('#kaart-terug');
 check('levelkaart terug gaat naar de campagnekeuze', await p.evaluate(() => !document.getElementById('titel-keuze').hidden));
 // 3. kies missie 1

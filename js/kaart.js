@@ -47,6 +47,9 @@ export const OBJECT = {
   HELDENZAAL: 59, // heldenzaal (beloning level 8): hier roep je een held, een verslagen heer (js/helden.js)
   VALKENTOREN: 60, // de valkentoren van Falconer (level 9), decor
   VALKBEELD: 61,   // zilveren valk op een sokkel (level 9), decor
+  // Het Architectengilde (beloning level 10) en zijn tien wonderen, elk met een eigen effect (js/gilde.js).
+  GILDE: 62, HAARDHAL: 63, HOUTKATHEDRAAL: 64, STEENCOLOSSUS: 65, KORENSCHUUR: 66, BEURS: 67,
+  VALKENSPITS: 68, HELDENBANIER: 69, SCHILDOBELISK: 70, GENEZINGSTEMPEL: 71, VERZAMELHAL: 72,
 };
 
 // Namen waarmee de tekenlaag het juiste plaatje opzoekt in data/assets.json.
@@ -59,6 +62,8 @@ export const OBJECT_ASSET = [
   'kasteel.banier_blauw', 'kasteel.banier_rood', 'kasteel.wachttoren',
   'dorp.huis', 'dorp.hut', 'dorp.tent', 'dorp.hooiberg', 'dorp.put', 'dorp.vaten',
   'werk.houthakker', 'werk.steengroeve', 'werk.boomgaard', 'dorp.woning', 'leger.kazerne', 'dorp.voorraadkamer', 'werk.zagerij', 'werk.tarweveld', 'werk.bakkerij', 'werk.kopermijn', 'leger.magiertoren', 'dorp.vlaggen', 'werk.loods', 'dorp.cel', 'dorp.cel_open', 'dorp.kerk', 'leger.stal', 'dorp.mijngang', 'dorp.steenhouwer', 'dorp.smederij', 'dorp.ijzerpoort', 'dorp.kampvuur', 'dorp.jagerstent', 'leger.belegering', 'dorp.graf', 'werk.sluis', 'dorp.raaftoren', 'dorp.kraan', 'dorp.werkbank', 'dorp.houtstapel', 'dorp.ramgeraamte', 'dorp.hamervlag', 'dorp.steiger', 'kasteel.moordgatentoren', 'dorp.archieftoren', 'dorp.haven', 'werk.hopveld', 'dorp.kroeg', 'dorp.langhuis', 'dorp.runensteen', 'dorp.dijk', 'werk.vissershut', 'leger.heldenzaal', 'dorp.valkentoren', 'dorp.valkbeeld',
+  'dorp.gilde', 'wonder.haardhal', 'wonder.houtkathedraal', 'wonder.steencolossus', 'wonder.korenschuur', 'wonder.beurs',
+  'wonder.valkenspits', 'wonder.heldenbanier', 'wonder.schildobelisk', 'wonder.genezingstempel', 'wonder.verzamelhal',
 ];
 
 const GROND_TEKST = ['grass', 'grass', 'sand', 'water', 'earth', 'farmland'];
@@ -580,7 +585,7 @@ export function maakKaart(recept) {
       }
       // Decor binnen en buiten de muren (detailronde): [naam, dx, dy] in dezelfde maat als de ringen.
       // Alleen op een lege tegel zonder water; het pad naar de poort blijft vrij omdat het ontwerp dat bewaakt.
-      const DECOR = { tent: OBJECT.TENT, hooiberg: OBJECT.HOOIBERG, put: OBJECT.PUT, vaten: OBJECT.VATEN, huis: OBJECT.HUIS, hut: OBJECT.HUT, boom: OBJECT.BOOM, steen: OBJECT.STEEN, vlaggen: OBJECT.VLAGGEN, mijn: OBJECT.MIJNGANG, houwer: OBJECT.STEENHOUWER, smederij: OBJECT.SMEDERIJ, ijzerpoort: OBJECT.IJZERPOORT, jagerstent: OBJECT.JAGERSTENT, kampvuur: OBJECT.KAMPVUUR, kraan: OBJECT.KRAAN, werkbank: OBJECT.WERKBANK, houtstapel: OBJECT.HOUTSTAPEL, ramgeraamte: OBJECT.RAMGERAAMTE, hamervlag: OBJECT.HAMERVLAG, steiger: OBJECT.STEIGER, stal: OBJECT.STAL, kerk: OBJECT.KERK, graf: OBJECT.GRAF, raaftoren: OBJECT.RAAFTOREN, archieftoren: OBJECT.ARCHIEFTOREN, langhuis: OBJECT.LANGHUIS, runensteen: OBJECT.RUNENSTEEN, kroeg: OBJECT.KROEG, hopveld: OBJECT.HOPVELD, valkentoren: OBJECT.VALKENTOREN, valkbeeld: OBJECT.VALKBEELD };
+      const DECOR = { tent: OBJECT.TENT, hooiberg: OBJECT.HOOIBERG, put: OBJECT.PUT, vaten: OBJECT.VATEN, huis: OBJECT.HUIS, hut: OBJECT.HUT, boom: OBJECT.BOOM, steen: OBJECT.STEEN, vlaggen: OBJECT.VLAGGEN, mijn: OBJECT.MIJNGANG, houwer: OBJECT.STEENHOUWER, smederij: OBJECT.SMEDERIJ, ijzerpoort: OBJECT.IJZERPOORT, jagerstent: OBJECT.JAGERSTENT, kampvuur: OBJECT.KAMPVUUR, kraan: OBJECT.KRAAN, werkbank: OBJECT.WERKBANK, houtstapel: OBJECT.HOUTSTAPEL, ramgeraamte: OBJECT.RAMGERAAMTE, hamervlag: OBJECT.HAMERVLAG, steiger: OBJECT.STEIGER, stal: OBJECT.STAL, kerk: OBJECT.KERK, graf: OBJECT.GRAF, raaftoren: OBJECT.RAAFTOREN, archieftoren: OBJECT.ARCHIEFTOREN, langhuis: OBJECT.LANGHUIS, runensteen: OBJECT.RUNENSTEEN, kroeg: OBJECT.KROEG, hopveld: OBJECT.HOPVELD, valkentoren: OBJECT.VALKENTOREN, valkbeeld: OBJECT.VALKBEELD, valkenspits: OBJECT.VALKENSPITS, heldenbanier: OBJECT.HELDENBANIER, schildobelisk: OBJECT.SCHILDOBELISK, genezingstempel: OBJECT.GENEZINGSTEMPEL };
       // Moerasplekjes midden in het kamp ([dx, dy]): water op een lege tegel buiten de burcht.
       for (const [dx, dy] of ontwerp.water || []) {
         const i = plek(dx, dy);
@@ -633,7 +638,9 @@ export function maakKaart(recept) {
       const soort = object[i];
       const kern = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
       // De valkentoren (level 9) is ook van hem: je kunt hem aanvallen (de valken zijn zijn ogen in de storm).
-      const vesting = soort === OBJECT.MUUR || soort === OBJECT.TOREN || soort === OBJECT.WACHTTOREN || soort === OBJECT.MOORDGATENTOREN || soort === OBJECT.POORT || soort === OBJECT.VALKENTOREN;
+      // Level 10: Otgers eigen wonderen (decor valkenspits, heldenbanier, schildobelisk, genezingstempel) zijn van hem en kunnen worden gesloopt.
+      const wonder = soort === OBJECT.VALKENSPITS || soort === OBJECT.HELDENBANIER || soort === OBJECT.SCHILDOBELISK || soort === OBJECT.GENEZINGSTEMPEL;
+      const vesting = wonder || soort === OBJECT.MUUR || soort === OBJECT.TOREN || soort === OBJECT.WACHTTOREN || soort === OBJECT.MOORDGATENTOREN || soort === OBJECT.POORT || soort === OBJECT.VALKENTOREN;
       if (vesting || (kern && (soort === OBJECT.BURCHT || soort === OBJECT.BANIER_ROOD))) eigenaar[i] = 2;
     }
   }
@@ -1720,6 +1727,8 @@ OBJECT_TEKST[OBJECT.MOORDGATENTOREN] = 'murder-hole tower';
 OBJECT_TEKST[OBJECT.ARCHIEFTOREN] = 'archive tower';
 OBJECT_TEKST[OBJECT.VALKENTOREN] = 'falcon tower';
 OBJECT_TEKST[OBJECT.VALKBEELD] = 'falcon statue';
+OBJECT_TEKST[OBJECT.GILDE] = 'architect guild';
+for (const [n, t] of Object.entries({ HAARDHAL: 'hearth hall', HOUTKATHEDRAAL: 'timber cathedral', STEENCOLOSSUS: "mason's colossus", KORENSCHUUR: 'golden granary', BEURS: "merchant's exchange", VALKENSPITS: 'falcon spire', HELDENBANIER: 'banner of valor', SCHILDOBELISK: 'bulwark obelisk', GENEZINGSTEMPEL: 'sanctuary of mercy', VERZAMELHAL: 'muster hall' })) OBJECT_TEKST[OBJECT[n]] = t;
 export function beschrijfTegel(kaart, x, y) {
   const i = y * kaart.breedte + x;
   const wat = OBJECT_TEKST[kaart.object[i]];

@@ -522,6 +522,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     canvas.height = Math.round(hoogte * pixelRatio);
     camera.breedte = breedte;
     camera.hoogte = hoogte;
+    camera.zetZoom(camera.zoom);   // na draaien kan de ondergrens van het uitzoomen anders zijn
     camera.begrens();
   }
 
@@ -764,7 +765,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
 
     // --- Ronde 1: grond -----------------------------------------------------
     getekend = 0;
-    landschap.teken(ctx, zichtLinks, zichtBoven, zichtRechts, grondOnder);
+    landschap.teken(ctx, zichtLinks, zichtBoven, zichtRechts, grondOnder, camera.zoom);
     if (sfeerAan) sfeer.tekenGlinster(ctx, zichtLinks, zichtBoven, zichtRechts, grondOnder, t);
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
@@ -1892,8 +1893,13 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     // (beweegt niet mee met de camera); de waas ligt over het hele scherm.
     if (sfeerAan && profiel) {
       if (!sfeerLicht && profiel.deeltjes !== 'geen') {
-        ctx.setTransform(basis[0], 0, 0, basis[3], basis[4], basis[5]);
-        sfeer.tekenWeer(ctx, zichtLinks, zichtBoven, zichtRechts, zichtOnder, t);
+        // 0.149.0: ver uitgezoomd tekenen we het weer niet kleiner dan bij zoom 0,45: anders is de regen
+        // onzichtbaar en kost een hele kaart vol druppels veel te veel.
+        const wz = Math.max(camera.zoom, CONFIG.camera.zoomMin) * pixelRatio;
+        const hb = canvas.width / 2 / wz;
+        const hh = canvas.height / 2 / wz;
+        ctx.setTransform(wz, 0, 0, wz, Math.round(canvas.width / 2 - camera.x * wz), Math.round(canvas.height / 2 - camera.y * wz));
+        sfeer.tekenWeer(ctx, camera.x - hb - HALVE_BREEDTE - 8, camera.y - hh - TEGEL_HOOGTE, camera.x + hb + HALVE_BREEDTE + 8, camera.y + hh + RUIMTE_ONDER, t);
       }
       // Greyford: elke gevallen muur (beide poorten weg) laat de mist een stuk optrekken. Eens per seconde bekeken.
       if (kaart.tolMuren && kaart.tolMuren.length && t - mistCheck > 1) {
@@ -1939,5 +1945,5 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     if (!a) return null;
     return (a.rechts && a.rechts[0]) || a.beeld || (a.varianten && a.varianten[0]) || null;
   };
-  return { zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
+  return { zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
 }

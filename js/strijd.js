@@ -998,6 +998,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
 
   function raak(doel, hoeveel, door) {
+    // Banner of Valor: soldaten van jou dichtbij het wonder slaan harder.
+    if (gilde && door && door.team === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.schade(door.x, door.y)));
+    // Level 10: Otgers eigen Banner of Valor werkt ook voor zijn soldaten.
+    if (roodGilde && door && door.team === VIJAND && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * roodGilde.schade(door.x, door.y)));
     // Held Rutger in Berserker (0.125.0): dubbele schade uitdelen, de helft incasseren.
     if (door && door.berserkTot > stapNr) hoeveel *= 2;
     if (doel.berserkTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel / 2));
@@ -1050,6 +1054,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
   }
   function raakBouw(b, hoeveel, door = null) {
+    // Bulwark Obelisk: bouwwerken van jou dichtbij het wonder krijgen minder schade.
+    if (gilde && !b.burcht && b.van === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.bouw(b.x, b.y)));
+    // Otgers Bulwark Obelisk beschermt zijn muren en torens (alleen de burcht zelf niet; die valt niet door schade).
+    if (roodGilde && !b.burcht && b.van === ROOD && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * roodGilde.bouw(b.x, b.y)));
     // De torens op het rotseiland (Greyford) vallen alleen voor katapulten en trebuchets: soldaten, pijlen en ballista's krassen niet.
     if (!b.burcht && eilandVakken.has(b.vak)) {
       const sk = door && door.krijg && door.krijg.def && door.krijg.def.soort;
@@ -3519,11 +3527,42 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       geluid.speel('axe_hit', { x: e.x, y: e.y });
     }
   }
+  // Het gilde (js/gilde.js): Falcon Spire (bereik), Banner of Valor (schade), Bulwark Obelisk (bouwschade), Sanctuary of Mercy (heling).
+  let gilde = null;
+  let roodGilde = null;   // dezelfde wonderen, maar die van Otger (eigenaar ROOD, level 10)
   function heldStap() {
     // Aura van Mechteld: eigen schutters dichtbij schieten verder. Elke halve seconde opnieuw.
     for (const e of leger.lijst) e.bereikKeer = 0;
     // Level 10: er kunnen drie helden tegelijk rondlopen (de gasthelden), elk met zijn eigen aura.
     for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
+    if (gilde) {
+      for (const e of leger.lijst) {
+        if (e.dood) continue;
+        const k = krijgVan(e);
+        if (isSchutter(k)) { const keer = gilde.bereik(e.x, e.y); if (keer > 1) e.bereikKeer = Math.max(e.bereikKeer || 0, keer); }
+        const deel = k.def.koning ? 0 : gilde.heling(e.x, e.y);
+        const max = e.levenMax || k.def.leven || 0;
+        if (deel > 0 && max && e.leven > 0 && e.leven < max) {
+          e.gildeHerstel = (e.gildeHerstel || 0) + max * deel * 0.5;
+          const erbij = Math.floor(e.gildeHerstel);
+          if (erbij > 0) { e.gildeHerstel -= erbij; e.leven = Math.min(max, e.leven + erbij); }
+        }
+      }
+    }
+    if (roodGilde && roodGilde.aantal() > 0) {
+      for (const e of vijanden) {
+        if (e.dood || e.verslagen || e.torenPost) continue;
+        const k = krijgVan(e);
+        if (isSchutter(k)) { const keer = roodGilde.bereik(e.x, e.y); if (keer > 1) e.bereikKeer = Math.max(e.bereikKeer || 0, keer); }
+        const deel = k.def.koning ? 0 : roodGilde.heling(e.x, e.y);
+        const max = e.levenMax || k.def.leven || 0;
+        if (deel > 0 && max && e.leven > 0 && e.leven < max) {
+          e.gildeHerstel = (e.gildeHerstel || 0) + max * deel * 0.5;
+          const erbij = Math.floor(e.gildeHerstel);
+          if (erbij > 0) { e.gildeHerstel -= erbij; e.leven = Math.min(max, e.leven + erbij); }
+        }
+      }
+    }
   }
   function heldBeurt(held) {
     if (held.berserkActief && !(held.berserkTot > stapNr)) held.berserkActief = false;   // de rode gloed gaat uit
@@ -4048,6 +4087,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   zetWachters(null);   // rood begint met een wachter op elk stuk muur
 
   return {
+    zetGilde: (g, rg) => { gilde = g; roodGilde = rg || null; },
     zetStorm: (s) => { storm = s; },
     valkZiet,
     valkenWeg: () => valkenWeg || (valkVak >= 0 && kaart.object[valkVak] !== OBJECT.VALKENTOREN),

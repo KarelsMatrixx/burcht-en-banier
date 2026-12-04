@@ -498,7 +498,7 @@ export function maakUi() {
     // Oud tekstje met de stats en kosten (nog gebruikt als er geen kostDelen zijn)
     if (!held && !(kies.kostDelen || []).length && kies.kosten) kosten.textContent = kies.kosten;
     const koop = balk.querySelector('.held-koop');
-    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : `Train ${kies.naam}`;
+    koop.textContent = held ? `Buy ${kies.naam.split(' ')[0]} · ${kies.prijs}` : (kies.knopTekst || `Train ${kies.naam}`);
     koop.classList.toggle('kanniet', !kies.kan);
     const waarom = balk.querySelector('.held-waarom');
     waarom.textContent = !kies.kan && kies.waarom ? `Not now: ${kies.waarom}.` : '';
@@ -951,7 +951,7 @@ export function maakUi() {
     // verschijnt de knop "Continue to level": wie nog niet klaar is met lezen,
     // tikt pas als hij zover is. Dan pas geeft de belofte terug.
     // Ontbreekt het beeld, dan blijft de tekst op donker.
-    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10 }) {
+    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10, wachtOp = null }) {
       return new Promise((klaar) => {
         const plaat = el('verhaalbeeld-plaat');
         const verder = el('verhaalbeeld-verder');
@@ -977,12 +977,13 @@ export function maakUi() {
           el('verhaalbeeld').hidden = true;
           klaar();
         };
-        setTimeout(() => {
+        // 0.149.0: minstens zoveel seconden, en langer als het level nog niet klaar is (wachtOp).
+        Promise.all([new Promise((ok) => setTimeout(ok, seconden * 1000)), wachtOp]).then(() => {
           // Het laden is "klaar": zandloper stil, balk weg, knop erbij.
           el('verhaalbeeld').classList.add('klaar');
           verder.hidden = false;
           verder.addEventListener('click', sluit);
-        }, seconden * 1000);
+        });
       });
     },
     // De intro van een missie.

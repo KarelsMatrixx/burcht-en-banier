@@ -1316,6 +1316,9 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 .volk-grond small.omlaag { color: #ff9a7a; }
 .volk-grond.slecht b { color: #ff8d7a; }
 
+/* Op het laadscherm, als het geluid nog op een tik wacht (iPhone). */
+#verhaalbeeld-muziek { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 3px 14px; border-radius: 12px; background: rgba(8, 10, 7, 0.65); color: #f7ecd0; font-size: 13px; pointer-events: none; white-space: nowrap; }
+
 /* Het verhaalbeeld voor een level: schilderij met de tekst onderin. */
 #verhaalbeeld {
   position: fixed;

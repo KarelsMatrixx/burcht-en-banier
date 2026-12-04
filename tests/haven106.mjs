@@ -20,7 +20,7 @@ const wachtTot = async (fn, ms = 8000, arg) => { try { await p.waitForFunction(f
 
 async function startLevel(n, klaar) {
   await p.goto(`http://localhost:${POORT}/`);
-  await p.waitForFunction(() => window.spel);
+  await p.waitForFunction(() => window.spel && window.spel.strijd);
   await p.evaluate(([m, k]) => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: k })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: m })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, [n, klaar]);
   await p.reload();
   await p.waitForFunction(() => window.spel && window.spel.strijd);

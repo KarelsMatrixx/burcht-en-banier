@@ -1,3 +1,11 @@
+## 0.150.0
+- Architectengilde (Architect Guild): na level 10 (en in vrij spel) bouw je het gilde bij Village (planken 60, steen 80, koper 20). Tik je het aan, dan opent een paneel zoals bij de barakken met tien wonderen (js/gilde.js, js/kunst.js tekenWonder, data/bouwwerken.json groep gilde). Elk wonder kun je maar een keer bouwen en is duur (80 tot 460 per grondstof en 200 tot 1000 goud; een voorraadkamer houdt 150 per grondstof vast).
+- De tien wonderen en hun effect: Hearth Hall (boeren 2x zo snel, hele kaart), Timber Cathedral (houthakker en zager 2x, 14 tegels), Mason's Colossus (steengroeve en kopermijn 2x, 14), Golden Granary (tarwe, fruit, brood, hop en vis 2x, 14), Merchant's Exchange (verkopen via de haven 2x goud, hele kaart), Falcon Spire (boogschutters en kruisbogen 2x bereik, 14), Banner of Valor (soldaten 1,5x schade, 12), Bulwark Obelisk (bouwwerken de helft van de schade, 12), Sanctuary of Mercy (soldaten herstellen 3 procent leven per seconde, 10), Muster Hall (legergrootte 1,5x, hele kaart).
+- Otger gebruikt het ook (level 10): hij heeft vier wonderen in zijn kasteel, Falcon Spire, Banner of Valor, Bulwark Obelisk en Sanctuary of Mercy. Ze werken voor zijn soldaten en muren, en je kunt ze slopen om het voordeel kwijt te raken (kastelen.json drie_ringen decor, js/strijd.js roodGilde).
+- Beloning level 10: Beul, Ravenmagier, Aleid en het gilde.
+- tests/gilde10.mjs (13), tests/gilde10_rood.mjs (7), screenshots tests/beeld10_gilde.mjs, tests/beeld_wonderen.mjs, tests/beeld10_roodwonderen.mjs.
+- Alle getallen (kosten, vermenigvuldigers, stralen, 3 procent herstel, plekken van Otgers wonderen) en alle Engelse teksten zijn schattingen van Claude en na te lezen. Balans niet gespeeld, de tekeningen zijn een eerste versie (eigen sprites volgen), niet op de iPhone gezien.
+
 ## 0.148.0
 - Level 10 (Mournkeep) is weer een gewoon bouwlevel (economie, bouwen, startgrondstoffen). De Laatste Mars (startleger, slapend kasteel, alarm, js/mars.js) is vervallen; de beschrijving bij 0.146.0 over geen economie en een startleger geldt niet meer.
 - De grote aanval: na 600 s stuurt Ottger 70 tot 140 man uit zijn eigen garnizoen tegen jouw burcht (het kasteel wordt dunner).
@@ -1819,11 +1827,17 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Test: tests/menu149.mjs (17 goed). Aangepast: test_stap17, menu19, haven106, visserij120, legerles121 (geen Continue/Free play meer). Al rood voor deze versie: menu19 "spel loopt weer", haven106 en legerles121 "kaartje".
 - Na te lezen (Engelse teksten door Claude): ondertitels van de kaarten, meldingen bij Battle, Endless en de campagnes op slot.
 
-## 0.150.0: Gemini-beelden voor de menukaarten en een nieuwe levelkaart (4 december 2026)
+## 0.151.0: laadschermen, hele kaart, geluid (4 december 2026)
+- Opgelost: op het beginscherm klonk de donder van level 10 door. De kaart wordt achter het menu doorgetekend en elke bliksemflits speelde donder. Donder en kerkklok zwijgen nu op het beginscherm, de levelkaart, het verhaalbeeld en de briefing; wat nog klinkt sterft zacht weg.
+- Echte laadschermen: kies je een level, dan herlaadt het spel meteen en wordt het level achter het verhaalbeeld opgebouwd. "Continue to level" komt na minstens 10 s en niet voor alles klaar is; daarna begint het level direct. Gevolg op de iPhone: na het herladen is de muziek pas te horen na een tik ("Tap anywhere for music").
+- Uitzoomen: op elke kaart kun je uitzoomen tot de hele kaart in beeld is (camera.js zoomMin). Onder zoom 0,4 tekent de grond met de lichte stukken (canvasgeheugen iPhone). Het weer blijft zichtbaar.
+- Geluid ver uitgezoomd: wind en regen ("weer": true in data/geluiden.json) blijven klinken; de spelmuziek (rust) van 0,55 naar 0,8.
+
+## 0.152.0: Gemini-beelden voor de menukaarten en een nieuwe levelkaart (4 december 2026)
 - Kaartbeelden van Karel (Gemini): Age of the Lion en Rivers of Silver (beelden/campagnes/*.webp), Standard en Endless (beelden/modes/*.webp). The Search for Wessel houdt het verhaalbeeld van level 1 (Karels keuze). Voorlopige SVG's weg.
 - Nieuwe levelkaart (beelden/levelkaart.webp, 2560 x 1085, opgeschaald uit 1024 x 434): namen staan in het schilderij, dus het spel zet geen namen meer (levelkaart.json `namen: false`). Punten iets kleiner (`straal: 50`) en naast de plekken gezet (campagne.json `punt`). Geen gouden weg en geen brug meer: de weg op dit schilderij vertakt; voortgang zie je aan de vinkjes. Geen vaste uitlegplank meer onderin (dekte The Fen af).
 - Tests: menu149 17 goed, kaart31 aangepast 15 goed, menu19 22 goed (1 bekende).
 
-## 0.150.1: mooiere knoppen voor de moeilijkheid (4 december 2026)
+## 0.152.0 (vervolg): mooiere knoppen voor de moeilijkheid (4 december 2026)
 - Easy, Normal en Hard bij Standard: houten plaatjes met gouden rand en klinknagels, met 1, 2 of 3 zwaardjes; het lopende spel blauw met gouden gloed.
 - Tekst: "the enemy" in plaats van "a red lord" (kaart Standard, doel in Standard) en "enemy waves" bij Endless (Karels wens).

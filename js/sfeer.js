@@ -480,7 +480,7 @@ export function maakSfeer(kaart, landschap, profiel = null) {
       const flits = Math.floor(t / 17);
       if (fase < 0.25 && flits !== laatsteFlits) {
         laatsteFlits = flits;
-        geluid.speel('thunder', { wacht: 700 + Math.random() * 900 });
+        geluid.speel('thunder', { wacht: 700 + Math.random() * 900, omgeving: true });
       }
       if (fase < 0.25) {
         ctx.fillStyle = `rgba(220, 225, 255, ${0.16 * (1 - fase / 0.25)})`;

@@ -82,7 +82,9 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
     // aanWater (haven): een van de vier buren is water
     if (werk && werk.aanWater && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => binnenKaart(kaart, x + dx, y + dy) && kaart.grond[(y + dy) * B + x + dx] === GROND.WATER)) return werk.waterReden || 'a port must stand right next to water';
     // vereist (kroeg): eerst een eigen bouwwerk van die soort
-    if (werk && werk.vereist && !heeftEigen(OBJECT[werk.vereist])) return werk.vereist === 'HOPVELD' ? 'build a hop farm first' : 'you need another building first';
+    if (werk && werk.vereist && !heeftEigen(OBJECT[werk.vereist])) return werk.vereist === 'HOPVELD' ? 'build a hop farm first' : werk.vereist === 'GILDE' ? 'build the Architect Guild first' : 'you need another building first';
+    // uniek (wonderen van het gilde): van elk maar een.
+    if (werk && werk.uniek && heeftEigen(werk.soort)) return 'you can build this wonder only once';
     return '';
   }
 

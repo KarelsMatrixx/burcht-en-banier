@@ -14,10 +14,22 @@ export function maakCamera(grenzen) {
 
   const klem = (waarde, min, max) => Math.max(min, Math.min(max, waarde));
 
-  // Houdt het midden van het scherm binnen de kaart.
+  // 0.149.0: helemaal uitgezoomd zie je altijd de hele kaart, hoe groot die ook is. Boven de
+  // kaart houden we wat lucht voor torens, rondom wat ruimte voor de knoppen.
+  const LUCHT = 80;
+  cam.zoomMin = () => Math.min(CONFIG.camera.zoomMin,
+    cam.breedte / (grenzen.rechts - grenzen.links),
+    (cam.hoogte * 0.9) / (grenzen.onder - grenzen.boven + LUCHT));
+
+  // Houdt het midden van het scherm binnen de kaart. Tussen de gewone ondergrens en het
+  // overzicht schuift het midden vloeiend naar het midden van de kaart.
   cam.begrens = () => {
-    cam.x = klem(cam.x, grenzen.links, grenzen.rechts);
-    cam.y = klem(cam.y, grenzen.boven, grenzen.onder);
+    const min = cam.zoomMin();
+    const vrij = min >= CONFIG.camera.zoomMin ? 1 : klem((cam.zoom - min) / (CONFIG.camera.zoomMin - min), 0, 1);
+    const mx = (grenzen.links + grenzen.rechts) / 2;
+    const my = (grenzen.boven - LUCHT + grenzen.onder) / 2;
+    cam.x = klem(cam.x, mx + (grenzen.links - mx) * vrij, mx + (grenzen.rechts - mx) * vrij);
+    cam.y = klem(cam.y, my + (grenzen.boven - my) * vrij, my + (grenzen.onder - my) * vrij);
   };
 
   cam.schermNaarWereld = (sx, sy) => ({
@@ -41,7 +53,7 @@ export function maakCamera(grenzen) {
   // onder je vingers.
   cam.zoomRond = (sx, sy, factor) => {
     const voor = cam.schermNaarWereld(sx, sy);
-    cam.zoom = klem(cam.zoom * factor, CONFIG.camera.zoomMin, CONFIG.camera.zoomMax);
+    cam.zoom = klem(cam.zoom * factor, cam.zoomMin(), CONFIG.camera.zoomMax);
     const na = cam.schermNaarWereld(sx, sy);
     cam.x += voor.x - na.x;
     cam.y += voor.y - na.y;
@@ -49,7 +61,7 @@ export function maakCamera(grenzen) {
   };
 
   cam.zetZoom = (zoom) => {
-    cam.zoom = klem(zoom, CONFIG.camera.zoomMin, CONFIG.camera.zoomMax);
+    cam.zoom = klem(zoom, cam.zoomMin(), CONFIG.camera.zoomMax);
   };
 
   let glij = 0;   // het nummer van een lopende glijbeweging (glijNaar)
