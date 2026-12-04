@@ -105,6 +105,20 @@ async function start() {
     toonMuziekTip();
     // Eerst het scherm laten tekenen, dan pas het zware werk.
     await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 300); });
+  } else if (viaKaart && slagveld) {
+    // 0.159.0: Standard (en later Endless): 10 seconden een willekeurig verhaalbeeld, met tegen wie en waar je speelt.
+    if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
+    const beelden = missies.campagne.map((c) => c.beeld).filter(Boolean);
+    const geladen = new Promise((ok) => { meldGeladen = ok; });
+    const t = tegenstander;
+    vroegBeeld = ui.toonVerhaalbeeld({
+      beeld: beelden[Math.floor(Math.random() * beelden.length)] || '',
+      tekst: `${t ? `${t.naam} awaits you on ${slagveld.naam}. ${t.stijl || ''}` : `The battle on ${slagveld.naam} begins.`} Difficulty: ${missies.profielen[modus.profiel].naam}.`,
+      seconden: 10, wachtOp: geladen, vanzelf: true,
+    });
+    const dek = document.getElementById('laden');
+    if (dek) dek.remove();
+    await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 300); });
   }
 
   // Het kasteel van rood: in de campagne het ontwerp van het level (stap 33).
@@ -1481,7 +1495,8 @@ async function start() {
         window.localStorage.setItem(STANDARD_MODUS, JSON.stringify(nieuw));
       } catch (fout) { /* dan gewoon verder */ }
     }
-    try { window.sessionStorage.setItem(TOON_BEELD, soort === 'missie' ? '1' : '0'); } catch (fout) { /* dan geen beeld */ }
+    // 0.159.0: Standard ook een laadscherm
+    try { window.sessionStorage.setItem(TOON_BEELD, soort === 'missie' || nieuw.slagveld ? '1' : '0'); } catch (fout) { /* dan geen beeld */ }
     try { window.sessionStorage.setItem(GEEN_TITEL, '1'); } catch (fout) { /* dan zie je het beginscherm nog eens */ }
     geluid.bewaarPlek();   // de soundtrack gaat na het herladen verder waar hij was
     window.location.reload();
@@ -1861,6 +1876,12 @@ async function start() {
     else toonBriefing();
   } else if (heeftBeeld && viaKaart && !strijd.uitslag()) {
     toonLevelBeeld().then(beginLevel);
+  } else if (vroegBeeld && slagveld) {
+    // Standard: het spel wacht tot het laadscherm vanzelf weggaat.
+    beeldOpen = true;
+    const b = vroegBeeld; vroegBeeld = null;
+    b.then(() => { beeldOpen = false; });
+    beginLevel();
   } else {
     beginLevel();
   }
