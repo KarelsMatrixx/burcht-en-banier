@@ -466,6 +466,16 @@ export function maakKaart(recept) {
     }
   }
   grond[eigen.y * breedte + eigen.x + RING] = GROND.AARDE;   // waar de poort stond loopt de weg door
+  // 0.157.0 (Standard, r.roodBouwt): rood begint net als jij zonder muren; de bot bouwt ze zelf (js/rood.js).
+  if (r.roodBouwt) {
+    for (let dy = -RING; dy <= RING; dy++) {
+      for (let dx = -RING; dx <= RING; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== RING) continue;
+        object[(start[1].y + dy) * breedte + start[1].x + dx] = OBJECT.GEEN;
+      }
+    }
+    grond[start[1].y * breedte + start[1].x - RING] = GROND.AARDE;
+  }
 
   // 5a. Het kasteel van rood volgens een ontwerp (stap 33, data/kastelen.json).
   //     Zonder ontwerp blijft de gespiegelde ringmuur van hierboven staan.
@@ -977,7 +987,7 @@ export function maakKaart(recept) {
         for (let ddy = -1; ddy <= 2; ddy++) for (let ddx = -1; ddx <= 2; ddx++) gang.add((y + ddy) * breedte + x + ddx);
       }
     }
-    for (const [soort, dx, dy] of [[OBJECT.HOUTHAKKER, -omvang - 3, -2], [OBJECT.STEENGROEVE, -omvang - 3, 2], [OBJECT.BOOMGAARD, -2, omvang + 3]]) {
+    for (const [soort, dx, dy] of (r.roodBouwt ? [] : [[OBJECT.HOUTHAKKER, -omvang - 3, -2], [OBJECT.STEENGROEVE, -omvang - 3, 2], [OBJECT.BOOMGAARD, -2, omvang + 3]])) {   // de bot bouwt zijn werken zelf
       let beste = null;
       // Eerst vlak bij het doel; past het daar niet (een groot kasteel aan de
       // rand van de kaart), dan de dichtstbijzijnde plek rondom het kasteel.

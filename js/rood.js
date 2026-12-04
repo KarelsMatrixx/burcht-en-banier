@@ -16,7 +16,7 @@
 //
 // Alle getallen staan in data/economie.json onder "heer".
 
-import { OBJECT } from './kaart.js';
+import { OBJECT, GROND } from './kaart.js';
 import { maakGroei } from './roodgroei.js';
 
 const GRONDSTOFFEN = ['hout', 'steen', 'goud'];
@@ -24,7 +24,14 @@ const GRONDSTOFFEN = ['hout', 'steen', 'goud'];
 // Muren, torens en poorten bouwt rood nooit terug: wat jij sloopt blijft weg. Alleen zijn werken (hout, steen, voedsel) herstelt hij.
 const VERDEDIGING = new Set([OBJECT.MUUR, OBJECT.TOREN, OBJECT.POORT, OBJECT.WACHTTOREN, OBJECT.MOORDGATENTOREN, OBJECT.IJZERPOORT]);
 
-export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, wegvinder, niveau = 3, groeiConfig = null, perSeconde, opMelding, opVerandering, veld = null }) {
+// BOUWT (0.157.0, Standard): rood is een bot die net als jij van niets begint. bouwt = { inkomen, elke, ring }:
+//   inkomen  factor op al zijn inkomen (moeilijkheid: Easy 0,75, Normal 1, Hard 2)
+//   elke     seconden tussen twee bouwstappen (hij bouwt alleen als hij het kan betalen)
+//   ring     afstand van zijn muurring tot zijn burcht (zoals het proefkasteel: 5)
+// Hij volgt een bouwplan: eerst werken (hout, steen, goud) en woningen, dan een kazerne (pas daarna
+// koopt hij soldaten; zijn aanvallen komen uit de kazerne), dan stuk voor stuk een muurring met poort
+// en torens, daarna meer werken en wachttorens. Zonder bouwt: de rode heer van de campagne.
+export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, wegvinder, niveau = 3, groeiConfig = null, perSeconde, opMelding, opVerandering, veld = null, bouwt = null }) {
   const H = regels.heer;
   if (!H) return null;
   const dt = 1 / perSeconde;
@@ -52,10 +59,149 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
 
   const werkenBasis = werken.length;
   // Groei: hoe langer je wacht, hoe meer gebouwen, burgers, wachters en hoe groter zijn aanvallen (js/roodgroei.js).
-  const groei = wegvinder ? maakGroei({
+  const groei = wegvinder && !bouwt ? maakGroei({
     kaart, strijd, eenheden, wegvinder, niveau, config: groeiConfig, opMelding,
     opWerk: (w) => werken.push(w),
   }) : null;
+
+  // --- Het bouwplan van de bot (bouwt) ----------------------------------------------------
+  const M = kaart.start[1];
+  const RING = (bouwt && bouwt.ring) || 5;
+  const ringVak = (dx, dy) => (M.y + dy) * B + M.x + dx;
+  // De ring zoals het proefkasteel, gespiegeld: de poort wijst naar jou (links, -RING).
+  function ringDeel(soort) {
+    const uit = [];
+    for (let dy = -RING; dy <= RING; dy++) for (let dx = -RING; dx <= RING; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== RING) continue;
+      const hoek = Math.abs(dx) === RING && Math.abs(dy) === RING;
+      const mid = dx === 0 || dy === 0;
+      const poort = dx === -RING && dy === 0;
+      const s = hoek ? OBJECT.TOREN : poort ? OBJECT.POORT : mid ? OBJECT.WACHTTOREN : OBJECT.MUUR;
+      if (s === soort) uit.push(ringVak(dx, dy));
+    }
+    // muren rond, beginnend bij de poort (zodat de voorkant eerst dicht gaat)
+    if (soort === OBJECT.MUUR) uit.sort((a, b) => Math.atan2(Math.floor(a / B) - M.y, -((a % B) - M.x)) ** 2 - Math.atan2(Math.floor(b / B) - M.y, -((b % B) - M.x)) ** 2);
+    return uit;
+  }
+  const W = (soort, n = 1) => Array.from({ length: n }, () => ({ soort }));
+  const R = (soort) => ({ soort, ring: true });
+  // De bouwvolgorde per stijl (0.158.0): evenwicht, snel (vroeg een kazerne, muren later), muren (eerst de ring), bouwer (ring en veel werken).
+  const PLANNEN = {
+    evenwicht: [
+      ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.WONING),
+      ...W(OBJECT.KAZERNE), ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.BOOMGAARD),
+      R(OBJECT.POORT), R(OBJECT.TOREN), R(OBJECT.MUUR), R(OBJECT.MUUR), ...W(OBJECT.STEENGROEVE), R(OBJECT.MUUR), R(OBJECT.MUUR),
+      ...W(OBJECT.WONING), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.WACHTTOREN), ...W(OBJECT.BOOMGAARD), R(OBJECT.MUUR), R(OBJECT.MUUR),
+      ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.KAZERNE), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.WONING),
+    ],
+    snel: [
+      ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.KAZERNE), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.BOOMGAARD),
+      ...W(OBJECT.KAZERNE), ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.WONING), ...W(OBJECT.BOOMGAARD),
+      R(OBJECT.POORT), R(OBJECT.TOREN), R(OBJECT.MUUR), R(OBJECT.MUUR), ...W(OBJECT.KAZERNE), R(OBJECT.MUUR), R(OBJECT.MUUR),
+      ...W(OBJECT.STEENGROEVE), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.WACHTTOREN), ...W(OBJECT.WONING),
+    ],
+    muren: [
+      ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.STEENGROEVE), R(OBJECT.POORT), R(OBJECT.TOREN),
+      R(OBJECT.MUUR), R(OBJECT.MUUR), ...W(OBJECT.BOOMGAARD), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.MUUR),
+      ...W(OBJECT.KAZERNE), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.WACHTTOREN), ...W(OBJECT.WONING), ...W(OBJECT.HOUTHAKKER),
+      ...W(OBJECT.BOOMGAARD), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.KAZERNE), ...W(OBJECT.WONING),
+    ],
+    bouwer: [
+      ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.BOOMGAARD),
+      R(OBJECT.POORT), R(OBJECT.TOREN), R(OBJECT.MUUR), R(OBJECT.MUUR), ...W(OBJECT.KAZERNE), R(OBJECT.MUUR), R(OBJECT.MUUR),
+      R(OBJECT.WACHTTOREN), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.MUUR), R(OBJECT.MUUR), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.STEENGROEVE),
+      ...W(OBJECT.WONING), ...W(OBJECT.HOUTHAKKER), ...W(OBJECT.KAZERNE), ...W(OBJECT.BOOMGAARD), ...W(OBJECT.STEENGROEVE), ...W(OBJECT.WONING),
+    ],
+  };
+  // Eigen bouwstijl (0.158.1): extra gebouwen van die heer tussen het plan door (na de eerste kazerne om de drie stappen),
+  // een heldenzaal (voor zijn held, zie stuur), en eventueel een eigen hoektoren.
+  const HOEK = bouwt && Number.isInteger(bouwt.hoektoren) ? bouwt.hoektoren : OBJECT.TOREN;
+  const PLAN = (() => {
+    if (!bouwt) return [];
+    const basis = (PLANNEN[bouwt.plan] || PLANNEN.evenwicht).slice();
+    const extra = [...(bouwt.held ? [OBJECT.HELDENZAAL] : []), ...(bouwt.extra || []).filter(Number.isInteger)];
+    const kz = basis.findIndex((p) => p.soort === OBJECT.KAZERNE);
+    const uit = [];
+    let e = 0;
+    basis.forEach((p, i) => { uit.push(p); if (i > kz && (i - kz) % 3 === 0 && e < extra.length) uit.push({ soort: extra[e++] }); });
+    while (e < extra.length) uit.push({ soort: extra[e++] });
+    return uit;
+  })();
+  const geplaatst = [];   // [vak, soort]: wat de bot heeft gebouwd (bewaard)
+  let planStap = 0;
+  let heldKlok = 0;   // seconden tot zijn held weer mee mag (na een aanval met de held)
+  let bouwKlok = bouwt ? bouwt.elke * 0.5 : Infinity;
+  const kazernes = () => geplaatst.filter(([v, s]) => s === OBJECT.KAZERNE && kaart.object[v] === OBJECT.KAZERNE && kaart.eigenaar[v] === 2).map(([v]) => v);
+  let rngB = (kaart.zaad * 7 + 13) >>> 0;
+  const toevalB = () => { rngB = (rngB * 1664525 + 1013904223) >>> 0; return rngB / 4294967296; };
+  const onbezet = (vak) => ![...strijd.vijanden(), ...strijd.wachters(), ...leger.lijst].some((e) => Math.floor(e.y) * B + Math.floor(e.x) === vak);
+  // Een plek voor een werk of woning: buiten de ring, niet op de wegen uit zijn poort, rondom vrij.
+  function kiesPlek() {
+    let beste = -1, besteScore = Infinity;
+    for (let dy = -(RING + 9); dy <= RING + 9; dy++) for (let dx = -(RING + 9); dx <= RING + 9; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (d < RING + 2 || dy === 0 || dx === 0) continue;
+      if (dx < 0 && Math.abs(dy) <= 2) continue;   // de weg naar jou
+      const x = M.x + dx, y = M.y + dy;
+      if (x < 2 || y < 2 || x >= B - 2 || y >= kaart.hoogte - 2) continue;
+      const i = y * B + x;
+      if (kaart.object[i] !== OBJECT.GEEN || kaart.grond[i] === GROND.WATER || kaart.eigenaar[i] !== 0) continue;
+      let vrij = true;
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = (y + ay) * B + x + ax;
+        if ((kaart.object[j] !== OBJECT.GEEN && kaart.object[j] !== OBJECT.BOOM) || kaart.grond[j] === GROND.WATER) vrij = false;
+      }
+      if (!vrij || !onbezet(i)) continue;
+      // dicht bij wat er al staat, met wat toeval; liever achter en naast zijn burcht dan naar jou toe
+      let naast = d;
+      for (const [v] of geplaatst) naast = Math.min(naast, Math.hypot((v % B) - x, Math.floor(v / B) - y) + 1.5);
+      const score = naast + (dx < -RING ? 3 : 0) + toevalB() * 2.5;
+      if (score < besteScore) { besteScore = score; beste = i; }
+    }
+    return beste;
+  }
+  // Zet één stuk neer (ook bij het terugzetten van een bewaard spel: dan gratis en zonder melding).
+  function zetNeer(vak, soort) {
+    if (!strijd.zetRoodBouw(vak, soort)) return false;
+    geplaatst.push([vak, soort]);
+    const naam = Object.keys(OBJECT).find((k) => OBJECT[k] === soort);
+    if (H.werken[naam]) werken.push({ vak, soort, geeft: H.werken[naam] });
+    return true;
+  }
+  // Komt hij hout of steen tekort, dan koopt hij het met goud (zoals jij op de markt): 2 goud per stuk.
+  function ruil(kosten) {
+    for (const [k, n] of Object.entries(omzet(kosten))) {
+      if (k === 'goud') continue;
+      const tekort = n - (voorraad[k] || 0);
+      if (tekort > 0 && voorraad.goud >= tekort * 2) { voorraad.goud -= tekort * 2; voorraad[k] += tekort; }
+    }
+  }
+  function bouwStap() {
+    if (planStap >= PLAN.length) return true;   // klaar: niets meer te doen
+    const p = PLAN[planStap];
+    const plaats = p.ring && p.soort === OBJECT.TOREN ? HOEK : p.soort;   // de hoektorens in zijn eigen stijl
+    const kosten = bouwKosten(plaats);
+    ruil(p.ring && p.soort === OBJECT.MUUR ? Object.fromEntries(Object.entries(kosten).map(([k, n]) => [k, n * 4])) : kosten);
+    if (!kanBetalen(kosten)) return false;   // sparen
+    let vakken;
+    if (p.ring) {
+      // ring: een poort, de vier hoektorens, vier wachttorens, of vier stukken muur tegelijk
+      const vrij = ringDeel(p.soort).filter((v) => kaart.object[v] === OBJECT.GEEN && kaart.grond[v] !== GROND.WATER && onbezet(v));
+      vakken = vrij.slice(0, p.soort === OBJECT.MUUR ? 4 : p.soort === OBJECT.POORT ? 1 : 4);
+      if (!vakken.length) { planStap++; return true; }
+      // betaal per stuk wat hij kan
+      let gezet = 0;
+      for (const v of vakken) { if (!kanBetalen(kosten)) break; if (zetNeer(v, plaats)) { betaal(kosten); gezet++; } }
+      if (gezet === vakken.length || !vrij.length) planStap++;
+      return gezet > 0;
+    }
+    const vak = kiesPlek();
+    if (vak < 0) { planStap++; return true; }
+    if (zetNeer(vak, p.soort)) betaal(kosten);
+    planStap++;
+    if (p.soort === OBJECT.KAZERNE && kazernes().length === 1) opMelding('The enemy has built barracks. Soon he will train soldiers.');
+    return true;
+  }
 
   // --- De stand van de heer ---------------------------------------------------------------
   let voorraad;
@@ -74,8 +220,11 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
 
   function begin() {
     if (groei) groei.wis();
+    for (const [v] of geplaatst.splice(0)) strijd.haalRoodBouwWeg(v);
+    planStap = 0;
+    bouwKlok = bouwt ? bouwt.elke * 0.5 : Infinity;
     werken.length = werkenBasis;
-    voorraad = { hout: 0, steen: 0, goud: 0, ...H.begin };
+    voorraad = { hout: 0, steen: 0, goud: 0, ...H.begin, ...(bouwt && bouwt.begin ? bouwt.begin : {}) };   // de bot begint met wat jij krijgt
     reserve = {};
     sinds = 0;
     aanvallen = 0;
@@ -110,6 +259,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     const uit = { hout: 0, steen: 0, goud: 0 };
     if (strijd.rood().leven > 0) uit.goud += H.burchtGoud;
     for (const w of staand()) for (const [k, v] of Object.entries(w.geeft)) uit[k] += v;
+    if (bouwt) for (const k of GRONDSTOFFEN) uit[k] *= bouwt.inkomen;
     return uit;
   }
 
@@ -207,13 +357,25 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     const inhoud = { ...reserve };
     // Een deel van de mannen blijft thuis (veldheer, niveau 2): voor een uitval en de volgende aanval.
     const thuis = telAls && veld ? veld.behoud(inhoud, aanvallen + 1) : {};
-    const n = strijd.stuurLeger(inhoud, telAls);
+    // Zijn held uit de heldenzaal (0.158.1) gaat mee met een aanval als de zaal staat en hij niet al in het veld is.
+    let heldMee = false;
+    if (bouwt && bouwt.held && telAls && heldKlok <= 0 && soorten[bouwt.held]
+      && geplaatst.some(([v, s]) => s === OBJECT.HELDENZAAL && kaart.object[v] === OBJECT.HELDENZAAL && kaart.eigenaar[v] === 2)
+      && !strijd.alleVijanden().some((e) => e.vijand === bouwt.held && !e.dood && !e.garnizoen)) {
+      inhoud[bouwt.held] = 1;
+      heldMee = true;
+      heldKlok = bouwt.heldPauze || 240;
+    }
+    // De bot: zijn mannen komen uit zijn kazerne (0.157.0).
+    const kz = bouwt ? kazernes() : [];
+    const n = kz.length ? strijd.stuurLeger(inhoud, telAls, { rond: { x: kz[0] % B, y: Math.floor(kz[0] / B) }, straal: 3 }) : strijd.stuurLeger(inhoud, telAls);
     reserve = thuis;
     if (telAls) {
       aanvallen++;
       sinds = 0;
     }
     if (melding && n) opMelding(melding(n));
+    if (heldMee && n) opMelding(`${soorten[bouwt.held].naam || 'A hero'} rides with this attack!`);
     return n;
   }
 
@@ -266,9 +428,13 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     // van zijn bondgenoten). Zonder die hulp zou een sterke speler nooit meer aangevallen worden.
     if (RO) roosterStap();
     if (!RO && veld && sinds >= wachtTijd() && (sterkte() < doel() || belegNu())) voorraad.goud = Math.min(H.voorraadMax, voorraad.goud + veld.hulp(aanvallen + 1) * dt);
+    if (heldKlok > 0) heldKlok -= dt;
+    if (bouwt && (bouwKlok -= dt) <= 0) {
+      if (bouwStap()) bouwKlok += bouwt.elke; else bouwKlok += 2;   // kan hij het niet betalen, dan probeert hij het straks weer
+    }
     if ((kooptKlok -= dt) <= 0) {
       kooptKlok += H.kooptElke;
-      koop();
+      if (!bouwt || kazernes().length) koop();   // de bot koopt pas soldaten als hij een kazerne heeft
     }
     if ((herbouwKlok -= dt) <= 0) {
       herbouwKlok += H.herbouwElke;
@@ -296,7 +462,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     if (RO) return;
     // Mist hij nog belegeringstuig, dan wacht hij daar hooguit 40 s extra op.
     if (golfVoorbij && sinds >= wachtTijd() && sterkte() >= doel() && (!belegNu() || sinds >= wachtTijd() + 40)) {
-      stuur((n) => `Attack ${aanvallen + 1}! ${n} ${n === 1 ? 'enemy is' : 'enemies are'} coming at you from the red keep.`, true);
+      stuur((n) => `Attack ${aanvallen + 1}! ${n} ${n === 1 ? 'enemy is' : 'enemies are'} coming at you from ${bouwt ? 'the enemy barracks' : 'the red keep'}.`, true);
       opVerandering();
     }
   }
@@ -341,6 +507,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       wacht: RO ? Math.max(0, Math.ceil(roosterKlok)) : rest,   // seconden tot hij ten vroegste weer mag
       rooster: RO ? { volgende: Math.max(0, Math.ceil(roosterKlok)), soort: roosterSoort, naam: roosterSoort ? veld.naam(roosterSoort) : 'Attack' } : null,
       werken: staand().length,
+      bot: bouwt ? { stap: planStap, van: PLAN.length, gebouwd: geplaatst.length, kazernes: kazernes().length } : null,
       werkenTotaal: werken.length,
       inkomen: inkomen(),
       aanvallen,
@@ -354,6 +521,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     a: aanvallen,
     g: groei ? groei.stappen() : 0,
     k: RO ? Math.round(roosterKlok) : undefined,   // seconden tot de volgende aanval (rooster)
+    b: bouwt ? { p: planStap, g: geplaatst.map(([v, s]) => [v, s]) } : undefined,   // de bot: zijn plan en wat hij bouwde
   });
 
   function zet(s) {
@@ -371,6 +539,10 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     if (Number.isFinite(s.s) && s.s >= 0) sinds = Math.min(s.s, 3600);
     if (groei && Number.isInteger(s.g) && s.g > 0) groei.herstelNaar(s.g);
     if (RO && Number.isFinite(s.k) && s.k >= 0) roosterKlok = Math.min(s.k, 3600);
+    if (bouwt && s.b && Array.isArray(s.b.g)) {
+      for (const r of s.b.g) if (Array.isArray(r) && Number.isInteger(r[0]) && Number.isInteger(r[1]) && kaart.object[r[0]] === OBJECT.GEEN) zetNeer(r[0], r[1]);
+      if (Number.isInteger(s.b.p) && s.b.p >= 0) planStap = Math.min(s.b.p, PLAN.length);
+    }
   }
 
   return {

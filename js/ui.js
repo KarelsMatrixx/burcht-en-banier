@@ -662,6 +662,8 @@ export function maakUi() {
       el('titel-keuze').hidden = weergave !== 'keuze';
       el('titel-battle').classList.toggle('op-slot', !battleOpen);
       el('titel-battle').setAttribute('aria-label', battleOpen ? 'Battle' : 'Battle (locked)');
+      el('titel-modes').classList.toggle('op-slot', !battleOpen);   // 0.158.0: Modes gaat net als Battle open na level 3
+      el('titel-modes').setAttribute('aria-label', battleOpen ? 'Modes' : 'Modes (locked)');
       el('titel-melding').hidden = true;
       vlaggen.zet(weergave === 'voorpagina');
     },
@@ -727,13 +729,40 @@ export function maakUi() {
     zetKeuzeTekst(tekst) { el('keuze-tekst').textContent = tekst; },
     // Standard (0.154.0): links de slagvelden als kleine kaartjes (een minikaart in ruitvorm), rechts de
     // moeilijkheid, Start en eventueel Continue. velden = [{ id, naam, teken: () => Promise<canvas>, willekeurig }].
-    toonSlagveldKeuze({ kop, velden, moeilijk, veld, moeilijkheid, verder, opKies, opStart, opVerder }) {
+    toonSlagveldKeuze({ kop, velden, moeilijk, veld, moeilijkheid, verder, opKies, opStart, opVerder, tegenstanders = [], tegen = null }) {
       el('keuze-kop').querySelector('strong').textContent = kop;
       el('keuze-tekst').textContent = '';
       const vak = el('keuze-kaarten');
       vak.replaceChildren();
       vak.classList.add('slag');
-      let gekozen = veld, graad = moeilijkheid;
+      let gekozen = veld, graad = moeilijkheid, wie = tegen;
+      // 0.158.0: tegen wie: een rij portretten boven de slagvelden.
+      const links = document.createElement('div');
+      links.className = 'slag-links';
+      const rijTegen = document.createElement('div');
+      rijTegen.className = 'slag-tegen';
+      const tegenKnoppen = tegenstanders.map((t) => {
+        const k = document.createElement('button');
+        k.type = 'button';
+        k.className = `slag-held${t.dicht ? ' dicht' : ''}`;
+        k.dataset.tegen = t.id;
+        const rond = document.createElement('span');
+        rond.className = 'slag-portret';
+        if (t.portret) rond.style.backgroundImage = `url('beelden/portretten/${t.portret}.jpg')`;
+        else rond.classList.add('wapen');
+        if (t.dicht) { const sl = document.createElement('span'); sl.className = 'keuze-slot'; rond.appendChild(sl); }
+        const nm = document.createElement('span');
+        nm.className = 'slag-heldnaam';
+        nm.textContent = t.naam;
+        k.append(rond, nm);
+        k.addEventListener('click', () => {
+          if (t.dicht) { el('keuze-tekst').textContent = t.dicht; return; }
+          el('keuze-tekst').textContent = '';
+          wie = t.id; zet(); opKies(gekozen, graad, wie);
+        });
+        rijTegen.appendChild(k);
+        return k;
+      });
       const raster = document.createElement('div');
       raster.className = 'slag-raster';
       const tegels = [];
@@ -755,7 +784,7 @@ export function maakUi() {
         t.addEventListener('click', () => {
           if (v.dicht) { el('keuze-tekst').textContent = v.dicht; return; }
           el('keuze-tekst').textContent = '';
-          gekozen = v.id; zet(); opKies(gekozen, graad);
+          gekozen = v.id; zet(); opKies(gekozen, graad, wie);
         });
         raster.appendChild(t);
         tegels.push(t);
@@ -775,7 +804,7 @@ export function maakUi() {
         const zw = document.createElement('span'); zw.className = 'keuze-zwaarden';
         for (let z = 0; z < 3; z++) { const i = document.createElement('i'); if (z >= b.zwaarden) i.className = 'uit'; zw.appendChild(i); }
         knop.appendChild(zw);
-        knop.addEventListener('click', () => { graad = b.id; zet(); opKies(gekozen, graad); });
+        knop.addEventListener('click', () => { graad = b.id; zet(); opKies(gekozen, graad, wie); });
         rij.appendChild(knop);
         return knop;
       });
@@ -785,7 +814,9 @@ export function maakUi() {
       start.className = 'slag-plank start';
       start.textContent = 'Start battle';
       start.addEventListener('click', () => opStart(gekozen, graad));
-      zij.append(kopje, rij, start);
+      const stijl = document.createElement('div');
+      stijl.className = 'slag-stijl';
+      zij.append(stijl, kopje, rij, start);
       if (verder) {
         const door = document.createElement('button');
         door.type = 'button';
@@ -802,9 +833,13 @@ export function maakUi() {
       const zet = () => {
         for (const t of tegels) t.classList.toggle('gekozen', t.dataset.veld === gekozen);
         for (const k of graadKnoppen) k.classList.toggle('nu', k.dataset.knop === graad);
+        for (const k of tegenKnoppen) k.classList.toggle('gekozen', k.dataset.tegen === wie);
+        const t = tegenstanders.find((x) => x.id === wie);
+        stijl.innerHTML = '';
+        if (t) { const b = document.createElement('strong'); b.textContent = t.naam; stijl.append(b, document.createTextNode(` ${t.stijl || ''}`)); }
       };
       zet();
-      vak.append(raster, zij);
+      if (tegenstanders.length) { links.append(rijTegen, raster); vak.append(links, zij); } else vak.append(raster, zij);
     },
     // De levelkaart: het schilderij met de weg, de brug en de punten erbovenop.
     // levels = [{ id, naam, portret, x, y (procenten van het beeld), staat: 'open'|'gewonnen'|'dicht'|'nu'|'later' }].
@@ -1033,7 +1068,8 @@ export function maakUi() {
     // verschijnt de knop "Continue to level": wie nog niet klaar is met lezen,
     // tikt pas als hij zover is. Dan pas geeft de belofte terug.
     // Ontbreekt het beeld, dan blijft de tekst op donker.
-    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10, wachtOp = null }) {
+    // vanzelf (0.159.0, Standard en Endless): geen knop; na de seconden (en het laden) gaat het scherm zelf weg.
+    toonVerhaalbeeld({ beeld = '', tekst = '', seconden = 10, wachtOp = null, vanzelf = false }) {
       return new Promise((klaar) => {
         const plaat = el('verhaalbeeld-plaat');
         const verder = el('verhaalbeeld-verder');
@@ -1063,6 +1099,7 @@ export function maakUi() {
         Promise.all([new Promise((ok) => setTimeout(ok, seconden * 1000)), wachtOp]).then(() => {
           // Het laden is "klaar": zandloper stil, balk weg, knop erbij.
           el('verhaalbeeld').classList.add('klaar');
+          if (vanzelf) { sluit(); return; }
           verder.hidden = false;
           verder.addEventListener('click', sluit);
         });

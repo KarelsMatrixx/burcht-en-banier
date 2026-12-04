@@ -13,12 +13,12 @@ const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, n
 const zicht = (id) => p.evaluate((id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().width > 0; }, id);
 const map = process.argv[2] || '/home/claude/shots';
 await p.goto('http://localhost:8154/?x=' + Date.now()); await wacht();
-await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wacht();
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); }); await p.reload(); await wacht();   // 0.158.0: Modes pas na level 3
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
 check('keuzescherm Standard', (await p.$$('.slag-tegel')).length === 21 && !!(await p.$('#slag-start')) && !(await p.$('#slag-verder')));
 await p.waitForTimeout(4000);
 check('minikaarten getekend', (await p.$$('.slag-mini')).length === 20, (await p.$$('.slag-mini')).length);
-check('zonder winst: alleen The Midlands open (eigen reeks 9 dicht, campagne 10 dicht)', (await p.$$('.slag-tegel.dicht')).length === 19, (await p.$$('.slag-tegel.dicht')).length);
+check('na level 3: The Midlands open (eigen reeks 9 dicht, campagne 7 dicht)', (await p.$$('.slag-tegel.dicht')).length === 16, (await p.$$('.slag-tegel.dicht')).length);
 await p.tap('.slag-tegel[data-veld="meadows"]');
 check('volgende in de reeks: win de vorige', /Win The Midlands/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)));
 // zeven velden gewonnen: Frozen Fields (8) open, Ashen Wastes (9) nog dicht
@@ -26,8 +26,8 @@ await p.evaluate(() => localStorage.setItem('burcht-banier.veldenGewonnen', JSON
 await p.tap('#keuze-terug'); await p.tap('.keuze-kaart[data-id="standard"]'); await p.waitForTimeout(300);
 check('na zeven winsten: Frozen Fields open, Ashen Wastes dicht', await p.evaluate(() => !document.querySelector('.slag-tegel[data-veld="frost"]').classList.contains('dicht') && document.querySelector('.slag-tegel[data-veld="ashen"]').classList.contains('dicht')));
 check('gewonnen velden hebben een zegel', (await p.$$('.slag-gewonnen')).length === 7);
-await p.tap('.slag-tegel[data-veld="level3"]');
-check('dichte kaart zegt hoe je hem opent', /Win Ironmarsh/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)) && await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld !== 'level3'));
+await p.tap('.slag-tegel[data-veld="level4"]');
+check('dichte kaart zegt hoe je hem opent', /Win The Fen/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)) && await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld !== 'level4'));
 await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]');
 check('keuze zichtbaar', await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld === 'frost' && document.querySelector('.slag-zij .keuze-rij .nu').dataset.knop === 'zwaar'));
 await p.screenshot({ path: `${map}/9-standard.png` });
@@ -36,6 +36,12 @@ check('terug naar Modes', await p.evaluate(() => document.querySelectorAll('.keu
 await p.tap('.keuze-kaart[data-id="standard"]');
 await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]');
 await p.tap('#slag-start'); await p.waitForLoadState('load'); await wacht();
+// 0.159.0: eerst 10 seconden een laadscherm met een willekeurig verhaalbeeld en tegen wie je speelt
+const laad = await p.evaluate(() => ({ open: !document.getElementById('verhaalbeeld').hidden, tekst: document.getElementById('verhaalbeeld-tekst').textContent, beeld: document.getElementById('verhaalbeeld-plaat').getAttribute('src') || '' }));
+check('laadscherm met beeld en tekst', laad.open && /awaits you on The Frozen Fields/.test(laad.tekst), JSON.stringify(laad));
+await p.waitForTimeout(800); await p.screenshot({ path: `${map}/14-laadscherm.png` });
+await p.waitForFunction(() => document.getElementById('verhaalbeeld').hidden, null, { timeout: 20000 });
+check('laadscherm gaat vanzelf weg', true);
 let s = await p.evaluate(() => ({ m: window.spel.modus, l: window.spel.landschap && window.spel.landschap.sleutel, z: window.spel.kaart.zaad, titel: !document.getElementById('titelscherm').hidden }));
 check('Frozen Fields op Hard gestart', s.m.slagveld === 'frost' && s.m.profiel === 'zwaar' && s.l === 'sneeuw' && s.z === 44021 && !s.titel, JSON.stringify(s));
 await p.waitForTimeout(1500);
