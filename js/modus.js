@@ -56,6 +56,10 @@ export async function laadMissies() {
   const svData = await sv.json();
   m.slagvelden = svData.slagvelden;
   m.slagveldBot = svData.bot || {};   // 0.157.0: de bot van Standard per moeilijkheid
+  // De tegenstanders van Standard (0.158.0): de helden, elk met een eigen stijl.
+  const tg = await fetch('data/tegenstanders.json');
+  if (!tg.ok) throw new Error('Kon data/tegenstanders.json niet laden.');
+  m.tegenstanders = (await tg.json()).tegenstanders;
   return m;
 }
 
@@ -99,7 +103,10 @@ export function leesModus(missies) {
   if (m && m.soort === 'campagne' && missies.campagne.some((c) => c.id === m.missie && c.speelbaar)) return { soort: 'campagne', missie: m.missie };
   if (m && m.soort === 'vrij' && missies.profielen[m.profiel]) {
     // 0.154.0: Standard op een gekozen slagveld; zonder slagveld het oude vrij spel (oude opslag blijft werken).
-    if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld };
+    if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) {
+      const tegen = (missies.tegenstanders || []).some((t) => t.id === m.tegenstander) ? m.tegenstander : 'rood';
+      return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, tegenstander: tegen };
+    }
     return { soort: 'vrij', profiel: m.profiel };
   }
   return { soort: 'vrij', profiel: 'normaal' };

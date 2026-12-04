@@ -1880,3 +1880,11 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Wat de bot bouwde wordt bewaard en teruggezet. Openingsmelding in Standard aangepast.
 - Test: tests/bot157.mjs (9 goed: kaal begin, lijfwacht per moeilijkheid, werken en kazerne na 3 min, ring rond na 12 min op Normal, bewaren, Hard sneller dan Easy). standard154 57, menu149 17, test_stap17 22, test_stap15 21 (bekende wisselvallige).
 - Open: aanvalsgrootte groeit nog niet mee met het rijkere Hard (doel komt uit het profiel); niet echt tegen de bot gespeeld.
+
+## 0.158.0: Standard: kies je tegenstander (4 december 2026)
+- In het keuzescherm van Standard staat boven de slagvelden een rij portretten: The Red Lord (altijd open) en de zeven helden uit de heldenzaal (Folkert Brandt, Mechteld Sevenwinds, Lambrecht Cooper, Rutger the Mad, Aleid of Whirlward, The Executioner, The Raven Mage). Een held gaat open als je het level wint waarin hij in de heldenzaal komt (8 of 10). Rechts staat de stijl van de gekozen tegenstander. Elke tegenstander op elke moeilijkheid.
+- data/tegenstanders.json (nieuw): per tegenstander plan (bouwvolgorde: evenwicht, snel, muren, bouwer), bouwtempo, leger (soldatensoorten naar zijn campagnelevel), tempo, sterkte, eerste aanval, belegering. Sterkte en tempo vermenigvuldigen met die van het slagveld; de moeilijkheid komt erbovenop.
+- De rode koning krijgt het uiterlijk, het leven en (Mechteld) de boog van die heer uit de campagne. The Executioner en The Raven Mage staan zelf als baas naast de burcht (de koning is dan de gewone rode heer).
+- rood.js: vier bouwplannen (PLANNEN). Modus en bewaard Standard-spel onthouden de tegenstander; eindscherm "Victory over ...!".
+- Tests: tests/tegen158.mjs (31 goed: kiezen, slot per held, elke tegenstander laadt, eigen leger, held bij de burcht, koopt soldaten van zijn soort), standard154 57, bot157 9, menu149 17.
+- Stijlen en getallen door Claude, naar de campagne; af te stellen na echt spelen.

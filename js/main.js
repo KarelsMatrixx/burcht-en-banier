@@ -84,6 +84,9 @@ async function start() {
   const missie = modus.soort === 'campagne' ? missies.campagne.find((c) => c.id === modus.missie) : null;
   // 0.154.0: Standard op een slagveld uit data/slagvelden.json (kaartrecept, eigen zaad, landschap).
   const slagveld = !missie && modus.slagveld ? missies.slagvelden.find((v) => v.id === modus.slagveld) : null;
+  // 0.158.0: tegen wie je speelt in Standard (data/tegenstanders.json).
+  const tegenstander = slagveld ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
+  const tegenKoning = tegenstander && tegenstander.koning != null ? ((missies.campagne.find((c) => c.id === tegenstander.koning) || {}).rood || {}).koning || null : null;
 
   // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
   // wordt het level opgebouwd. De knop komt na minstens 10 seconden, en niet eerder dan dat alles klaar is.
@@ -126,7 +129,7 @@ async function start() {
   }
 
   // De rode koning is in de campagne de heer zelf: zijn kleding en wapen.
-  const heerKoning = missie && missie.rood && missie.rood.koning;
+  const heerKoning = (missie && missie.rood && missie.rood.koning) || tegenKoning;   // Standard: de koning ziet eruit als de gekozen tegenstander
   // Het landschap van dit level (versie 0.71.0): grondkleuren, bomen, rotsen, weer.
   // Alleen het uiterlijk; het spel zelf verandert niet.
   const landschapProfiel = await laadLandschap(missie ? missie.landschap : slagveld && slagveld.landschap);
@@ -204,7 +207,20 @@ async function start() {
   // Vrij spel of een missie: de regels van die modus over de gewone regels heen.
   // 0.157.0: in Standard is rood een bot met een lijfwacht rond zijn koning (zonder muren is hij anders in het begin te makkelijk).
   const botCfg = slagveld ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
-  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? { ...(slagveld.rood || {}), lijfwacht: { soort: 'ridder', aantal: botCfg.lijfwacht } } : null);   // 0.156.0: latere slagvelden hebben een sterker rood
+  // De tegenstander (0.158.0) legt zijn eigen stijl over het slagveld heen: sterkte en tempo vermenigvuldigen.
+  const standaardRood = () => {
+    const v = slagveld.rood || {}, t = (tegenstander && tegenstander.rood) || {};
+    const keer = (a, b) => (Number.isFinite(a) || Number.isFinite(b) ? Math.round(((a ?? 100) * (b ?? 100)) / 100) : undefined);
+    const eerste = [v.eersteAanval, t.eersteAanval].filter(Number.isFinite);
+    return {
+      ...v, ...t,
+      sterkte: keer(v.sterkte, t.sterkte), tempo: keer(v.tempo, t.tempo), eersteAanval: eerste.length ? Math.min(...eerste) : undefined,
+      lijfwacht: { soort: 'ridder', aantal: botCfg.lijfwacht },
+      ...(tegenKoning ? { koning: tegenKoning } : {}),
+      ...(tegenstander && tegenstander.held ? { helden: [tegenstander.held], ringGarnizoen: [] } : {}),
+    };
+  };
+  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? standaardRood() : null);   // 0.156.0: latere slagvelden hebben een sterker rood
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
   if (ontwerp && ontwerp.hoog) regels.strijd.roodMuurHoog = true;   // te hoog voor ladders
   // De proloog: geen winst of verlies, geen rode heer in zijn burcht (js/proloog.js).
@@ -324,7 +340,7 @@ async function start() {
     regels, kaart, bouwwerken, leger, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
-    bouwt: botCfg ? { inkomen: botCfg.inkomen, elke: botCfg.elke, ring: 5, begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
+    bouwt: botCfg ? { inkomen: botCfg.inkomen, elke: botCfg.elke * ((tegenstander && tegenstander.elke) || 1), plan: (tegenstander && tegenstander.plan) || 'evenwicht', ring: 5, begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
     opVerandering: bewaar,
@@ -1413,7 +1429,7 @@ async function start() {
         const nieuwWon = slagveld && !herladen ? veldGewonnen(slagveld.id) : false;
         const daarna = slagveld && slagveld.reeks ? missies.slagvelden.find((v) => v.reeks === slagveld.reeks + 1) : null;
         ui.toonEinde({
-          open: true, titel: slagveld ? `Victory on ${slagveld.naam}!` : 'Victory!', tekst: `The enemy king is defeated and yours still lives.${na}`, verder: true,
+          open: true, titel: slagveld ? (tegenstander && tegenstander.id !== 'rood' ? `Victory over ${tegenstander.naam}!` : `Victory on ${slagveld.naam}!`) : 'Victory!', tekst: `The enemy king is defeated and yours still lives.${na}`, verder: true,
           erbij: nieuwWon && daarna ? `New battlefield unlocked: ${daarna.naam}.` : '',
         });
       }
@@ -1434,7 +1450,7 @@ async function start() {
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
   // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
-  const modusNaam = missie ? missie.titel : `Standard: ${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
+  const modusNaam = missie ? missie.titel : `Standard: ${tegenstander && tegenstander.id !== 'rood' ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
   // sleutel = 'missie:N' of 'vrij:profiel'; of een modus-object (Standard: { soort: 'vrij', profiel, slagveld }).
@@ -1556,7 +1572,7 @@ async function start() {
     miniKaarten.set(v.id, doek);
     return doek;
   };
-  let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal';
+  let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal', keuzeTegen = 'rood';
   const veldDicht = (v) => veldIsDicht(v, missies.slagvelden, gewonnenNu());
   const dichtTekst = (v) => {
     if (v.level != null) return `Win ${v.naam} in The Search for Wessel to unlock this battlefield.`;
@@ -1568,25 +1584,30 @@ async function start() {
     keuzeTerugNaar = toonModes;
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
     const bewaard = standardBewaard();
-    if (bewaard) { keuzeVeld = bewaard.slagveld; keuzeMoeilijk = bewaard.profiel; }
+    if (bewaard) { keuzeVeld = bewaard.slagveld; keuzeMoeilijk = bewaard.profiel; keuzeTegen = bewaard.tegenstander || 'rood'; }
+    const naamTegen = (id) => (missies.tegenstanders.find((t) => t.id === id) || missies.tegenstanders[0]).naam;
     const naamVeld = (id) => (missies.slagvelden.find((v) => v.id === id) || { naam: 'a random battlefield' }).naam;
     ui.toonSlagveldKeuze({
       kop: 'Standard',
       // 0.155.0: kaarten uit de campagne gaan open als je dat level hebt gewonnen.
       velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v), dicht: veldDicht(v) ? dichtTekst(v) : null, gewonnen: veldenGewonnen().includes(v.id) })), { id: 'random', naam: 'Random', willekeurig: true }],
       moeilijk: MOEILIJK.map((p, i) => ({ id: p, tekst: missies.profielen[p].naam, zwaarden: i + 1 })),
+      // 0.158.0: tegen wie: de helden gaan open met de campagne (zelfde level als in de heldenzaal).
+      tegenstanders: missies.tegenstanders.map((t) => ({ id: t.id, naam: t.naam, portret: t.portret, stijl: t.stijl,
+        dicht: t.open != null && !gewonnenNu().includes(t.open) ? `Win ${(missies.campagne.find((c) => c.id === t.open) || {}).naam || `level ${t.open}`} in The Search for Wessel to fight ${t.naam}.` : null })),
+      tegen: keuzeTegen,
       veld: keuzeVeld, moeilijkheid: keuzeMoeilijk,
-      verder: bewaard ? `Continue: ${naamVeld(bewaard.slagveld)}, ${missies.profielen[bewaard.profiel].naam}` : null,
-      opKies: (veld, moeilijk) => { keuzeVeld = veld; keuzeMoeilijk = moeilijk; },
+      verder: bewaard ? `Continue: ${naamTegen(bewaard.tegenstander)}, ${naamVeld(bewaard.slagveld)}, ${missies.profielen[bewaard.profiel].naam}` : null,
+      opKies: (veld, moeilijk, tegen) => { keuzeVeld = veld; keuzeMoeilijk = moeilijk; if (tegen) keuzeTegen = tegen; },
       opStart: () => {
         const open = missies.slagvelden.filter((v) => !veldDicht(v));
         const veld = keuzeVeld === 'random' ? open[Math.floor(Math.random() * open.length)].id : keuzeVeld;
-        kiesModus({ soort: 'vrij', profiel: keuzeMoeilijk, slagveld: veld }, { nieuwStandard: true });
+        kiesModus({ soort: 'vrij', profiel: keuzeMoeilijk, slagveld: veld, tegenstander: keuzeTegen }, { nieuwStandard: true });
       },
       opVerder: () => {
         const b = standardBewaard();
         if (!b) return;
-        if (!missie && modus.slagveld === b.slagveld && modus.profiel === b.profiel) { sluitTitel(); return; }   // dit potje loopt al
+        if (!missie && modus.slagveld === b.slagveld && modus.profiel === b.profiel && modus.tegenstander === (b.tegenstander || 'rood')) { sluitTitel(); return; }   // dit potje loopt al
         kiesModus(b);
       },
     });
