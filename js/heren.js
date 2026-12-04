@@ -24,7 +24,7 @@
 //   - zachte schaduw met gouden ring: zo herken je een heer zonder kroon
 //   - licht van rechts, zoals in de rest van het spel
 
-import { tekenBeul, tekenRavenmagier } from './soldaten.js';
+import { tekenBeul, tekenRavenmagier, tekenRuiterHeld } from './soldaten.js';
 
 const SCHERPTE = 2;
 const B = 76;
@@ -794,6 +794,145 @@ function aleid(ctx, houding, beeld) {
   }
 }
 
+// ---------- Winkelhelden (0.156.0, Store): Odila, Dirk en Morwen. Naar de Gemini-beelden van Karel.
+// Zuster Odila: lang crèmekleurig habijt, witte kap, leren tas, een koperen lantaarn die gloeit.
+function odila(ctx, houding, beeld) {
+  const huid = '#ecc9b0';
+  const room = '#e6d8bc', roomD = '#c9b893', roomL = '#f4ead4', kap = '#f6f0e2';
+  const vecht = houding !== 'lopen';
+  const wip = !vecht && beeld % 2 ? -0.6 : 0;
+  const pas = vecht ? 0.8 : [0, 1.1, 0, -1.1][beeld];
+  const mx = 13;
+  // sluier op de rug
+  vlak(ctx, [[mx - 4.4, 10 + wip], [mx + 3, 10 + wip], [mx + 1.4, 26 + wip], [mx - 6.4, 25 + wip]], roomD);
+  // schoenen onder het habijt
+  ovaal(ctx, mx - 2 - pas * 0.6, 33.4, 1.8, 0.9, '#6b5038');
+  ovaal(ctx, mx + 2 + pas * 0.6, 33.4, 1.8, 0.9, '#7a5c40');
+  // habijt tot de voeten, breed onderaan
+  vlak(ctx, [[mx - 4.6, 16.6 + wip], [mx + 4.6, 16.6 + wip], [mx + 6.6, 33], [mx - 6.8, 33]], room);
+  vlak(ctx, [[mx - 4.6, 16.6 + wip], [mx - 2.2, 16.6 + wip], [mx - 3.6, 33], [mx - 6.8, 33]], 'rgba(0,0,0,0.13)');
+  vlak(ctx, [[mx + 2.6, 16.8 + wip], [mx + 4.6, 16.6 + wip], [mx + 6.6, 33], [mx + 4, 33]], 'rgba(255,255,255,0.18)');
+  for (const dx of [-2.6, 0.4, 3]) lijn(ctx, mx + dx * 0.7, 25 + wip, mx + dx, 32.6, 'rgba(120,96,60,0.35)', 0.4);
+  // koord om het middel in teamkleur
+  lijn(ctx, mx - 4.9, 24 + wip, mx + 5.1, 24 + wip, ROOD, 0.9);
+  lijn(ctx, mx - 1.4, 24 + wip, mx - 2, 28.4 + wip, ROOD, 0.6);
+  // leren tas met verband, riem schuin over de borst
+  lijn(ctx, mx + 4.2, 17.4 + wip, mx - 3.4, 24.6 + wip, '#6b4528', 0.9);
+  vlak(ctx, [[mx - 6, 23.4 + wip], [mx - 1.6, 23.4 + wip], [mx - 1.8, 27.6 + wip], [mx - 5.8, 27.6 + wip]], '#7a4e2c');
+  blok(ctx, mx - 6, 23.4 + wip, 4.4, 1.3, '#5c3a20');
+  blok(ctx, mx - 5.4, 25.6 + wip, 3.2, 0.8, '#efe6d2');
+  // brede witte kraag (scapulier) over de schouders
+  vlak(ctx, [[mx - 5.6, 18.2 + wip], [mx - 3, 15.2 + wip], [mx + 3, 15.2 + wip], [mx + 5.6, 18.2 + wip], [mx + 2.6, 20.6 + wip], [mx - 2.6, 20.6 + wip]], kap);
+  vlak(ctx, [[mx - 5.6, 18.2 + wip], [mx - 3, 15.2 + wip], [mx - 1.4, 15.2 + wip], [mx - 2.6, 20.6 + wip]], 'rgba(0,0,0,0.08)');
+  // klein lantaarntje als speld
+  blok(ctx, mx - 0.5, 18.2 + wip, 1, 1.4, '#d8b24a');
+  // hoofd met witte kap
+  const hx = mx + 0.2, hy = 11.4 + wip;
+  hals(ctx, hx, hy, huid);
+  ovaal(ctx, hx, hy - 0.2, 4.9, 5.3, kap);
+  ovaal(ctx, hx - 1.8, hy + 0.4, 2.6, 4.6, 'rgba(0,0,0,0.08)');
+  gezicht(ctx, hx + 0.2, hy + 0.4, { huid, brauw: 'bezorgd', mond: 'lach', brauwKleur: '#8a7a6a' }, 3.1, 3.5);
+  ovaal(ctx, hx - 1.7, hy + 1.6, 0.8, 0.6, 'rgba(220,110,100,0.35)');
+  ovaal(ctx, hx + 2.1, hy + 1.6, 0.8, 0.6, 'rgba(220,110,100,0.35)');
+  blok(ctx, hx - 3.4, hy - 3.6, 7, 1.3, roomL);
+  lijn(ctx, hx - 3.3, hy - 2.2, hx - 3.9, hy, '#a6a6a6', 0.5);
+  // de lantaarn
+  const lantaarn = (x, y, groot) => {
+    const r = groot ? 1.3 : 1;
+    const g = ctx.createRadialGradient(x, y + 2.4, 0.3, x, y + 2.4, 7 * r);
+    g.addColorStop(0, 'rgba(255,226,140,0.75)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y + 2.4, 7 * r, 0, Math.PI * 2); ctx.fill();
+    lijn(ctx, x, y - 1, x, y + 0.4, '#8a6a2a', 0.6);
+    vlak(ctx, [[x - 1.6 * r, y + 0.6], [x + 1.6 * r, y + 0.6], [x + 1.9 * r, y + 4.6 * r], [x - 1.9 * r, y + 4.6 * r]], '#a87d2c');
+    blok(ctx, x - 1.2 * r, y + 1.2, 2.4 * r, 3 * r, '#ffe7a0');
+    blok(ctx, x - 0.2, y + 1.2, 0.4, 3 * r, 'rgba(120,80,20,0.5)');
+    blok(ctx, x - 2 * r, y + 4.4 * r, 4 * r, 0.8, '#7a5a1e');
+  };
+  if (houding === 'lopen') {
+    arm(ctx, mx + 4.6, 18.6 + wip, mx + 6.8, 22.6 + wip, room, 2.6);
+    hand(ctx, mx + 6.9, 22.8 + wip, huid, 1.3);
+    lantaarn(mx + 6.9, 22.4 + wip, false);
+    arm(ctx, mx - 4.6, 18.6 + wip, mx - 5.4, 23 + wip, roomD, 2.6);
+  } else if (houding === 'hoog') {
+    arm(ctx, mx + 4.4, 18.4, mx + 6.6, 9.6, room, 2.6);
+    hand(ctx, mx + 6.6, 9.4, huid, 1.3);
+    lantaarn(mx + 6.6, 9, true);
+    arm(ctx, mx - 4.6, 18.6, mx - 5.6, 22.4, roomD, 2.6);
+  } else {
+    arm(ctx, mx + 4.4, 18.4, mx + 9, 17.6, room, 2.6);
+    hand(ctx, mx + 9.2, 17.6, huid, 1.3);
+    lantaarn(mx + 9.4, 17.2, true);
+    arm(ctx, mx - 4.6, 18.6, mx - 5.6, 22.4, roomD, 2.6);
+  }
+}
+
+// Morwen Silverwake: lange nachtblauwe jurk met wijde mouwen en zilveren maantjes,
+// lang zilverwit haar, een zilveren diadeem en een bleke staf met een gloeiende maansteen.
+function morwen(ctx, houding, beeld) {
+  const huid = '#e8d6cc';
+  const blauw = '#1f2a4a', blauwD = '#151d36', blauwL = '#33426e', zilver = '#d9dde6', haar = '#e6e6ea';
+  const vecht = houding !== 'lopen';
+  const wip = !vecht && beeld % 2 ? -0.6 : 0;
+  const zwier = vecht ? 0 : [0, 0.9, 0, -0.9][beeld];
+  const mx = 13;
+  // lang haar op de rug
+  vlak(ctx, [[mx - 4.2, 9 + wip], [mx + 2.2, 9 + wip], [mx + 1, 25 + wip], [mx - 5.6 - zwier * 0.4, 24.6 + wip]], haar);
+  vlak(ctx, [[mx - 4.2, 9 + wip], [mx - 2, 9 + wip], [mx - 3.4, 24.8 + wip], [mx - 5.6 - zwier * 0.4, 24.6 + wip]], 'rgba(120,120,140,0.35)');
+  // jurk tot de grond
+  vlak(ctx, [[mx - 4, 16.6 + wip], [mx + 4, 16.6 + wip], [mx + 6 + zwier * 0.5, 33.4], [mx - 6.6 + zwier * 0.5, 33.4]], blauw);
+  vlak(ctx, [[mx - 4, 16.6 + wip], [mx - 1.8, 16.6 + wip], [mx - 3.4 + zwier * 0.5, 33.4], [mx - 6.6 + zwier * 0.5, 33.4]], blauwD);
+  vlak(ctx, [[mx + 2.2, 16.8 + wip], [mx + 4, 16.6 + wip], [mx + 6 + zwier * 0.5, 33.4], [mx + 3.4 + zwier * 0.5, 33.4]], blauwL);
+  // zilveren maantjes op de jurk
+  ctx.strokeStyle = zilver; ctx.lineWidth = 0.45;
+  for (const [dx, dy] of [[-3.4, 28], [0.6, 30.6], [3.6, 27], [-1.4, 24.4], [2.4, 22.4]]) { ctx.beginPath(); ctx.arc(mx + dx, dy + wip, 0.8, 0.6, Math.PI + 0.9); ctx.stroke(); }
+  // sjerp in teamkleur
+  lijn(ctx, mx - 4.2, 22.6 + wip, mx + 4.2, 22.6 + wip, ROOD, 0.9);
+  // V-hals en schouders
+  vlak(ctx, [[mx - 2, 16.8 + wip], [mx + 2, 16.8 + wip], [mx, 19.4 + wip]], tint(huid, -0.05));
+  // hoofd: bleek, smal, zilveren diadeem met maansikkel
+  const hx = mx + 0.2, hy = 11.2 + wip;
+  hals(ctx, hx, hy, huid);
+  ovaal(ctx, hx - 0.4, hy - 0.6, 4.3, 4.8, haar);
+  gezicht(ctx, hx, hy + 0.2, { huid, brauw: 'recht', mond: 'streng', ooglid: true, holte: true, brauwKleur: '#9a9aa6' }, 3, 3.7);
+  ovaal(ctx, hx, hy - 3.4, 3.8, 1.6, haar);
+  lijn(ctx, hx - 3.4, hy - 2.6, hx + 3.4, hy - 2.6, zilver, 0.6);
+  ctx.strokeStyle = '#f4f6fb'; ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.arc(hx, hy - 3.4, 0.9, 0.5, Math.PI + 0.5); ctx.stroke();
+  // wijde mouwen
+  const mouw = (ax, ay, bx, by, kleur) => {
+    lijn(ctx, ax, ay, bx, by, kleur, 3);
+    vlak(ctx, [[bx - 1.8, by - 0.6], [bx + 1.8, by - 0.6], [bx + 2.4, by + 3.4], [bx - 2.2, by + 3.6]], kleur);
+    ovaal(ctx, bx + 0.6, by + 2.4, 0.5, 0.5, zilver);
+  };
+  // de staf met maansteen
+  const staf = (x1, y1, x2, y2, gloed) => {
+    lijn(ctx, x1, y1, x2, y2, '#d9c8a8', 1);
+    lijn(ctx, x1, y1, x2, y2, 'rgba(255,255,255,0.35)', 0.35);
+    const g = ctx.createRadialGradient(x2, y2, 0.2, x2, y2, gloed);
+    g.addColorStop(0, 'rgba(235,242,255,0.95)'); g.addColorStop(0.4, 'rgba(190,210,255,0.5)'); g.addColorStop(1, 'rgba(170,190,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x2, y2, gloed, 0, Math.PI * 2); ctx.fill();
+    ovaal(ctx, x2, y2, 1.1, 1.1, '#f4f7ff');
+  };
+  if (houding === 'lopen') {
+    staf(mx + 6.4, 33, mx + 7.6, 6 + wip, 3);
+    mouw(mx + 4, 18.4 + wip, mx + 6.8, 20.6 + wip, blauwL);
+    hand(ctx, mx + 7, 20 + wip, huid, 1.2);
+    mouw(mx - 4, 18.4 + wip, mx - 5.6, 22.4 + wip, blauwD);
+  } else if (houding === 'hoog') {
+    staf(mx + 4.6, 30, mx + 8.6, 1.6, 5);
+    mouw(mx + 4, 18.4, mx + 7, 12.6, blauwL);
+    hand(ctx, mx + 7.2, 12.2, huid, 1.2);
+    mouw(mx - 4, 18.4, mx - 5.6, 22.4, blauwD);
+  } else {
+    staf(mx + 2, 26, mx + 15, 12.4, 5.5);
+    mouw(mx + 4, 18.4, mx + 8.6, 17, blauwL);
+    hand(ctx, mx + 8.8, 16.8, huid, 1.2);
+    mouw(mx - 4, 18.4, mx - 5.6, 22.4, blauwD);
+    ctx.strokeStyle = 'rgba(225,235,255,0.6)'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.arc(mx + 15, 12.4, 4, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
 // ---------- Everhard: schraal, stijf, grijze wollen mantel, ronde brilletjes, zegels, hellebaard
 function everhard(ctx, houding, beeld) {
   const huid = '#d8bda6';
@@ -1296,6 +1435,10 @@ export const HEREN = {
   hademar: { teken: hademar, brede: 12 },
   brandt: { teken: brandt, brede: 10.4 },
   aleid: { teken: aleid, brede: 10.6 },
+  // Winkelhelden (0.156.0)
+  odila: { teken: odila, brede: 10.4 },
+  morwen: { teken: morwen, brede: 10 },
+  dirk: { teken: (ctx, houding, beeld, def) => tekenRuiterHeld(ctx, houding, beeld, (def && def.accent) || ROOD), brede: 18, schaal: 1.25 },
   lambrecht: { teken: lambrecht, brede: 11.5 },
   everhard: { teken: everhard, brede: 11.2 },
   rutger: { teken: rutger, brede: 12 },

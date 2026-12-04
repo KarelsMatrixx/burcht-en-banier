@@ -1011,6 +1011,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (door && door.berserkTot > stapNr) hoeveel *= 2;
     if (doel.berserkTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel / 2));
     // Aleid (level 10, ook als held te koop): Schildmuur laat bijna alles afketsen, haar aura haalt een deel van de klap eraf.
+    // Morwen (Store, 0.156.0): Moonveil, schutters van de tegenstander kunnen niemand onder de sluier raken.
+    if (doel.sluierTot > stapNr && door && hoeveel > 0 && isSchutter(krijgVan(door))) return;
     if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
     else if (doel.auraTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.auraMinder || 0.2))));
     doel.leven -= hoeveel;
@@ -1282,6 +1284,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         raak(doel, Math.max(1, Math.round(k.def.windstoot.val * sterkteVan(e, k))), e);
         return;
       }
+      raak(doel, schade, e);
+      return;
+    }
+    if (k.def.maan) {
+      // Morwen (Store, 0.156.0): een straal maanlicht uit haar staf.
+      effect({ soort: 'pijl', wind: true, x1: e.x, y1: e.y, h1: 26 + (e.hoogte || 0), x2: doel.x, y2: doel.y, h2: 12 + (doel.hoogte || 0), duur: 200 + 35 * Math.hypot(doel.x - e.x, doel.y - e.y) });
       raak(doel, schade, e);
       return;
     }
@@ -2995,6 +3003,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       zetHouding(e, null);
       return;
     }
+    // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
+    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1);
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
     if (k.def.charge) {
       const afstand = Math.hypot(e.x - (k.lx === undefined ? e.x : k.lx), e.y - (k.ly === undefined ? e.y : k.ly));
@@ -3049,7 +3059,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       k.duw = 0;
     }
     if (k.doelwit && (k.doelwit.dood || verborgenVoor(k.doelwit, Math.hypot(k.doelwit.x - e.x, k.doelwit.y - e.y)))) k.doelwit = null;
-    if (k.def.sprong && springStap(e, k, anderen)) return;
+    if ((k.def.sprong || k.spr) && springStap(e, k, anderen)) return;
     if (--k.denk <= 0) {
       k.denk = DENK;
       denk(e, k, anderen);
@@ -3075,8 +3085,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Hij landt vlak voor hem, doet sprongschade (met een stoot om hem heen) en slaat daarna gewoon door.
   // Geeft true zolang hij in de lucht is (dan doet hij niets anders).
   function springStap(e, k, anderen) {
-    const s = k.def.sprong;
     const p = k.spr;
+    const s = (p && p.s) || k.def.sprong;   // 0.156.0: Dirks Thunder Charge geeft zijn eigen sprong mee
     if (p) {
       p.t++;
       const f = Math.min(1, p.t / p.duur);
@@ -3100,10 +3110,13 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       for (const a of slachtoffers.slice(0, 1 + (s.stootAantal || 3))) {
         if (a.dood) continue;
         raak(a, Math.max(1, Math.round(s.schade * sterkte * (a === doel ? 1 : 0.5))), e);
+        if (s.omver && !a.dood) { a.vastTot = stapNr + stappen(s.omver); effect({ soort: 'klap', x: a.x, y: a.y, h: (a.hoogte || 0) + 4, duur: 300 }); }
       }
-      k.sprongKlaar = stapNr + stappen(s.wacht);
+      if (s.omver) geluid.speel('cavalry_charge', { x: e.x, y: e.y });
+      if (!p.s) k.sprongKlaar = stapNr + stappen(s.wacht);
       return false;
     }
+    if (!s) return false;
     const doel = k.doelwit;
     if (!doel || doel.dood || !(doel.soldaat || doel.vijand) || e.opMuur || e.klimt || doel.opMuur || doel.hoogte || stapNr < (k.sprongKlaar || 0)) return false;
     if (e.team === SPELER && e.soldaat && e.soldaat.doel >= 0) return false;   // op bevel onderweg: niet springen
@@ -3606,6 +3619,24 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       for (const { s, max } of beschadigdBinnen(held.x, held.y, aura.bereik, 1)) s.leven = Math.min(max, s.leven + max * aura.herstelPerSeconde * 0.5);
       balkenBij();
     }
+    // Winkelhelden (0.156.0). Odila: eigen soldaten in de buurt genezen langzaam.
+    if (aura && aura.helingSoldaten) {
+      for (const m of lijstVan(held.team)) {
+        if (m.dood || m === held) continue;
+        const max = m.levenMax || krijgVan(m).def.leven || 0;
+        if (!max || m.leven >= max || Math.hypot(m.x - held.x, m.y - held.y) > aura.bereik) continue;
+        m.odilaRest = (m.odilaRest || 0) + max * aura.helingSoldaten * 0.5;
+        const erbij = Math.floor(m.odilaRest);
+        if (erbij > 0) { m.odilaRest -= erbij; m.leven = Math.min(max, m.leven + erbij); }
+      }
+    }
+    // Dirk: eigen ruiters in de buurt rijden sneller. Morwen: vijanden in de buurt lopen trager. Een seconde geldig.
+    if (aura && aura.ruiterSnelheid) {
+      for (const m of lijstVan(held.team)) if (!m.dood && m !== held && krijgVan(m).def.kazerne === 'stal' && Math.hypot(m.x - held.x, m.y - held.y) <= aura.bereik) { m.snelTot = stapNr + stappen(1); m.snelKeer = aura.ruiterSnelheid; }
+    }
+    if (aura && aura.vijandTraag) {
+      for (const v of vijandenBinnen(held.x, held.y, aura.bereik, held.team)) { v.traagTot = stapNr + stappen(1); v.traagKeer = aura.vijandTraag; }
+    }
   }
   // De ability van een held. Geeft een lege tekst als het lukte, anders de reden (de wachttijd loopt dan niet).
   function heldDaad(e) {
@@ -3692,6 +3723,50 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       wervelaars.add(e);
       effect({ soort: 'wervel', e, h: e.hoogte || 0, straal: a.straal, duur: a.duur * 1000 });
       geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
+    } else if (a.soort === 'heiligdom') {
+      // Odila (Store, 0.156.0): iedereen van jou binnen de straal geneest een deel van zijn leven.
+      const maten = lijstVan(e.team).filter((m) => !m.dood && Math.hypot(m.x - e.x, m.y - e.y) <= a.straal);
+      const gewond = maten.filter((m) => m.leven < (m.levenMax || krijgVan(m).def.leven || 0));
+      if (!gewond.length) return 'nobody nearby is wounded';
+      for (const m of gewond) { const max = m.levenMax || krijgVan(m).def.leven; m.leven = Math.min(max, m.leven + Math.ceil(max * a.deel)); }
+      gewond.slice(0, 14).forEach((m) => effect({ soort: 'vonken', x: m.x, y: m.y, h: 14, duur: 1000 }));
+      geluid.speel('heal', { x: e.x, y: e.y });
+    } else if (a.soort === 'donderstoot') {
+      // Dirk (Store, 0.156.0): hij stormt op zijn doel af (de sprong van de berserker, laag over de grond)
+      // en wie bij de landing binnen de straal staat, gaat even omver.
+      if (e.opMuur || e.klimt || k.spr) return 'he cannot charge from here';
+      let doel = k.doelwit && !k.doelwit.dood && k.doelwit.team !== e.team && !k.doelwit.opMuur && Math.hypot(k.doelwit.x - e.x, k.doelwit.y - e.y) <= a.bereik ? k.doelwit : null;
+      if (!doel) {
+        let min = Infinity;
+        for (const v of vijandenBinnen(e.x, e.y, a.bereik, e.team)) { if (v.opMuur || v.hoogte) continue; const d = Math.hypot(v.x - e.x, v.y - e.y); if (d < min) { min = d; doel = v; } }
+      }
+      if (!doel) return 'no enemy within reach';
+      const ver = Math.max(0.01, Math.hypot(doel.x - e.x, doel.y - e.y));
+      let gelukt = false;
+      for (const af of [1.1, 0.8, 1.6]) {
+        const x1 = doel.x - (doel.x - e.x) / ver * af;
+        const y1 = doel.y - (doel.y - e.y) / ver * af;
+        const vx = Math.floor(x1), vy = Math.floor(y1);
+        if (wegvinder.isMuur(vx, vy, e.team) || !wegvinder.isVrij(vx, vy, e.team)) continue;
+        if (e.pad) zetPad(e, null);
+        kijkNaar(e, x1, y1);
+        zetHouding(e, 'sla');
+        e.pose = 0;
+        k.doelwit = doel;
+        k.spr = { x0: e.x, y0: e.y, x1, y1, t: 0, duur: Math.max(2, stappen(0.15 + ver * 0.06)), doel, s: { schade: a.schade, hoogte: 3, stoot: a.straal, stootAantal: 12, omver: a.duur } };
+        rook(e.x, e.y);
+        geluid.speel('cavalry_charge', { x: e.x, y: e.y });
+        gelukt = true;
+        break;
+      }
+      if (!gelukt) return 'no room to charge';
+    } else if (a.soort === 'maansluier') {
+      // Morwen (Store, 0.156.0): schutters van de tegenstander kunnen een paar seconden niemand van jou in de buurt raken.
+      const maten = lijstVan(e.team).filter((m) => !m.dood && Math.hypot(m.x - e.x, m.y - e.y) <= a.straal);
+      for (const m of maten) m.sluierTot = stapNr + stappen(a.duur);
+      effect({ soort: 'inslag', x: e.x, y: e.y, h: e.hoogte || 0, straal: a.straal, duur: 1200 });
+      maten.slice(0, 14).forEach((m) => effect({ soort: 'vonken', x: m.x, y: m.y, h: 18, duur: a.duur * 1000 }));
+      geluid.speel('heal', { x: e.x, y: e.y });
     } else if (a.soort === 'bliksemstorm') {
       // De Ravenmagiër (level 10): bliksem uit de lucht op zijn doelwit en iedereen binnen de straal.
       const r = bereikVan(e, k) + 1;
@@ -4149,7 +4224,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak), ballistaPlekOk: (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), SPELER) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
     // Voor de tests: hoeveel harder deze soldaat slaat (vaandel van koning of banierdrager).
     sterkteVan: (e) => sterkteVan(e, krijgVan(e)),
-    heldDaad, heldStand, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
+    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
     bouwSchade: (vak) => { const s = schade.get(vak); return s ? { leven: s.leven, max: maxLeven(s.soort, s.van, vak) } : null; },
     bereikVan: (e) => bereikVan(e, krijgVan(e)),
     maakVijand,   // voor de tests (saboteur, 0.124.3)

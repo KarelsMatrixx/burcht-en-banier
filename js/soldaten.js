@@ -870,9 +870,13 @@ function steenwachter(def) {
 // de tabbaard, de pluim en het schild. Groter dan een gewone ridder: het canvas laat
 // ruimte voor het paard (tot x = 31 rechts en x = -1 links van het midden).
 function ruiter(def, zonder = false) {
-  const K = def.kleur;
-  const VACHT = '#7a4e2c', VD = '#4e3018', MAAN = '#2a1a10', HOEF = '#1c130b';
-  const teken = (ctx, houding, beeld) => {
+  return pakket(ruiterTeken(def.kleur, { zonder }), { sla: [['hoog', 0], ['slag', 0]] });
+}
+// 0.156.0: dezelfde tekening voor held Dirk Stormhoof (Store): appelgrauw paard, blootshoofds met koperrood haar, lans.
+export function tekenRuiterHeld(ctx, houding, beeld, kleur) { ruiterTeken(kleur, { held: true })(ctx, houding, beeld); }
+function ruiterTeken(K, { zonder = false, held = false } = {}) {
+  const VACHT = held ? '#9aa0a6' : '#7a4e2c', VD = held ? '#6f747a' : '#4e3018', MAAN = held ? '#d8dade' : '#2a1a10', HOEF = '#1c130b';
+  return (ctx, houding, beeld) => {
     const vecht = houding !== 'lopen';
     const slag = houding === 'slag';
     const wip = !vecht && beeld % 2 ? -1 : 0;
@@ -888,6 +892,7 @@ function ruiter(def, zonder = false) {
     ovaal(ctx, mx + 1, 24.6 + wip, 10.6, 5.5, VACHT);
     ovaal(ctx, mx + 1.4, 22.2 + wip, 8.6, 2.2, tint(VACHT, 0.2));
     ovaal(ctx, mx + 1, 28 + wip, 8.6, 1.5, tint(VACHT, -0.22));
+    if (held) for (const [dx, dy] of [[-5, 23], [-2, 26], [1.4, 23.4], [4.6, 26.2], [6.8, 23], [-6.6, 26]]) ovaal(ctx, mx + dx, dy + wip, 1.1, 0.7, 'rgba(70,74,80,0.45)');
     // nabije benen
     been(mx + 9, mx + 9 - pas * 2.2, VACHT);
     been(mx - 3.6, mx - 3.6 + pas * 2.2, VACHT);
@@ -905,6 +910,40 @@ function ruiter(def, zonder = false) {
     ovaal(ctx, mx, 19.8 + wip, 4.4, 1.7, '#5a3a20');
     if (zonder) return;
     // ruiter: been, romp met tabbaard, schild, hoofd met helm en pluim
+    if (held) {
+      // Dirk: been in de stijgbeugel, donker harnas met grijze cape, koperrood haar en baard, lans
+      const STAALD = '#5d636c';
+      vlak(ctx, [[mx - 3.8, 11 + wip], [mx + 2, 11 + wip], [mx - 2 - pas * 0.3, 22 + wip], [mx - 7.4 - pas * 0.3, 21 + wip]], '#5f666c');
+      lijn(ctx, mx - 0.6, 19 + wip, mx + 2.4, 26 + wip, STAALD, 2.3);
+      ovaal(ctx, mx + 2.8, 26.6 + wip, 1.5, 0.9, '#3a2a1c');
+      lichtBlok(ctx, mx - 3.6, 10.4 + wip, 7.2, 9.8, STAALD, 0.25);
+      blok(ctx, mx - 3.6, 17.4 + wip, 7.2, 1.2, K);
+      vlak(ctx, [[mx - 1.2, 12.6 + wip], [mx + 0.6, 12.6 + wip], [mx - 0.4, 14.6 + wip], [mx + 1, 14.6 + wip], [mx - 1, 16.8 + wip], [mx - 0.2, 14.9 + wip], [mx - 1.4, 14.9 + wip]], '#e6e9ee');
+      ovaal(ctx, mx - 3.4, 11.4 + wip, 2.2, 1.6, '#6f747a');
+      ovaal(ctx, mx + 3.4, 11.4 + wip, 2.2, 1.6, '#8a9098');
+      // hoofd
+      const hx = mx + 0.2, hy = 6.8 + wip;
+      ovaal(ctx, hx, hy, 3.2, 3.5, '#e2b896');
+      ovaal(ctx, hx - 1.4, hy + 0.3, 1.6, 3, 'rgba(0,0,0,0.12)');
+      ovaal(ctx, hx + 1.4, hy - 0.2, 0.45, 0.45, '#2a1b12');
+      ovaal(ctx, hx - 0.8, hy - 0.2, 0.45, 0.45, '#2a1b12');
+      ovaal(ctx, hx + 0.2, hy + 2.4, 2.8, 1.6, '#b4552a');
+      ctx.strokeStyle = '#f4ead8'; ctx.lineWidth = 0.45; ctx.beginPath(); ctx.arc(hx + 0.4, hy + 1.6, 1, 0.2, Math.PI - 0.3); ctx.stroke();
+      ovaal(ctx, hx - 0.4, hy - 2.6, 3.6, 1.9, '#c0622e');
+      for (const [dx, dy] of [[-3.4, -1.2], [-2, -3.6], [1.2, -3.8], [3, -2.2]]) ovaal(ctx, hx + dx, hy + dy, 1.2, 0.9, '#d0743a');
+      // lans
+      let lx, ly, px, py;
+      if (!vecht) { lx = mx + 4.6; ly = 13.4 + wip; px = mx + 7.4; py = -5 + wip; }
+      else if (slag) { lx = mx + 5; ly = 15.4; px = mx + 27; py = 17; }
+      else { lx = mx + 4.4; ly = 12.6; px = mx + 14; py = -4; }
+      const d = Math.hypot(px - lx, py - ly), ux = (px - lx) / d, uy = (py - ly) / d;
+      lijn(ctx, lx - ux * 6, ly - uy * 6, px, py, '#7a5532', 1.2);
+      vlak(ctx, [[px, py], [px - ux * 3.2 - uy * 1, py - uy * 3.2 + ux * 1], [px - ux * 3.2 + uy * 1, py - uy * 3.2 - ux * 1]], '#dfe3e8');
+      vlak(ctx, [[lx + ux * 7, ly + uy * 7], [lx + ux * 10, ly + uy * 10], [lx + ux * 8.5 - uy * 2.6, ly + uy * 8.5 + ux * 2.6]], '#8a9098');
+      lijn(ctx, mx + 2.6, 12.6 + wip, lx, ly, STAALD, 2);
+      hand(ctx, lx, ly, '#8a9098', 1.3);
+      return;
+    }
     lijn(ctx, mx - 0.6, 19 + wip, mx + 2.4, 26 + wip, STAAL, 2.3);
     ovaal(ctx, mx + 2.8, 26.6 + wip, 1.5, 0.9, '#5a4126');
     lichtBlok(ctx, mx - 3.6, 10.4 + wip, 7.2, 9.8, STAAL, 0.25);
@@ -927,7 +966,6 @@ function ruiter(def, zonder = false) {
     lijn(ctx, hx - 1.6 * (ty - hy) / 12, hy + 1.6 * (tx - hx) / 12, hx + 1.6 * (ty - hy) / 12, hy - 1.6 * (tx - hx) / 12, '#d8b24a', 1.2);
     hand(ctx, hx, hy, HUID, 1.3);
   };
-  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
 }
 
 // ------------------------------------------------------------------ windzanger

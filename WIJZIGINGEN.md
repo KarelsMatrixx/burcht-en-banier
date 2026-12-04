@@ -1,4 +1,4 @@
-## 0.156.3: Wessel Young kan niet dood en doet geen schade (4 december 2026)
+## 0.158.1: Wessel Young kan niet dood en doet geen schade (4 december 2026)
 - Wessel Young is onkwetsbaar: geen klap, pijl of ander geweld haalt nog leven van hem af, dus hij sneuvelt nooit en hoeft niet terug te komen na 3 minuten. Hij doet zelf ook geen schade meer, niet aan soldaten en niet aan bouwwerken (schade 0, vlaggen onkwetsbaar en geenSchade in data/economie.json).
 - Tekst in de kazerne bij de held aangepast: "A little boy who cannot be killed and cannot hurt anyone", en bij Life staat nu "Cannot die".
 - Zijn aura (50 procent minder schade binnen 6 tegels) en Plea for Peace blijven gelijk. Engelse teksten na te lezen.
@@ -1892,3 +1892,13 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Campagnekaarten houden hun weer in Standard (sneeuw, regen, mist, as komen uit het landschap van het level).
 - Victory-tekst in Standard: "the enemy king" in plaats van "the red king".
 - Test standard154: 57 goed.
+
+## 0.158.0 (4 december 2026): winkelhelden Odila, Dirk en Morwen speelbaar
+- Drie helden uit de Store staan in de Hall of Heroes, alleen als je ze in de Store hebt gekocht (`winkel` in economie.json, filter in main.js). Voor goud op te roepen, zoals de andere helden.
+- Odila (1000 goud): eigen soldaten binnen 5 tegels genezen 0,8% per seconde (aura `helingSoldaten`); Sanctuary (120 s): iedereen van jou binnen 5 tegels 30% leven erbij.
+- Dirk (1500 goud), te paard: snelste held, charge (eerste klap na 5 tegels dubbel), kan niet klimmen; ruiters binnen 5 tegels 15% sneller (`ruiterSnelheid`); Thunder Charge (75 s): stormt tot 7 tegels naar zijn doel (de sprong van de berserker, laag) en wie binnen 2 tegels staat gaat 2 s omver.
+- Morwen (1750 goud): schiet maanlicht (bereik 7); vijanden binnen 4 tegels lopen 15% trager (`vijandTraag`, e.loopKeer in eenheden.js); Moonveil (120 s): 5 s lang kunnen schutters niemand van jou binnen 5 tegels raken.
+- Figuren in js/heren.js (odila, morwen) en js/soldaten.js (tekenRuiterHeld: appelgrauw paard, koperrood haar, lans).
+- Knop "Buy" laat Sister, Sir en Master weg. In de Store staat bij een gekochte held "Ready in your Hall of Heroes".
+- Alle waarden zijn startwaarden van Claude, na te lezen.
+- Test: tests/winkelhelden156.mjs (17).
