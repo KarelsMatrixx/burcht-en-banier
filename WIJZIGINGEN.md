@@ -1832,7 +1832,16 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Echte laadschermen: kies je een level, dan herlaadt het spel meteen en wordt het level achter het verhaalbeeld opgebouwd. "Continue to level" komt na minstens 10 s en niet voor alles klaar is; daarna begint het level direct. Gevolg op de iPhone: na het herladen is de muziek pas te horen na een tik ("Tap anywhere for music").
 - Uitzoomen: op elke kaart kun je uitzoomen tot de hele kaart in beeld is (camera.js zoomMin). Onder zoom 0,4 tekent de grond met de lichte stukken (canvasgeheugen iPhone). Het weer blijft zichtbaar.
 - Geluid ver uitgezoomd: wind en regen ("weer": true in data/geluiden.json) blijven klinken; de spelmuziek (rust) van 0,55 naar 0,8.
-## 0.152.0 (4 december 2026): goud, diamanten en de Store (gebouwd als 0.150.0 op branch winkel-0.150)
+
+## 0.152.0: Gemini-beelden voor de menukaarten en een nieuwe levelkaart (4 december 2026)
+- Kaartbeelden van Karel (Gemini): Age of the Lion en Rivers of Silver (beelden/campagnes/*.webp), Standard en Endless (beelden/modes/*.webp). The Search for Wessel houdt het verhaalbeeld van level 1 (Karels keuze). Voorlopige SVG's weg.
+- Nieuwe levelkaart (beelden/levelkaart.webp, 2560 x 1085, opgeschaald uit 1024 x 434): namen staan in het schilderij, dus het spel zet geen namen meer (levelkaart.json `namen: false`). Punten iets kleiner (`straal: 50`) en naast de plekken gezet (campagne.json `punt`). Geen gouden weg en geen brug meer: de weg op dit schilderij vertakt; voortgang zie je aan de vinkjes. Geen vaste uitlegplank meer onderin (dekte The Fen af).
+- Tests: menu149 17 goed, kaart31 aangepast 15 goed, menu19 22 goed (1 bekende).
+
+## 0.152.0 (vervolg): mooiere knoppen voor de moeilijkheid (4 december 2026)
+- Easy, Normal en Hard bij Standard: houten plaatjes met gouden rand en klinknagels, met 1, 2 of 3 zwaardjes; het lopende spel blauw met gouden gloed.
+- Tekst: "the enemy" in plaats van "a red lord" (kaart Standard, doel in Standard) en "enemy waves" bij Endless (Karels wens).
+## 0.153.0 (4 december 2026): goud, diamanten en de Store (gebouwd als 0.150.0 op branch winkel-0.150)
 - Nieuw: js/schatkist.js (goud en diamanten buiten de levels, localStorage `burcht-banier.schatkist`) en js/winkel.js (Store-scherm, tellers op het beginscherm, buit in het eindvenster).
 - Beloning per gewonnen campagnelevel: proloog 100 goud en 2 diamanten; level N (1 t/m 9) 150 + 50N goud en 3 diamanten; level 10 1000 goud en 15 + 25 diamanten. Opnieuw winnen: een kwart van het goud, geen diamanten. Een gewonnen stand herladen betaalt niet opnieuw (`buitUit` in de bewaarde stand).
 - Store: tabs Heroes (zes winkelhelden te koop voor diamanten, met bevestigtik), King, Banners, Army, Castle (Coming soon) en Treasury (pakketten voor echt geld, werkt nog niet).

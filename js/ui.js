@@ -698,7 +698,17 @@ export function maakUi() {
           for (const b of k.knoppen) {
             const knop = document.createElement('button');
             knop.type = 'button';
-            knop.textContent = b.tekst;
+            const woord = document.createElement('span');
+            woord.className = 'keuze-woord';
+            woord.textContent = b.tekst;
+            knop.appendChild(woord);
+            if (b.zwaarden) {   // 0.150.1: moeilijkheid als zwaardjes onder het woord
+              const rij = document.createElement('span');
+              rij.className = 'keuze-zwaarden';
+              for (let z = 0; z < 3; z++) { const zw = document.createElement('i'); if (z >= b.zwaarden) zw.className = 'uit'; rij.appendChild(zw); }
+              knop.appendChild(rij);
+            }
+            knop.setAttribute('aria-label', b.tekst);
             knop.dataset.knop = b.id;
             if (b.nu) knop.classList.add('nu');
             rij.appendChild(knop);
@@ -740,11 +750,13 @@ export function maakUi() {
         if (tekstInhoud !== undefined) n.textContent = tekstInhoud;
         return n;
       };
-      const R = 62;   // straal van een punt
+      const R = kaartdata.straal || 62;   // straal van een punt
       const KLEUR = { open: '#e0b94a', gewonnen: '#6ea65a', dicht: '#8b8b82', later: '#8b8b82', nu: '#c8372b' };
 
       // De brug over de kloof: de weg is daar op het schilderij onderbroken.
       // Hij steekt aan beide kanten een stuk over de rand, zodat je hem ook ziet naast het portret.
+      // 0.150.0: alleen als de kaart een brug en een route heeft (de nieuwe kaart niet).
+      if (kaartdata.brug) {
       const [ax, ay] = [kaartdata.brug.van[0] * B, kaartdata.brug.van[1] * H];
       const [cx, cy] = [kaartdata.brug.naar[0] * B, kaartdata.brug.naar[1] * H];
       const kaal = Math.hypot(cx - ax, cy - ay);
@@ -761,8 +773,10 @@ export function maakUi() {
       brug.appendChild(maak('rect', { x: -10, y: 25, width: lengte + 20, height: 9, rx: 4, class: 'brug-leuning' }));
       for (const [k, y] of [[-10, -34], [lengte + 4, -34], [-10, 25], [lengte + 4, 25]]) brug.appendChild(maak('rect', { x: k, y: y - 5, width: 12, height: 19, rx: 3, class: 'brug-paal' }));
       svg.appendChild(brug);
+      }
 
       // De weg kleurt goud tot het laatst gewonnen level (ook als je de proloog oversloeg).
+      if (kaartdata.route) {
       const route = kaartdata.route.map(([x, y]) => `${(x * B).toFixed(1)} ${(y * H).toFixed(1)}`).join(' L ');
       let tot = 0;
       for (let i = 0; i + 1 < levels.length; i++) {
@@ -773,6 +787,7 @@ export function maakUi() {
         for (const klasse of ['weg-rand', 'weg-goud']) {
           svg.appendChild(maak('path', { d: `M ${route}`, class: klasse, pathLength: 1000, 'stroke-dasharray': `${Math.round(tot * 1000)} 1001` }));
         }
+      }
       }
 
       const defs = maak('defs', {});
@@ -802,7 +817,7 @@ export function maakUi() {
           groep.appendChild(zegel);
         }
         // De naam staat onder het punt; bij Grauwvoort erboven, want onder zit Witte Dijk dichtbij.
-        groep.appendChild(maak('text', { x, y: l.id === 7 ? y - R - 22 : y + R + 46, class: 'naam' }, l.naam));
+        if (kaartdata.namen !== false) groep.appendChild(maak('text', { x, y: l.id === 7 ? y - R - 22 : y + R + 46, class: 'naam' }, l.naam));   // de nieuwe kaart heeft de namen al in het schilderij
         svg.appendChild(groep);
       }
       svg.addEventListener('click', (e) => {

@@ -1842,15 +1842,37 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .keuze-slot { position: absolute; z-index: 2; left: 50%; top: 50%; width: 18px; height: 14px; transform: translate(-50%, -20%); border-radius: 3px; background: #f3d37a; }
 .keuze-slot::before { content: ''; position: absolute; left: 3px; top: -10px; width: 8px; height: 9px; border: 3px solid #f3d37a; border-bottom: 0; border-radius: 7px 7px 0 0; }
 /* Knoppen in een kaart (de moeilijkheid bij Standard). */
-.keuze-rij { display: flex; gap: 5px; justify-content: center; padding: 0 8px 10px; }
+.keuze-rij { display: flex; gap: 6px; justify-content: center; padding: 2px 10px 12px; }
+/* 0.150.1: de moeilijkheid als kleine houten platen met gouden rand en klinknagels, met zwaardjes. */
 .keuze-rij button {
-  min-width: 0; min-height: 34px; flex: 1 1 0; padding: 0 4px;
-  font: 700 clamp(10px, calc(1.3 * var(--vw)), 12px)/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.04em; text-transform: uppercase;
-  color: #f7ecd0; background: linear-gradient(180deg, #6a4524, #3b2410); border: 2px solid #c9a24a; border-radius: 6px;
-  box-shadow: 0 0 0 1px #1f1207, 0 2px 3px #0009; text-shadow: 0 1px 0 #000;
+  --nagel: radial-gradient(circle, #f3d37a 0 1.6px, #7a5a1c 2.2px, transparent 2.8px);
+  min-width: 0; min-height: 0; flex: 1 1 0; height: 54px; padding: 0 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  background:
+    var(--nagel) 4px 4px / 8px 8px no-repeat, var(--nagel) calc(100% - 4px) 4px / 8px 8px no-repeat,
+    var(--nagel) 4px calc(100% - 4px) / 8px 8px no-repeat, var(--nagel) calc(100% - 4px) calc(100% - 4px) / 8px 8px no-repeat,
+    repeating-linear-gradient(178deg, transparent 0 6px, rgba(0, 0, 0, 0.14) 6px 7px, transparent 7px 11px),
+    linear-gradient(180deg, #74492a 0%, #5a3820 45%, #3b2412 100%);
+  border: 2px solid #c9a24a; border-radius: 7px;
+  box-shadow: 0 0 0 1px #1f1207, inset 0 0 0 1px #1f1207, inset 0 1px 0 2px rgba(255, 225, 160, 0.12), 0 3px 5px #000b;
+  color: #f7ecd0; text-shadow: 0 2px 0 #000a, 0 0 5px #000a;
 }
-.keuze-rij button.nu { background: linear-gradient(180deg, #2c4a8c, #1b2f5c); }
-.keuze-rij button:active { filter: brightness(0.85); transform: translateY(1px); }
+.keuze-rij button.nu {
+  background:
+    var(--nagel) 4px 4px / 8px 8px no-repeat, var(--nagel) calc(100% - 4px) 4px / 8px 8px no-repeat,
+    var(--nagel) 4px calc(100% - 4px) / 8px 8px no-repeat, var(--nagel) calc(100% - 4px) calc(100% - 4px) / 8px 8px no-repeat,
+    linear-gradient(180deg, #3a66b8 0%, #24478c 50%, #18315f 100%);
+  box-shadow: 0 0 0 1px #1f1207, inset 0 0 0 1px #0b1a3a, inset 0 1px 0 2px rgba(200, 220, 255, 0.15), 0 0 10px rgba(243, 211, 122, 0.45), 0 3px 5px #000b;
+}
+.keuze-woord { font: 700 clamp(11px, calc(1.45 * var(--vw)), 13px)/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.keuze-zwaarden { display: flex; gap: 3px; }
+.keuze-zwaarden i {
+  display: block; width: 14px; height: 14px;
+  background: url('../beelden/hud/zwaard.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 #000);
+}
+.keuze-zwaarden i.uit { opacity: 0.25; filter: grayscale(1) brightness(0.6); }
+.keuze-rij button:active { filter: brightness(0.82); transform: translateY(1px); }
 #keuze-tekst {
   position: absolute; bottom: max(6px, var(--sa-bottom)); left: 50%; transform: translateX(-50%); z-index: 2;
   width: max-content; max-width: calc(86 * var(--vw)); padding: 6px 20px; text-align: center;
