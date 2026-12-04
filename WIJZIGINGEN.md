@@ -1870,3 +1870,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - De rode burcht is daar de gewone van Standard, niet die van het level. White Dike (geen eilanden), Mourngate en Mournkeep (geen nest op het meer) krijgen een `aanpassing`, anders kan niemand de overkant bereiken.
 - Het raster scrolt; boven en onder loopt het zacht weg.
 - Test standard154: 50 goed (ook: elke kaart laadt en heeft een weg tussen de burchten).
+
+## 0.156.0: slagvelden één voor één openspelen, latere velden zwaarder (4 december 2026)
+- Eigen slagvelden van Standard staan in een reeks (data/slagvelden.json `reeks`): alleen The Midlands is open; win een veld en het volgende gaat open. Op het eindscherm: "New battlefield unlocked: ...". Gewonnen velden krijgen een groen zegel (opslag burcht-banier.veldenGewonnen).
+- Volgorde: Midlands, Pale Meadows, Two Lakes, Borderland, Coal Marsh, Windswept Pass, Rocky Ridge, Frozen Fields, The Ashen Wastes (nieuw), The Black Tempest (nieuw). Samen met de 10 campagnekaarten: 20 slagvelden.
+- Latere velden hebben een sterker rood (veld `rood`, zelfde regels als in de campagne): Windswept 110 %, Ridge 115/110, Frozen 120/115, Ashen 135/125 en eerste aanval na 150 s, Tempest 155/140 en eerste aanval na 120 s.
+- Nieuw landschap `vuur` (Ashen wastes): as, gloeiend water, oranje waas. Black Tempest gebruikt het stormlandschap van level 10 (regen en bliksem).
+- Campagnekaarten houden hun weer in Standard (sneeuw, regen, mist, as komen uit het landschap van het level).
+- Victory-tekst in Standard: "the enemy king" in plaats van "the red king".
+- Test standard154: 57 goed.

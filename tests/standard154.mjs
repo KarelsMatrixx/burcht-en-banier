@@ -15,10 +15,17 @@ const map = process.argv[2] || '/home/claude/shots';
 await p.goto('http://localhost:8154/?x=' + Date.now()); await wacht();
 await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
-check('keuzescherm Standard', (await p.$$('.slag-tegel')).length === 19 && !!(await p.$('#slag-start')) && !(await p.$('#slag-verder')));
+check('keuzescherm Standard', (await p.$$('.slag-tegel')).length === 21 && !!(await p.$('#slag-start')) && !(await p.$('#slag-verder')));
 await p.waitForTimeout(4000);
-check('minikaarten getekend', (await p.$$('.slag-mini')).length === 18, (await p.$$('.slag-mini')).length);
-check('campagnekaarten op slot zonder winst', (await p.$$('.slag-tegel.dicht')).length === 10);
+check('minikaarten getekend', (await p.$$('.slag-mini')).length === 20, (await p.$$('.slag-mini')).length);
+check('zonder winst: alleen The Midlands open (eigen reeks 9 dicht, campagne 10 dicht)', (await p.$$('.slag-tegel.dicht')).length === 19, (await p.$$('.slag-tegel.dicht')).length);
+await p.tap('.slag-tegel[data-veld="meadows"]');
+check('volgende in de reeks: win de vorige', /Win The Midlands/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)));
+// zeven velden gewonnen: Frozen Fields (8) open, Ashen Wastes (9) nog dicht
+await p.evaluate(() => localStorage.setItem('burcht-banier.veldenGewonnen', JSON.stringify(['midlands', 'meadows', 'twolakes', 'borderland', 'coalmarsh', 'windpass', 'ridge'])));
+await p.tap('#keuze-terug'); await p.tap('.keuze-kaart[data-id="standard"]'); await p.waitForTimeout(300);
+check('na zeven winsten: Frozen Fields open, Ashen Wastes dicht', await p.evaluate(() => !document.querySelector('.slag-tegel[data-veld="frost"]').classList.contains('dicht') && document.querySelector('.slag-tegel[data-veld="ashen"]').classList.contains('dicht')));
+check('gewonnen velden hebben een zegel', (await p.$$('.slag-gewonnen')).length === 7);
 await p.tap('.slag-tegel[data-veld="level3"]');
 check('dichte kaart zegt hoe je hem opent', /Win Ironmarsh/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)) && await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld !== 'level3'));
 await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]');
@@ -48,7 +55,7 @@ check('verder op Frozen Fields', s.m.slagveld === 'frost' && s.z === 44021, JSON
 // na winst van level 3 is Ironmarsh open
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]'); await p.waitForTimeout(300);
-check('na winst level 3: drie campagnekaarten open', (await p.$$('.slag-tegel.dicht')).length === 7);
+check('na winst level 3: drie campagnekaarten open', (await p.$$('.slag-tegel.dicht')).length === 9, (await p.$$('.slag-tegel.dicht')).length);
 await p.tap('.slag-tegel[data-veld="level3"]');
 check('Ironmarsh te kiezen', await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld === 'level3'));
 await p.screenshot({ path: `${map}/11-standard-campagne.png` });
