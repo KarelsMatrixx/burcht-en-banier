@@ -69,6 +69,7 @@ async function laadLandschap(naam) {
 const GEEN_TITEL = 'burcht-banier.geenTitel';
 const WACHT_KLAAR = 'burcht-banier.wachtKlaar';   // beeld en briefing zijn al getoond voor het herladen
 const TOON_BEELD = 'burcht-banier.toonBeeld';   // na het kiezen van een level op de kaart: eerst het verhaalbeeld
+const BATTLE_NA = 3;   // 0.149.0: wie level 3 van The Search for Wessel wint, opent Battle (online)
 
 async function start() {
   const canvas = document.getElementById('spel');
@@ -1318,6 +1319,7 @@ async function start() {
       if (doel && doel.klaar) doel.klaar();   // de klok van dit level begint de volgende keer opnieuw
       const na = s.golf ? ` You withstood ${s.golf} ${s.golf === 1 ? 'attack' : 'attacks'}.` : '';
       if (missie) {
+        const battleNu = missie.id === BATTLE_NA && !voortgang().includes(BATTLE_NA);   // dit level opent Battle, en dat is nieuw
         missieGewonnen(missie.id);
         if (gevangene) gevangene.bevrijd();
         const volgende = missies.campagne.find((c) => c.id === missie.id + 1 && c.speelbaar);
@@ -1329,7 +1331,7 @@ async function start() {
           tekst: `${missie.uit}${na}`,
           portret: { naam: missie.heer, portret: missie.portret },
           wessel: missie.wessel || '',
-          erbij: erbij.length ? `Unlocked: ${erbij.join(', ')}.` : '',
+          erbij: [erbij.length ? `Unlocked: ${erbij.join(', ')}.` : '', battleNu ? 'Battle is now open in the main menu.' : ''].filter(Boolean).join(' '),
           verder: true,
           volgende: !!volgende,
         });
@@ -1352,22 +1354,10 @@ async function start() {
 
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
-  // --- Het menu: vrij spel en de campagne -------------------------------------------------
-  const modusNaam = missie ? missie.titel : `Free play: ${missies.profielen[modus.profiel].naam}`;
+  // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
+  const modusNaam = missie ? missie.titel : `Standard: ${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
-  const menuItems = () => { const gewonnen = gewonnenNu(); return [
-    ...missies.campagne.filter((c) => c.speelbaar).map((c) => ({
-      groep: 'Campaign', sleutel: `missie:${c.id}`, naam: `${c.titel}${gewonnen.includes(c.id) ? ' (won)' : ''}`,
-      tekst: isOpen(c, gewonnen) ? c.intro.split('. ')[0] + '.' : eerstWinnen(c.id),
-      kan: isOpen(c, gewonnen),
-      nu: modus.soort === 'campagne' && modus.missie === c.id,
-    })),
-    ...missies.vrij.map((v) => ({
-      groep: 'Free play', sleutel: `vrij:${v.profiel}`, naam: missies.profielen[v.profiel].naam, tekst: v.tekst,
-      nu: modus.soort === 'vrij' && modus.profiel === v.profiel,
-    })),
-  ]; };
   const kiesModus = (sleutel) => {
     const [soort, waarde] = sleutel.split(':');
     const nieuw = soort === 'missie' ? { soort: 'campagne', missie: Number(waarde) } : { soort: 'vrij', profiel: waarde };
@@ -1409,8 +1399,7 @@ async function start() {
       });
     });
   };
-  const openMenu = () => ui.toonMenu({ open: true, nu: `Now: ${modusNaam}. Each mode keeps its own game.`, items: menuItems() });
-  const kanVerder = !!bewaard || !!missie;   // is er al iets gespeeld?
+  const battleOpen = () => gewonnenNu().includes(BATTLE_NA);
   const toonKaart = () => {
     const open = (c) => isOpen(c, gewonnenNu());
     ui.toonTitel({ open: true, weergave: 'kaart' });
@@ -1432,9 +1421,55 @@ async function start() {
       startViaWacht(c);
     }, 'Tap a level to start it. You can replay a level you have won.', missies.levelkaart);
   };
-  const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', kanVerder }); };
+  const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', battleOpen: battleOpen() }); };
   const sluitTitel = () => { titelOpen = false; ui.toonTitel({ open: false }); };
-  ui.opTitel({ campagne: toonKaart, vrij: () => { sluitTitel(); openMenu(); }, verder: sluitTitel, terug: toonTitel });
+  // De drie campagnes (0.149.0). Alleen The Search for Wessel is speelbaar; de andere twee komen later.
+  const toonCampagnes = () => {
+    titelOpen = true;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const levels = missies.campagne.filter((c) => c.speelbaar);
+    const won = levels.filter((c) => gewonnenNu().includes(c.id)).length;
+    ui.toonKeuze({
+      kop: 'Campaign',
+      kaarten: [
+        { id: 'wessel', naam: 'The Search for Wessel', sub: 'Karel Zwart crosses the Vale to win back his stolen son.', beeld: 'beelden/verhaal/level01.webp', beeldPlek: '62% 40%', stand: `${won} of ${levels.length} won` },
+        { id: 'leeuw', naam: 'Age of the Lion', sub: 'Jungle and lions. The fall of the house that once ruled the Vale.', beeld: 'beelden/campagnes/leeuw.svg', stand: 'Coming soon', slot: true },
+        { id: 'zilver', naam: 'Rivers of Silver', sub: 'Moonlight, silver rivers and dark magic.', beeld: 'beelden/campagnes/zilver.svg', stand: 'Coming soon', slot: true },
+      ],
+      opKies: (id) => {
+        if (id === 'wessel') { toonKaart(); return; }
+        geluid.speel('ui_denied');
+        ui.zetKeuzeTekst(`${id === 'leeuw' ? 'Age of the Lion' : 'Rivers of Silver'} is still being made. It will arrive soon.`);
+      },
+    });
+  };
+  // Modes (0.149.0): Standard (tegen een rode heer, met moeilijkheid) en Endless (komt in de volgende stap).
+  const MOEILIJK = ['rustig', 'normaal', 'zwaar'];
+  const toonModes = () => {
+    titelOpen = true;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const nu = !missie && modus.soort === 'vrij' && !!bewaard ? modus.profiel : null;   // alleen als er echt een spel loopt
+    ui.toonKeuze({
+      kop: 'Modes',
+      kaarten: [
+        { id: 'standard', naam: 'Standard', sub: 'Build your keep and defeat a red lord. Choose how hard he is.', beeld: 'beelden/verhaal/level03.webp', beeldPlek: '50% 40%',
+          knoppen: MOEILIJK.map((p) => ({ id: p, tekst: missies.profielen[p].naam, nu: nu === p })) },
+        { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger red waves. How far can you get?', beeld: 'beelden/verhaal/level08.webp', beeldPlek: '45% 50%', stand: 'Coming soon', slot: true },
+      ],
+      tekst: nu ? `You are playing Standard on ${missies.profielen[nu].naam}. Tap it to go on.` : '',
+      opKies: (id, knop) => {
+        if (id === 'endless') { geluid.speel('ui_denied'); ui.zetKeuzeTekst('Endless is being built. It will arrive soon.'); return; }
+        if (!knop) { ui.zetKeuzeTekst('Choose a difficulty: Easy, Normal or Hard.'); return; }
+        if (knop === nu) { sluitTitel(); return; }   // dit spel loopt al: gewoon verder
+        kiesModus(`vrij:${knop}`);
+      },
+    });
+  };
+  const tikBattle = () => {
+    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
+    ui.toonTitelMelding('Battle is being built: online play against other players. It will arrive soon.');
+  };
+  ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: toonModes, kaartTerug: toonCampagnes, keuzeTerug: toonTitel });
   // Het oog: gebouwen en bomen doorzichtig, zodat je ziet wie erachter staat.
   const oog = document.getElementById('knop-oog');
   oog.addEventListener('click', () => {

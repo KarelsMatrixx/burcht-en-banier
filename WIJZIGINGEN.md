@@ -1809,3 +1809,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 
 ## 0.147.3
 - Zwarte omlijsting rond het adviseurportret en het tandwiel weg: knoppen met een eigen plaatje (portret, tandwiel, oog, medaillons, logboekfilters, sluitknop van Your people) erfden sinds 0.147.0 de schaduw van de houten knop. Controle: tests/beeld_randen.mjs.
+
+## 0.149.0: nieuw beginscherm, campagnekeuze en Modes (4 december 2026)
+- Beginscherm: Campaign, Battle, Modes. Free play en Continue zijn weg. Logo zonder de banier met eikenblad (bestaand plaatje bijgesneden, ondertitel opnieuw op het lint gezet).
+- Campaign opent drie kaarten: The Search for Wessel (speelbaar, telt de gewonnen levels), Age of the Lion en Rivers of Silver (op slot, "Coming soon", voorlopige beelden in beelden/campagnes/*.svg tot er Gemini-schilderijen zijn). Wessel opent de levelkaart; terug op de levelkaart gaat naar de campagnes. Verder spelen: tik op het level waar je bent.
+- Modes: Standard met Easy, Normal en Hard (het oude vrij spel met de profielen rustig, normaal, zwaar; "No attacks" is niet meer te kiezen). Endless op slot, komt in de volgende stap.
+- Battle zit op slot tot level 3 gewonnen is (BATTLE_NA in main.js); het eindscherm van level 3 meldt het de eerste keer. Daarna zegt de knop dat Battle nog gebouwd wordt.
+- Het oude menu met vrij spel en missies (#menu) wordt niet meer geopend.
+- Test: tests/menu149.mjs (17 goed). Aangepast: test_stap17, menu19, haven106, visserij120, legerles121 (geen Continue/Free play meer). Al rood voor deze versie: menu19 "spel loopt weer", haven106 en legerles121 "kaartje".
+- Na te lezen (Engelse teksten door Claude): ondertitels van de kaarten, meldingen bij Battle, Endless en de campagnes op slot.
