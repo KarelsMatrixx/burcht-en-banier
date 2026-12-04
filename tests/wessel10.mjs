@@ -51,6 +51,12 @@ const dmg = await p.evaluate(async () => { const { strijd, leger } = window.spel
   const a = strijd.maakVijand('ridder', vak + 1); const b2 = strijd.maakVijand('ridder', vak + 60 * window.spel.kaart.breedte);
   await new Promise((r) => setTimeout(r, 1200));
   return { zwak: a.zwakTot > 0, geen: !b2.zwakTot }; });
+const onk = await p.evaluate(() => { const { strijd, leger } = window.spel; const h = leger.held(); const l0 = h.leven;
+  const vak = Math.floor(h.y) * window.spel.kaart.breedte + Math.floor(h.x); const a = strijd.maakVijand('ridder', vak + 1); const a0 = a.leven;
+  strijd.raak(h, 9999, a); strijd.raak(a, 50, h);
+  return { dood: !!h.dood, leven: [l0, h.leven], ridder: [a0, a.leven] }; });
+check('Wessel kan niet dood', !onk.dood && onk.leven[1] === onk.leven[0], JSON.stringify(onk));
+check('Wessel doet geen schade', onk.ridder[1] === onk.ridder[0], JSON.stringify(onk));
 check('aura blijft werken voor nieuwe vijanden', dmg.zwak && dmg.geen, JSON.stringify(dmg));
 // Gesloten in de campagne en in vrij spel zonder level 10
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1, 2, 3] })); });

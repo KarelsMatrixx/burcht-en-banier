@@ -1,3 +1,9 @@
+## 0.156.3: Wessel Young kan niet dood en doet geen schade (4 december 2026)
+- Wessel Young is onkwetsbaar: geen klap, pijl of ander geweld haalt nog leven van hem af, dus hij sneuvelt nooit en hoeft niet terug te komen na 3 minuten. Hij doet zelf ook geen schade meer, niet aan soldaten en niet aan bouwwerken (schade 0, vlaggen onkwetsbaar en geenSchade in data/economie.json).
+- Tekst in de kazerne bij de held aangepast: "A little boy who cannot be killed and cannot hurt anyone", en bij Life staat nu "Cannot die".
+- Zijn aura (50 procent minder schade binnen 6 tegels) en Plea for Peace blijven gelijk. Engelse teksten na te lezen.
+- Test tests/wessel10.mjs uitgebreid (12).
+
 ## 0.156.2: Wessel Young als held (4 december 2026)
 - Level 10 geeft nu ook Wessel Young als held in de Hall of Heroes (beloning "wesseljong" in data/campagne.json). In vrij spel en Standard is hij pas open na winst van level 10, net als het gilde en Otgers vier wonderen.
 - Wessel Young is een klein jongetje (zelfde figuur als in het verhaal), 800 goud, 160 leven, bijna geen schade. Passief (altijd aan): vijanden binnen 6 tegels van hem doen 50 procent minder schade (aura vijandMinder). Ability Plea for Peace (knop, elke 90 s): vijandelijke soldaten binnen 8 tegels houden 10 seconden op met vechten; ze blijven staan (zoals bij Brandts Snare, maar groter en langer).

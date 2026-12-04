@@ -675,7 +675,7 @@ async function start() {
     const bouw = def.schadeBouw || 0;
     const schade = def.schade || 0;
     return [
-      { naam: 'Life', tekst: getal(def.leven || 0), n: def.leven || 0 },
+      { naam: 'Life', tekst: def.onkwetsbaar ? 'Cannot die' : getal(def.leven || 0), n: def.leven || 0 },
       def.alleenBouw ? { naam: 'Wall damage', tekst: getal(bouw), n: bouw } : { naam: 'Damage', tekst: schade > 0 ? `${getal(schade)}${bouw && bouw !== schade ? ` (walls ${getal(bouw)})` : ''}` : '0', n: Math.max(schade, bouw) },
       { naam: 'Range', tekst: getal(def.bereik || 0), n: def.bereik || 0 },
       { naam: 'Speed', tekst: getal(def.snelheid || 0), n: def.snelheid || 0 },
