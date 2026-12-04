@@ -1,3 +1,11 @@
+## 0.156.1: wonderen in de Store (4 december 2026)
+- Level 10 geeft nu het Architectengilde en alleen de vier wonderen die Otger zelf gebruikt: Falcon Spire, Banner of Valor, Bulwark Obelisk en Sanctuary of Mercy (beloning in data/campagne.json). Karel noemde drie; Otger heeft er vier, dus dat zijn er vier.
+- De andere zes koop je in de Store, in een nieuw tabblad Wonders, met Store-goud: Hearth Hall 1000, Timber Cathedral 1000, Mason's Colossus 1000, Golden Granary 1500, Merchant's Exchange 2000, Muster Hall 2000 (veld wonder.winkel in data/bouwwerken.json; prijzen zijn schattingen van Claude, na te lezen). Eerste tik vraagt om bevestiging, tweede koopt. Gekocht is voor altijd van jou (js/schatkist.js bezit "wonder:<naam>").
+- In het gilde blijven alle tien kaartjes staan; een wonder dat je nog niet hebt zegt "In the Store" of "Win level 10" en laat zich niet plaatsen (js/bouwen.js beschikbaar).
+- Het gilde zelf en Otgers vier wonderen zijn in vrij spel en Standard pas open als je level 10 hebt gewonnen (voorheen meteen).
+- Latere campagnes kunnen zo nieuwe gebouwen toevoegen: een wonder met een eigen prijs in de Store, of als beloning van een level.
+- tests/winkel156.mjs (12), tests/gilde10.mjs bijgewerkt.
+
 ## 0.150.0
 - Architectengilde (Architect Guild): na level 10 (en in vrij spel) bouw je het gilde bij Village (planken 60, steen 80, koper 20). Tik je het aan, dan opent een paneel zoals bij de barakken met tien wonderen (js/gilde.js, js/kunst.js tekenWonder, data/bouwwerken.json groep gilde). Elk wonder kun je maar een keer bouwen en is duur (80 tot 460 per grondstof en 200 tot 1000 goud; een voorraadkamer houdt 150 per grondstof vast).
 - De tien wonderen en hun effect: Hearth Hall (boeren 2x zo snel, hele kaart), Timber Cathedral (houthakker en zager 2x, 14 tegels), Mason's Colossus (steengroeve en kopermijn 2x, 14), Golden Granary (tarwe, fruit, brood, hop en vis 2x, 14), Merchant's Exchange (verkopen via de haven 2x goud, hele kaart), Falcon Spire (boogschutters en kruisbogen 2x bereik, 14), Banner of Valor (soldaten 1,5x schade, 12), Bulwark Obelisk (bouwwerken de helft van de schade, 12), Sanctuary of Mercy (soldaten herstellen 3 procent leven per seconde, 10), Muster Hall (legergrootte 1,5x, hele kaart).
@@ -1872,7 +1880,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Victory-tekst in Standard: "the enemy king" in plaats van "the red king".
 - Test standard154: 57 goed.
 
-## 0.157.0 (4 december 2026): winkelhelden Odila, Dirk en Morwen speelbaar
+## 0.158.0 (4 december 2026): winkelhelden Odila, Dirk en Morwen speelbaar
 - Drie helden uit de Store staan in de Hall of Heroes, alleen als je ze in de Store hebt gekocht (`winkel` in economie.json, filter in main.js). Voor goud op te roepen, zoals de andere helden.
 - Odila (1000 goud): eigen soldaten binnen 5 tegels genezen 0,8% per seconde (aura `helingSoldaten`); Sanctuary (120 s): iedereen van jou binnen 5 tegels 30% leven erbij.
 - Dirk (1500 goud), te paard: snelste held, charge (eerste klap na 5 tegels dubbel), kan niet klimmen; ruiters binnen 5 tegels 15% sneller (`ruiterSnelheid`); Thunder Charge (75 s): stormt tot 7 tegels naar zijn doel (de sprong van de berserker, laag) en wie binnen 2 tegels staat gaat 2 s omver.

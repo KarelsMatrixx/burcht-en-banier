@@ -13,7 +13,7 @@ p.on('pageerror', (e) => fouten.push(e.message));
 const zichtbaar = (sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && !!(e.offsetWidth || e.offsetHeight) && !e.closest('[hidden]'); }, sel);
 await p.goto(`http://localhost:${POORT}/`);
 await p.waitForFunction(() => window.spel);
-await p.evaluate(() => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1,2,3,4,5,6,7,8,9,10] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal' })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1,2,3,4,5,6,7,8,9,10] })); localStorage.setItem('burcht-banier.schatkist', JSON.stringify({ goud: 0, diamanten: 0, eerste: [], bezit: ['wonder:haardhal', 'wonder:houtkathedraal', 'wonder:steencolossus', 'wonder:korenschuur', 'wonder:beurs', 'wonder:verzamelhal'] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal' })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(1500);
