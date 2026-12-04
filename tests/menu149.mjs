@@ -38,13 +38,13 @@ check('terug naar campagnes', await zicht('titel-keuze'));
 await p.tap('#keuze-terug');
 check('terug naar hoofdmenu', await zicht('titel-voorpagina'));
 await p.tap('#titel-modes');
-check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-rij button')).length === 3);
+check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 2);
 await p.waitForTimeout(600);
 await p.screenshot({ path: `${map}/5-modes.png` });
-await p.tap('.keuze-rij button[data-knop="zwaar"]');
+await p.tap('.keuze-kaart[data-id="standard"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]'); await p.tap('#slag-start');   // 0.154.0: via het keuzescherm van Standard
 await p.waitForLoadState('load'); await wacht();
 const m = await p.evaluate(() => JSON.parse(localStorage.getItem('burcht-banier.modus')));
-check('standard hard gestart', m && m.soort === 'vrij' && m.profiel === 'zwaar', JSON.stringify(m));
+check('standard hard gestart', m && m.soort === 'vrij' && m.profiel === 'zwaar' && m.slagveld === 'midlands', JSON.stringify(m));
 check('na kiezen geen beginscherm', !(await zicht('titelscherm')));
 await p.evaluate(() => document.getElementById('knop-opslaan').click());   // een bewaard spel: dan "loopt" Standard Hard
 // Battle open na level 3
@@ -54,9 +54,9 @@ check('battle open na level 3', await p.evaluate(() => !document.getElementById(
 await p.tap('#titel-battle');
 check('battle komt eraan', /being built/.test(await tekst('titel-melding')));
 await p.tap('#titel-modes');
-check('modes toont lopend spel', /Hard/.test(await tekst('keuze-tekst')), await tekst('keuze-tekst'));
-await p.tap('.keuze-rij button[data-knop="zwaar"]');
-check('zelfde moeilijkheid: gewoon verder', !(await zicht('titelscherm')));
+check('modes toont lopend spel', /progress/i.test(await p.evaluate(() => document.querySelector('.keuze-kaart[data-id="standard"]').textContent)));
+await p.tap('.keuze-kaart[data-id="standard"]'); await p.tap('#slag-verder');
+check('Continue: gewoon verder', !(await zicht('titelscherm')));
 check('geen fouten', fouten.length === 0, fouten.join(' | '));
 console.log(`menu149: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

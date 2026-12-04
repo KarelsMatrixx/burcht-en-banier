@@ -9,6 +9,8 @@
 
 const MODUS = 'burcht-banier.modus';
 const VOORTGANG = 'burcht-banier.campagne';
+export const STANDARD = 'burcht-banier.standard';             // het bewaarde Standard-spel (0.154.0)
+export const STANDARD_MODUS = 'burcht-banier.standardModus';  // bij welk slagveld en welke moeilijkheid dat spel hoort
 
 export async function laadMissies() {
   const antwoord = await fetch('data/missies.json');
@@ -30,6 +32,10 @@ export async function laadMissies() {
   const lk = await fetch('data/levelkaart.json');
   if (!lk.ok) throw new Error('Kon data/levelkaart.json niet laden.');
   m.levelkaart = await lk.json();
+  // De slagvelden van Modes > Standard (0.154.0).
+  const sv = await fetch('data/slagvelden.json');
+  if (!sv.ok) throw new Error('Kon data/slagvelden.json niet laden.');
+  m.slagvelden = (await sv.json()).slagvelden;
   return m;
 }
 
@@ -71,7 +77,11 @@ const schrijf = (sleutel, waarde) => {
 export function leesModus(missies) {
   const m = lees(MODUS);
   if (m && m.soort === 'campagne' && missies.campagne.some((c) => c.id === m.missie && c.speelbaar)) return { soort: 'campagne', missie: m.missie };
-  if (m && m.soort === 'vrij' && missies.profielen[m.profiel]) return { soort: 'vrij', profiel: m.profiel };
+  if (m && m.soort === 'vrij' && missies.profielen[m.profiel]) {
+    // 0.154.0: Standard op een gekozen slagveld; zonder slagveld het oude vrij spel (oude opslag blijft werken).
+    if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld };
+    return { soort: 'vrij', profiel: m.profiel };
+  }
   return { soort: 'vrij', profiel: 'normaal' };
 }
 
@@ -92,6 +102,7 @@ export function missieGewonnen(id) {
 // Waar de bewaarde stand van deze modus staat.
 export function opslagSleutel(modus) {
   if (modus.soort === 'campagne') return `burcht-banier.missie.${modus.missie}`;
+  if (modus.slagveld) return STANDARD;   // Standard heeft één bewaard spel; een nieuw potje begint schoon
   return modus.profiel === 'normaal' ? 'burcht-banier.kasteel.1' : `burcht-banier.vrij.${modus.profiel}`;
 }
 

@@ -678,6 +678,7 @@ export function maakUi() {
       el('keuze-kop').querySelector('strong').textContent = kop;
       const vak = el('keuze-kaarten');
       vak.replaceChildren();
+      vak.classList.remove('slag');
       for (const k of kaarten) {
         const kaart = document.createElement(k.knoppen ? 'div' : 'button');
         if (!k.knoppen) kaart.type = 'button';
@@ -724,6 +725,81 @@ export function maakUi() {
       el('keuze-tekst').textContent = tekst;
     },
     zetKeuzeTekst(tekst) { el('keuze-tekst').textContent = tekst; },
+    // Standard (0.154.0): links de slagvelden als kleine kaartjes (een minikaart in ruitvorm), rechts de
+    // moeilijkheid, Start en eventueel Continue. velden = [{ id, naam, teken: () => Promise<canvas>, willekeurig }].
+    toonSlagveldKeuze({ kop, velden, moeilijk, veld, moeilijkheid, verder, opKies, opStart, opVerder }) {
+      el('keuze-kop').querySelector('strong').textContent = kop;
+      el('keuze-tekst').textContent = '';
+      const vak = el('keuze-kaarten');
+      vak.replaceChildren();
+      vak.classList.add('slag');
+      let gekozen = veld, graad = moeilijkheid;
+      const raster = document.createElement('div');
+      raster.className = 'slag-raster';
+      const tegels = [];
+      for (const v of velden) {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'slag-tegel';
+        t.dataset.veld = v.id;
+        const ruit = document.createElement('div');
+        ruit.className = 'slag-ruit';
+        if (v.willekeurig) { ruit.classList.add('willekeurig'); ruit.textContent = '?'; }
+        else v.teken().then((c) => { c.className = 'slag-mini'; ruit.appendChild(c); }).catch(() => {});
+        const naam = document.createElement('span');
+        naam.className = 'slag-naam';
+        naam.textContent = v.naam;
+        t.append(ruit, naam);
+        t.addEventListener('click', () => { gekozen = v.id; zet(); opKies(gekozen, graad); });
+        raster.appendChild(t);
+        tegels.push(t);
+      }
+      const zij = document.createElement('div');
+      zij.className = 'slag-zij';
+      const kopje = document.createElement('div');
+      kopje.className = 'slag-kopje';
+      kopje.textContent = 'Difficulty';
+      const rij = document.createElement('div');
+      rij.className = 'keuze-rij';
+      const graadKnoppen = moeilijk.map((b) => {
+        const knop = document.createElement('button');
+        knop.type = 'button';
+        knop.dataset.knop = b.id;
+        const woord = document.createElement('span'); woord.className = 'keuze-woord'; woord.textContent = b.tekst; knop.appendChild(woord);
+        const zw = document.createElement('span'); zw.className = 'keuze-zwaarden';
+        for (let z = 0; z < 3; z++) { const i = document.createElement('i'); if (z >= b.zwaarden) i.className = 'uit'; zw.appendChild(i); }
+        knop.appendChild(zw);
+        knop.addEventListener('click', () => { graad = b.id; zet(); opKies(gekozen, graad); });
+        rij.appendChild(knop);
+        return knop;
+      });
+      const start = document.createElement('button');
+      start.type = 'button';
+      start.id = 'slag-start';
+      start.className = 'slag-plank start';
+      start.textContent = 'Start battle';
+      start.addEventListener('click', () => opStart(gekozen, graad));
+      zij.append(kopje, rij, start);
+      if (verder) {
+        const door = document.createElement('button');
+        door.type = 'button';
+        door.id = 'slag-verder';
+        door.className = 'slag-plank';
+        door.textContent = 'Continue';
+        door.title = verder;
+        door.addEventListener('click', opVerder);
+        const uitleg = document.createElement('div');
+        uitleg.className = 'slag-uitleg';
+        uitleg.textContent = verder.replace(/^Continue: /, '');
+        zij.append(door, uitleg);
+      }
+      const zet = () => {
+        for (const t of tegels) t.classList.toggle('gekozen', t.dataset.veld === gekozen);
+        for (const k of graadKnoppen) k.classList.toggle('nu', k.dataset.knop === graad);
+      };
+      zet();
+      vak.append(raster, zij);
+    },
     // De levelkaart: het schilderij met de weg, de brug en de punten erbovenop.
     // levels = [{ id, naam, portret, x, y (procenten van het beeld), staat: 'open'|'gewonnen'|'dicht'|'nu'|'later' }].
     // kaartdata = data/levelkaart.json (beeld, route, brug, pos per level).

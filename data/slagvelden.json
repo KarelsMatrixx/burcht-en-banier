@@ -1,0 +1,13 @@
+{
+  "_uitleg": "De slagvelden van Modes > Standard (0.154.0). kaart = een recept uit data/kaarten.json, zaad = een eigen zaad (zelfde recept, andere kaart), landschap = uit data/landschappen.json (alleen het uiterlijk). Een nieuw slagveld toevoegen kan hier zonder code; het spel valt terug op de Midlands als een sleutel niet klopt.",
+  "slagvelden": [
+    { "id": "midlands", "naam": "The Midlands", "kaart": "standaard", "landschap": "groen" },
+    { "id": "meadows", "naam": "Pale Meadows", "kaart": "dal", "zaad": 51207, "landschap": "meer" },
+    { "id": "twolakes", "naam": "The Two Lakes", "kaart": "meren", "landschap": "polder" },
+    { "id": "borderland", "naam": "The Borderland", "kaart": "grensland", "landschap": "heide" },
+    { "id": "windpass", "naam": "The Windswept Pass", "kaart": "zevenwind", "zaad": 77310, "landschap": "wind" },
+    { "id": "coalmarsh", "naam": "The Coal Marsh", "kaart": "ijzerbroek", "zaad": 30411, "landschap": "kool" },
+    { "id": "ridge", "naam": "The Rocky Ridge", "kaart": "reuzenrug", "zaad": 90233, "landschap": "rug" },
+    { "id": "frost", "naam": "The Frozen Fields", "kaart": "standaard", "zaad": 44021, "landschap": "sneeuw" }
+  ]
+}

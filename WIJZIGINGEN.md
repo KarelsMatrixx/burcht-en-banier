@@ -1849,3 +1849,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Na te lezen: alle Engelse teksten, namen, prijzen en bedragen.
 - Test: tests/winkel150.mjs (29 goed).
 - Beelden van Karel (Gemini): portretten beelden/portretten/{odila,dirk,morwen,amara,lysbet,hugo}.jpg (256 px; bij Dirk en Amara de papieren rand weggesneden) en winkelkaarten beelden/winkel/<naam>_kaart.webp (384 x 514). Beeldvak op de winkelkaart 138 px hoog.
+
+## 0.154.0: Modes > Standard met slagvelden (4 december 2026)
+- Standard opent een keuzescherm: 8 slagvelden plus Random (links, met een minikaart in ruitvorm en blauwe en rode startplek) en rechts Easy/Normal/Hard, Start battle en Continue als er een potje bewaard is.
+- Slagvelden in data/slagvelden.json (nieuw, zonder code uit te breiden): kaartrecept uit kaarten.json, eigen zaad, landschap uit landschappen.json. The Midlands, Pale Meadows, The Two Lakes, The Borderland, The Windswept Pass, The Coal Marsh, The Rocky Ridge, The Frozen Fields. Namen door Claude, na te lezen.
+- Modus { soort: 'vrij', profiel, slagveld }. Standard heeft één bewaard spel (burcht-banier.standard, plus burcht-banier.standardModus); Start battle begint schoon, Continue hervat. Het oude vrij spel zonder slagveld blijft laden (oude opslag).
+- Terug in het keuzescherm gaat naar Modes. Modes toont "Game in progress" bij een bewaard potje.
+- Tests: tests/standard154.mjs (18 goed: kiezen, starten, bewaren, hervatten, elk slagveld laadt 60 s zonder fouten), menu149 aangepast (17 goed), test_stap17 22 goed, test_stap15 21 goed met de bekende wisselvallige "bewaren: reserve terug".

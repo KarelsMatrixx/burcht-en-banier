@@ -54,7 +54,7 @@ import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
 import { beloonLevel } from './schatkist.js';
 import * as winkel from './winkel.js';
-import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
+import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
 async function laadLandschap(naam) {
@@ -82,6 +82,8 @@ async function start() {
   const missies = await laadMissies();
   const modus = leesModus(missies);
   const missie = modus.soort === 'campagne' ? missies.campagne.find((c) => c.id === modus.missie) : null;
+  // 0.154.0: Standard op een slagveld uit data/slagvelden.json (kaartrecept, eigen zaad, landschap).
+  const slagveld = !missie && modus.slagveld ? missies.slagvelden.find((v) => v.id === modus.slagveld) : null;
 
   // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
   // wordt het level opgebouwd. De knop komt na minstens 10 seconden, en niet eerder dan dat alles klaar is.
@@ -127,7 +129,7 @@ async function start() {
   const heerKoning = missie && missie.rood && missie.rood.koning;
   // Het landschap van dit level (versie 0.71.0): grondkleuren, bomen, rotsen, weer.
   // Alleen het uiterlijk; het spel zelf verandert niet.
-  const landschapProfiel = await laadLandschap(missie && missie.landschap);
+  const landschapProfiel = await laadLandschap(missie ? missie.landschap : slagveld && slagveld.landschap);
   const aanpassingen = heerKoning ? { 'eenheid.koning_rood': heerKoning.uiterlijk || {} } : {};
   if (landschapProfiel) {
     aanpassingen['object.boom'] = { kleur: landschapProfiel.boomKleur, stijl: landschapProfiel.bomen };
@@ -138,13 +140,13 @@ async function start() {
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.
   const mag = ontgrendeld(missies.campagne, missie ? missie.id : null);
   const kaarten = await laadKaarten();
-  const kaartNaam = (missie && missie.kaart) || 'standaard';
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
   if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
-  geluid.zetLandschap(missie && missie.proloog ? 'proloog' : (missie && missie.landschap) || 'vrij');
+  geluid.zetLandschap(missie && missie.proloog ? 'proloog' : (missie ? missie.landschap : slagveld && slagveld.landschap) || 'vrij');
   geluid.zetStil(() => {
     try { return titelOpen || beeldOpen || !document.getElementById('titelscherm').hidden || !document.getElementById('missie').hidden; }
     catch (e) { return true; }   // nog aan het opstarten
@@ -1423,17 +1425,25 @@ async function start() {
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
   // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
-  const modusNaam = missie ? missie.titel : `Standard: ${missies.profielen[modus.profiel].naam}`;
+  const modusNaam = missie ? missie.titel : `Standard: ${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
-  const kiesModus = (sleutel) => {
-    const [soort, waarde] = sleutel.split(':');
-    const nieuw = soort === 'missie' ? { soort: 'campagne', missie: Number(waarde) } : { soort: 'vrij', profiel: waarde };
+  // sleutel = 'missie:N' of 'vrij:profiel'; of een modus-object (Standard: { soort: 'vrij', profiel, slagveld }).
+  // nieuwStandard: het bewaarde Standard-spel gaat weg, dan begint het potje schoon.
+  const kiesModus = (sleutel, { nieuwStandard = false } = {}) => {
+    const [soort, waarde] = typeof sleutel === 'string' ? sleutel.split(':') : ['vrij', null];
+    const nieuw = typeof sleutel !== 'string' ? sleutel : soort === 'missie' ? { soort: 'campagne', missie: Number(waarde) } : { soort: 'vrij', profiel: waarde };
     if (!zetModus(nieuw)) {
       ui.toonMelding('Choosing does not work here: the browser storage is blocked.', { soort: 'uitleg', toon: true });
       return;
     }
     bewaar();   // wat je nu hebt blijft bewaard bij deze modus
+    if (nieuw.slagveld) {
+      try {
+        if (nieuwStandard) window.localStorage.removeItem(STANDARD);
+        window.localStorage.setItem(STANDARD_MODUS, JSON.stringify(nieuw));
+      } catch (fout) { /* dan gewoon verder */ }
+    }
     try { window.sessionStorage.setItem(TOON_BEELD, soort === 'missie' ? '1' : '0'); } catch (fout) { /* dan geen beeld */ }
     try { window.sessionStorage.setItem(GEEN_TITEL, '1'); } catch (fout) { /* dan zie je het beginscherm nog eens */ }
     geluid.bewaarPlek();   // de soundtrack gaat na het herladen verder waar hij was
@@ -1466,6 +1476,7 @@ async function start() {
   // De drie campagnes (0.149.0). Alleen The Search for Wessel is speelbaar; de andere twee komen later.
   const toonCampagnes = () => {
     titelOpen = true;
+    keuzeTerugNaar = toonTitel;
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
     const levels = missies.campagne.filter((c) => c.speelbaar);
     const won = levels.filter((c) => gewonnenNu().includes(c.id)).length;
@@ -1488,28 +1499,87 @@ async function start() {
   const toonModes = () => {
     titelOpen = true;
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
-    const nu = !missie && modus.soort === 'vrij' && !!bewaard ? modus.profiel : null;   // alleen als er echt een spel loopt
+    keuzeTerugNaar = toonTitel;
     ui.toonKeuze({
       kop: 'Modes',
       kaarten: [
-        { id: 'standard', naam: 'Standard', sub: 'Build your keep and defeat the enemy. Choose how hard it gets.', beeld: 'beelden/modes/standard.webp',
-          knoppen: MOEILIJK.map((p, i) => ({ id: p, tekst: missies.profielen[p].naam, nu: nu === p, zwaarden: i + 1 })) },
+        { id: 'standard', naam: 'Standard', sub: 'Choose a battlefield and how hard the enemy is.', beeld: 'beelden/modes/standard.webp', stand: standardBewaard() ? 'Game in progress' : '' },
         { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger enemy waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: 'Coming soon', slot: true },
       ],
-      tekst: nu ? `You are playing Standard on ${missies.profielen[nu].naam}. Tap it to go on.` : '',
-      opKies: (id, knop) => {
+      tekst: '',
+      opKies: (id) => {
         if (id === 'endless') { geluid.speel('ui_denied'); ui.zetKeuzeTekst('Endless is being built. It will arrive soon.'); return; }
-        if (!knop) { ui.zetKeuzeTekst('Choose a difficulty: Easy, Normal or Hard.'); return; }
-        if (knop === nu) { sluitTitel(); return; }   // dit spel loopt al: gewoon verder
-        kiesModus(`vrij:${knop}`);
+        toonStandard();
       },
     });
   };
+  // Standard (0.154.0): kies een slagveld en de moeilijkheid. Het bewaarde potje kun je hervatten.
+  const standardBewaard = () => {
+    try {
+      const m = JSON.parse(window.localStorage.getItem(STANDARD_MODUS) || 'null');
+      if (!m || !window.localStorage.getItem(STANDARD) || !missies.slagvelden.some((v) => v.id === m.slagveld) || !missies.profielen[m.profiel]) return null;
+      return m;
+    } catch (fout) { return null; }
+  };
+  const miniKaarten = new Map();   // id -> canvas, één keer getekend
+  const tekenMini = async (v) => {
+    if (miniKaarten.has(v.id)) return miniKaarten.get(v.id);
+    const doek = document.createElement('canvas');
+    const r = { ...(kaarten[v.kaart] || kaarten.standaard), ...(v.zaad ? { zaad: v.zaad } : {}) };
+    const k = maakKaart(r);
+    const p = (await laadLandschap(v.landschap)) || {};
+    const kl = (c, n) => (Array.isArray(c) ? (Array.isArray(c[0]) ? c[n] || c[0] : c) : null);
+    const rgb = (c, val) => (c ? `rgb(${c[0]},${c[1]},${c[2]})` : val);
+    const KLEUR = [rgb(kl(p.gras, 0), '#709648'), rgb(kl(p.gras, 1), '#5a7e3a'), rgb(kl(p.zand, 0), '#d0be8a'), rgb(kl(p.water, 1), '#2a587c'), rgb(p.aarde, '#8c7554'), '#b8a050'];
+    doek.width = k.breedte; doek.height = k.hoogte;
+    const g = doek.getContext('2d');
+    for (let y = 0; y < k.hoogte; y++) for (let x = 0; x < k.breedte; x++) {
+      const i = y * k.breedte + x;
+      const o = k.object[i];
+      g.fillStyle = o === OBJECT.BOOM ? (p.boomKleur || '#3f7a36') : o === OBJECT.STEEN ? '#9a968e' : o === OBJECT.IJZER ? '#c07a3c' : KLEUR[k.grond[i]] || KLEUR[0];
+      g.fillRect(x, y, 1, 1);
+    }
+    for (const [n, s] of k.start.entries()) {   // de twee startplekken: blauw en rood
+      g.fillStyle = n === 0 ? '#2f6bff' : '#e0302a';
+      g.beginPath(); g.arc(s.x, s.y, Math.max(2.5, k.breedte / 22), 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#f3d37a'; g.lineWidth = Math.max(1, k.breedte / 64); g.stroke();
+    }
+    miniKaarten.set(v.id, doek);
+    return doek;
+  };
+  let keuzeVeld = 'midlands', keuzeMoeilijk = 'normaal';
+  const toonStandard = () => {
+    titelOpen = true;
+    keuzeTerugNaar = toonModes;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const bewaard = standardBewaard();
+    if (bewaard) { keuzeVeld = bewaard.slagveld; keuzeMoeilijk = bewaard.profiel; }
+    const naamVeld = (id) => (missies.slagvelden.find((v) => v.id === id) || { naam: 'a random battlefield' }).naam;
+    ui.toonSlagveldKeuze({
+      kop: 'Standard',
+      velden: [...missies.slagvelden.map((v) => ({ id: v.id, naam: v.naam, teken: () => tekenMini(v) })), { id: 'random', naam: 'Random', willekeurig: true }],
+      moeilijk: MOEILIJK.map((p, i) => ({ id: p, tekst: missies.profielen[p].naam, zwaarden: i + 1 })),
+      veld: keuzeVeld, moeilijkheid: keuzeMoeilijk,
+      verder: bewaard ? `Continue: ${naamVeld(bewaard.slagveld)}, ${missies.profielen[bewaard.profiel].naam}` : null,
+      opKies: (veld, moeilijk) => { keuzeVeld = veld; keuzeMoeilijk = moeilijk; },
+      opStart: () => {
+        const veld = keuzeVeld === 'random' ? missies.slagvelden[Math.floor(Math.random() * missies.slagvelden.length)].id : keuzeVeld;
+        kiesModus({ soort: 'vrij', profiel: keuzeMoeilijk, slagveld: veld }, { nieuwStandard: true });
+      },
+      opVerder: () => {
+        const b = standardBewaard();
+        if (!b) return;
+        if (!missie && modus.slagveld === b.slagveld && modus.profiel === b.profiel) { sluitTitel(); return; }   // dit potje loopt al
+        kiesModus(b);
+      },
+    });
+  };
+  let keuzeTerugNaar = toonTitel;
   const tikBattle = () => {
     if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
     ui.toonTitelMelding('Battle is being built: online play against other players. It will arrive soon.');
   };
-  ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: toonModes, kaartTerug: toonCampagnes, keuzeTerug: toonTitel });
+  ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: toonModes, kaartTerug: toonCampagnes, keuzeTerug: () => keuzeTerugNaar() });
   // Het oog: gebouwen en bomen doorzichtig, zodat je ziet wie erachter staat.
   const oog = document.getElementById('knop-oog');
   oog.addEventListener('click', () => {
