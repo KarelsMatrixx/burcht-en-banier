@@ -63,8 +63,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     const nodig = ['leven', 'slagTijd', 'bereik', 'zicht'];
     // Een banierdrager en een heler (steun) vechten ook niet.
     // Een siege engineer (bouwt) vecht nooit: geen schade, ook niet aan bouwwerken (0.138.2).
-    if (!def.alleenBouw && !def.ladder && !def.steun && !def.bouwt) nodig.push('schade');
-    if (!def.ladder && !def.steun && !def.bouwt) nodig.push('schadeBouw');
+    if (!def.alleenBouw && !def.ladder && !def.steun && !def.bouwt && !def.geenSchade) nodig.push('schade');
+    if (!def.ladder && !def.steun && !def.bouwt && !def.geenSchade) nodig.push('schadeBouw');
     for (const kolom of nodig) {
       if (!(def[kolom] > 0)) throw new Error(`economie.json: soldaat ${sleutel} mist een goed getal bij ${kolom}`);
     }
@@ -999,6 +999,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
 
   function raak(doel, hoeveel, door) {
+    // Wessel Young: kan niet dood (onkwetsbaar) en doet zelf geen schade (geenSchade).
+    if (doel.soldaat && soorten[doel.soldaat.sleutel] && soorten[doel.soldaat.sleutel].onkwetsbaar) return;
+    if (door && door.soldaat && soorten[door.soldaat.sleutel] && soorten[door.soldaat.sleutel].geenSchade) return;
     // Banner of Valor: soldaten van jou dichtbij het wonder slaan harder.
     if (gilde && door && door.team === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.schade(door.x, door.y)));
     // Level 10: Otgers eigen Banner of Valor werkt ook voor zijn soldaten.
@@ -1061,6 +1064,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
   }
   function raakBouw(b, hoeveel, door = null) {
+    if (door && door.soldaat && soorten[door.soldaat.sleutel] && soorten[door.soldaat.sleutel].geenSchade) return;
     // Bulwark Obelisk: bouwwerken van jou dichtbij het wonder krijgen minder schade.
     if (gilde && !b.burcht && b.van === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.bouw(b.x, b.y)));
     // Otgers Bulwark Obelisk beschermt zijn muren en torens (alleen de burcht zelf niet; die valt niet door schade).
@@ -4330,6 +4334,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   zetWachters(null);   // rood begint met een wachter op elk stuk muur
 
   return {
+    raak,
     zetGilde: (g, rg) => { gilde = g; roodGilde = rg || null; },
     zetStorm: (s) => { storm = s; },
     valkZiet,

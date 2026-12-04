@@ -1209,15 +1209,17 @@
    "kosten": {"goud": 800},
    "snelheid": 2.3,
    "leven": 160,
-   "schade": 4,
-   "schadeBouw": 1,
+   "schade": 0,
+   "schadeBouw": 0,
+   "onkwetsbaar": true,
+   "geenSchade": true,
    "slagTijd": 1.4,
    "bereik": 1.4,
    "zicht": 7,
    "aura": {"bereik": 6, "vijandMinder": 0.5},
    "ability": {"soort": "vrede", "naam": "Plea for Peace", "straal": 8, "duur": 10, "wacht": 90},
-   "uitleg": {"ability": "Enemy soldiers within 8 tiles stop fighting for 10 seconds.", "passief": "A little boy, no fighter. Enemies within 6 tiles of him deal 50% less damage."},
-   "tip": "Wessel Young, now your hero. A little boy, no fighter. Enemies within 6 tiles of him deal half the damage. Ability Plea for Peace: enemy soldiers within 8 tiles stop fighting for 10 seconds."
+   "uitleg": {"ability": "Enemy soldiers within 8 tiles stop fighting for 10 seconds.", "passief": "A little boy who cannot be killed and cannot hurt anyone. Enemies within 6 tiles of him deal 50% less damage."},
+   "tip": "Wessel Young, now your hero. A little boy who cannot be killed and cannot hurt anyone. Enemies within 6 tiles of him deal half the damage. Ability Plea for Peace: enemy soldiers within 8 tiles stop fighting for 10 seconds."
   },
   "brandt": {
    "naam": "Folkert Brandt",
