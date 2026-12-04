@@ -99,6 +99,15 @@
    "bomen": ["sneeuwden", "sneeuwden", "sneeuwden", "sneeuwden", "struiksneeuw", "sneeuwden"], "boomKleur": "#2c4a3c", "rotsKleur": "#7a7876", "rotsSneeuw": true,
    "deeltjes": "sneeuw", "vogels": "geen", "waas": [170, 190, 232, 0.10]
   },
+  "vuur": {
+   "naam": "Ashen wastes",
+   "gras": [[96, 84, 72], [70, 60, 52]], "zand": [[132, 108, 88], [102, 80, 64]], "aarde": [64, 50, 42],
+   "water": [[170, 70, 30], [110, 36, 18]], "schuim": [255, 190, 110], "rimpels": true,
+   "vlek": { "kleur": [44, 40, 40], "aandeel": 0.45 },
+   "spriet": ["rgba(255,160,90,0.20)", "rgba(10,6,4,0.40)"], "bloemen": ["rgba(255,120,40,0.85)"], "bloemKans": 0.01, "steenKans": 0.09, "riet": 0,
+   "bomen": ["dood", "kaal", "dood", "struikdor", "dood", "kaal"], "boomKleur": "#3a2e26", "rotsKleur": "#3e3836", "rotsSneeuw": false,
+   "deeltjes": "as", "vogels": "raven", "waas": [200, 80, 30, 0.14]
+  },
   "rouw": {
    "naam": "Black crag",
    "gras": [[88, 90, 76], [64, 64, 56]], "zand": [[124, 116, 104], [96, 88, 78]], "aarde": [72, 62, 58],

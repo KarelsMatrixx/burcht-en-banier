@@ -1981,6 +1981,12 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .slag-tegel.dicht .slag-mini { filter: grayscale(0.8) brightness(0.55); }
 .slag-tegel.dicht .slag-naam { opacity: 0.6; }
 .slag-tegel.dicht .keuze-slot { z-index: 2; }
+/* gewonnen slagveld: een groen zegel met vinkje rechtsboven (0.156.0) */
+.slag-gewonnen {
+  position: absolute; right: 0; top: -2px; z-index: 2; width: 20px; height: 20px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4f9a4a, #1f4d1c); box-shadow: 0 0 0 2px #c9a24a, 0 2px 3px #000a;
+}
+.slag-gewonnen::after { content: ''; position: absolute; left: 6px; top: 3px; width: 5px; height: 10px; border: solid #f7ecd0; border-width: 0 2.5px 2.5px 0; transform: rotate(40deg); }
 .slag-tegel {
   min-width: 0; min-height: 0; padding: 6px 4px 5px; height: auto;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
