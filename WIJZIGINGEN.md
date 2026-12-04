@@ -1,3 +1,10 @@
+## 0.156.2: Wessel Young als held (4 december 2026)
+- Level 10 geeft nu ook Wessel Young als held in de Hall of Heroes (beloning "wesseljong" in data/campagne.json). In vrij spel en Standard is hij pas open na winst van level 10, net als het gilde en Otgers vier wonderen.
+- Wessel Young is een klein jongetje (zelfde figuur als in het verhaal), 800 goud, 160 leven, bijna geen schade. Passief (altijd aan): vijanden binnen 6 tegels van hem doen 50 procent minder schade (aura vijandMinder). Ability Plea for Peace (knop, elke 90 s): vijandelijke soldaten binnen 8 tegels houden 10 seconden op met vechten; ze blijven staan (zoals bij Brandts Snare, maar groter en langer).
+- Oudere Wessel komt later; daarom heet deze Wessel Young (sleutel wesseljong, SOORT WESSELJONG 53).
+- Alle getallen (prijs, leven, bereik 6 en 8, wachttijd 90 s) en Engelse teksten zijn schattingen van Claude en na te lezen.
+- tests/wessel10.mjs (10), screenshots tests/beeld_wessel.mjs.
+
 ## 0.156.1: wonderen in de Store (4 december 2026)
 - Level 10 geeft nu het Architectengilde en alleen de vier wonderen die Otger zelf gebruikt: Falcon Spire, Banner of Valor, Bulwark Obelisk en Sanctuary of Mercy (beloning in data/campagne.json). Karel noemde drie; Otger heeft er vier, dus dat zijn er vier.
 - De andere zes koop je in de Store, in een nieuw tabblad Wonders, met Store-goud: Hearth Hall 1000, Timber Cathedral 1000, Mason's Colossus 1000, Golden Granary 1500, Merchant's Exchange 2000, Muster Hall 2000 (veld wonder.winkel in data/bouwwerken.json; prijzen zijn schattingen van Claude, na te lezen). Eerste tik vraagt om bevestiging, tweede koopt. Gekocht is voor altijd van jou (js/schatkist.js bezit "wonder:<naam>").

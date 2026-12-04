@@ -1002,6 +1002,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (gilde && door && door.team === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.schade(door.x, door.y)));
     // Level 10: Otgers eigen Banner of Valor werkt ook voor zijn soldaten.
     if (roodGilde && door && door.team === VIJAND && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * roodGilde.schade(door.x, door.y)));
+    // Wessel Young: vijanden dichtbij hem doen minder schade (aura vijandMinder).
+    if (door && door.zwakTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (door.zwakMinder || 0.5))));
     // Held Rutger in Berserker (0.125.0): dubbele schade uitdelen, de helft incasseren.
     if (door && door.berserkTot > stapNr) hoeveel *= 2;
     if (doel.berserkTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel / 2));
@@ -3604,6 +3606,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       held.auraMinder = aura.minderSchade;
     }
+    // Wessel Young: vijanden dichtbij hem doen de helft van de schade. Elke halve seconde opnieuw, een seconde geldig.
+    if (aura && aura.vijandMinder) {
+      for (const v of vijandenBinnen(held.x, held.y, aura.bereik, held.team)) { v.zwakTot = stapNr + stappen(1); v.zwakMinder = aura.vijandMinder; }
+    }
     // Lambrecht: beschadigde eigen bouwwerken in de buurt worden langzaam hersteld.
     if (aura && aura.herstelPerSeconde) {
       for (const { s, max } of beschadigdBinnen(held.x, held.y, aura.bereik, 1)) s.leven = Math.min(max, s.leven + max * aura.herstelPerSeconde * 0.5);
@@ -3682,6 +3688,17 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       balkenBij();
       geluid.speel('stone_chisel', { x: e.x, y: e.y });
       setTimeout(() => geluid.speel('stone_chisel', { x: e.x, y: e.y }), 300);
+      geluid.speel('heal', { x: e.x, y: e.y });
+    } else if (a.soort === 'vrede') {
+      // Wessel Young: vijandelijke soldaten binnen de straal stoppen tien seconden met vechten (ze blijven staan).
+      const lijst = vijandenBinnen(e.x, e.y, a.straal, e.team).filter((v) => !v.torenPost);
+      if (!lijst.length) return 'no enemy close enough';
+      for (const v of lijst) {
+        v.vastTot = stapNr + stappen(a.duur);
+        effect({ soort: 'vonken', x: v.x, y: v.y, h: (v.hoogte || 0) + 14, duur: 900 });
+      }
+      effect({ soort: 'inslag', x: e.x, y: e.y, h: e.hoogte || 0, straal: a.straal, duur: 1200 });
+      geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
       geluid.speel('heal', { x: e.x, y: e.y });
     } else if (a.soort === 'valstrik') {
       const lijst = vijandenBinnen(e.x, e.y, a.straal, e.team);

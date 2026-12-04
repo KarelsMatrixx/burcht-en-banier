@@ -160,6 +160,8 @@
     "eenheid.mechteld_rood":       { "vorm": "koning", "figuur": "mechteld", "kleur": "#c23a2e", "sprite": "" },
     "eenheid.lambrecht_blauw":     { "vorm": "koning", "figuur": "lambrecht", "kleur": "#2f5fc4", "accent": "#2f5fc4", "sprite": "" },
     "eenheid.lambrecht_rood":      { "vorm": "koning", "figuur": "lambrecht", "kleur": "#c23a2e", "sprite": "" },
+    "eenheid.wesseljong_blauw":    { "vorm": "koning", "figuur": "hoofdpersoon", "kleur": "#2f5fc4", "haar": "#6b4a2b", "muts": "cirkel", "schaal": 0.78, "band": "#e3c04a", "mond": "lach", "accent": "#2f5fc4", "sprite": "" },
+    "eenheid.wesseljong_rood":     { "vorm": "koning", "figuur": "hoofdpersoon", "kleur": "#c23a2e", "haar": "#6b4a2b", "muts": "cirkel", "schaal": 0.78, "band": "#e3c04a", "mond": "lach", "sprite": "" },
     "eenheid.aleid_blauw":         { "vorm": "koning", "figuur": "aleid", "kleur": "#2f5fc4", "accent": "#2f5fc4", "sprite": "" },
     "eenheid.aleid_rood":          { "vorm": "koning", "figuur": "aleid", "kleur": "#c23a2e", "sprite": "" },
     "eenheid.odila_blauw": { "vorm": "koning", "figuur": "odila", "kleur": "#2f5fc4", "accent": "#2f5fc4", "sprite": "" },
