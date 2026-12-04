@@ -53,7 +53,9 @@ export async function laadMissies() {
   // De slagvelden van Modes > Standard (0.154.0).
   const sv = await fetch('data/slagvelden.json');
   if (!sv.ok) throw new Error('Kon data/slagvelden.json niet laden.');
-  m.slagvelden = (await sv.json()).slagvelden;
+  const svData = await sv.json();
+  m.slagvelden = svData.slagvelden;
+  m.slagveldBot = svData.bot || {};   // 0.157.0: de bot van Standard per moeilijkheid
   return m;
 }
 

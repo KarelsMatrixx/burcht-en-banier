@@ -1871,3 +1871,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Campagnekaarten houden hun weer in Standard (sneeuw, regen, mist, as komen uit het landschap van het level).
 - Victory-tekst in Standard: "the enemy king" in plaats van "the red king".
 - Test standard154: 57 goed.
+
+## 0.157.0: Standard tegen een bot die zelf opbouwt (4 december 2026)
+- In Standard is rood geen kant-en-klaar kasteel meer, maar een bot die net als jij begint: burcht en dorp, jouw beginvoorraad, geen muren en geen werken (kaartrecept `roodBouwt`, js/kaart.js).
+- Bouwplan van de bot (js/rood.js, `bouwt`): houthakker, boomgaard, steengroeve, woning, kazerne, daarna stuk voor stuk een muurring met poort, vier hoektorens, muren en wachttorens, en meer werken en een tweede kazerne. Hij bouwt alleen wat hij kan betalen; hout of steen tekort koopt hij met goud (2 goud per stuk). Pas met een kazerne koopt hij soldaten; zijn aanvallen komen uit de kazerne.
+- Lijfwacht (Karels keuze): ridders rond zijn koning, zodat hij zonder muren niet meteen valt.
+- Moeilijkheid = voordeel voor de bot (data/slagvelden.json `bot`): Easy inkomen 0,75x, bouwstap elke 34 s, lijfwacht 3; Normal 1x, 24 s, 4; Hard 2x, 14 s, 6. Schattingen, af te stellen na echt spelen.
+- Wat de bot bouwde wordt bewaard en teruggezet. Openingsmelding in Standard aangepast.
+- Test: tests/bot157.mjs (9 goed: kaal begin, lijfwacht per moeilijkheid, werken en kazerne na 3 min, ring rond na 12 min op Normal, bewaren, Hard sneller dan Easy). standard154 57, menu149 17, test_stap17 22, test_stap15 21 (bekende wisselvallige).
+- Open: aanvalsgrootte groeit nog niet mee met het rijkere Hard (doel komt uit het profiel); niet echt tegen de bot gespeeld.

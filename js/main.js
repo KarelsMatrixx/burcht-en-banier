@@ -141,7 +141,7 @@ async function start() {
   const mag = ontgrendeld(missies.campagne, missie ? missie.id : null);
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? { roodBouwt: true } : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -202,7 +202,9 @@ async function start() {
   };
   const regels = await laadEconomie();
   // Vrij spel of een missie: de regels van die modus over de gewone regels heen.
-  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld && slagveld.rood);   // 0.156.0: latere slagvelden hebben een sterker rood
+  // 0.157.0: in Standard is rood een bot met een lijfwacht rond zijn koning (zonder muren is hij anders in het begin te makkelijk).
+  const botCfg = slagveld ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
+  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? { ...(slagveld.rood || {}), lijfwacht: { soort: 'ridder', aantal: botCfg.lijfwacht } } : null);   // 0.156.0: latere slagvelden hebben een sterker rood
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
   if (ontwerp && ontwerp.hoog) regels.strijd.roodMuurHoog = true;   // te hoog voor ladders
   // De proloog: geen winst of verlies, geen rode heer in zijn burcht (js/proloog.js).
@@ -322,6 +324,7 @@ async function start() {
     regels, kaart, bouwwerken, leger, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
+    bouwt: botCfg ? { inkomen: botCfg.inkomen, elke: botCfg.elke, ring: 5, begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
     opVerandering: bewaar,
@@ -1826,7 +1829,7 @@ async function start() {
   if (strijd.uitslag()) naEinde(strijd.uitslag(), true);
   else if (strijd.stand().golf === 0 && !strijd.stand().vrede && !proloog && !doel) {
     const hh = strijd.stand().heer;
-    ui.toonMelding(hh ? 'The enemy is gathering an army. Their workshops stand outside their wall: destroy them and they earn less. Build barracks and train soldiers.' : `The enemy attacks in ${tijd(strijd.stand().klok)}. Build barracks and train soldiers.`, { soort: 'uitleg', toon: true });
+    ui.toonMelding(hh && slagveld ? 'The enemy starts just like you: he builds his village, his barracks and his walls. Build faster, train soldiers and defeat his king. His bodyguards stay close to him.' : hh ? 'The enemy is gathering an army. Their workshops stand outside their wall: destroy them and they earn less. Build barracks and train soldiers.' : `The enemy attacks in ${tijd(strijd.stand().klok)}. Build barracks and train soldiers.`, { soort: 'uitleg', toon: true });
   }
 
   const naarStart = () => {
