@@ -18,6 +18,8 @@
 
 import { OBJECT, GROND } from './kaart.js';
 import { maakGroei } from './roodgroei.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 const GRONDSTOFFEN = ['hout', 'steen', 'goud'];
 
@@ -154,7 +156,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       if (!vrij || !onbezet(i)) continue;
       // dicht bij wat er al staat, met wat toeval; liever achter en naast zijn burcht dan naar jou toe
       let naast = d;
-      for (const [v] of geplaatst) naast = Math.min(naast, Math.hypot((v % B) - x, Math.floor(v / B) - y) + 1.5);
+      for (const [v] of geplaatst) naast = Math.min(naast, vastHypot((v % B) - x, Math.floor(v / B) - y) + 1.5);
       const score = naast + (dx < -RING ? 3 : 0) + toevalB() * 2.5;
       if (score < besteScore) { besteScore = score; beste = i; }
     }

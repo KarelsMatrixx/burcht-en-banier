@@ -9,8 +9,10 @@
 // van Claude en na te lezen.
 
 import { OBJECT } from './kaart.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
-export function maakGilde({ kaart, bouwwerken, eigenaar = 1 }) {
+export function maakGilde({ kaart, bouwwerken, eigenaar = 1, klok = null }) {
   const B = kaart.breedte;
   const wonderen = Object.values(bouwwerken).filter((w) => w.wonder);
   const perObject = new Map(wonderen.map((w) => [w.soort, w]));
@@ -19,7 +21,8 @@ export function maakGilde({ kaart, bouwwerken, eigenaar = 1 }) {
 
   // Opnieuw tellen wat er staat. Hooguit elke halve seconde, tenzij het moet (net gebouwd of gesloopt).
   function ververs(forceer = false) {
-    const nu = typeof performance !== 'undefined' ? performance.now() : 0;
+    // 0.171.0: de spelklok (ms), niet de echte klok: anders ververst een trage telefoon op een andere stap (lockstep).
+    const nu = klok ? klok() : typeof performance !== 'undefined' ? performance.now() : 0;
     if (!forceer && nu - laatst < 500) return;
     laatst = nu;
     const lijst = [];
@@ -41,7 +44,7 @@ export function maakGilde({ kaart, bouwwerken, eigenaar = 1 }) {
     for (const s of staan) {
       const e = s.w.wonder;
       if (e.effect !== effect || (filter && !filter(e))) continue;
-      if (e.straal > 0 && Math.hypot(s.x - x, s.y - y) > e.straal) continue;
+      if (e.straal > 0 && vastHypot(s.x - x, s.y - y) > e.straal) continue;
       keer *= e.keer;
     }
     return keer;
@@ -66,7 +69,7 @@ export function maakGilde({ kaart, bouwwerken, eigenaar = 1 }) {
       let deel = 0;
       for (const s of staan) {
         const e = s.w.wonder;
-        if (e.effect === 'heling' && Math.hypot(s.x - x, s.y - y) <= e.straal) deel += e.keer;
+        if (e.effect === 'heling' && vastHypot(s.x - x, s.y - y) <= e.straal) deel += e.keer;
       }
       return deel;
     },

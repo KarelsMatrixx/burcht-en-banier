@@ -331,7 +331,8 @@ async function start() {
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'economie', toon: true }) });
   let naBouw = () => {};       // wordt hieronder ingevuld, als het gevecht er is
   // Het Architectengilde (js/gilde.js): de wonderen werken in economie, leger en strijd.
-  const gilde = maakGilde({ kaart, bouwwerken });
+  const spelMs = () => { try { return strijd.stapNr() * 1000 / CONFIG.spel.stappenPerSeconde; } catch (fout) { return 0; } };   // 0.171.0: spelklok voor lockstep
+  const gilde = maakGilde({ kaart, bouwwerken, klok: spelMs });
   economie.zetGilde(gilde);
   const bouwer = maakBouwer({
     kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, beschikbaar: (werk) => (werk.wonder ? wonderDicht(werk) : werk.sleutel === 'gilde' && !gildeMag() ? 'you can build this after level 10' : ''), bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
@@ -1978,7 +1979,7 @@ async function start() {
   const storm = missie && missie.storm ? maakStorm(missie.storm, {
     opMelding: (t, wie) => (wie === 'bartholt' ? ui.toonVerhaal({ naam: 'Bartholt', portret: 'bartholt', tekst: t }) : ui.toonMelding(t, { soort: 'uitleg' })),
   }) : null;
-  strijd.zetGilde(gilde, maakGilde({ kaart, bouwwerken, eigenaar: 2 }));
+  strijd.zetGilde(gilde, maakGilde({ kaart, bouwwerken, eigenaar: 2, klok: spelMs }));
   if (storm) { strijd.zetStorm(storm); staat.storm = storm; }
   // Level 9: de valken van Falconer boven zijn toren (js/valken.js) en sporen in de sneeuw (js/sporen.js).
   const valken = missie && missie.valken ? maakValken({ kaart, strijd, leger, opMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }) }) : null;
@@ -2349,9 +2350,10 @@ async function start() {
   let totBewaren = 0;
   const menuPaneel = document.getElementById('instellingen');   // het menu achter het tandwiel zet het spel stil
   let totStrijd = 0;
+  let spelStap = null;   // 0.171.0: voor de lockstepproef (tests/lockstep171.mjs)
   maakSpellus({
     stappenPerSeconde: CONFIG.spel.stappenPerSeconde,
-    stap: (dt) => {
+    stap: spelStap = (dt) => {
       // Stilstaan zonder trillen: de tekenaar tekent tussen de vorige en de huidige plek in; zonder rekenstap
       // zou hij blijven heen en weer springen. Dus de vorige plek gelijk aan de huidige.
       const stilzetten = () => { for (const e of eenheden.lijst) { e.vorigeX = e.x; e.vorigeY = e.y; } };
@@ -2446,7 +2448,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 

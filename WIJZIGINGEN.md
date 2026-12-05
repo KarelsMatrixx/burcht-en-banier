@@ -1,3 +1,11 @@
+## 0.171.0: online Battle, stap 1: de spelkern rekent herhaalbaar (5 december 2026)
+- Voorbereiding voor online spelen (lockstep: beide telefoons rekenen zelf, alleen de bevelen gaan over het net). Voor de speler verandert er niets.
+- Proef tests/lockstep171.mjs: hetzelfde potje Standard in twee losse pagina's, 20 minuten met gevechten, geeft na elke 100 seconden exact dezelfde toestand. De spelstap gebruikt geen Math.random.
+- Hersteld: het Architectengilde ververste zijn wonderlijst op de echte klok; nu op de spelklok (anders lopen een trage en een snelle telefoon uit elkaar).
+- Math.hypot (157 keer in strijd, veldheer, leger, rood, eenheden, economie, gilde, endless, roodgroei) vervangen door sqrt: die is in elke browser exact gelijk, hypot niet per se (iPhone tegen Android).
+- Testhaak window.spel.stapVoorTest(n).
+- Nog niet getest tussen echte toestellen. Bekende fouten veldheer38 (1) en golven109 (2) bestonden al.
+
 ## 0.170.1: kasteelstenen in de Inventory (5 december 2026)
 - De Inventory toont nu ook de stenen voor je kasteel uit de Store (tab Castle), met welke je gebruikt ("built").
 - Test: profiel168 (18).

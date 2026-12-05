@@ -39,6 +39,8 @@
 
 import { OBJECT } from './kaart.js';
 import { maakToeval } from './toeval.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 const KOMPAS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const MAX_WACHT = 75;       // seconden: zo lang wacht niemand op de rest
@@ -130,7 +132,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     let max = 2;
     for (const [v, n] of torenBezetting()) {
       const m = midden(v);
-      const d = Math.hypot(m.x - p.x, m.y - p.y);
+      const d = vastHypot(m.x - p.x, m.y - p.y);
       if (d > straal) continue;
       const score = n - d * 0.05;
       if (score > max) { max = score; beste = v; }
@@ -145,13 +147,13 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     const p = midden(vak);
     let som = 0;
     for (const e of soldaten) {
-      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      const d = vastHypot(e.x - p.x, e.y - p.y);
       if (d > 7) continue;
       const w = (H.gewicht[e.soldaat.sleutel] || 1) * (e.opMuur ? 1.5 : 1);
       som += w * (1 - d / 8);
     }
     for (const t of torens) {
-      const d = Math.hypot(t.x - p.x, t.y - p.y);
+      const d = vastHypot(t.x - p.x, t.y - p.y);
       if (d <= 6) som += 1.2 * (1 - d / 7);
     }
     return som;
@@ -186,7 +188,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       // Een schutter op de muur of toren weegt zwaarder (verder bereik, halve schade): rooster.muurGewicht.
       const r = H.rooster || {};
       const w = (H.gewicht[e.soldaat.sleutel] || 1.2) * (e.opMuur && isSchutter(d) ? r.muurGewicht || 1 : 1);
-      if (b && Math.hypot(e.x - b.x, e.y - b.y) <= 16) thuis += w; else veld += w;
+      if (b && vastHypot(e.x - b.x, e.y - b.y) <= 16) thuis += w; else veld += w;
     }
     return { thuis: thuis + jouwTorens().length, veld };
   }
@@ -266,8 +268,8 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     // zijpas): ver van je soldaten, niet te ver van je kasteel, liefst tegen de rand. Null als er geen is.
     const b = strijd.burcht();
     if (!b) return null;
-    const veldMannen = leger.lijst.filter((e) => !e.dood && e.soldaat && Math.hypot(e.x - b.x, e.y - b.y) > 16);
-    const legerAf = veldMannen.length ? Math.hypot(veldMannen.reduce((s, e) => s + e.x, 0) / veldMannen.length - b.x, veldMannen.reduce((s, e) => s + e.y, 0) / veldMannen.length - b.y) : Infinity;
+    const veldMannen = leger.lijst.filter((e) => !e.dood && e.soldaat && vastHypot(e.x - b.x, e.y - b.y) > 16);
+    const legerAf = veldMannen.length ? vastHypot(veldMannen.reduce((s, e) => s + e.x, 0) / veldMannen.length - b.x, veldMannen.reduce((s, e) => s + e.y, 0) / veldMannen.length - b.y) : Infinity;
     // Waar rood kan komen: vanaf al zijn mannen die nu op de kaart staan (de burcht zelf is ommuurd).
     const rk = strijd.roodKoning ? strijd.roodKoning() : null;
     const zaden = [...strijd.vijanden(), ...(strijd.wachters ? strijd.wachters() : []), ...(rk ? [rk] : [])].filter((e) => e && !e.dood).map(vakVan);
@@ -277,9 +279,9 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     let score = -Infinity;
     for (const v of bereik) {
       const x = v % B, y = Math.floor(v / B);
-      const d = Math.hypot(x - b.x, y - b.y);
+      const d = vastHypot(x - b.x, y - b.y);
       if (d < minAfstand || d > 40) continue;
-      const leeg = veldMannen.length ? Math.min(...veldMannen.map((e) => Math.hypot(e.x - x, e.y - y))) : 30;
+      const leeg = veldMannen.length ? Math.min(...veldMannen.map((e) => vastHypot(e.x - x, e.y - y))) : 30;
       if (leeg < 9) continue;
       // Tegen de rand: hoeveel vakken in de buurt zijn niet begaanbaar?
       let rots = 0;
@@ -320,7 +322,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       if (buiten) lijst.push(v);
     }
     const p = (v) => midden(v);
-    lijst.sort((a, b) => Math.hypot(p(a).x - van.x, p(a).y - van.y) - Math.hypot(p(b).x - van.x, p(b).y - van.y));
+    lijst.sort((a, b) => vastHypot(p(a).x - van.x, p(a).y - van.y) - vastHypot(p(b).x - van.x, p(b).y - van.y));
     return lijst.slice(0, 8);
   }
   // Houten gebouwen van jou dicht bij het doel (de poort eerst) die van buiten in bereik liggen.
@@ -331,7 +333,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     for (let v = 0; v < B * HOOG; v++) {
       if (kaart.eigenaar[v] !== 1 || !hout.has(kaart.object[v])) continue;
       const p = midden(v);
-      if (Math.hypot(p.x - eind.x, p.y - eind.y) > 12) continue;
+      if (vastHypot(p.x - eind.x, p.y - eind.y) > 12) continue;
       let dichtbij = false;
       for (let i = 0; i < buitenVakken.length && !dichtbij; i += 3) {
         const w = buitenVakken[i];
@@ -339,7 +341,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       }
       if (dichtbij) lijst.push(v);
     }
-    lijst.sort((a, b) => (kaart.object[b] === OBJECT.POORT ? 1 : 0) - (kaart.object[a] === OBJECT.POORT ? 1 : 0) || Math.hypot(midden(a).x - eind.x, midden(a).y - eind.y) - Math.hypot(midden(b).x - eind.x, midden(b).y - eind.y));
+    lijst.sort((a, b) => (kaart.object[b] === OBJECT.POORT ? 1 : 0) - (kaart.object[a] === OBJECT.POORT ? 1 : 0) || vastHypot(midden(a).x - eind.x, midden(a).y - eind.y) - vastHypot(midden(b).x - eind.x, midden(b).y - eind.y));
     return lijst.slice(0, 4);
   }
   // Uitval (0.96.0): staan jouw belegeraars of schutters vlak bij een muur van rood, dan geeft dit
@@ -363,9 +365,9 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       if (muur < 0) continue;
       // Het uitvalpunt: aan de kant van de rode burcht, 3 tegels achter die muur.
       const m = midden(muur);
-      const dx = rk.x - m.x, dy = rk.y - m.y, l = Math.hypot(dx, dy) || 1;
+      const dx = rk.x - m.x, dy = rk.y - m.y, l = vastHypot(dx, dy) || 1;
       const p = { x: Math.round(m.x + dx / l * 3), y: Math.round(m.y + dy / l * 3) };
-      if (!beste || Math.hypot(e.x - m.x, e.y - m.y) < beste.afstand) beste = { ...p, doel: { x: e.x, y: e.y }, afstand: Math.hypot(e.x - m.x, e.y - m.y) };
+      if (!beste || vastHypot(e.x - m.x, e.y - m.y) < beste.afstand) beste = { ...p, doel: { x: e.x, y: e.y }, afstand: vastHypot(e.x - m.x, e.y - m.y) };
     }
     return beste;
   }
@@ -377,7 +379,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     const x0 = Math.floor(b.x), y0 = Math.floor(b.y);
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
       const v = (y0 + dy) * B + x0 + dx;
-      if (bereik.has(v) && Math.hypot(dx, dy) <= 2.9) return true;
+      if (bereik.has(v) && vastHypot(dx, dy) <= 2.9) return true;
     }
     return false;
   }
@@ -395,7 +397,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (bereik.has(v + ay * B + ax)) buiten = true;
       if (buiten) lijst.push(v);
     }
-    lijst.sort((a, b) => Math.hypot(a % B - x0, Math.floor(a / B) - y0) - Math.hypot(b % B - x0, Math.floor(b / B) - y0));
+    lijst.sort((a, b) => vastHypot(a % B - x0, Math.floor(a / B) - y0) - vastHypot(b % B - x0, Math.floor(b / B) - y0));
     return lijst.slice(0, 3);
   }
 
@@ -446,13 +448,13 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       if (!buiten) continue;
       if (vermijd >= 0) {
         const o = midden(vermijd);
-        if (Math.hypot(x + 0.5 - o.x, y + 0.5 - o.y) < minAfstand) continue;
+        if (vastHypot(x + 0.5 - o.x, y + 0.5 - o.y) < minAfstand) continue;
       }
       const lev = strijd.levenOp(v);
       const heel = lev && lev.max ? lev.leven / lev.max : 1;
       let score = verdediging(v, soldaten, torens) + 2.5 * heel;
-      if (van) score += 0.06 * Math.hypot(x + 0.5 - van.x, y + 0.5 - van.y);
-      score += 0.08 * Math.hypot(x + 0.5 - keep.x, y + 0.5 - keep.y);
+      if (van) score += 0.06 * vastHypot(x + 0.5 - van.x, y + 0.5 - van.y);
+      score += 0.08 * vastHypot(x + 0.5 - keep.x, y + 0.5 - keep.y);
       score *= 0.9 + 0.2 * toeval();
       if (score < min) {
         min = score;
@@ -467,13 +469,13 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     const rood = strijd.rood();
     const ux = hut % B + 0.5 - rood.x;
     const uy = Math.floor(hut / B) + 0.5 - rood.y;
-    const ul = Math.hypot(ux, uy) || 1;
+    const ul = vastHypot(ux, uy) || 1;
     let beste = -1;
     let max = -Infinity;
     const p = midden(hut);
     for (const v of bereik) {
       const m = midden(v);
-      const d = Math.hypot(m.x - p.x, m.y - p.y);
+      const d = vastHypot(m.x - p.x, m.y - p.y);
       if (d < 4.5 || d > 7.5) continue;
       const dot = ((m.x - p.x) * ux + (m.y - p.y) * uy) / (d * ul);
       if (dot > max) {
@@ -508,7 +510,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     }
     return lijst;
   }
-  const veilig = (p, dr) => dr.every((s) => Math.abs(s.x - p.x) >= s.r || Math.abs(s.y - p.y) >= s.r || Math.hypot(s.x - p.x, s.y - p.y) >= s.r);
+  const veilig = (p, dr) => dr.every((s) => Math.abs(s.x - p.x) >= s.r || Math.abs(s.y - p.y) >= s.r || vastHypot(s.x - p.x, s.y - p.y) >= s.r);
 
   // Hoe sterk jouw leger is, in de gewichten van rood (een ridder telt 1).
   function jouwSterkte() {
@@ -550,7 +552,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
   // weg = een plek die we juist verlaten (verder weg van jouw schutters dan die).
   function zoekVerzamel(eind, bereik, van, dr, maxAfstand, weg) {
     const kb = strijd.burcht();
-    const veldPunten = leger.lijst.filter((e) => !e.dood && e.soldaat && kb && Math.hypot(e.x - kb.x, e.y - kb.y) > 16).map((e) => ({ x: e.x, y: e.y }));
+    const veldPunten = leger.lijst.filter((e) => !e.dood && e.soldaat && kb && vastHypot(e.x - kb.x, e.y - kb.y) > 16).map((e) => ({ x: e.x, y: e.y }));
     const werk = [];
     for (let v = 0; v < B * HOOG; v++) {
       if (kaart.eigenaar[v] !== 1) continue;
@@ -562,11 +564,11 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     for (const v of bereik) {
       if (kaart.eigenaar[v] === 1) continue;
       const p = midden(v);
-      const d = Math.hypot(p.x - eind.x, p.y - eind.y);
+      const d = vastHypot(p.x - eind.x, p.y - eind.y);
       if (d < VERZAMEL_MIN || d > maxAfstand) continue;
-      if (werk.some((w) => Math.abs(w.x - p.x) < VEILIG && Math.abs(w.y - p.y) < VEILIG && Math.hypot(w.x - p.x, w.y - p.y) < VEILIG)) continue;
+      if (werk.some((w) => Math.abs(w.x - p.x) < VEILIG && Math.abs(w.y - p.y) < VEILIG && vastHypot(w.x - p.x, w.y - p.y) < VEILIG)) continue;
       if (!veilig(p, dr)) continue;
-      if (weg && Math.hypot(p.x - weg.x, p.y - weg.y) < 4) continue;
+      if (weg && vastHypot(p.x - weg.x, p.y - weg.y) < 4) continue;
       // Open genoeg om met z'n allen te staan, en daar ook veilig?
       let open = 0;
       const x = v % B;
@@ -577,10 +579,10 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       }
       if (open < 14) continue;
       // Liefst rond VERZAMEL_BEST van het doel, aan de kant van het leger, open, en ruim buiten bereik.
-      const ruimte = dr.length ? Math.min(...dr.map((s) => Math.hypot(s.x - p.x, s.y - p.y) - s.r)) : 6;
+      const ruimte = dr.length ? Math.min(...dr.map((s) => vastHypot(s.x - p.x, s.y - p.y) - s.r)) : 6;
       // Om jouw veldleger heen (0.96.0): liever ver van jouw soldaten buiten het kasteel.
-      const veldDicht = veldPunten.length ? Math.min(...veldPunten.map((q) => Math.hypot(q.x - p.x, q.y - p.y))) : 20;
-      const score = Math.abs(d - VERZAMEL_BEST) + 0.25 * Math.hypot(p.x - van.x, p.y - van.y) + 0.3 * (25 - open) - 0.3 * Math.min(ruimte, 4) + 0.5 * Math.max(0, 12 - veldDicht);
+      const veldDicht = veldPunten.length ? Math.min(...veldPunten.map((q) => vastHypot(q.x - p.x, q.y - p.y))) : 20;
+      const score = Math.abs(d - VERZAMEL_BEST) + 0.25 * vastHypot(p.x - van.x, p.y - van.y) + 0.3 * (25 - open) - 0.3 * Math.min(ruimte, 4) + 0.5 * Math.max(0, 12 - veldDicht);
       if (score < min) {
         min = score;
         beste = v;
@@ -602,7 +604,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
         lijst.push(v);
       }
     }
-    lijst.sort((a, b) => Math.hypot(midden(a).x - c.x, midden(a).y - c.y) - Math.hypot(midden(b).x - c.x, midden(b).y - c.y));
+    lijst.sort((a, b) => vastHypot(midden(a).x - c.x, midden(a).y - c.y) - vastHypot(midden(b).x - c.x, midden(b).y - c.y));
     if (!lijst.length) lijst.push(centrum);
     return Array.from({ length: n }, (_, i) => lijst[i % lijst.length]);
   }
@@ -724,13 +726,13 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
     const lengte = (e, naar, eind) => {
       const echt = route(vakVan(e), naar);
       if (echt) return echt;
-      return Math.hypot(eind.x - e.x, eind.y - e.y) * WEGFACTOR;
+      return vastHypot(eind.x - e.x, eind.y - e.y) * WEGFACTOR;
     };
     // Bij de burcht zelf telt de route naar een vrij vak ernaast (de burcht staat niet vrij).
     const plekNaast = () => {
       const lijst = strijd.thuisPlekken();
       const rep = mannen[0];
-      return lijst.sort((a, b) => Math.hypot(midden(a).x - rep.x, midden(a).y - rep.y) - Math.hypot(midden(b).x - rep.x, midden(b).y - rep.y))[0];
+      return lijst.sort((a, b) => vastHypot(midden(a).x - rep.x, midden(a).y - rep.y) - vastHypot(midden(b).x - rep.x, midden(b).y - rep.y))[0];
     };
     const eindVakA = bresA >= 0 ? bresA : hut >= 0 ? hut : plekNaast();
     const eindVakF = bresF >= 0 ? bresF : eindVakA;
@@ -740,7 +742,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
       let afstand;
       if (r.omwegVak >= 0) {
         const o = midden(r.omwegVak);
-        afstand = lengte(r.e, r.omwegVak, o) + (route(r.omwegVak, eindVak) || Math.hypot(r.eind.x - o.x, r.eind.y - o.y) * WEGFACTOR);
+        afstand = lengte(r.e, r.omwegVak, o) + (route(r.omwegVak, eindVak) || vastHypot(r.eind.x - o.x, r.eind.y - o.y) * WEGFACTOR);
       } else {
         afstand = lengte(r.e, eindVak, r.eind);
       }
@@ -795,7 +797,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
         // Formatie (0.96.0): de vakken het dichtst bij het doel eerst, zodat de voetsoldaten
         // vooraan staan, de belegering in het midden en de schutters achteraan.
         const p = plekkenRond(g.rally, rijen.length, bereik, dr);
-        p.sort((a, b) => Math.hypot(midden(a).x - g.eind.x, midden(a).y - g.eind.y) - Math.hypot(midden(b).x - g.eind.x, midden(b).y - g.eind.y));
+        p.sort((a, b) => vastHypot(midden(a).x - g.eind.x, midden(a).y - g.eind.y) - vastHypot(midden(b).x - g.eind.x, midden(b).y - g.eind.y));
         opPlek.set(g.rally, p);
       }
     }
@@ -922,7 +924,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
 
   // --- Verzamelen en opmars --------------------------------------------------------------------
   const takVan = (e) => e.krijg && e.krijg.tak;
-  const afstand = (e, p) => Math.hypot(e.x - p.x, e.y - p.y);
+  const afstand = (e, p) => vastHypot(e.x - p.x, e.y - p.y);
   const groepMet = (id) => groepen.find((g) => g.id === id);
   function naarFase(g, fase, nu) {
     g.fase = fase;
@@ -1097,7 +1099,7 @@ export function maakVeldheer({ regels, kaart, leger, strijd, perSeconde, opMeldi
   function beweegt(g, e, nu) {
     const t = takVan(e);
     const oud = g.stil.get(e);
-    if (!oud || Math.hypot(oud.x - e.x, oud.y - e.y) > 0.3 || (t && t.rem)) {
+    if (!oud || vastHypot(oud.x - e.x, oud.y - e.y) > 0.3 || (t && t.rem)) {
       g.stil.set(e, { x: e.x, y: e.y, sinds: nu });
       return true;
     }

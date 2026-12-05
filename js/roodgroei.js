@@ -20,6 +20,8 @@
 
 import { OBJECT, GROND } from './kaart.js';
 import { SOORT } from './eenheden.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 const BURGER = [SOORT.DORP1, SOORT.DORP2, SOORT.DORP3, SOORT.DORP4];
 
@@ -83,7 +85,7 @@ export function maakGroei({ kaart, strijd, eenheden, wegvinder, niveau = 3, conf
         let score = d * 1.2 + toeval() * 3;
         if (bestaand.length) {
           let naast = Infinity;
-          for (const b of bestaand) naast = Math.min(naast, Math.hypot((b % B) - x, Math.floor(b / B) - y));
+          for (const b of bestaand) naast = Math.min(naast, vastHypot((b % B) - x, Math.floor(b / B) - y));
           score = naast + toeval() * 2.5 + (d > omvang + 7 ? 4 : 0);
         }
         if (score < besteScore) { besteScore = score; beste = i; }
@@ -100,7 +102,7 @@ export function maakGroei({ kaart, strijd, eenheden, wegvinder, niveau = 3, conf
     for (let poging = 0; nog > 0 && poging < 600; poging++) {
       const x = midden.x + Math.round((toeval() * 2 - 1) * 9);
       const y = midden.y + Math.round((toeval() * 2 - 1) * 9);
-      if (Math.hypot(x - midden.x, y - midden.y) < 3 || !wegvinder.isVrij(x, y, 1)) continue;
+      if (vastHypot(x - midden.x, y - midden.y) < 3 || !wegvinder.isVrij(x, y, 1)) continue;
       const e = eenheden.maakWerker(y * B + x, 1, BURGER[burgers.length % 4], 0.45 + toeval() * 0.25);
       e.burgerVanRood = true;
       burgers.push({ e, thuis: { x, y }, wacht: toeval() * 5 });
@@ -214,7 +216,7 @@ export function maakGroei({ kaart, strijd, eenheden, wegvinder, niveau = 3, conf
       f.tot -= dt;
       if (f.tot > 0 || budget <= 0) continue;
       budget--;
-      const dichtbij = f.spots.filter((q) => Math.hypot((q.vak % B) - e.x, Math.floor(q.vak / B) - e.y) <= 12);
+      const dichtbij = f.spots.filter((q) => vastHypot((q.vak % B) - e.x, Math.floor(q.vak / B) - e.y) <= 12);
       const keuze = dichtbij.length ? dichtbij : f.spots;
       const sp = keuze[Math.floor(toeval() * keuze.length)];
       const pad = wegvinder.zoekPad(Math.floor(e.x), Math.floor(e.y), sp.vak % B, Math.floor(sp.vak / B), 1);

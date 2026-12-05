@@ -16,6 +16,8 @@
 
 import { CONFIG } from './config.js';
 import { maakToeval } from './toeval.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 export const SOORT = { RIDDER: 0, BOOGSCHUTTER: 1, HOUTHAKKER: 2, STEENHOUWER: 3, FRUITTELER: 4, BOER: 5, RAM: 6, LADDER: 7, KATAPULT: 8, TOREN: 9, ZAGER: 10, TARWEBOER: 11, BAKKER: 12, MIJNWERKER: 13, BIJLRIDDER: 14, KRUISBOOG: 15, SLUIP: 16, VLAM: 17, KONING: 18, ZWAARD: 19, BANIER: 20, HELER: 21, STEEN: 22, BARTHOLT: 23, WESSEL: 24, PRIESTER: 25, DORP1: 26, DORP2: 27, DORP3: 28, DORP4: 29, KIND: 30, RUITER: 31, PAARDENBOER: 32, PAARD: 33, WIND: 34, SABOTEUR: 35, ZIENER: 36, INGENIEUR: 37, TREBUCHET: 38, BALLISTA: 39, HELLEBAARDIER: 40, VUURBOOG: 41, HOPBOER: 42, WAARD: 43, RUTGER: 44, BERSERKER: 45, VISSER: 46, MECHTELD: 47, LAMBRECHT: 48, BRANDT: 49, BEUL: 50, RAVENMAGIER: 51, ALEID: 52, WESSELJONG: 53, ODILA: 54, DIRK: 55, MORWEN: 56, LYSBET: 57, HUGO: 58, AMARA: 59, LEEUW: 60 };
 
@@ -157,7 +159,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
         const doelY = Math.floor(vak / B) + 0.5;
         const dx = doelX - e.x;
         const dy = doelY - e.y;
-        const afstand = Math.hypot(dx, dy);
+        const afstand = vastHypot(dx, dy);
         // Op het scherm loopt x naar rechtsonder en y naar linksonder.
         if (Math.abs(dx - dy) > 0.01) e.kijkt = dx - dy > 0 ? 1 : -1;
         if (afstand <= rest) {

@@ -15,6 +15,8 @@ import { SOORT } from './eenheden.js';
 import { OBJECT } from './kaart.js';
 import { HOOG } from './wegvinden.js';
 import { SPELER as EIGENAAR_SPELER } from './bouwen.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 const TEAM = 0;   // de speler
 
@@ -406,7 +408,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     for (const e of groep) { mx += e.x; my += e.y; }
     mx /= n; my /= n;
     let dx = x + 0.5 - mx, dy = y + 0.5 - my;
-    const lengte = Math.hypot(dx, dy);
+    const lengte = vastHypot(dx, dy);
     if (lengte < 1.5) { dx = -Math.SQRT1_2; dy = -Math.SQRT1_2; } else { dx /= lengte; dy /= lengte; }
     const zx = -dy, zy = dx;   // zijwaarts
     const ruimte = formatie === 'wijd' ? 2 : 1;
@@ -445,7 +447,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
         for (const vak of rond(ty * B + tx, 2)) {
           if (!isVrij(vak) || bezet(vak, groep, plan)) continue;
           const vx = vak % B, vy = Math.floor(vak / B);
-          const sc = Math.abs(diep(vx, vy) - dz) * 3 + Math.hypot(vx - tx, vy - ty);
+          const sc = Math.abs(diep(vx, vy) - dz) * 3 + vastHypot(vx - tx, vy - ty);
           if (sc < score) { score = sc; beste = vak; }
         }
         if (beste >= 0) { plan.push(beste); uit.push([e, beste]); }
@@ -522,7 +524,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
       }
     }
     // Wie het dichtst bij het doel staat, krijgt de plek die er het dichtst bij ligt.
-    const ver = (e) => Math.hypot(e.x - x - 0.5, e.y - y - 0.5);
+    const ver = (e) => vastHypot(e.x - x - 0.5, e.y - y - 0.5);
     groep.sort((a, b) => ver(a) - ver(b));
     let opWeg = 0;
     for (let i = 0; i < groep.length && i < plekken.length; i++) {

@@ -22,6 +22,8 @@ import { OBJECT } from './kaart.js';
 import { SOORT } from './eenheden.js';
 import { maakToeval } from './toeval.js';
 import { metLidwoord } from './taal.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 const TEAM = 0;   // de speler
 
@@ -352,7 +354,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
     let beste = -1;
     let afstand = Infinity;
     for (let i = 0; i < lopers.length; i++) {
-      const d = Math.hypot(lopers[i].x - wx, lopers[i].y - wy);
+      const d = vastHypot(lopers[i].x - wx, lopers[i].y - wy);
       if (d < afstand && isVrijVak(vakVan(lopers[i]))) {
         afstand = d;
         beste = i;

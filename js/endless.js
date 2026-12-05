@@ -9,6 +9,8 @@
 
 import { endlessRecordZet, endlessRecords } from './modus.js';
 import { geef } from './schatkist.js';
+// 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
 const SLEUTEL = 'burcht-banier.endless.stand';
 const VIJAND = 1;
@@ -47,7 +49,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
         if (!wegvinder.isVrij(x, y, VIJAND)) continue;
         if (thuisVak >= 0 && wegvinder.verbonden && !wegvinder.verbonden(y * B + x, thuisVak, VIJAND)) continue;
         // Liefst ver van jou: een golf die naast je burcht begint is geen golf.
-        kandidaten.push({ x, y, d: Math.hypot(x - jij.x, y - jij.y) });
+        kandidaten.push({ x, y, d: vastHypot(x - jij.x, y - jij.y) });
       }
     }
     // De ver gelegen helft, daaruit zo gespreid mogelijk (elk volgend punt zo ver mogelijk van de vorige).
@@ -58,7 +60,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
       while (plekken.length < Math.max(1, d.kanten || 4) && plekken.length < ver.length) {
         let beste = null; let besteD = -1;
         for (const k of ver) {
-          const dichtst = Math.min(...plekken.map((p) => Math.hypot(p.x - k.x, p.y - k.y)));
+          const dichtst = Math.min(...plekken.map((p) => vastHypot(p.x - k.x, p.y - k.y)));
           if (dichtst > besteD) { besteD = dichtst; beste = k; }
         }
         if (!beste || besteD < 12) break;
