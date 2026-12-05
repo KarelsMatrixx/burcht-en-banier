@@ -66,9 +66,8 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
 
   // Wie van de drie helden komt? Wie je al hebt (gekocht, ook als hij nu is gevallen en terugkomt), niet.
   function wieKomt() {
-    const stand = leger.heldStand ? leger.heldStand() : null;
-    const eigen = stand ? stand.sleutel : null;
-    let lijst = (h.helden || []).filter((k) => k !== eigen && !levend(k) && leger.soorten[k]);
+    const eigen = leger.heldenStand ? leger.heldenStand().map((x) => x.sleutel) : [];
+    let lijst = (h.helden || []).filter((k) => !eigen.includes(k) && !levend(k) && leger.soorten[k]);
     if (h.max) lijst = lijst.slice(0, h.max);
     return lijst;
   }

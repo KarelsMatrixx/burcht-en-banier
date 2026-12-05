@@ -1,3 +1,11 @@
+## 0.173.0: zoveel helden als je wilt (6 december 2026)
+- De regel een held per spel is weg. In de Hall of Heroes koop je elke held die je kunt betalen, iedere held een keer.
+- Sneuvelt een held, dan komt hij na 3 minuten terug; elke held heeft zijn eigen klok.
+- Zijn er meer helden gekozen, dan hoort de abilityknop bij de eerste die klaar is (met zijn naam erop) en schuift hij na een tik door.
+- Ook de rode tegenstanders in Standard nemen meer helden mee: Easy 1, Normal 2, Hard 3. Ze rijden samen uit: de eerste keer een, daarna steeds een meer, met 4 minuten rust ertussen.
+- Brandts oogst en de gasthelden van level 10 werken met meer helden. Oude potjes met een held laden gewoon.
+- Test: tests/helden173.mjs.
+
 ## 0.172.0: online Battle, stap 1: de spelkern rekent herhaalbaar (5 december 2026)
 - Voorbereiding voor online spelen (lockstep: beide telefoons rekenen zelf, alleen de bevelen gaan over het net). Voor de speler verandert er niets.
 - Proef tests/lockstep171.mjs: hetzelfde potje Standard in twee losse pagina's, 20 minuten met gevechten, geeft na elke 100 seconden exact dezelfde toestand. De spelstap gebruikt geen Math.random.

@@ -27,7 +27,7 @@ await p.screenshot({ path: `${map}/13-tegenstander.png` });
 await p.tap('#slag-start'); await p.waitForLoadState('load'); await wacht();
 check('gestart tegen Mechteld', await p.evaluate(() => window.spel.modus.tegenstander === 'mechteld'));
 // elke tegenstander: laadt, eigen stijl, held naast de burcht, en zijn soldaten
-const lijst = await p.evaluate(() => window.spel.missies.tegenstanders.map((t) => ({ id: t.id, held: t.held, plan: t.plan, kiest: t.kiestHeld, extra: (t.bouwstijl && t.bouwstijl.extra) || [], hoek: t.bouwstijl && t.bouwstijl.hoektoren, leger: Object.keys((t.rood && t.rood.leger) || {}) })));
+const lijst = await p.evaluate(() => window.spel.missies.tegenstanders.map((t) => ({ id: t.id, held: t.held, plan: t.plan, kiest: t.kiestHelden && t.kiestHelden[0], helden: t.kiestHelden || [], extra: (t.bouwstijl && t.bouwstijl.extra) || [], hoek: t.bouwstijl && t.bouwstijl.hoektoren, leger: Object.keys((t.rood && t.rood.leger) || {}) })));
 for (const t of lijst) {
   const voor = fouten.length;
   await p.evaluate((id) => { localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal', slagveld: 'midlands', tegenstander: id })); localStorage.removeItem('burcht-banier.standard'); sessionStorage.setItem('burcht-banier.geenTitel', '1'); }, t.id);
@@ -46,7 +46,7 @@ for (const t of lijst) {
   check(`${t.id}: laadt zonder fouten`, r.tegen === t.id && r.koning && fouten.length === voor, JSON.stringify(r) + fouten.slice(voor).join('|'));
   if (t.leger.length) check(`${t.id}: zijn eigen leger`, t.leger.every((k) => r.leger.includes(k)) && r.leger.length === t.leger.length, JSON.stringify(r.leger));
   if (t.held) check(`${t.id}: held bij de burcht`, r.held.includes(t.held), JSON.stringify(r.held));
-  check(`${t.id}: kocht soldaten van zijn soort`, r.gekocht.length > 0 && r.gekocht.every((k) => r.leger.includes(k) || k === t.kiest || ['ram', 'ladder', 'katapult', 'toren'].includes(k)), JSON.stringify(r.gekocht));
+  check(`${t.id}: kocht soldaten van zijn soort`, r.gekocht.length > 0 && r.gekocht.every((k) => r.leger.includes(k) || t.helden.includes(k) || ['ram', 'ladder', 'katapult', 'toren'].includes(k)), JSON.stringify(r.gekocht));
 }
 check('geen fouten', fouten.length === 0, fouten.join(' | '));
 console.log(`tegen158: ${ok} goed, ${fout} fout`);

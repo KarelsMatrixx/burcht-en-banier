@@ -116,12 +116,12 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     ],
   };
   // Eigen bouwstijl (0.158.1): extra gebouwen van die heer tussen het plan door (na de eerste kazerne om de drie stappen),
-  // een heldenzaal (voor zijn held, zie stuur), en eventueel een eigen hoektoren.
+  // een heldenzaal (voor zijn helden, zie stuur), en eventueel een eigen hoektoren.
   const HOEK = bouwt && Number.isInteger(bouwt.hoektoren) ? bouwt.hoektoren : OBJECT.TOREN;
   const PLAN = (() => {
     if (!bouwt) return [];
     const basis = (PLANNEN[bouwt.plan] || PLANNEN.evenwicht).slice();
-    const extra = [...(bouwt.held ? [OBJECT.HELDENZAAL] : []), ...(bouwt.extra || []).filter(Number.isInteger)];
+    const extra = [...(bouwt.helden && bouwt.helden.length ? [OBJECT.HELDENZAAL] : []), ...(bouwt.extra || []).filter(Number.isInteger)];
     const kz = basis.findIndex((p) => p.soort === OBJECT.KAZERNE);
     const uit = [];
     let e = 0;
@@ -131,7 +131,8 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
   })();
   const geplaatst = [];   // [vak, soort]: wat de bot heeft gebouwd (bewaard)
   let planStap = 0;
-  let heldKlok = 0;   // seconden tot zijn held weer mee mag (na een aanval met de held)
+  let heldKlok = 0;   // seconden tot zijn helden weer mee mogen (na een aanval met helden)
+  let heldRitten = 0;   // hoe vaak zijn helden al meereden
   let bouwKlok = bouwt ? bouwt.elke * 0.5 : Infinity;
   const kazernes = () => geplaatst.filter(([v, s]) => s === OBJECT.KAZERNE && kaart.object[v] === OBJECT.KAZERNE && kaart.eigenaar[v] === 2).map(([v]) => v);
   let rngB = (kaart.zaad * 7 + 13) >>> 0;
@@ -359,25 +360,34 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     const inhoud = { ...reserve };
     // Een deel van de mannen blijft thuis (veldheer, niveau 2): voor een uitval en de volgende aanval.
     const thuis = telAls && veld ? veld.behoud(inhoud, aanvallen + 1) : {};
-    // Zijn held uit de heldenzaal (0.158.1) gaat mee met een aanval als de zaal staat en hij niet al in het veld is.
-    let heldMee = false;
-    if (bouwt && bouwt.held && telAls && heldKlok <= 0 && soorten[bouwt.held]
-      && geplaatst.some(([v, s]) => s === OBJECT.HELDENZAAL && kaart.object[v] === OBJECT.HELDENZAAL && kaart.eigenaar[v] === 2)
-      && !strijd.alleVijanden().some((e) => e.vijand === bouwt.held && !e.dood && !e.garnizoen)) {
-      inhoud[bouwt.held] = 1;
-      heldMee = true;
-      heldKlok = bouwt.heldPauze || 240;
+    // Zijn helden uit de heldenzaal gaan mee met een aanval als de zaal staat (0.173.0: meer tegelijk).
+    // Ze rijden samen uit: de eerste keer een, daarna steeds een meer, tot het aantal van de moeilijkheid.
+    const veldVan = (sleutel) => strijd.alleVijanden().some((e) => e.vijand === sleutel && !e.dood && !e.garnizoen);
+    let mee = [];
+    if (bouwt && bouwt.helden && telAls && heldKlok <= 0
+      && geplaatst.some(([v, s]) => s === OBJECT.HELDENZAAL && kaart.object[v] === OBJECT.HELDENZAAL && kaart.eigenaar[v] === 2)) {
+      mee = bouwt.helden.filter((k) => soorten[k] && !veldVan(k)).slice(0, heldRitten + 1);
     }
+    // De helden eerst, zodat er altijd plek voor ze is.
+    const groep = { ...Object.fromEntries(mee.map((k) => [k, 1])), ...inhoud };
+    for (const k of mee) groep[k] = 1;
     // De bot: zijn mannen komen uit zijn kazerne (0.157.0).
     const kz = bouwt ? kazernes() : [];
-    const n = kz.length ? strijd.stuurLeger(inhoud, telAls, { rond: { x: kz[0] % B, y: Math.floor(kz[0] / B) }, straal: 3 }) : strijd.stuurLeger(inhoud, telAls);
+    const n = kz.length ? strijd.stuurLeger(groep, telAls, { rond: { x: kz[0] % B, y: Math.floor(kz[0] / B) }, straal: 3 }) : strijd.stuurLeger(groep, telAls);
     reserve = thuis;
     if (telAls) {
       aanvallen++;
       sinds = 0;
     }
     if (melding && n) opMelding(melding(n));
-    if (heldMee && n) opMelding(`${soorten[bouwt.held].naam || 'A hero'} rides with this attack!`);
+    const gekomen = mee.filter(veldVan);
+    if (gekomen.length) {
+      heldKlok = bouwt.heldPauze || 240;
+      heldRitten++;
+      const namen = gekomen.map((k) => soorten[k].naam || 'A hero');
+      const rij = namen.length > 1 ? `${namen.slice(0, -1).join(', ')} and ${namen[namen.length - 1]} ride` : `${namen[0]} rides`;
+      opMelding(`${rij} with this attack!`);
+    }
     return n;
   }
 
