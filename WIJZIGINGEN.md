@@ -1,4 +1,4 @@
-## 0.163.0: helden van rood gebruiken aura en ability (5 december 2026)
+## 0.164.0: helden van rood gebruiken aura en ability (5 december 2026)
 - In Standard werken de aura en de ability van de helden van rood nu echt. Aura's gelden voor zijn eigen mannen (Odila heelt, Dirk versnelt ruiters, Morwen vertraagt jouw soldaten, Aleid beschermt, Mechteld vergroot bereik). Een fout is hersteld: die aura's pakten eerder altijd jouw leger.
 - De bot zet de ability in zodra er genoeg vijanden dichtbij zijn (1, bij schildmuur, heiligdom en maansluier 3, bij berserker 2). Lysbet (vermomming) en Hugo (tunnel) blijven voor de bot uit, want die vragen sturing.
 - Dit geldt voor alle helden van rood in Standard, dus ook Beul, Ravenmagier, Brandt en Lambrecht: zij worden sterker dan voorheen. De campagne verandert niet (regel roodHelden alleen in Standard).

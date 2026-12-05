@@ -3579,7 +3579,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Het gilde (js/gilde.js): Falcon Spire (bereik), Banner of Valor (schade), Bulwark Obelisk (bouwschade), Sanctuary of Mercy (heling).
   let gilde = null;
   let roodGilde = null;   // dezelfde wonderen, maar die van Otger (eigenaar ROOD, level 10)
-  // 0.163.0: de ability van een rode held. Geen spelerknop: hij gaat af als er genoeg vijanden binnen bereik zijn
+  // 0.164.0: de ability van een rode held. Geen spelerknop: hij gaat af als er genoeg vijanden binnen bereik zijn
   // (de ability zelf kijkt of hij nuttig is en geeft anders een reden, dan loopt de wachttijd niet).
   // Lysbet (vermomming) en Hugo (tunnel) vragen sturing van de speler en blijven voor de bot uit.
   function roodAbility(e) {
@@ -3595,7 +3595,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const e of leger.lijst) e.bereikKeer = 0;
     // Level 10: er kunnen drie helden tegelijk rondlopen (de gasthelden), elk met zijn eigen aura.
     for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
-    // 0.163.0: ook de helden van rood: hun aura werkt voor hun eigen mannen en de bot zet zijn ability in.
+    // 0.164.0: ook de helden van rood: hun aura werkt voor hun eigen mannen en de bot zet zijn ability in.
     if (R.roodHelden) for (const held of vijanden) if (!held.dood && !held.verslagen && krijgVan(held).def.held) { heldBeurt(held); roodAbility(held); }
     if (gilde) {
       for (const e of leger.lijst) {
