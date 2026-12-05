@@ -123,7 +123,9 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
   const meldingen = [];
 
   for (const [naam, basis] of Object.entries(lijst)) {
-    const def = { ...basis, ...(aanpassing[naam] || {}) };
+    // 0.167.0: legerkleur uit de Store (tab Army): alle blauwe eenheden krijgen die kleur.
+    const leger = aanpassing.legerKleur && naam.startsWith('eenheid.') && basis.kleur === '#2f5fc4' ? { kleur: aanpassing.legerKleur } : {};
+    const def = { ...basis, ...leger, ...(aanpassing[naam] || {}) };
     if (def.hoogteFactor) def.hoogte = Math.round((def.hoogte || 0) * def.hoogteFactor);
     const maak = VORMEN[def.vorm];
     if (!maak) throw new Error(`assets.json: onbekende vorm "${def.vorm}" bij ${naam}`);

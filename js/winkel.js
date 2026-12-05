@@ -9,6 +9,7 @@ import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
 import { tekenWonder } from './kunst.js';
 import { maakHeer } from './heren.js';
+import { teken as tekenSoldaat } from './soldaten.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -37,10 +38,6 @@ const BINNENKORT = {
     { naam: 'Lion Sign', tekst: 'A lion for your banner.', goud: 300 },
     { naam: 'Living Banner', tekst: 'Legendary: glows and moves.', diamanten: 40 },
   ],
-  leger: [
-    { naam: 'Ash Grey', tekst: 'Grey cloaks for your whole army.', goud: 1000 },
-    { naam: 'Forest Watch', tekst: 'Green and brown, for every soldier.', goud: 1500 },
-  ],
   burcht: [
     { naam: 'Snowstone', tekst: 'White walls and frosted towers.', goud: 1500 },
     { naam: 'Sandstone', tekst: 'Warm yellow stone.', goud: 1500 },
@@ -61,6 +58,23 @@ const KONING = [
   { naam: 'lavaheer', titel: 'Molten King', tekst: 'Legendary: black rock with glowing cracks, a molten blade, smoke and embers.', diamanten: 300 },
   { naam: 'sterrenhemel', titel: 'Starforged', tekst: 'Legendary: a cape of the night sky, a crown of floating stars and a blade of starlight.', diamanten: 350 },
 ];
+// 0.167.0: kleuren voor je hele leger. Geen rood en geen oranje: rood blijft de vijand.
+export const LEGER = [
+  { naam: null, titel: 'Royal Blue', kleur: '#2f5fc4', tekst: 'The blue of Aldervale.' },
+  { naam: 'grijs', titel: 'Ash Grey', kleur: '#7a7f88', tekst: 'Grey cloaks, like a hard winter.', goud: 1500 },
+  { naam: 'groen', titel: 'Forest Watch', kleur: '#2f7d3c', tekst: 'Green as the woods they guard.', goud: 2000 },
+  { naam: 'zee', titel: 'Sea Wardens', kleur: '#1d8a8c', tekst: 'Teal of the northern sea.', goud: 2500 },
+  { naam: 'paars', titel: 'Royal Purple', kleur: '#6a3fa8', tekst: 'The colour of old kings.', goud: 3000 },
+  { naam: 'goud', titel: 'Golden Host', kleur: '#c99a22', tekst: 'Every soldier dressed in gold.', goud: 4000 },
+  { naam: 'nacht', titel: 'Night Legion', kleur: '#2a2c3a', tekst: 'Legendary: black as a moonless night.', diamanten: 120 },
+  { naam: 'sneeuw', titel: 'White Wolves', kleur: '#e2e6ee', tekst: 'Legendary: white as fresh snow.', diamanten: 120 },
+];
+export function legerKleur() {
+  const nu = schatkist.gekozen('leger');
+  const k = nu && LEGER.find((l) => l.naam === nu);
+  return k && schatkist.heeft(`leger:${nu}`) ? k.kleur : null;
+}
+
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [
   { naam: 'Purse of Crowns', goud: 1000, prijs: '€0.99' },
@@ -257,7 +271,7 @@ function koopHeld(h) {
 function koningVoorbeeld(naam) {
   const vak = maak('div', 'winkel-beeld koning-beeld');
   try {
-    const r = maakHeer('koning', 'hoog', 0, false, { kleur: '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: naam || undefined });
+    const r = maakHeer('koning', 'hoog', 0, false, { kleur: legerKleur() || '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: naam || undefined });
     const c = r.doek;
     c.className = 'koning-doek';
     vak.append(c);
@@ -290,14 +304,68 @@ function tekenKoning(inhoud) {
       if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag(munt, prijs)); }
       else knop.append(bedrag(munt, prijs));
       if ((u.diamanten ? st.diamanten : st.goud) < prijs) knop.classList.add('te-weinig');
-      knop.addEventListener('click', () => koopUitrusting(u, sl, munt, prijs));
+      knop.addEventListener('click', () => koopUitrusting(u, sl, munt, prijs, 'koning'));
     }
     kaart.append(knop);
     inhoud.append(kaart);
   }
 }
 
-function koopUitrusting(u, sl, munt, prijs) {
+// Drie soldaten in de gekozen kleur als voorbeeld. Bewaard per kleur: elk pakket is een stapel doekjes.
+const legerBeelden = new Map();
+function legerVoorbeeld(kleur) {
+  const vak = maak('div', 'winkel-beeld leger-beeld');
+  try {
+    if (!legerBeelden.has(kleur)) {
+      legerBeelden.set(kleur, ['boogschutter', 'ridder', 'zwaardvechter'].map((vorm, i) => {
+        const p = tekenSoldaat(vorm, { kleur });
+        return (i === 0 ? p.links : p.rechts)[i === 1 ? 1 : 0];
+      }));
+    }
+    legerBeelden.get(kleur).forEach((doek, i) => {
+      const c = document.createElement('canvas');
+      c.width = doek.width; c.height = doek.height;
+      c.getContext('2d').drawImage(doek, 0, 0);
+      c.className = `leger-doek leger-doek-${i}`;
+      vak.append(c);
+    });
+  } catch { /* geen voorbeeld */ }
+  return vak;
+}
+
+function tekenLeger(inhoud) {
+  const st = schatkist.stand();
+  const nu = legerKleur() ? schatkist.gekozen('leger') : null;
+  for (const u of LEGER) {
+    const sl = u.naam ? `leger:${u.naam}` : null;
+    const heeft = !sl || schatkist.heeft(sl);
+    const draagt = (u.naam || null) === (nu || null);
+    const kaart = maak('div', 'winkel-kaart held leger');
+    if (draagt) kaart.classList.add('bezit');
+    kaart.append(legerVoorbeeld(u.kleur));
+    const tekst = maak('div', 'winkel-tekst');
+    tekst.append(maak('strong', 'winkel-naam', u.titel), maak('p', 'winkel-passief', u.tekst));
+    kaart.append(tekst);
+    const knop = maak('button', 'winkel-koop');
+    knop.type = 'button';
+    if (heeft) {
+      knop.textContent = draagt ? 'Worn' : 'Wear';
+      knop.disabled = draagt;
+      if (!draagt) knop.addEventListener('click', () => { schatkist.kies('leger', u.naam); geluid.speel('ui_click'); melding(`Your army wears ${u.titel} from your next battle.`); teken(); });
+    } else {
+      const munt = u.diamanten ? 'diamant' : 'goud', prijs = u.diamanten || u.goud;
+      const wacht = bevestig && bevestig.sleutel === sl && bevestig.tot > performance.now();
+      if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag(munt, prijs)); }
+      else knop.append(bedrag(munt, prijs));
+      if ((u.diamanten ? st.diamanten : st.goud) < prijs) knop.classList.add('te-weinig');
+      knop.addEventListener('click', () => koopUitrusting(u, sl, munt, prijs, 'leger'));
+    }
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+
+function koopUitrusting(u, sl, munt, prijs, soort) {
   const st = schatkist.stand();
   const heb = munt === 'diamant' ? st.diamanten : st.goud;
   if (heb < prijs) {
@@ -314,9 +382,9 @@ function koopUitrusting(u, sl, munt, prijs) {
   }
   bevestig = null;
   if (schatkist.koop(sl, munt === 'diamant' ? { diamanten: prijs } : { goud: prijs })) {
-    schatkist.kies('koning', u.naam);
+    schatkist.kies(soort, u.naam);
     geluid.speel('unit_unlocked');
-    melding(`${u.titel} is yours. Your king wears it from your next battle.`);
+    melding(soort === 'leger' ? `${u.titel} is yours. Your army wears it from your next battle.` : `${u.titel} is yours. Your king wears it from your next battle.`);
   }
   teken();
 }
@@ -360,6 +428,7 @@ function teken() {
   else if (tab === 'wonders') tekenWonderen(inhoud);
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
   else if (tab === 'koning') tekenKoning(inhoud);
+  else if (tab === 'leger') tekenLeger(inhoud);
   else tekenBinnenkort(inhoud, BINNENKORT[tab]);
   inhoud.scrollLeft = scroll;
   const uitleg = {
@@ -367,7 +436,7 @@ function teken() {
     wonders: 'Wonders for your Architect Guild, bought with Crowns.',
     koning: 'Armour for your king. Only his figure in battle changes.',
     banieren: 'Shapes, colours and signs for your own banner. Coming soon.',
-    leger: 'New colours for your whole army. Coming soon.',
+    leger: 'Colours for your whole army, your king included.',
     burcht: 'New stone for your walls and towers. Coming soon.',
     schatkamer: 'Crowns and diamonds for real money. Not open yet.',
   }[tab];

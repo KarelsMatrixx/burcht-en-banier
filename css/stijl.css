@@ -2079,3 +2079,9 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 /* 0.164.0: uitrustingen van de koning in de Store */
 .winkel-beeld.koning-beeld { background: radial-gradient(circle at 50% 60%, #4a6aa8, #1c2238 75%); }
 .winkel-beeld .koning-doek { position: absolute; left: 50%; bottom: -2px; height: 108%; transform: translateX(-50%); image-rendering: auto; }
+/* 0.167.0: Store, tab Army: drie soldaten in de gekozen kleur */
+.winkel-beeld.leger-beeld { background: radial-gradient(circle at 50% 65%, #5a6a58, #1e2420 75%); }
+.winkel-beeld .leger-doek { position: absolute; bottom: 2px; height: 78%; image-rendering: auto; }
+.winkel-beeld .leger-doek-0 { left: 2%; }
+.winkel-beeld .leger-doek-1 { left: 50%; transform: translateX(-50%); bottom: 10px; height: 84%; z-index: 1; }
+.winkel-beeld .leger-doek-2 { right: 2%; }

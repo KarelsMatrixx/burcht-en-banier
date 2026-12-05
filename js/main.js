@@ -156,6 +156,9 @@ async function start() {
   // 0.164.0: de uitrusting van jouw koning uit de Store (tab King).
   const uitrusting = gekozenUit('koning');
   if (uitrusting) aanpassingen['eenheid.koning_blauw'] = { uitrusting };
+  // 0.167.0: de kleur van je leger uit de Store (tab Army).
+  const legerKleur = winkel.legerKleur();
+  if (legerKleur) aanpassingen.legerKleur = legerKleur;
   const assets = await laadAssets(aanpassingen, roodKasteel);
   assets.meldingen.forEach((tekst) => ui.toonMelding(tekst, { soort: 'uitleg' }));
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.
