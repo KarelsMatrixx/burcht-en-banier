@@ -161,6 +161,22 @@ export function banierSvg(b = lees().banier, { maat = 140, effect = true } = {})
   return svg;
 }
 
+// 0.169.0: de banier als plaatje voor het spel (de burcht). Zonder effect, met de stijl ingebakken
+// (de klassen .donker en .lijn staan anders alleen in stijl.css). Geeft een Promise met een <img>.
+export function banierBeeld(b = lees().banier, hoogte = 140) {
+  const svg = banierSvg(b, { maat: hoogte, effect: false });
+  svg.setAttribute('xmlns', NS);
+  const stijl = document.createElementNS(NS, 'style');
+  stijl.textContent = '.donker{fill:rgba(0,0,0,.55);stroke:none}.lijn{fill:none;stroke:rgba(0,0,0,.6);stroke-width:1.2;stroke-linecap:round}';
+  svg.prepend(stijl);
+  const tekst = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.width = Math.round(hoogte * 100 / 140);
+  img.height = hoogte;
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(tekst);
+  return (img.decode ? img.decode() : new Promise((ok, mis) => { img.onload = ok; img.onerror = mis; })).then(() => img);
+}
+
 // Een klein voorbeeld van één onderdeel voor de knoppen van de ontwerper.
 function voorbeeld(deel, item, b) {
   if (deel.kleur) { const s = document.createElement('i'); s.className = 'ban-staal'; s.style.background = item.kleur; return s; }

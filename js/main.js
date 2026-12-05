@@ -161,6 +161,8 @@ async function start() {
   // 0.167.0: de kleur van je leger uit de Store (tab Army).
   const legerStijl = winkel.legerStijl();
   if (legerStijl) { aanpassingen.legerKleur = legerStijl.kleur; if (legerStijl.effect) aanpassingen.legerEffect = legerStijl.effect; }
+  // 0.169.0: jouw eigen banier (profiel) wappert op je burcht. Lukt het plaatje niet, dan het gewone blauwe vlaggetje.
+  try { aanpassingen['kasteel.banier_blauw'] = { ...(aanpassingen['kasteel.banier_blauw'] || {}), eigenBanier: await profielScherm.banierBeeld(undefined, 140) }; } catch (fout) { /* gewone vlag */ }
   const assets = await laadAssets(aanpassingen, roodKasteel);
   assets.meldingen.forEach((tekst) => ui.toonMelding(tekst, { soort: 'uitleg' }));
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.

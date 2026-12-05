@@ -1,3 +1,10 @@
+## 0.169.0: jouw banier op je burcht (5 december 2026)
+- De banier uit je profiel hangt nu boven op je burcht in het spel, aan een paal op de toren, in plaats van het blauwe vlaggetje. Geldt voor campagne, Standard en Endless.
+- Pas je de banier aan, dan zie je hem vanaf je volgende potje (of na herladen).
+- Effecten (wapperen, gloed, sterren) zijn alleen in het menu te zien, niet op de burcht.
+- De vlaggetjes op muren en torens blijven in je legerkleur. Online ziet de tegenstander je banier nog niet.
+- Test: banier169 (2), met schermafdruk.
+
 ## 0.168.0: profiel, banierontwerper en Inventory (5 december 2026)
 - Beginscherm: knop met je banier en naam (rechtsboven, naast de munten) en een knop Inventory onder de Store.
 - Profiel (js/profiel.js): naam (max 18 tekens), je banier groot, voortgang in The Search for Wessel, overwinningen in Standard, beste golf in Endless, aantal helden. Alleen op deze telefoon; een account met e-mail komt met online Battle.

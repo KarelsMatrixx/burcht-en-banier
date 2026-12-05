@@ -2090,12 +2090,23 @@ function burchtTegel(naam, def, masker) {
     venster(cx + 10, dak + 5 + 12);
     venster(cx - 10, dak + 5 + 12);
     kantelen(ctx, cx, dak, 0, def.kleur, 0.66);
+    if (def.eigenBanier) {
+      // 0.169.0: de banier van de speler (profiel): een hoge paal met zijn eigen banier aan een dwarsbalk.
+      const bh = 40, bb = Math.round(bh * 100 / 140);
+      blok(ctx, cx - 1, dak - bh - 14, 2, bh + 14, '#3a2a1c');
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1.5;
+      ctx.drawImage(def.eigenBanier, cx - bb / 2, dak - bh - 16, bb, bh);
+      ctx.restore();
+      ovaal(ctx, cx, dak - bh - 15, 1.8, 1.8, '#d8b24a');
+    } else {
     blok(ctx, cx - 1, dak - 36, 2, 36, '#3a2a1c');
     const vlag = [[cx + 1, dak - 36], [cx + 23, dak - 33], [cx + 17, dak - 28.5], [cx + 23, dak - 24], [cx + 1, dak - 21]];
     vlak(ctx, vlag, def.banier);
     vlak(ctx, [[cx + 1, dak - 31], [cx + 19.4, dak - 29.7], [cx + 18.4, dak - 27.3], [cx + 1, dak - 26.4]], '#efe6c8');
     vlak(ctx, [[cx + 1, dak - 36], [cx + 23, dak - 33], [cx + 21, dak - 31.6], [cx + 1, dak - 33.6]], 'rgba(255,255,255,0.18)');
     ovaal(ctx, cx, dak - 36.5, 1.8, 1.8, '#d8b24a');
+    }
   }
   return { beeld: doek, b, h, ax: cx, ay: h - 1 };
 }
