@@ -677,6 +677,7 @@ export function maakUi() {
     // kop = tekst op het lint; kaarten = [{ id, naam, sub, beeld, stand, slot, knoppen: [{ id, tekst, nu }] }];
     // opKies(kaartId, knopId) bij een tik op een kaart (knopId null) of op een knop in een kaart.
     toonKeuze({ kop, kaarten, tekst = '', opKies }) {
+      el('titel-keuze').dataset.scherm = kop.toLowerCase();
       el('keuze-kop').querySelector('strong').textContent = kop;
       const vak = el('keuze-kaarten');
       vak.replaceChildren();
@@ -730,6 +731,7 @@ export function maakUi() {
     // Standard (0.154.0): links de slagvelden als kleine kaartjes (een minikaart in ruitvorm), rechts de
     // moeilijkheid, Start en eventueel Continue. velden = [{ id, naam, teken: () => Promise<canvas>, willekeurig }].
     toonSlagveldKeuze({ kop, velden, moeilijk, veld, moeilijkheid, verder, opKies, opStart, opVerder, tegenstanders = [], tegen = null, startTekst = 'Start battle' }) {
+      el('titel-keuze').dataset.scherm = kop.toLowerCase();
       el('keuze-kop').querySelector('strong').textContent = kop;
       el('keuze-tekst').textContent = '';
       const vak = el('keuze-kaarten');
