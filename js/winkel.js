@@ -55,6 +55,11 @@ const KONING = [
   { naam: 'verguld', titel: 'Gilded Guard', tekst: 'A winged golden helm and a white cloak with a golden sun.', goud: 3000 },
   { naam: 'winterbont', titel: 'Winter Fur', tekst: 'A wolf\'s head as his hood, furs and an ice-blue blade.', goud: 4000 },
   { naam: 'stormkroon', titel: 'Stormcrown', tekst: 'Legendary: a floating crown, glowing eyes and lightning.', diamanten: 150 },
+  { naam: 'drakenschub', titel: 'Dragonscale', tekst: 'Legendary: a dragon-skull helm, a cape like a dragon wing and a flaming blade.', diamanten: 250 },
+  { naam: 'schimkoning', titel: 'Wraith King', tekst: 'Legendary: a faceless hood with green eyes, a ghostly body and rising wisps.', diamanten: 250 },
+  { naam: 'zonnekeizer', titel: 'Sun Emperor', tekst: 'Legendary: a blazing sun behind his head, white and gold, a radiant blade.', diamanten: 250 },
+  { naam: 'lavaheer', titel: 'Molten King', tekst: 'Legendary: black rock with glowing cracks, a molten blade, smoke and embers.', diamanten: 300 },
+  { naam: 'sterrenhemel', titel: 'Starforged', tekst: 'Legendary: a cape of the night sky, a crown of floating stars and a blade of starlight.', diamanten: 350 },
 ];
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [

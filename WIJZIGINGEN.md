@@ -1984,3 +1984,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - schatkist: `gekozen` per soort (gekozen('koning'), kies('koning', naam)); bezit als `koning:<naam>`.
 - main.js geeft de gekozen uitrusting mee aan eenheid.koning_blauw (`uitrusting`); heren.js koning() tekent KONING_UITRUSTING. Alleen de figuur in het spel verandert, portretten en verhaalbeelden niet. Geldt vanaf het volgende potje.
 - Test: tests/koning164.mjs (9).
+
+## 0.165.0 (5 december 2026): vijf legendarische uitrustingen voor de koning
+- Dragonscale 250 (drakenschedelhelm, schubben, cape als drakenvleugel, vlammende kling), Wraith King 250 (kap zonder gezicht met groene ogen, half doorzichtig, gerafelde cape, opstijgende flarden), Sun Emperor 250 (zonneschijf met stralen achter het hoofd, wit en goud), Molten King 300 (zwart gesteente met gloeiende barsten, rook en sintels), Starforged 350 diamanten (sterrenhemel-cape, sterrenbeelden op het harnas, kroon van zwevende sterren).
+- heren.js: nieuwe helmen (kap, draak, lava, zon, sterrenkroon), capes (vleugel, rafels, sterren, lava), versiering (schubben, barsten, sterrenbeeld), deeltjes (vuur, schim, stralen, rook, sterren), doorzichtig. Voorbeeld op de winkelkaart iets kleiner zodat kronen en horens erop passen.

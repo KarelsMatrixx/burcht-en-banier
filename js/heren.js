@@ -1504,6 +1504,37 @@ export const KONING_UITRUSTING = {
     tabard: '#18203a', cape: { breed: true, kleur: '#141a2c', rand: '#7ec8ff', embleem: 'bliksem' },
     helm: 'kroon', schouders: 'storm', kling: '#cdeeff', gloed: 'rgba(120,200,255,0.95)', deeltjes: 'bliksem',
   },
+  // 0.165.0: vijf legendarische uitrustingen voor diamanten.
+  // Dragonscale: schubben van een rode draak, een helm als drakenschedel, een cape als drakenvleugel, een vlammende kling.
+  drakenschub: {
+    staal: '#8a2a22', staalD: '#5e1a16', mantel: '#3a1210', kraag: '#c8a050', spikkel: '#5e1a16', goud: '#e8b040', been: ['#3a1a14', '#4a221a'],
+    tabard: '#6a1e18', cape: { breed: true, kleur: '#4a1612', rand: '#e8b040', vleugel: true }, schubben: '#b84a30',
+    helm: 'draak', schouders: 'stekels', kling: '#ffd0a0', gloed: 'rgba(255,130,30,0.95)', deeltjes: 'vuur',
+  },
+  // Wraith King: een kap zonder gezicht met groene ogen, een gerafelde cape, half doorzichtig, een spookkling en flarden.
+  schimkoning: {
+    staal: '#4a5a58', staalD: '#2e3a38', mantel: '#141c1c', kraag: '#2a3634', spikkel: '#7affc8', goud: '#7affc8', been: ['#1a2222', '#222c2c'],
+    tabard: '#1c2626', cape: { breed: true, kleur: '#101818', rand: '#7affc8', rafels: true }, doorzichtig: 0.82,
+    helm: 'kap', schouders: 'storm', randKleur: '#7affc8', kling: '#c8fff0', gloed: 'rgba(110,255,200,0.9)', deeltjes: 'schim',
+  },
+  // Sun Emperor: wit en goud, een zonneschijf met stralen achter zijn hoofd, een stralende kling.
+  zonnekeizer: {
+    staal: '#f4ecd4', staalD: '#d4c49a', mantel: '#fff8e6', kraag: '#ffe48a', spikkel: '#e8a830', goud: '#ffcc40',
+    tabard: '#fffaf0', cape: { breed: true, kleur: '#ffe9a8', rand: '#e8a830', embleem: 'zon' },
+    helm: 'zon', schouders: 'groot', kling: '#fffbe0', gloed: 'rgba(255,220,90,0.95)', deeltjes: 'stralen',
+  },
+  // Molten King: zwart lavagesteente met gloeiende barsten, een rotshelm, een gesmolten kling, rook en sintels.
+  lavaheer: {
+    staal: '#2a2624', staalD: '#1a1716', mantel: '#141110', kraag: '#3a3230', spikkel: '#ff7a20', goud: '#ff8a2a', been: ['#1c1816', '#262120'],
+    tabard: '#221e1c', cape: { breed: true, kleur: '#1a1614', rand: '#ff6a10', lava: true }, barsten: '#ff7a20',
+    helm: 'lava', schouders: 'stekels', kling: '#ffb060', gloed: 'rgba(255,90,10,0.95)', deeltjes: 'rook',
+  },
+  // Starforged: een cape als de sterrenhemel, een harnas met sterrenbeelden, een kroon van sterren, een kling van sterlicht.
+  sterrenhemel: {
+    staal: '#2c2a5a', staalD: '#1c1a40', mantel: '#0e0c2a', kraag: '#3a3870', spikkel: '#ffffff', goud: '#d8d0ff', been: ['#16143a', '#1e1c48'],
+    tabard: '#141238', cape: { breed: true, kleur: '#0e0c2a', rand: '#b8a8ff', sterren: true }, sterrenbeeld: true,
+    helm: 'sterrenkroon', schouders: 'storm', randKleur: '#b8a8ff', kling: '#f0ecff', gloed: 'rgba(190,170,255,0.95)', deeltjes: 'sterren',
+  },
 };
 let koningUitrusting = null;
 export function zetKoningUitrusting(naam) { koningUitrusting = KONING_UITRUSTING[naam] ? naam : null; }
@@ -1523,12 +1554,31 @@ function koning(ctx, houding, beeld, def = {}) {
   const mx = 13;
   const donker = U.mantel || tint(K, -0.3);
   const cape = U.cape;
+  if (U.doorzichtig) ctx.globalAlpha = U.doorzichtig;
+  // de zonneschijf hangt achter de koning
+  if (U.helm === 'zon') {
+    const zx = mx + 0.3, zy = 9 + wip;
+    const g = ctx.createRadialGradient(zx, zy, 1, zx, zy, 9);
+    g.addColorStop(0, 'rgba(255,236,150,0.9)'); g.addColorStop(0.55, 'rgba(255,200,80,0.45)'); g.addColorStop(1, 'rgba(255,200,80,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(zx, zy, 9, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + (beeld % 2) * 0.13; lijn(ctx, zx + Math.cos(a) * 6, zy + Math.sin(a) * 6, zx + Math.cos(a) * 9.6, zy + Math.sin(a) * 9.6, '#ffd860', 0.9); }
+    ctx.strokeStyle = '#ffcc40'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(zx, zy, 6, 0, Math.PI * 2); ctx.stroke();
+  }
   // lange mantel achter de schouders; een uitrusting heeft een grote, brede cape
   if (cape) {
-    vlak(ctx, [[mx - 6.6, 16.4 + wip], [mx + 6.6, 16.4 + wip], [mx + 8.4 - wapper, 32.6], [mx - 10 - wapper, 33]], cape.kleur);
+    if (cape.vleugel) {
+      // drakenvleugel: puntige randen en vingerbotten
+      vlak(ctx, [[mx - 6.6, 16.4 + wip], [mx + 6.6, 16.4 + wip], [mx + 9.6 - wapper, 26], [mx + 7.6 - wapper, 31], [mx + 4 - wapper, 29], [mx + 1 - wapper, 33], [mx - 3 - wapper, 29.4], [mx - 6.6 - wapper, 33], [mx - 9 - wapper, 28], [mx - 12 - wapper, 22]], cape.kleur);
+      for (const [x2, y2] of [[mx + 9.6, 26], [mx + 4, 29], [mx - 3, 29.4], [mx - 9, 28], [mx - 12, 22]]) lijn(ctx, mx, 16.8 + wip, x2 - wapper, y2, '#7a2a20', 0.6);
+    } else if (cape.rafels) {
+      vlak(ctx, [[mx - 6.6, 16.4 + wip], [mx + 6.6, 16.4 + wip], [mx + 8.4 - wapper, 30], [mx + 6.4 - wapper, 33.6], [mx + 4.6 - wapper, 30.6], [mx + 2 - wapper, 34], [mx - 1 - wapper, 30.4], [mx - 4 - wapper, 34.2], [mx - 6.4 - wapper, 30.8], [mx - 9 - wapper, 33.8], [mx - 10 - wapper, 29]], cape.kleur);
+    } else vlak(ctx, [[mx - 6.6, 16.4 + wip], [mx + 6.6, 16.4 + wip], [mx + 8.4 - wapper, 32.6], [mx - 10 - wapper, 33]], cape.kleur);
     vlak(ctx, [[mx + 1.4, 16.6 + wip], [mx + 6.6, 16.4 + wip], [mx + 8.4 - wapper, 32.6], [mx + 2.6 - wapper, 32.8]], 'rgba(255,255,255,0.10)');
     vlak(ctx, [[mx - 6.6, 16.4 + wip], [mx - 3.6, 16.6 + wip], [mx - 6.4 - wapper, 32.9], [mx - 10 - wapper, 33]], 'rgba(0,0,0,0.2)');
-    lijn(ctx, mx - 10 - wapper, 32.8, mx + 8.4 - wapper, 32.4, cape.rand, cape.bont ? 2.4 : 1.2);
+    if (!cape.vleugel && !cape.rafels) lijn(ctx, mx - 10 - wapper, 32.8, mx + 8.4 - wapper, 32.4, cape.rand, cape.bont ? 2.4 : 1.2);
+    if (cape.sterren) for (const [dx, dy, r] of [[-7, 20, 0.5], [-4, 25, 0.4], [-8, 29, 0.55], [3, 22, 0.4], [5, 28, 0.5], [-2, 31, 0.4], [6, 18.6, 0.35]]) { ovaal(ctx, mx + dx - wapper * 0.5, dy, r, r, '#ffffff'); if (r > 0.45) lijn(ctx, mx + dx - 1 - wapper * 0.5, dy, mx + dx + 1 - wapper * 0.5, dy, 'rgba(255,255,255,0.6)', 0.25); }
+    if (cape.lava) for (const [x1, y1, x2, y2] of [[-8, 22, -6, 27], [-6, 27, -8.4, 31], [3, 20, 5, 25], [5, 25, 4, 30], [-2, 24, -1, 29]]) lijn(ctx, mx + x1 - wapper * 0.5, y1, mx + x2 - wapper * 0.5, y2, cape.rand, 0.6);
+    if (cape.rafels) lijn(ctx, mx - 9, 20, mx - 9.6 - wapper, 30, 'rgba(122,255,200,0.4)', 0.5);
     const ex = mx - 7 - wapper * 0.6, ey = 27.6;
     if (cape.embleem === 'zon') {
       ovaal(ctx, ex, ey, 1.8, 1.8, cape.rand);
@@ -1556,6 +1606,9 @@ function koning(ctx, houding, beeld, def = {}) {
   lijn(ctx, mx - 5.2, 29.7 + wip, mx + 5.2, 29.7 + wip, goud, 1.1);
   lijn(ctx, mx - 4.8, 17.4 + wip, mx - 5.2, 30 + wip, goud, 0.7);
   lijn(ctx, mx + 4.8, 17.4 + wip, mx + 5.2, 30 + wip, goud, 0.7);
+  if (U.schubben) for (let ry = 0; ry < 4; ry++) for (let rx = 0; rx < 4; rx++) { const sx = mx - 3.6 + rx * 2.4 + (ry % 2) * 1.2, sy = 18.6 + ry * 2.8 + wip; if (Math.abs(sx - mx) > 1.2) { ctx.strokeStyle = U.schubben; ctx.lineWidth = 0.45; ctx.beginPath(); ctx.arc(sx, sy, 1.1, 0, Math.PI); ctx.stroke(); } }
+  if (U.barsten) for (const [x1, y1, x2, y2] of [[-4, 19, -2.4, 22], [-2.4, 22, -3.6, 26], [2.4, 18.6, 3.6, 21.4], [3.6, 21.4, 2.8, 27]]) { lijn(ctx, mx + x1, y1 + wip, mx + x2, y2 + wip, 'rgba(255,120,20,0.45)', 1.2); lijn(ctx, mx + x1, y1 + wip, mx + x2, y2 + wip, U.barsten, 0.45); }
+  if (U.sterrenbeeld) { const pts = [[-3.4, 19.4], [-2.4, 22.6], [-3.8, 26.4]]; for (let i = 0; i < pts.length; i++) { ovaal(ctx, mx + pts[i][0], pts[i][1] + wip, 0.45, 0.45, '#ffffff'); if (i) lijn(ctx, mx + pts[i - 1][0], pts[i - 1][1] + wip, mx + pts[i][0], pts[i][1] + wip, 'rgba(220,210,255,0.6)', 0.25); } ovaal(ctx, mx + 3.4, 21 + wip, 0.4, 0.4, '#ffffff'); ovaal(ctx, mx + 3, 26 + wip, 0.4, 0.4, '#ffffff'); }
   blok(ctx, mx - 4.8, 24.2 + wip, 9.6, 1.3, '#3a2a1a');
   blok(ctx, mx - 1, 24 + wip, 2, 1.7, goud);
   // kraag
@@ -1580,7 +1633,7 @@ function koning(ctx, houding, beeld, def = {}) {
       for (const dx of [-1.6, 0, 1.6]) ovaal(ctx, sx + dx, sy + 1.6, 0.8, 1.2, '#d6d0c6');
     } else if (U.schouders === 'storm') {
       ovaal(ctx, sx, sy, 3.2, 2.6, kl);
-      ctx.strokeStyle = '#7ec8ff'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(sx, sy, 3.2, 2.6, 0, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = U.randKleur || '#7ec8ff'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(sx, sy, 3.2, 2.6, 0, Math.PI, Math.PI * 2); ctx.stroke();
     } else {
       ovaal(ctx, sx, sy, 2.7, 2.3, kl);
       ovaal(ctx, sx + 0.6, sy - 0.7, 1, 0.6, 'rgba(255,255,255,0.45)');
@@ -1590,7 +1643,33 @@ function koning(ctx, houding, beeld, def = {}) {
   if (def.rouwband) blok(ctx, mx - 7.9, 21.4 + wip, 2.8, 1.5, '#1d1d22');
   // hoofd: bruin haar, baard (bij de gehoornde helm zie je het gezicht niet)
   const hx = mx + 0.3, hy = 11 + wip;
-  if (U.helm === 'horens') {
+  if (U.helm === 'kap') {
+    // een diepe kap zonder gezicht, alleen twee groene ogen
+    vlak(ctx, [[hx - 5, hy + 5.6], [hx - 4.8, hy - 2], [hx - 1.6, hy - 6.6], [hx + 0.6, hy - 7.4], [hx + 4.4, hy - 3], [hx + 5, hy + 5.6]], '#1a2424');
+    ovaal(ctx, hx, hy + 0.8, 3.4, 4.2, '#050808');
+    for (const dx of [-1.3, 1.3]) { ovaal(ctx, hx + dx, hy + 0.2, 0.95, 0.6, 'rgba(122,255,200,0.5)'); ovaal(ctx, hx + dx, hy + 0.2, 0.5, 0.35, '#d8fff0'); }
+    lijn(ctx, hx - 4.6, hy - 1, hx - 1.6, hy - 6.4, 'rgba(122,255,200,0.35)', 0.4);
+  } else if (U.helm === 'draak') {
+    // een helm als drakenschedel: donker vizier met gele ogen, tanden, gebogen horens, stekels op de kruin
+    ovaal(ctx, hx, hy + 0.2, 4.6, 5.4, staal);
+    ovaal(ctx, hx - 1.6, hy + 0.6, 2, 4.4, 'rgba(0,0,0,0.25)');
+    vlak(ctx, [[hx - 2.4, hy - 1.4], [hx + 2.4, hy - 1.4], [hx + 3.6, hy + 1.8], [hx - 3.6, hy + 1.8]], '#0a0606');
+    for (const dx of [-1.2, 1.2]) ovaal(ctx, hx + dx, hy + 0.2, 0.6, 0.45, '#ffb030');
+    for (let i = -2; i <= 2; i++) vlak(ctx, [[hx + i * 1.3 - 0.4, hy + 1.8], [hx + i * 1.3 + 0.4, hy + 1.8], [hx + i * 1.3, hy + 3]], '#f2e8d0');
+    for (const sg of [-1, 1]) {
+      ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hx + sg * 3, hy - 3.4); ctx.quadraticCurveTo(hx + sg * 5.4, hy - 8, hx + sg * 8.4, hy - 7.4); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    for (const dx of [-2, 0, 2]) vlak(ctx, [[hx + dx - 0.6, hy - 4.6], [hx + dx + 0.6, hy - 4.6], [hx + dx, hy - 6.6]], U.schubben || '#b84a30');
+  } else if (U.helm === 'lava') {
+    // een helm van zwart gesteente met gloeiende barsten
+    vlak(ctx, [[hx - 4.6, hy + 4.4], [hx - 4.8, hy - 2.4], [hx - 2.6, hy - 5.8], [hx + 0.8, hy - 6.4], [hx + 4.2, hy - 4.6], [hx + 4.8, hy + 4.4]], staal);
+    blok(ctx, hx - 3.6, hy - 0.4, 7.2, 1.3, '#ff7a20');
+    blok(ctx, hx - 3.2, hy - 0.1, 6.4, 0.6, '#ffe0a0');
+    for (const [x1, y1, x2, y2] of [[-3, -5, -1.4, -2], [2, -5.6, 2.8, -2.4], [-4, 2, -2, 4]]) { lijn(ctx, hx + x1, hy + y1, hx + x2, hy + y2, 'rgba(255,120,20,0.5)', 1.1); lijn(ctx, hx + x1, hy + y1, hx + x2, hy + y2, '#ffb050', 0.4); }
+    for (const sg of [-1, 1]) vlak(ctx, [[hx + sg * 2.4, hy - 4.8], [hx + sg * 4.4, hy - 3.6], [hx + sg * 4.6, hy - 8]], staalD);
+  } else if (U.helm === 'horens') {
     ovaal(ctx, hx, hy + 0.4, 4.6, 5.6, staal);
     ovaal(ctx, hx - 1.6, hy + 0.8, 2.2, 4.6, 'rgba(0,0,0,0.25)');
     ovaal(ctx, hx + 1.4, hy - 2.6, 1.6, 1.4, 'rgba(255,255,255,0.18)');
@@ -1633,6 +1712,21 @@ function koning(ctx, houding, beeld, def = {}) {
     ovaal(ctx, hx, hy - 0.2, 0.9, 0.6, '#1a1a1a');
     ovaal(ctx, hx - 1.8, hy - 3, 0.5, 0.4, '#e8c040'); ovaal(ctx, hx + 1.8, hy - 3, 0.5, 0.4, '#e8c040');
     for (const sg of [-1, 1]) ovaal(ctx, hx + sg * 4.6, hy + 2, 1.4, 3.4, '#7a7672');
+  } else if (U.helm === 'zon') {
+    // gouden diadeem met een zonnesteen
+    blok(ctx, hx - 4.2, hy - 3.4, 8.4, 1.1, '#ffcc40');
+    ovaal(ctx, hx, hy - 3.6, 1.1, 1.1, '#fff4b0');
+    for (const sg of [-1, 1]) vlak(ctx, [[hx + sg * 1.4, hy - 3.6], [hx + sg * 3.4, hy - 3.6], [hx + sg * 2.2, hy - 6]], '#ffcc40');
+    vlak(ctx, [[hx - 0.8, hy - 4.2], [hx + 0.8, hy - 4.2], [hx, hy - 7.4]], '#ffcc40');
+  } else if (U.helm === 'sterrenkroon') {
+    // een kroon van zwevende sterren en zilverwitte ogen
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI + (i / 4) * Math.PI;
+      const sx = hx + Math.cos(a) * 4.8, sy = hy - 6 + Math.sin(a) * 2 + ((beeld + i) % 2 ? -0.3 : 0.3);
+      ovaal(ctx, sx, sy, 1.2, 1.2, 'rgba(200,190,255,0.35)');
+      vlak(ctx, [[sx, sy - 1.3], [sx + 0.35, sy - 0.35], [sx + 1.3, sy], [sx + 0.35, sy + 0.35], [sx, sy + 1.3], [sx - 0.35, sy + 0.35], [sx - 1.3, sy], [sx - 0.35, sy - 0.35]], '#ffffff');
+    }
+    for (const dx of [-1.25, 1.35]) ovaal(ctx, hx + dx, hy - 0.3, 0.55, 0.4, '#e8e0ff');
   } else if (U.helm === 'kroon') {
     // zwevende kroon met blauw licht, gloeiende ogen
     const ky = hy - 9.6 + (beeld % 2 ? -0.4 : 0);
@@ -1703,6 +1797,36 @@ function koning(ctx, houding, beeld, def = {}) {
     const z0 = beeld % 2 ? 1 : -1;
     ctx.moveTo(mx - 8, 14 + z0); ctx.lineTo(mx - 6.4, 17); ctx.lineTo(mx - 8.4, 19 - z0); ctx.lineTo(mx - 6.6, 22);
     ctx.stroke();
+  } else if (d === 'vuur') {
+    // vlammen langs de kling
+    const [bx, by, ex, ey] = kling;
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5, x = bx + (ex - bx) * t, y = by + (ey - by) * t, h = 1.6 + ((beeld + i) % 3) * 0.6;
+      vlak(ctx, [[x - 1, y], [x + 1, y], [x + 0.2, y - h * 1.6]], 'rgba(255,140,30,0.85)');
+      vlak(ctx, [[x - 0.5, y], [x + 0.5, y], [x + 0.1, y - h]], 'rgba(255,230,120,0.95)');
+    }
+    for (const [dx, dy] of [[-8, 12], [8, 16], [-6, 4]]) ovaal(ctx, mx + dx, dy - (beeld % 4) * 1.2, 0.6, 0.6, '#ffb040');
+  } else if (d === 'schim') {
+    // groene flarden die opstijgen
+    for (const [dx, dy, i] of [[-8, 18, 0], [8, 14, 1], [-6, 6, 2], [6, 26, 3]]) {
+      const y = dy - ((beeld + i) % 4) * 1.4;
+      ctx.strokeStyle = 'rgba(122,255,200,0.55)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(mx + dx, y + 2); ctx.quadraticCurveTo(mx + dx + 1.4, y, mx + dx, y - 2); ctx.stroke();
+    }
+  } else if (d === 'stralen') {
+    for (const [dx, dy, i] of [[-8, 10, 0], [8, 8, 1], [-9, 22, 2], [9, 20, 3]]) {
+      const l = 1 + ((beeld + i) % 2) * 0.8;
+      lijn(ctx, mx + dx - l, dy, mx + dx + l, dy, '#fff0a0', 0.5); lijn(ctx, mx + dx, dy - l, mx + dx, dy + l, '#fff0a0', 0.5);
+    }
+  } else if (d === 'rook') {
+    for (const [dx, dy, i] of [[-7, 12, 0], [7, 8, 1], [-5, 2, 2]]) ovaal(ctx, mx + dx, dy - ((beeld + i) % 4) * 1.2, 1.6, 1.2, 'rgba(60,54,50,0.55)');
+    for (const [dx, dy, i] of [[-8, 20, 0], [8, 16, 1], [5, 3, 2]]) ovaal(ctx, mx + dx, dy - ((beeld + i) % 4) * 1.4, 0.55, 0.55, '#ff8a2a');
+  } else if (d === 'sterren') {
+    for (const [dx, dy, i] of [[-9, 8, 0], [9, 12, 1], [-8, 24, 2], [8, 26, 3], [-3, 0, 4]]) {
+      if ((beeld + i) % 3 === 0) continue;
+      const r0 = (beeld + i) % 2 ? 1.1 : 0.7;
+      vlak(ctx, [[mx + dx, dy - r0], [mx + dx + 0.3, dy - 0.3], [mx + dx + r0, dy], [mx + dx + 0.3, dy + 0.3], [mx + dx, dy + r0], [mx + dx - 0.3, dy + 0.3], [mx + dx - r0, dy], [mx + dx - 0.3, dy - 0.3]], '#ffffff');
+    }
   } else if (d === 'sintels' || d === 'vonken' || d === 'sneeuw') {
     const kleur = d === 'sintels' ? '#ff6a3a' : d === 'vonken' ? '#fff0a0' : '#ffffff';
     const plek = [[-7, 9], [8, 12], [-9, 20], [9, 24], [-5, 4], [4, 2]];
@@ -1713,6 +1837,7 @@ function koning(ctx, houding, beeld, def = {}) {
       else ovaal(ctx, mx + dx, y, 0.55, 0.55, kleur);
     });
   }
+  ctx.globalAlpha = 1;
 }
 
 

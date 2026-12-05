@@ -25,12 +25,13 @@ await p.waitForTimeout(300);
 await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="koning"]').click());
 await p.waitForTimeout(400);
 const kaarten = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.koning')].map((k) => ({ naam: k.querySelector('.winkel-naam').textContent, doek: !!k.querySelector('canvas'), knop: k.querySelector('.winkel-koop').textContent })));
-check('vijf uitrustingen met voorbeeld', kaarten.length === 5 && kaarten.every((k) => k.doek), JSON.stringify(kaarten));
+check('tien uitrustingen met voorbeeld', kaarten.length === 10 && kaarten.every((k) => k.doek), JSON.stringify(kaarten));
 check('Royal Blue gedragen', kaarten[0].knop === 'Worn', JSON.stringify(kaarten[0]));
 await p.screenshot({ path: `${UIT}/164-koning.png` });
 await p.evaluate(() => { document.querySelector('#winkel .winkel-inhoud').scrollLeft = 2000; });
 await p.waitForTimeout(200);
 await p.screenshot({ path: `${UIT}/164-koning-rechts.png` });
+for (const [i, x] of [[0, 760], [1, 1180], [2, 1700]]) { await p.evaluate((x) => { document.querySelector('#winkel .winkel-inhoud').scrollLeft = x; }, x); await p.waitForTimeout(200); await p.screenshot({ path: `${UIT}/165-legendarisch-${i}.png` }); }
 await p.evaluate(() => { document.querySelector('#winkel .winkel-inhoud').scrollLeft = 0; });
 // Black Iron kopen (twee tikken)
 const knop = (i) => `#winkel .winkel-kaart.koning:nth-child(${i}) .winkel-koop`;
@@ -69,7 +70,7 @@ await p.evaluate(async () => {
   doek.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#6b7a4a';
   document.body.append(doek);
   const ctx = doek.getContext('2d');
-  [undefined, 'zwartijzer', 'verguld', 'winterbont', 'stormkroon'].forEach((u, ri) => {
+  ['drakenschub', 'schimkoning', 'zonnekeizer', 'lavaheer', 'sterrenhemel'].forEach((u, ri) => {
     let x = 6;
     for (const [h, bd] of [['lopen', 0], ['lopen', 1], ['hoog', 0], ['slag', 0]]) {
       const r = heren.maakHeer('koning', h, bd, false, { kleur: '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: u });

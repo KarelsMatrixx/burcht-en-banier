@@ -2078,4 +2078,4 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 
 /* 0.164.0: uitrustingen van de koning in de Store */
 .winkel-beeld.koning-beeld { background: radial-gradient(circle at 50% 60%, #4a6aa8, #1c2238 75%); }
-.winkel-beeld .koning-doek { position: absolute; left: 50%; bottom: -4px; height: 122%; transform: translateX(-50%); image-rendering: auto; }
+.winkel-beeld .koning-doek { position: absolute; left: 50%; bottom: -2px; height: 108%; transform: translateX(-50%); image-rendering: auto; }
