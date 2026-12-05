@@ -5,6 +5,10 @@
 - Math.hypot (157 keer in strijd, veldheer, leger, rood, eenheden, economie, gilde, endless, roodgroei) vervangen door sqrt: die is in elke browser exact gelijk, hypot niet per se (iPhone tegen Android).
 - Testhaak window.spel.stapVoorTest(n).
 - Nog niet getest tussen echte toestellen. Bekende fouten veldheer38 (1) en golven109 (2) bestonden al.
+## 0.171.1: Bartholts eerste raad alleen in level 1 t/m 3, level 10 zonder achterpoortverhaal (5 december 2026)
+- "Build these first, Sire..." van Bartholt komt nu alleen nog als eerste bericht in level 1, 2 en 3 (campagne.json eersteBericht.totLevel: 3; js/verhaal.js). Vanaf level 4 niet meer.
+- Het verhaal van de achterpoort die Reinout opende is weggehaald: de slotzinnen van level 9, de intro en het verhaal van level 10, Reinouts openingskaartje bij het bevrijden, de verwijzing in Bartholts bericht en Ottgers bubbel "The outer ring... Reinout". De open ring op de kaart (3 tegels zonder muur) is nog wel aanwezig: alleen de tekst is verwijderd.
+- Aangepaste Engelse teksten zijn na te lezen. Test tests/eerste3_171.mjs.
 ## 0.171.0: achtergronden in de menu's (5 december 2026)
 - Campaign, Modes, Store en Profile hebben het laatste shot van de introfilm als achtergrond (beelden/menu/slotshot.webp).
 - Standard en Endless hebben hun eigen schilderij achter de kaarten.
