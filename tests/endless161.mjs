@@ -73,7 +73,7 @@ await p.screenshot({ path: `${map}/22-endless-golf.png` });
 await p.evaluate(() => window.spel.strijd.beslis('verloren'));
 await p.waitForTimeout(600);
 const eind = await p.evaluate(() => ({ titel: document.getElementById('einde-titel').textContent, tekst: document.getElementById('einde-tekst').textContent }));
-check('eindscherm: koning gevallen met record', /Your king has fallen/.test(eind.titel) && /beat 10 waves on The Midlands/.test(eind.tekst) && /record here: wave 10/.test(eind.tekst) && /earned 100 gold and 1 diamond/.test(eind.tekst), JSON.stringify(eind));
+check('eindscherm: koning gevallen met record', /Your king has fallen/.test(eind.titel) && /beat 10 waves on The Midlands/.test(eind.tekst) && /record here: wave 10/.test(eind.tekst) && /earned 100 Crowns and 1 diamond/.test(eind.tekst), JSON.stringify(eind));
 await p.screenshot({ path: `${map}/23-endless-einde.png` });
 // Opnieuw: een schone golfteller
 await p.tap('#einde-opnieuw'); await p.waitForTimeout(1500);

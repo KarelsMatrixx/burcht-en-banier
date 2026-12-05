@@ -141,7 +141,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
     const diamant = nieuwRecord && bel.diamantElkeGolven && s.verslagen % bel.diamantElkeGolven === 0 ? 1 : 0;
     if (goud || diamant) { geef({ goud, diamanten: diamant }); s.goud += goud; s.diamanten += diamant; }
     bewaar();
-    toonMelding(`Wave ${s.golven} is beaten. +${goud} gold${diamant ? ' and 1 diamond for your new record' : ''}.${nieuwRecord && s.verslagen > 1 && !diamant ? ' New record!' : ''} The next wave comes in ${klok(s.aftel)}.`);
+    toonMelding(`Wave ${s.golven} is beaten. +${goud} Crowns${diamant ? ' and 1 diamond for your new record' : ''}.${nieuwRecord && s.verslagen > 1 && !diamant ? ' New record!' : ''} The next wave comes in ${klok(s.aftel)}.`);
   }
 
   return {

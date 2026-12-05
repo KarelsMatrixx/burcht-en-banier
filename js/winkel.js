@@ -1,4 +1,4 @@
-// DE STORE (0.150.0): goud en diamanten uitgeven.
+// DE STORE (0.150.0): goud en diamanten uitgeven. Het Store-goud heet in het spel Crowns (0.162.0), met een eigen kroonicoon.
 // - Tellers met goud en diamanten op het beginscherm, met de knop Store.
 // - Het Store-scherm met tabbladen. Heroes is te koop voor diamanten; King, Banners,
 //   Army en Castle tonen wat er komt; Treasury toont pakketten voor echt geld (werkt nog niet).
@@ -53,9 +53,9 @@ const BINNENKORT = {
 
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [
-  { naam: 'Purse of Gold', goud: 1000, prijs: '€0.99' },
-  { naam: 'Chest of Gold', goud: 5500, prijs: '€4.99' },
-  { naam: 'Vault of Gold', goud: 12000, prijs: '€9.99' },
+  { naam: 'Purse of Crowns', goud: 1000, prijs: '€0.99' },
+  { naam: 'Chest of Crowns', goud: 5500, prijs: '€4.99' },
+  { naam: 'Vault of Crowns', goud: 12000, prijs: '€9.99' },
   { naam: 'Handful of Diamonds', diamanten: 50, prijs: '€1.99' },
   { naam: 'Pouch of Diamonds', diamanten: 160, prijs: '€4.99' },
   { naam: 'Casket of Diamonds', diamanten: 350, prijs: '€9.99' },
@@ -204,7 +204,7 @@ function koopWonder(sl, w) {
   const { goud } = schatkist.stand();
   if (goud < prijs) {
     geluid.speel('ui_denied');
-    melding(`You need ${prijs - goud} more gold for ${w.naam}. Win battles to earn it.`);
+    melding(`You need ${prijs - goud} more Crowns for ${w.naam}. Win battles to earn it.`);
     return;
   }
   if (!bevestig || bevestig.sleutel !== sl || bevestig.tot < performance.now()) {
@@ -286,12 +286,12 @@ function teken() {
   inhoud.scrollLeft = scroll;
   const uitleg = {
     helden: 'New heroes for diamonds. Once bought, they are yours for good.',
-    wonders: 'Wonders for your Architect Guild, bought with gold.',
+    wonders: 'Wonders for your Architect Guild, bought with Crowns.',
     koning: 'Armour for your king. Coming soon.',
     banieren: 'Shapes, colours and signs for your own banner. Coming soon.',
     leger: 'New colours for your whole army. Coming soon.',
     burcht: 'New stone for your walls and towers. Coming soon.',
-    schatkamer: 'Gold and diamonds for real money. Not open yet.',
+    schatkamer: 'Crowns and diamonds for real money. Not open yet.',
   }[tab];
   scherm.querySelector('.winkel-uitleg').textContent = uitleg;
 }

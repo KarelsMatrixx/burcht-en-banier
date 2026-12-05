@@ -1,4 +1,5 @@
-// DE SCHATKIST (0.150.0): goud en diamanten buiten de levels.
+// DE SCHATKIST (0.150.0): goud en diamanten buiten de levels. In het spel heet dit goud Crowns (0.162.0);
+// in de code blijft het `goud`.
 // Dit goud staat los van het goud in een level (de voorraad van je burcht).
 // Je verdient het door levels te winnen en geeft het uit in de Store (js/winkel.js).
 // Alles staat in localStorage, dus alleen op deze telefoon. Voor echt geld is later
@@ -16,7 +17,7 @@ export const BELONING = {
 };
 export const LAATSTE_LEVEL = 10;
 
-const leeg = () => ({ goud: 0, diamanten: 0, eerste: [], bezit: [] });
+const leeg = () => ({ goud: 0, diamanten: 0, eerste: [], bezit: [], standard: [] });
 
 function lees() {
   try {
@@ -27,6 +28,7 @@ function lees() {
       diamanten: Number.isFinite(v.diamanten) ? Math.max(0, Math.floor(v.diamanten)) : 0,
       eerste: Array.isArray(v.eerste) ? v.eerste.filter(Number.isInteger) : [],
       bezit: Array.isArray(v.bezit) ? v.bezit.filter((s) => typeof s === 'string') : [],
+      standard: Array.isArray(v.standard) ? v.standard.filter((s) => typeof s === 'string') : [],
     };
   } catch { return leeg(); }
 }
@@ -101,3 +103,19 @@ try {
     geef({ goud: 10000, diamanten: 10000 });
   }
 } catch { /* geen opslag: dan geen geschenk */ }
+
+// 0.162.0: Standard gewonnen. Crowns naar moeilijkheid; de eerste winst op een slagveld met die moeilijkheid
+// geeft ook diamanten. Startwaarden van Claude, na te lezen.
+export const STANDARD = { rustig: { goud: 100, diamanten: 1 }, normaal: { goud: 200, diamanten: 2 }, zwaar: { goud: 300, diamanten: 3 } };
+export function beloonStandard(slagveld, profiel) {
+  const v = lees();
+  const b = STANDARD[profiel] || STANDARD.normaal;
+  const sleutel = `${slagveld}:${profiel}`;
+  const eerste = !!slagveld && !v.standard.includes(sleutel);
+  const buit = { goud: b.goud, diamanten: eerste ? b.diamanten : 0, eerste, campagneUit: false };
+  v.goud += buit.goud;
+  v.diamanten += buit.diamanten;
+  if (eerste) v.standard.push(sleutel);
+  schrijf(v);
+  return buit;
+}
