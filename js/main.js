@@ -1660,13 +1660,19 @@ async function start() {
       },
     });
   };
+  // 0.162.0: een tegenstander is dicht tot je het level hebt gewonnen (open) en, bij een winkelheld, die held in de Store hebt gekocht (winkel).
+  const tegenDicht = (t) => {
+    if (t.open != null && !gewonnenNu().includes(t.open)) return `Win ${(missies.campagne.find((c) => c.id === t.open) || {}).naam || `level ${t.open}`} in The Search for Wessel to fight ${t.naam}.`;
+    if (t.winkel && !inKist(t.winkel)) return `Buy ${t.naam} in the Store first.`;
+    return null;
+  };
   const toonStandard = () => {
     titelOpen = true;
     keuzeTerugNaar = toonModes;
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
     const bewaard = standardBewaard();
     if (bewaard) { keuzeVeld = bewaard.slagveld; keuzeMoeilijk = bewaard.profiel; keuzeTegen = bewaard.tegenstander; }
-    if (!missies.tegenstanders.some((t) => t.id === keuzeTegen && (t.open == null || gewonnenNu().includes(t.open)))) keuzeTegen = missies.tegenstanders[0].id;   // geen of een dichte keuze: de eerste
+    if (!missies.tegenstanders.some((t) => t.id === keuzeTegen && !tegenDicht(t))) keuzeTegen = missies.tegenstanders[0].id;   // geen of een dichte keuze: de eerste
     const naamTegen = (id) => (missies.tegenstanders.find((t) => t.id === id) || missies.tegenstanders[0]).naam;
     const naamVeld = (id) => (missies.slagvelden.find((v) => v.id === id) || { naam: 'a random battlefield' }).naam;
     ui.toonSlagveldKeuze({
@@ -1676,7 +1682,7 @@ async function start() {
       moeilijk: MOEILIJK.map((p, i) => ({ id: p, tekst: missies.profielen[p].naam, zwaarden: i + 1 })),
       // 0.158.0: tegen wie: de helden gaan open met de campagne (zelfde level als in de heldenzaal).
       tegenstanders: missies.tegenstanders.map((t) => ({ id: t.id, naam: t.naam, portret: t.portret, stijl: t.stijl,
-        dicht: t.open != null && !gewonnenNu().includes(t.open) ? `Win ${(missies.campagne.find((c) => c.id === t.open) || {}).naam || `level ${t.open}`} in The Search for Wessel to fight ${t.naam}.` : null })),
+        dicht: tegenDicht(t) })),
       tegen: keuzeTegen,
       veld: keuzeVeld, moeilijkheid: keuzeMoeilijk,
       verder: bewaard ? `Continue: ${naamTegen(bewaard.tegenstander)}, ${naamVeld(bewaard.slagveld)}, ${missies.profielen[bewaard.profiel].naam}` : null,

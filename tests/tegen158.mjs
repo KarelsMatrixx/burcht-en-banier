@@ -14,12 +14,12 @@ const map = process.argv[2] || '/home/claude/shots';
 await p.goto('http://localhost:8158/'); await wacht();
 await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); }); await p.reload(); await wacht();   // 0.158.0: Modes pas na level 3
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
-check('zeven helden, geen Red Lord; alleen Mechteld open', (await p.$$('.slag-held')).length === 7 && (await p.$$('.slag-held.dicht')).length === 6 && !(await p.$('.slag-held[data-tegen="rood"]')) && await p.evaluate(() => document.querySelector('.slag-held.gekozen').dataset.tegen === 'mechteld'));
+check('veertien helden, geen Red Lord; alleen Mechteld open', (await p.$$('.slag-held')).length === 14 && (await p.$$('.slag-held.dicht')).length === 13 && !(await p.$('.slag-held[data-tegen="rood"]')) && await p.evaluate(() => document.querySelector('.slag-held.gekozen').dataset.tegen === 'mechteld'));
 await p.tap('.slag-held[data-tegen="rutger"]');
 check('dichte held zegt welk level', /White Dike/.test(await p.evaluate(() => document.getElementById('keuze-tekst').textContent)), await p.evaluate(() => document.getElementById('keuze-tekst').textContent));
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] })); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="standard"]');
-check('na de campagne: alle tegenstanders open', (await p.$$('.slag-held.dicht')).length === 0);
+check('na de campagne: alleen de zes winkelhelden nog dicht (Store)', (await p.$$('.slag-held.dicht')).length === 6);
 await p.tap('.slag-held[data-tegen="mechteld"]');
 check('stijl van Mechteld zichtbaar', /arrows/.test(await p.evaluate(() => document.querySelector('.slag-stijl').textContent)));
 await p.waitForTimeout(1500);
@@ -42,7 +42,7 @@ for (const t of lijst) {
     return { tegen: s.modus.tegenstander, koning: !!s.strijd.koning(1), held: s.strijd.alleVijanden().filter((e) => e.garnizoen && !e.dood).map((e) => e.vijand), gekocht: [...gekocht], bot: st.heer.bot, leger: Object.keys(s.regels.heer.leger), heldGezien, soorten: [...rood.keys()] }; }, t);
   const OBJ = await p.evaluate(async () => (await import('/js/kaart.js')).OBJECT);
   check(`${t.id}: bouwt in zijn eigen stijl`, t.extra.every((n) => r.soorten.includes(OBJ[n])) && (!t.hoek || r.soorten.includes(OBJ[t.hoek])), JSON.stringify({ extra: t.extra, soorten: r.soorten, bot: r.bot }));
-  check(`${t.id}: zijn held uit de heldenzaal (${t.kiest}) gaat mee`, r.heldGezien && r.soorten.includes(OBJ.HELDENZAAL), JSON.stringify({ gezien: r.heldGezien, zaal: r.soorten.includes(OBJ.HELDENZAAL) }));
+  if (t.kiest) check(`${t.id}: zijn held uit de heldenzaal (${t.kiest}) gaat mee`, r.heldGezien && r.soorten.includes(OBJ.HELDENZAAL), JSON.stringify({ gezien: r.heldGezien, zaal: r.soorten.includes(OBJ.HELDENZAAL) }));
   check(`${t.id}: laadt zonder fouten`, r.tegen === t.id && r.koning && fouten.length === voor, JSON.stringify(r) + fouten.slice(voor).join('|'));
   if (t.leger.length) check(`${t.id}: zijn eigen leger`, t.leger.every((k) => r.leger.includes(k)) && r.leger.length === t.leger.length, JSON.stringify(r.leger));
   if (t.held) check(`${t.id}: held bij de burcht`, r.held.includes(t.held), JSON.stringify(r.held));
