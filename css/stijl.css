@@ -2086,6 +2086,13 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-beeld .leger-doek-1 { left: 50%; transform: translateX(-50%); bottom: 10px; height: 84%; z-index: 1; }
 .winkel-beeld .leger-doek-2 { right: 2%; }
 .winkel-beeld.leger-beeld.legendarisch { background: radial-gradient(circle at 50% 60%, #3a3262, #0e0c1c 78%); }
+/* 0.168.0: Store, tab Castle: toren, poort en toren in de gekozen steen */
+.winkel-beeld.burcht-beeld { background: radial-gradient(circle at 50% 70%, #6b7a4a, #232a1a 78%); }
+.winkel-beeld.burcht-beeld.legendarisch { background: radial-gradient(circle at 50% 60%, #3a3262, #0e0c1c 78%); }
+.winkel-beeld .burcht-doek { position: absolute; bottom: 4px; height: 86%; image-rendering: auto; }
+.winkel-beeld .burcht-doek-0 { left: 8%; }
+.winkel-beeld .burcht-doek-1 { left: 50%; transform: translateX(-50%); height: 66%; z-index: 1; bottom: 0; }
+.winkel-beeld .burcht-doek-2 { right: 8%; }
 
 /* 0.168.0: profiel, banierontwerper en Inventory (js/profiel.js). Zelfde stijl als de Store. */
 .profiel-knop { min-height: 44px; padding: 0 14px 0 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; border-radius: 22px; max-width: 190px; }

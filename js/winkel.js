@@ -7,7 +7,7 @@
 // Ontwerp: claude/winkelhelden-ontwerp.md en claude/plan-winkel-goud-diamanten.md.
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
-import { tekenWonder } from './kunst.js';
+import { tekenWonder, tekenToren, tekenPoort } from './kunst.js';
 import { maakHeer } from './heren.js';
 import { teken as tekenSoldaat } from './soldaten.js';
 import { SLEUTEL, effectOpDoek } from './legereffect.js';
@@ -38,11 +38,6 @@ const BINNENKORT = {
     { naam: 'Royal Colours', tekst: 'Purple, crimson and gold.', goud: 200 },
     { naam: 'Lion Sign', tekst: 'A lion for your banner.', goud: 300 },
     { naam: 'Living Banner', tekst: 'Legendary: glows and moves.', diamanten: 40 },
-  ],
-  burcht: [
-    { naam: 'Snowstone', tekst: 'White walls and frosted towers.', goud: 1500 },
-    { naam: 'Sandstone', tekst: 'Warm yellow stone.', goud: 1500 },
-    { naam: 'Black Basalt', tekst: 'Dark walls like Mournkeep.', goud: 1500 },
   ],
 };
 
@@ -85,6 +80,28 @@ export function legerStijl() {
   return k.effect ? { kleur: SLEUTEL, effect: k.effect } : { kleur: k.kleur };
 }
 export const legerKleur = () => { const s = legerStijl(); return s ? s.kleur : null; };
+
+// 0.168.0: steen voor je kasteel: muren, torens, poort en burcht. Legendarisch = patroon (js/legereffect.js).
+export const BURCHT = [
+  { naam: null, titel: 'Old Stone', kleur: '#b9ad94', burcht: '#c4b89a', tekst: 'The grey-brown stone of Aldervale.' },
+  { naam: 'sneeuw', titel: 'Snowstone', kleur: '#ddd7c8', burcht: '#e8e2d3', tekst: 'Pale walls, bright as an abbey.', goud: 1500 },
+  { naam: 'zand', titel: 'Sandstone', kleur: '#d0b07a', burcht: '#dbbd88', tekst: 'Warm yellow stone from the south.', goud: 1500 },
+  { naam: 'graniet', titel: 'Grey Granite', kleur: '#879099', burcht: '#949ca5', tekst: 'Cold blue-grey stone that never cracks.', goud: 2000 },
+  { naam: 'basalt', titel: 'Black Basalt', kleur: '#55555d', burcht: '#62626a', tekst: 'Dark walls like Mournkeep.', goud: 2500 },
+  { naam: 'groenhart', titel: 'Elderwood Keep', effect: 'groenhart', tekst: 'Legendary: old stone overgrown with moss, vines and flowers.', diamanten: 200 },
+  { naam: 'ijs', titel: 'Frost Palace', effect: 'ijs', tekst: 'Legendary: walls of clear blue ice that sparkle.', diamanten: 250 },
+  { naam: 'amethist', titel: 'Amethyst Spire', effect: 'amethist', tekst: 'Legendary: towers cut from purple crystal.', diamanten: 250 },
+  { naam: 'obsidiaan', titel: 'Obsidian Forge', effect: 'obsidiaan', tekst: 'Legendary: black glass stone with glowing lava cracks.', diamanten: 300 },
+  { naam: 'goudsteen', titel: 'Golden Citadel', effect: 'goudsteen', tekst: 'Legendary: blocks of solid gold that shine.', diamanten: 300 },
+  { naam: 'hemelsteen', titel: 'Celestial Keep', effect: 'hemelsteen', tekst: 'Legendary: stone of the night sky, full of stars.', diamanten: 350 },
+];
+// De gekozen steen voor het spel: { kleur, burcht } of { effect }; null bij Old Stone.
+export function burchtStijl() {
+  const nu = schatkist.gekozen('burcht');
+  const k = nu && BURCHT.find((l) => l.naam === nu);
+  if (!k || !schatkist.heeft(`burcht:${nu}`)) return null;
+  return k.effect ? { effect: k.effect } : { kleur: k.kleur, burcht: k.burcht };
+}
 
 // 0.168.0: voor de Inventory (js/profiel.js via main.js): alle uitrustingen met naam.
 export const koningUitrustingen = () => KONING.map((u) => ({ naam: u.naam, titel: u.titel }));
@@ -382,6 +399,61 @@ function tekenLeger(inhoud) {
   }
 }
 
+// Toren, poort en toren in de gekozen steen. Bewaard per steen.
+const burchtBeelden = new Map();
+function burchtVoorbeeld(u) {
+  const vak = maak('div', 'winkel-beeld burcht-beeld');
+  const sl = u.naam || 'oud';
+  if (u.effect) vak.classList.add('legendarisch');
+  try {
+    if (!burchtBeelden.has(sl)) {
+      const kl = u.effect ? SLEUTEL : u.kleur;
+      const stukken = [tekenToren('winkel.t1', { kleur: kl, hoogte: 78 }).beeld, tekenPoort('winkel.p', { kleur: kl, hoogte: 58 }).varianten[0].beeld, tekenToren('winkel.t2', { kleur: kl, hoogte: 78 }).beeld];
+      burchtBeelden.set(sl, stukken.map((d, i) => (u.effect ? effectOpDoek(d, u.effect, i) : d)));
+    }
+    burchtBeelden.get(sl).forEach((doek, i) => {
+      const c = document.createElement('canvas');
+      c.width = doek.width; c.height = doek.height;
+      c.getContext('2d').drawImage(doek, 0, 0);
+      c.className = `burcht-doek burcht-doek-${i}`;
+      vak.append(c);
+    });
+  } catch { /* geen voorbeeld */ }
+  return vak;
+}
+
+function tekenBurchtTab(inhoud) {
+  const st = schatkist.stand();
+  const nu = burchtStijl() ? schatkist.gekozen('burcht') : null;
+  for (const u of BURCHT) {
+    const sl = u.naam ? `burcht:${u.naam}` : null;
+    const heeft = !sl || schatkist.heeft(sl);
+    const draagt = (u.naam || null) === (nu || null);
+    const kaart = maak('div', 'winkel-kaart held burcht');
+    if (draagt) kaart.classList.add('bezit');
+    kaart.append(burchtVoorbeeld(u));
+    const tekst = maak('div', 'winkel-tekst');
+    tekst.append(maak('strong', 'winkel-naam', u.titel), maak('p', 'winkel-passief', u.tekst));
+    kaart.append(tekst);
+    const knop = maak('button', 'winkel-koop');
+    knop.type = 'button';
+    if (heeft) {
+      knop.textContent = draagt ? 'Built' : 'Build';
+      knop.disabled = draagt;
+      if (!draagt) knop.addEventListener('click', () => { schatkist.kies('burcht', u.naam); geluid.speel('ui_click'); melding(`Your castle is built of ${u.titel} from your next battle.`); teken(); });
+    } else {
+      const munt = u.diamanten ? 'diamant' : 'goud', prijs = u.diamanten || u.goud;
+      const wacht = bevestig && bevestig.sleutel === sl && bevestig.tot > performance.now();
+      if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag(munt, prijs)); }
+      else knop.append(bedrag(munt, prijs));
+      if ((u.diamanten ? st.diamanten : st.goud) < prijs) knop.classList.add('te-weinig');
+      knop.addEventListener('click', () => koopUitrusting(u, sl, munt, prijs, 'burcht'));
+    }
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+
 function koopUitrusting(u, sl, munt, prijs, soort) {
   const st = schatkist.stand();
   const heb = munt === 'diamant' ? st.diamanten : st.goud;
@@ -401,7 +473,7 @@ function koopUitrusting(u, sl, munt, prijs, soort) {
   if (schatkist.koop(sl, munt === 'diamant' ? { diamanten: prijs } : { goud: prijs })) {
     schatkist.kies(soort, u.naam);
     geluid.speel('unit_unlocked');
-    melding(soort === 'leger' ? `${u.titel} is yours. Your army wears it from your next battle.` : `${u.titel} is yours. Your king wears it from your next battle.`);
+    melding(soort === 'leger' ? `${u.titel} is yours. Your army wears it from your next battle.` : soort === 'burcht' ? `${u.titel} is yours. Your castle is built of it from your next battle.` : `${u.titel} is yours. Your king wears it from your next battle.`);
   }
   teken();
 }
@@ -459,6 +531,7 @@ function teken() {
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
   else if (tab === 'koning') tekenKoning(inhoud);
   else if (tab === 'leger') tekenLeger(inhoud);
+  else if (tab === 'burcht') tekenBurchtTab(inhoud);
   else if (tab === 'banieren') tekenBanieren(inhoud);
   else tekenBinnenkort(inhoud, BINNENKORT[tab]);
   inhoud.scrollLeft = scroll;
@@ -468,7 +541,7 @@ function teken() {
     koning: 'Armour for your king. Only his figure in battle changes.',
     banieren: 'Shapes, colours, signs and effects for your own banner.',
     leger: 'Colours for your whole army, your king included.',
-    burcht: 'New stone for your walls and towers. Coming soon.',
+    burcht: 'Stone for your walls, towers, gate and keep.',
     schatkamer: 'Crowns and diamonds for real money. Not open yet.',
   }[tab];
   scherm.querySelector('.winkel-uitleg').textContent = uitleg;

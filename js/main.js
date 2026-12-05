@@ -159,6 +159,14 @@ async function start() {
   const uitrusting = gekozenUit('koning');
   if (uitrusting) aanpassingen['eenheid.koning_blauw'] = { uitrusting };
   // 0.167.0: de kleur van je leger uit de Store (tab Army).
+  // 0.168.0: de steen van je kasteel uit de Store (tab Castle). Rood houdt zijn eigen steen.
+  const steen = winkel.burchtStijl();
+  if (steen) {
+    const SL = '#ff00ff';
+    for (const deel of ['muur', 'toren', 'wachttoren', 'moordgatentoren', 'poort']) aanpassingen['kasteel.' + deel] = steen.effect ? { kleur: SL, legerEffect: steen.effect } : { kleur: steen.kleur };
+    for (const deel of ['burcht', 'banier_blauw']) aanpassingen['kasteel.' + deel] = steen.effect ? { kleur: SL, legerEffect: steen.effect } : { kleur: steen.burcht };
+    if (!materiaal) for (const deel of ['muur', 'toren', 'wachttoren', 'moordgatentoren', 'poort', 'burcht', 'banier_rood']) roodKasteel['rood.' + deel] = { basis: 'kasteel.' + deel };
+  }
   const legerStijl = winkel.legerStijl();
   if (legerStijl) { aanpassingen.legerKleur = legerStijl.kleur; if (legerStijl.effect) aanpassingen.legerEffect = legerStijl.effect; }
   // 0.169.0: jouw eigen banier (profiel) wappert op je burcht. Lukt het plaatje niet, dan het gewone blauwe vlaggetje.
@@ -1805,6 +1813,7 @@ async function start() {
         { kop: 'Buildings', items: werken.filter(([, w]) => w.groep !== 'kasteel' && w.groep !== 'gilde').map(werkItem) },
         { kop: 'Wonders', items: werken.filter(([, w]) => w.groep === 'gilde').map(werkItem) },
         { kop: 'Army colours', items: winkel.LEGER.map((l) => ({ naam: l.titel + ((gekozenUit('leger') || null) === l.naam ? ' (worn)' : ''), staal: l.kleur || 'linear-gradient(135deg, #f3d37a, #6a3fa8 55%, #1d2f6b)', heeft: !l.naam || inKist(`leger:${l.naam}`), waarom: 'In the Store' })) },
+        { kop: 'Castle stone', items: winkel.BURCHT.map((st) => ({ naam: st.titel + ((gekozenUit('burcht') || null) === st.naam ? ' (built)' : ''), staal: st.kleur || 'linear-gradient(135deg, #8fd0ff, #b07ad8 50%, #f3d37a)', heeft: !st.naam || inKist(`burcht:${st.naam}`), waarom: 'In the Store' })) },
         { kop: 'King', items: winkel.koningUitrustingen().map((u) => ({ naam: u.titel + (u.naam === (gekozenUit('koning') || null) ? ' (worn)' : ''), heeft: !u.naam || inKist(`koning:${u.naam}`), waarom: 'In the Store' })) },
       ],
       stats: () => {

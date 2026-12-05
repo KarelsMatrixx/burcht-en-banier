@@ -1,8 +1,16 @@
-## 0.169.1: Bartholts eerste raad alleen in level 1 t/m 3, level 10 zonder achterpoortverhaal (5 december 2026)
+## 0.170.2: Bartholts eerste raad alleen in level 1 t/m 3, level 10 zonder achterpoortverhaal (5 december 2026)
 - "Build these first, Sire..." van Bartholt komt nu alleen nog als eerste bericht in level 1, 2 en 3 (campagne.json eersteBericht.totLevel: 3; js/verhaal.js). Vanaf level 4 niet meer.
 - Het verhaal van de achterpoort die Reinout opende is weggehaald: de slotzinnen van level 9, de intro en het verhaal van level 10, Reinouts openingskaartje bij het bevrijden, de verwijzing in Bartholts bericht en Ottgers bubbel "The outer ring... Reinout". De open ring op de kaart (3 tegels zonder muur) is nog wel aanwezig: alleen de tekst is verwijderd.
 - Aangepaste Engelse teksten zijn na te lezen. Test tests/eerste3_171.mjs.
 
+## 0.170.1: kasteelstenen in de Inventory (5 december 2026)
+- De Inventory toont nu ook de stenen voor je kasteel uit de Store (tab Castle), met welke je gebruikt ("built").
+- Test: profiel168 (18).
+
+## 0.170.0: steen voor je kasteel in de Store (5 december 2026)
+- Store, tab Castle: steen voor je muren, torens, poort en burcht. Voor Crowns: Snowstone en Sandstone 1500, Grey Granite 2000, Black Basalt 2500.
+- Zes legendarische stenen voor diamanten: Elderwood Keep 200, Frost Palace 250, Amethyst Spire 250, Obsidian Forge 300, Golden Citadel 300, Celestial Keep 350.
+- Rood houdt altijd zijn eigen steen. Geldt vanaf het volgende potje, alleen op je eigen scherm.
 ## 0.169.0: jouw banier op je burcht (5 december 2026)
 - De banier uit je profiel hangt nu boven op je burcht in het spel, aan een paal op de toren, in plaats van het blauwe vlaggetje. Geldt voor campagne, Standard en Endless.
 - Pas je de banier aan, dan zie je hem vanaf je volgende potje (of na herladen).
