@@ -1,3 +1,7 @@
+## 0.161.1: beloning in Endless (5 december 2026)
+- Elke verslagen golf levert 10 goud voor de Store op (schatkist.js). Haalt je record een veelvoud van 10 golven, dan krijg je ook 1 diamant. Het staat in de melding en op het eindscherm. Getallen in data/endless.json (beloning), volgens plan-winkel-goud-diamanten.md.
+- Let op: dit goud kun je verdienen door steeds opnieuw te beginnen. Dat is zo bedoeld in het plan, maar kijk of het te makkelijk gaat.
+
 ## 0.161.0: Modes > Endless (4 december 2026)
 - Endless is open in Modes (na level 3, net als Standard). Je kiest een slagveld, met dezelfde slotregel als Standard: de eigen velden één voor één, de campagnekaarten na winst van dat level. Geen held, geen moeilijkheid; onder elk slagveld staat je beste golf. Startknop "Start endless", Continue als er een potje loopt. Wacht je 10 seconden op een willekeurig verhaalbeeld, zonder lint en tekst.
 - Geen kasteel, werken of koning van rood (kaartrecept zonderRood, strijd.zonderRood). Vanaf de rand van de kaart komen golven (js/endless.js): tot vier plekken langs de rand, ver van jou, over land met je burcht verbonden. Golf 1 komt na 180 s, daarna elke 75 s nadat de vorige golf verslagen is. Golf n heeft 5 + 2 per golf mannen (hoogstens 70), elke tiende golf is zwaar (anderhalf keer zoveel). Nieuwe soorten komen erbij (boogschutters vanaf golf 3, bijlridders 5, kruisbogen 8, sluipmoordenaars 11, vlammenwevers 15) plus rammen, ladders en katapulten; vanaf golf 5 komen ze van meer kanten tegelijk (om de 4 golven een kant erbij).

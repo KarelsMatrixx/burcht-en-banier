@@ -8,6 +8,7 @@
 // De stand staat in localStorage, zodat herladen verder telt. Was een golf onderweg, dan komt hij opnieuw.
 
 import { endlessRecordZet, endlessRecords } from './modus.js';
+import { geef } from './schatkist.js';
 
 const SLEUTEL = 'burcht-banier.endless.stand';
 const VIJAND = 1;
@@ -24,7 +25,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
   let laatsten = 0;      // seconden dat er nog hooguit drie mannen over zijn
   let zwaar = false;
 
-  function nieuw() { return { tijd: 0, aftel: null, golfBezig: false, golven: 0, verslagen: 0, gemeld: {} }; }
+  function nieuw() { return { tijd: 0, aftel: null, golfBezig: false, golven: 0, verslagen: 0, goud: 0, diamanten: 0, gemeld: {} }; }
   function lees() { try { return JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { return null; } }
   function bewaar() { try { localStorage.setItem(SLEUTEL, JSON.stringify({ ...s, veld: slagveld.id })); } catch (e) { /* niet erg */ } }
   // Een bewaarde stand van een ander slagveld hoort hier niet.
@@ -134,8 +135,13 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
     s.golfBezig = false;
     s.verslagen = Math.max(s.verslagen, s.golven);
     const nieuwRecord = endlessRecordZet(slagveld.id, s.verslagen);
+    // Beloning voor de Store (schatkist.js): goud per golf, een diamant bij een nieuw record op een veelvoud van tien.
+    const bel = d.beloning || {};
+    const goud = bel.goudPerGolf || 0;
+    const diamant = nieuwRecord && bel.diamantElkeGolven && s.verslagen % bel.diamantElkeGolven === 0 ? 1 : 0;
+    if (goud || diamant) { geef({ goud, diamanten: diamant }); s.goud += goud; s.diamanten += diamant; }
     bewaar();
-    toonMelding(`Wave ${s.golven} is beaten.${nieuwRecord && s.verslagen > 1 ? ' New record!' : ''} The next wave comes in ${klok(s.aftel)}.`);
+    toonMelding(`Wave ${s.golven} is beaten. +${goud} gold${diamant ? ' and 1 diamond for your new record' : ''}.${nieuwRecord && s.verslagen > 1 && !diamant ? ' New record!' : ''} The next wave comes in ${klok(s.aftel)}.`);
   }
 
   return {

@@ -60,22 +60,25 @@ const w3 = await p.evaluate(() => {
   return { uit, rec: JSON.parse(localStorage.getItem('burcht-banier.endlessRecord')), plekkenTijdens: 0 };
 });
 check('record gaat omhoog bij elke verslagen golf', w3.uit.join() === '2,3,4,5,6' && w3.rec.midlands === 6, JSON.stringify(w3));
+// Beloning: 10 goud per golf; record 10 geeft een diamant
+const bel = await p.evaluate(() => { const d = window.spel.doel; const voor = JSON.parse(localStorage.getItem('burcht-banier.schatkist') || '{}'); for (let i = 0; i < 4; i++) { d.zetTijd(0); d.stap(0.6); for (const e of window.spel.strijd.alleVijanden()) { e.leven = 0; e.dood = true; } d.stap(0.6); } const na = JSON.parse(localStorage.getItem('burcht-banier.schatkist')); return { dGoud: na.goud - (voor.goud || 0), dDia: na.diamanten - (voor.diamanten || 0), v: d.stand().verslagen }; });
+check('beloning: 40 goud voor 4 golven, een diamant bij golf 10', bel.v === 10 && bel.dGoud === 40 && bel.dDia === 1, JSON.stringify(bel));
 // De HUD
 await p.evaluate(() => { const d = window.spel.doel; d.zetTijd(0); d.stap(0.6); });
 await p.waitForTimeout(1200);
 const hud = await p.evaluate(() => document.body.innerText);
-check('bovenin: Attack! en het golfnummer', /Attack! Wave 7/.test(hud), hud.slice(0, 300));
+check('bovenin: Attack! en het golfnummer', /Attack! Wave 11/.test(hud), hud.slice(0, 300));
 await p.screenshot({ path: `${map}/22-endless-golf.png` });
 // Verloren: jouw koning valt
 await p.evaluate(() => window.spel.strijd.beslis('verloren'));
 await p.waitForTimeout(600);
 const eind = await p.evaluate(() => ({ titel: document.getElementById('einde-titel').textContent, tekst: document.getElementById('einde-tekst').textContent }));
-check('eindscherm: koning gevallen met record', /Your king has fallen/.test(eind.titel) && /beat 6 waves on The Midlands/.test(eind.tekst) && /record here: wave 6/.test(eind.tekst), JSON.stringify(eind));
+check('eindscherm: koning gevallen met record', /Your king has fallen/.test(eind.titel) && /beat 10 waves on The Midlands/.test(eind.tekst) && /record here: wave 10/.test(eind.tekst) && /earned 100 gold and 1 diamond/.test(eind.tekst), JSON.stringify(eind));
 await p.screenshot({ path: `${map}/23-endless-einde.png` });
 // Opnieuw: een schone golfteller
 await p.tap('#einde-opnieuw'); await p.waitForTimeout(1500);
 const nieuw = await p.evaluate(() => ({ g: window.spel.doel.stand().golven, v: window.spel.doel.stand().verslagen, rec: JSON.parse(localStorage.getItem('burcht-banier.endlessRecord')).midlands }));
-check('opnieuw: teller terug op nul, record blijft', nieuw.g === 0 && nieuw.v === 0 && nieuw.rec === 6, JSON.stringify(nieuw));
+check('opnieuw: teller terug op nul, record blijft', nieuw.g === 0 && nieuw.v === 0 && nieuw.rec === 10, JSON.stringify(nieuw));
 // Herladen midden in een potje: de stand blijft
 await p.evaluate(() => { const d = window.spel.doel; d.zetTijd(0); d.stap(0.6); for (const e of window.spel.strijd.alleVijanden()) { e.leven = 0; e.dood = true; } d.stap(0.6); window.spel.opslag && window.spel.opslag.bewaar && 0; });
 await p.waitForTimeout(6000);

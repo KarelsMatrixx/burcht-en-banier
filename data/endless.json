@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Endless (0.161.0): geen kasteel van rood, golven vanaf de rand van de kaart. Golf n (0 = de eerste): begin + erbij * n mannen, hoogstens max. leger: soort: aandeel (of {aandeel, vanaf} met vanaf = golfnummer, 0 is de eerste). belegering: soort: {vanaf, begin, erbij, max}, komt bovenop de mannen. kanten: hoeveel kanten van de kaart er hoogstens tegelijk aanvallen (1 erbij elke plekkenPer golven). zwaarElke: elke zoveel golven een zware golf met zwaarFactor keer zoveel mannen. Alle getallen zijn schattingen van Claude, afstelwerk na spelen.",
+  "_uitleg": "Endless (0.161.0): geen kasteel van rood, golven vanaf de rand van de kaart. Golf n (0 = de eerste): begin + erbij * n mannen, hoogstens max. leger: soort: aandeel (of {aandeel, vanaf} met vanaf = golfnummer, 0 is de eerste). belegering: soort: {vanaf, begin, erbij, max}, komt bovenop de mannen. kanten: hoeveel kanten van de kaart er hoogstens tegelijk aanvallen (1 erbij elke plekkenPer golven). zwaarElke: elke zoveel golven een zware golf met zwaarFactor keer zoveel mannen. Alle getallen zijn schattingen van Claude, afstelwerk na spelen. beloning: goud per verslagen golf, en een diamant elke keer dat je record een veelvoud van diamantElkeGolven bereikt (schatkist.js).",
   "eerste": 180,
   "tussen": 75,
   "begin": 5,
@@ -63,5 +63,9 @@
     "beelden/verhaal/level08.webp",
     "beelden/verhaal/level09.webp",
     "beelden/verhaal/level10.webp"
-  ]
+  ],
+  "beloning": {
+    "goudPerGolf": 10,
+    "diamantElkeGolven": 10
+  }
 }

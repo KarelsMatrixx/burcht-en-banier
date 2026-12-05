@@ -1478,7 +1478,7 @@ async function start() {
       if (endless && doel && doel.stand) {
         const st = doel.stand();
         const w = st.verslagen;
-        ui.toonEinde({ open: true, titel: 'Your king has fallen', tekst: `You beat ${w} ${w === 1 ? 'wave' : 'waves'} on ${slagveld.naam}. Your record here: wave ${Math.max(st.record, w)}. Start again and go further.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
+        ui.toonEinde({ open: true, titel: 'Your king has fallen', tekst: `You beat ${w} ${w === 1 ? 'wave' : 'waves'} on ${slagveld.naam}. Your record here: wave ${Math.max(st.record, w)}.${st.goud || st.diamanten ? ` You earned ${st.goud} gold${st.diamanten ? ` and ${st.diamanten} ${st.diamanten === 1 ? 'diamond' : 'diamonds'}` : ''} for the Store.` : ''} Start again and go further.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
       } else if (hut && hut.gevallen) ui.toonEinde({ open: true, titel: 'Defeat', tekst: "Brandt's hunters broke into Gesina's hut. The Silent Folk will not come now. Start again and try once more.", verloren: true, portret: { naam: 'Mother Gesina', portret: 'gesina' } });
       else ui.toonEinde({ open: true, titel: 'Defeat', tekst: `Your king fell during attack ${s.golf}. Start again and try once more.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
     }
