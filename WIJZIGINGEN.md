@@ -1,3 +1,8 @@
+## 0.168.0: steen voor je kasteel in de Store (5 december 2026)
+- Store, tab Castle: steen voor je muren, torens, poort en burcht. Voor Crowns: Snowstone en Sandstone 1500, Grey Granite 2000, Black Basalt 2500.
+- Zes legendarische stenen voor diamanten: Elderwood Keep 200, Frost Palace 250, Amethyst Spire 250, Obsidian Forge 300, Golden Citadel 300, Celestial Keep 350.
+- Rood houdt altijd zijn eigen steen. Geldt vanaf het volgende potje, alleen op je eigen scherm.
+
 ## 0.167.0: legers in de Store (5 december 2026)
 - Store, tab Army: kleuren voor je hele leger (soldaten, werkers, koning, helden, machines). Acht basiskleuren voor Crowns (Royal Blue gratis, tot 5000), geen rood of oranje.
 - Zes legendarische legers voor diamanten: Thornwood 200, Frostborn 250, Spectral Host 250, Soulfire 300, Sunforged 300, Starforged 350. Patroon op de stof, gloed en deeltjes (js/legereffect.js).
