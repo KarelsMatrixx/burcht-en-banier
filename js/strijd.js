@@ -3579,11 +3579,24 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Het gilde (js/gilde.js): Falcon Spire (bereik), Banner of Valor (schade), Bulwark Obelisk (bouwschade), Sanctuary of Mercy (heling).
   let gilde = null;
   let roodGilde = null;   // dezelfde wonderen, maar die van Otger (eigenaar ROOD, level 10)
+  // 0.165.0: de ability van een rode held. Geen spelerknop: hij gaat af als er genoeg vijanden binnen bereik zijn
+  // (de ability zelf kijkt of hij nuttig is en geeft anders een reden, dan loopt de wachttijd niet).
+  // Lysbet (vermomming) en Hugo (tunnel) vragen sturing van de speler en blijven voor de bot uit.
+  function roodAbility(e) {
+    const a = krijgVan(e).def.ability;
+    if (!a || a.soort === 'vermomming' || a.soort === 'tunnel' || e.heldKlaar > stapNr) return;
+    const dichtbij = vijandenBinnen(e.x, e.y, Math.max(a.straal || 2, a.bereik || 0, 4) + 1, e.team).length;
+    const nodig = a.soort === 'heiligdom' || a.soort === 'schildmuur' || a.soort === 'maansluier' || a.soort === 'noodherstel' ? 3 : a.soort === 'berserker' ? 2 : 1;
+    if (dichtbij < nodig) return;
+    heldDaad(e);
+  }
   function heldStap() {
     // Aura van Mechteld: eigen schutters dichtbij schieten verder. Elke halve seconde opnieuw.
     for (const e of leger.lijst) e.bereikKeer = 0;
     // Level 10: er kunnen drie helden tegelijk rondlopen (de gasthelden), elk met zijn eigen aura.
     for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
+    // 0.165.0: ook de helden van rood: hun aura werkt voor hun eigen mannen en de bot zet zijn ability in.
+    if (R.roodHelden) for (const held of vijanden) if (!held.dood && !held.verslagen && krijgVan(held).def.held) { heldBeurt(held); roodAbility(held); }
     if (gilde) {
       for (const e of leger.lijst) {
         if (e.dood) continue;
@@ -3628,14 +3641,14 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     const aura = def.aura;
     if (def.leeuw && held.team === SPELER) leeuwBeurt(held, def.leeuw);
     if (aura && aura.schutterBereik) {
-      for (const e of leger.lijst) {
+      for (const e of lijstVan(held.team)) {
         if (e.dood || e === held || !isSchutter(krijgVan(e))) continue;
         if (Math.hypot(e.x - held.x, e.y - held.y) <= aura.bereik) e.bereikKeer = aura.schutterBereik;
       }
     }
     // Aleid: de soldaten om haar heen incasseren minder schade. Elke halve seconde opnieuw, een seconde geldig.
     if (aura && aura.minderSchade) {
-      for (const e of leger.lijst) {
+      for (const e of lijstVan(held.team)) {
         if (e.dood || e === held) continue;
         if (Math.hypot(e.x - held.x, e.y - held.y) <= aura.bereik) e.auraTot = stapNr + stappen(1);
       }
