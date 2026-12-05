@@ -157,6 +157,14 @@ async function start() {
   const uitrusting = gekozenUit('koning');
   if (uitrusting) aanpassingen['eenheid.koning_blauw'] = { uitrusting };
   // 0.167.0: de kleur van je leger uit de Store (tab Army).
+  // 0.168.0: de steen van je kasteel uit de Store (tab Castle). Rood houdt zijn eigen steen.
+  const steen = winkel.burchtStijl();
+  if (steen) {
+    const SL = '#ff00ff';
+    for (const deel of ['muur', 'toren', 'wachttoren', 'moordgatentoren', 'poort']) aanpassingen['kasteel.' + deel] = steen.effect ? { kleur: SL, legerEffect: steen.effect } : { kleur: steen.kleur };
+    for (const deel of ['burcht', 'banier_blauw']) aanpassingen['kasteel.' + deel] = steen.effect ? { kleur: SL, legerEffect: steen.effect } : { kleur: steen.burcht };
+    if (!materiaal) for (const deel of ['muur', 'toren', 'wachttoren', 'moordgatentoren', 'poort', 'burcht', 'banier_rood']) roodKasteel['rood.' + deel] = { basis: 'kasteel.' + deel };
+  }
   const legerStijl = winkel.legerStijl();
   if (legerStijl) { aanpassingen.legerKleur = legerStijl.kleur; if (legerStijl.effect) aanpassingen.legerEffect = legerStijl.effect; }
   const assets = await laadAssets(aanpassingen, roodKasteel);
