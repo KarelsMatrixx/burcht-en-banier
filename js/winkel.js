@@ -8,6 +8,7 @@
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
 import { tekenWonder } from './kunst.js';
+import { maakHeer } from './heren.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -28,12 +29,8 @@ export const WINKELHELDEN = [
 
 // Wat later komt: alleen te zien, nog niet te koop.
 const BINNENKORT = {
-  koning: [
-    { naam: 'Black Iron', tekst: 'Dark plate for your king.', goud: 800 },
-    { naam: 'Gilded Guard', tekst: 'Gold trim and a white cloak.', goud: 1200 },
-    { naam: 'Winter Fur', tekst: 'Furs from the northern passes.', goud: 1500 },
-    { naam: 'Stormcrown', tekst: 'Legendary: lightning trails his sword.', diamanten: 80 },
-  ],
+  koning: [],   // 0.164.0: echt te koop, zie KONING hieronder
+
   banieren: [
     { naam: 'Swallowtail', tekst: 'A new banner shape.', goud: 100 },
     { naam: 'Royal Colours', tekst: 'Purple, crimson and gold.', goud: 200 },
@@ -51,6 +48,14 @@ const BINNENKORT = {
   ],
 };
 
+// 0.164.0: uitrustingen voor jouw koning. Alleen de figuur in het spel verandert; portretten en verhaalbeelden blijven.
+const KONING = [
+  { naam: null, titel: 'Royal Blue', tekst: 'The armour he wore when Wessel was taken.' },
+  { naam: 'zwartijzer', titel: 'Black Iron', tekst: 'A horned helm with a burning visor, spiked plate and a black blade.', goud: 2000 },
+  { naam: 'verguld', titel: 'Gilded Guard', tekst: 'A winged golden helm and a white cloak with a golden sun.', goud: 3000 },
+  { naam: 'winterbont', titel: 'Winter Fur', tekst: 'A wolf\'s head as his hood, furs and an ice-blue blade.', goud: 4000 },
+  { naam: 'stormkroon', titel: 'Stormcrown', tekst: 'Legendary: a floating crown, glowing eyes and lightning.', diamanten: 150 },
+];
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [
   { naam: 'Purse of Crowns', goud: 1000, prijs: '€0.99' },
@@ -244,6 +249,73 @@ function koopHeld(h) {
   teken();
 }
 
+function koningVoorbeeld(naam) {
+  const vak = maak('div', 'winkel-beeld koning-beeld');
+  try {
+    const r = maakHeer('koning', 'hoog', 0, false, { kleur: '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: naam || undefined });
+    const c = r.doek;
+    c.className = 'koning-doek';
+    vak.append(c);
+  } catch { /* geen voorbeeld */ }
+  return vak;
+}
+
+function tekenKoning(inhoud) {
+  const st = schatkist.stand();
+  const nu = schatkist.gekozen('koning');
+  for (const u of KONING) {
+    const sl = u.naam ? `koning:${u.naam}` : null;
+    const heeft = !sl || schatkist.heeft(sl);
+    const draagt = (u.naam || null) === (nu || null);
+    const kaart = maak('div', 'winkel-kaart held koning');
+    if (draagt) kaart.classList.add('bezit');
+    kaart.append(koningVoorbeeld(u.naam));
+    const tekst = maak('div', 'winkel-tekst');
+    tekst.append(maak('strong', 'winkel-naam', u.titel), maak('p', 'winkel-passief', u.tekst));
+    kaart.append(tekst);
+    const knop = maak('button', 'winkel-koop');
+    knop.type = 'button';
+    if (heeft) {
+      knop.textContent = draagt ? 'Worn' : 'Wear';
+      knop.disabled = draagt;
+      if (!draagt) knop.addEventListener('click', () => { schatkist.kies('koning', u.naam); geluid.speel('ui_click'); melding(`Your king wears ${u.titel} from your next battle.`); teken(); });
+    } else {
+      const munt = u.diamanten ? 'diamant' : 'goud', prijs = u.diamanten || u.goud;
+      const wacht = bevestig && bevestig.sleutel === sl && bevestig.tot > performance.now();
+      if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag(munt, prijs)); }
+      else knop.append(bedrag(munt, prijs));
+      if ((u.diamanten ? st.diamanten : st.goud) < prijs) knop.classList.add('te-weinig');
+      knop.addEventListener('click', () => koopUitrusting(u, sl, munt, prijs));
+    }
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+
+function koopUitrusting(u, sl, munt, prijs) {
+  const st = schatkist.stand();
+  const heb = munt === 'diamant' ? st.diamanten : st.goud;
+  if (heb < prijs) {
+    geluid.speel('ui_denied');
+    melding(`You need ${prijs - heb} more ${munt === 'diamant' ? 'diamonds' : 'Crowns'} for ${u.titel}.`);
+    return;
+  }
+  if (!bevestig || bevestig.sleutel !== sl || bevestig.tot < performance.now()) {
+    geluid.speel('ui_click');
+    bevestig = { sleutel: sl, tot: performance.now() + 3500 };
+    teken();
+    setTimeout(() => { if (bevestig && bevestig.sleutel === sl && bevestig.tot <= performance.now() + 50) { bevestig = null; if (scherm && !scherm.hidden) teken(); } }, 3600);
+    return;
+  }
+  bevestig = null;
+  if (schatkist.koop(sl, munt === 'diamant' ? { diamanten: prijs } : { goud: prijs })) {
+    schatkist.kies('koning', u.naam);
+    geluid.speel('unit_unlocked');
+    melding(`${u.titel} is yours. Your king wears it from your next battle.`);
+  }
+  teken();
+}
+
 function tekenBinnenkort(inhoud, lijst) {
   for (const w of lijst) {
     const kaart = maak('div', 'winkel-kaart klein binnenkort');
@@ -282,12 +354,13 @@ function teken() {
   if (tab === 'helden') tekenHelden(inhoud);
   else if (tab === 'wonders') tekenWonderen(inhoud);
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
+  else if (tab === 'koning') tekenKoning(inhoud);
   else tekenBinnenkort(inhoud, BINNENKORT[tab]);
   inhoud.scrollLeft = scroll;
   const uitleg = {
     helden: 'New heroes for diamonds. Once bought, they are yours for good.',
     wonders: 'Wonders for your Architect Guild, bought with Crowns.',
-    koning: 'Armour for your king. Coming soon.',
+    koning: 'Armour for your king. Only his figure in battle changes.',
     banieren: 'Shapes, colours and signs for your own banner. Coming soon.',
     leger: 'New colours for your whole army. Coming soon.',
     burcht: 'New stone for your walls and towers. Coming soon.',
