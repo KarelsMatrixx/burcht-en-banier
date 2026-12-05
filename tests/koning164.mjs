@@ -16,7 +16,7 @@ const zichtbaar = (sel) => p.evaluate((s) => { const e = document.querySelector(
 const schat = () => p.evaluate(() => JSON.parse(localStorage.getItem('burcht-banier.schatkist') || '{}'));
 await p.goto(`http://localhost:${POORT}/`);
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
-await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('burcht-banier.schatkist') || '{}'); v.goud = 1000; v.diamanten = 50; v.bezit = []; v.gekozen = {}; localStorage.setItem('burcht-banier.schatkist', JSON.stringify(v)); });
+await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('burcht-banier.schatkist') || '{}'); v.goud = 2400; v.diamanten = 100; v.bezit = []; v.gekozen = {}; localStorage.setItem('burcht-banier.schatkist', JSON.stringify(v)); });
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(600);
@@ -38,13 +38,13 @@ await p.evaluate((s) => document.querySelector(s).click(), knop(2));
 await p.evaluate((s) => document.querySelector(s).click(), knop(2));
 await p.waitForTimeout(300);
 let v = await schat();
-check('Black Iron gekocht en gedragen', v.goud === 200 && v.bezit.includes('koning:zwartijzer') && v.gekozen.koning === 'zwartijzer', JSON.stringify(v));
+check('Black Iron gekocht en gedragen', v.goud === 400 && v.bezit.includes('koning:zwartijzer') && v.gekozen.koning === 'zwartijzer', JSON.stringify(v));
 check('kaart zegt Worn', (await p.textContent(knop(2))) === 'Worn');
-// Stormcrown te duur (80 diamanten, 50 in bezit)
+// Stormcrown te duur (150 diamanten, 100 in bezit)
 await p.evaluate((s) => document.querySelector(s).click(), knop(5));
 await p.waitForTimeout(200);
 v = await schat();
-check('Stormcrown te duur: niet gekocht', !v.bezit.includes('koning:stormkroon') && v.diamanten === 50 && /more diamonds/.test(await p.textContent('#winkel .winkel-melding')));
+check('Stormcrown te duur: niet gekocht', !v.bezit.includes('koning:stormkroon') && v.diamanten === 100 && /more diamonds/.test(await p.textContent('#winkel .winkel-melding')));
 // terug naar Royal Blue en weer naar Black Iron
 await p.evaluate((s) => document.querySelector(s).click(), knop(1));
 await p.waitForTimeout(200);
