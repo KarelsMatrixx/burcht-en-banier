@@ -67,6 +67,7 @@
   }
  ],
  "eersteBericht": {
+  "totLevel": 3,
   "wie": "bartholt",
   "tekst": "Build these first, Sire, as soon as you can. Woodcutter's Hut: wood for everything you build. Storehouse: room to keep your wood, stone and food. House: room for more peasants. Orchard: food for your people."
  },
@@ -1580,7 +1581,7 @@
    "intro": "A fort on a frozen lake closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. Snowstorms come down without warning and blind you.",
    "beeld": "beelden/verhaal/level09.webp",
    "verhaal": "The Mourngate closes the last road to Blackmark. Marshal Falconer holds it from a fort on a frozen lake, and he keeps part of his army hidden. Beyond these walls waits the duke.",
-   "uit": "Falconer kneels in the snow. \"He told me you would kill him out of revenge. I believed him.\" Then Reinout steps out of the trees with a few men. \"I served as a page in Mournkeep. There is a back gate in the outer ring. Let me open it for you.\"",
+   "uit": "Falconer kneels in the snow. \"He told me you would kill him out of revenge. I believed him.\"",
    "wessel": "A drawing of two banners side by side.",
    "beloning": [
     "ziener"
@@ -1789,9 +1790,9 @@
     "y": 25.3
    },
    "speelbaar": true,
-   "intro": "Three rings of black stone, and the Raven Tower at the back, where Wessel is kept. Reinout has opened a gap in the outer ring. Build your keep and raise an army, and do not grow comfortable: Ottger is saving his Black Guard for the day you look strong. Then reach the tower and bring your son home.",
+   "intro": "Three rings of black stone, and the Raven Tower at the back, where Wessel is kept. Build your keep and raise an army, and do not grow comfortable: Ottger is saving his Black Guard for the day you look strong. Then reach the tower and bring your son home.",
    "beeld": "beelden/verhaal/level10.webp",
-   "verhaal": "Three rings of stone, and the Raven Tower in the east. One window is lit, and a boy sits behind it. A gate in the outer ring stands open, because someone kept a promise. Karel builds his last camp on the dark plain, and waits for the Black Guard.",
+   "verhaal": "Three rings of stone, and the Raven Tower in the east. One window is lit, and a boy sits behind it. Karel builds his last camp on the dark plain, and waits for the Black Guard.",
    "uit": "Wessel walks onto the wall and orders the fighting to stop. \"I want to go home, but I want Grandpa to stay too.\" Ottger lowers the Mourning Banner, and two banners hang side by side. Reinout goes back to his land, Mechteld and Hademar swear the new peace, Gesina stays with Wessel. Karel and Ottger become his guardians together, and the black band leaves Karel's arm.",
    "wessel": "",
    "beloning": [
@@ -2041,7 +2042,7 @@
     "straal": 1.7,
     "slotSeconden": 6,
     "teksten": {
-     "begin": "The gap in the outer ring is open, Karel, as I promised. The Raven Tower stands at the back, between the outer and the middle ring. Go.",
+     "begin": "",
      "taak": "Bring a soldier to the door of the Raven Tower",
      "houd": "Hold at the door of the Raven Tower: {s} s"
     },
@@ -2068,7 +2069,7 @@
      "bij": "tijd",
      "waarde": 10,
      "wie": "bartholt",
-     "tekst": "Sire, take the tower, not the keep. Find Reinout's gap in the outer ring and go around to the back. Ottger will not fight."
+     "tekst": "Sire, take the tower, not the keep. The Raven Tower stands at the back, between the outer and the middle ring. Ottger will not fight."
     },
     {
      "bij": "aanval",
@@ -2110,13 +2111,6 @@
      "wie": "heer",
      "bubbel": true,
      "tekst": "Your keep is breaking, Karel. Is this how the boy should see his father?"
-    },
-    {
-     "bij": "roodBurcht",
-     "waarde": 75,
-     "wie": "heer",
-     "bubbel": true,
-     "tekst": "The outer ring... Reinout. Of course it was Reinout."
     },
     {
      "bij": "roodBurcht",

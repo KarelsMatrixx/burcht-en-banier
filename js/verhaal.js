@@ -27,7 +27,7 @@ export function maakVerhaal({ campagne, missie, toon, wolk = null }) {
   try {
     if (geheugen) getoond = new Set(JSON.parse(localStorage.getItem(geheugen) || '[]'));
   } catch (e) { /* geen geheugen: dan komen berichten na herladen opnieuw */ }
-  const eerste = missie && !missie.proloog ? campagne.eersteBericht || null : null;
+  const eerste = missie && !missie.proloog && missie.id <= ((campagne.eersteBericht && campagne.eersteBericht.totLevel) || 3) ? campagne.eersteBericht || null : null;   // alleen in level 1 t/m 3
   let speeltijd = 0;
   let loopt = false;
   let kijkTegoed = 0;
@@ -70,7 +70,7 @@ export function maakVerhaal({ campagne, missie, toon, wolk = null }) {
       kijkTegoed = 0;
       const s = standVan();
       if (s.uitslag) return;
-      // In elk level behalve de proloog: eerst Bartholts raad over de eerste gebouwen (campagne.eersteBericht)
+      // In level 1 t/m 3 (niet de proloog): eerst Bartholts raad over de eerste gebouwen (campagne.eersteBericht)
       if (eerste && !getoond.has('eerste')) {
         getoond.add('eerste');
         bewaar();

@@ -1,3 +1,8 @@
+## 0.169.1: Bartholts eerste raad alleen in level 1 t/m 3, level 10 zonder achterpoortverhaal (5 december 2026)
+- "Build these first, Sire..." van Bartholt komt nu alleen nog als eerste bericht in level 1, 2 en 3 (campagne.json eersteBericht.totLevel: 3; js/verhaal.js). Vanaf level 4 niet meer.
+- Het verhaal van de achterpoort die Reinout opende is weggehaald: de slotzinnen van level 9, de intro en het verhaal van level 10, Reinouts openingskaartje bij het bevrijden, de verwijzing in Bartholts bericht en Ottgers bubbel "The outer ring... Reinout". De open ring op de kaart (3 tegels zonder muur) is nog wel aanwezig: alleen de tekst is verwijderd.
+- Aangepaste Engelse teksten zijn na te lezen. Test tests/eerste3_171.mjs.
+
 ## 0.169.0: jouw banier op je burcht (5 december 2026)
 - De banier uit je profiel hangt nu boven op je burcht in het spel, aan een paal op de toren, in plaats van het blauwe vlaggetje. Geldt voor campagne, Standard en Endless.
 - Pas je de banier aan, dan zie je hem vanaf je volgende potje (of na herladen).
