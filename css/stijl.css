@@ -2085,3 +2085,4 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-beeld .leger-doek-0 { left: 2%; }
 .winkel-beeld .leger-doek-1 { left: 50%; transform: translateX(-50%); bottom: 10px; height: 84%; z-index: 1; }
 .winkel-beeld .leger-doek-2 { right: 2%; }
+.winkel-beeld.leger-beeld.legendarisch { background: radial-gradient(circle at 50% 60%, #3a3262, #0e0c1c 78%); }

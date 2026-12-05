@@ -10,6 +10,7 @@ import { geluid } from './geluid.js';
 import { tekenWonder } from './kunst.js';
 import { maakHeer } from './heren.js';
 import { teken as tekenSoldaat } from './soldaten.js';
+import { SLEUTEL, effectOpDoek } from './legereffect.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -66,14 +67,24 @@ export const LEGER = [
   { naam: 'zee', titel: 'Sea Wardens', kleur: '#1d8a8c', tekst: 'Teal of the northern sea.', goud: 2500 },
   { naam: 'paars', titel: 'Royal Purple', kleur: '#6a3fa8', tekst: 'The colour of old kings.', goud: 3000 },
   { naam: 'goud', titel: 'Golden Host', kleur: '#c99a22', tekst: 'Every soldier dressed in gold.', goud: 4000 },
-  { naam: 'nacht', titel: 'Night Legion', kleur: '#2a2c3a', tekst: 'Legendary: black as a moonless night.', diamanten: 120 },
-  { naam: 'sneeuw', titel: 'White Wolves', kleur: '#e2e6ee', tekst: 'Legendary: white as fresh snow.', diamanten: 120 },
+  { naam: 'nacht', titel: 'Night Legion', kleur: '#2a2c3a', tekst: 'Black as a moonless night.', goud: 5000 },
+  { naam: 'sneeuw', titel: 'White Wolves', kleur: '#e2e6ee', tekst: 'White as fresh snow.', goud: 5000 },
+  // Legendarisch: een patroon in plaats van een kleur, met gloed en deeltjes (js/legereffect.js).
+  { naam: 'doornen', titel: 'Thornwood', effect: 'doornen', tekst: 'Legendary: living leaves and vines, with falling leaves.', diamanten: 200 },
+  { naam: 'vorst', titel: 'Frostborn', effect: 'vorst', tekst: 'Legendary: armour of ice crystals in a cloud of snow.', diamanten: 250 },
+  { naam: 'schim', titel: 'Spectral Host', effect: 'schim', tekst: 'Legendary: a ghostly army, half seen, trailing green wisps.', diamanten: 250 },
+  { naam: 'zielvuur', titel: 'Soulfire', effect: 'zielvuur', tekst: 'Legendary: black cloth burning with cold blue fire.', diamanten: 300 },
+  { naam: 'zon', titel: 'Sunforged', effect: 'zon', tekst: 'Legendary: shining gold with light that sweeps across it.', diamanten: 300 },
+  { naam: 'sterren', titel: 'Starforged', effect: 'sterren', tekst: 'Legendary: cloth of the night sky, full of twinkling stars.', diamanten: 350 },
 ];
-export function legerKleur() {
+// De gekozen stijl voor het spel: { kleur } of { kleur, effect }; null bij Royal Blue.
+export function legerStijl() {
   const nu = schatkist.gekozen('leger');
   const k = nu && LEGER.find((l) => l.naam === nu);
-  return k && schatkist.heeft(`leger:${nu}`) ? k.kleur : null;
+  if (!k || !schatkist.heeft(`leger:${nu}`)) return null;
+  return k.effect ? { kleur: SLEUTEL, effect: k.effect } : { kleur: k.kleur };
 }
+export const legerKleur = () => { const s = legerStijl(); return s ? s.kleur : null; };
 
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [
@@ -271,8 +282,9 @@ function koopHeld(h) {
 function koningVoorbeeld(naam) {
   const vak = maak('div', 'winkel-beeld koning-beeld');
   try {
-    const r = maakHeer('koning', 'hoog', 0, false, { kleur: legerKleur() || '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: naam || undefined });
-    const c = r.doek;
+    const stijl = legerStijl();
+    const r = maakHeer('koning', 'hoog', 0, false, { kleur: (stijl && stijl.kleur) || '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: naam || undefined });
+    const c = stijl && stijl.effect ? effectOpDoek(r.doek, stijl.effect, 0) : r.doek;
     c.className = 'koning-doek';
     vak.append(c);
   } catch { /* geen voorbeeld */ }
@@ -313,16 +325,19 @@ function tekenKoning(inhoud) {
 
 // Drie soldaten in de gekozen kleur als voorbeeld. Bewaard per kleur: elk pakket is een stapel doekjes.
 const legerBeelden = new Map();
-function legerVoorbeeld(kleur) {
+function legerVoorbeeld(u) {
   const vak = maak('div', 'winkel-beeld leger-beeld');
+  const sl = u.effect || u.kleur;
+  if (u.effect) vak.classList.add('legendarisch');
   try {
-    if (!legerBeelden.has(kleur)) {
-      legerBeelden.set(kleur, ['boogschutter', 'ridder', 'zwaardvechter'].map((vorm, i) => {
-        const p = tekenSoldaat(vorm, { kleur });
-        return (i === 0 ? p.links : p.rechts)[i === 1 ? 1 : 0];
+    if (!legerBeelden.has(sl)) {
+      legerBeelden.set(sl, ['boogschutter', 'ridder', 'zwaardvechter'].map((vorm, i) => {
+        const p = tekenSoldaat(vorm, { kleur: u.effect ? SLEUTEL : u.kleur });
+        const doek = (i === 0 ? p.links : p.rechts)[i === 1 ? 1 : 0];
+        return u.effect ? effectOpDoek(doek, u.effect, i) : doek;
       }));
     }
-    legerBeelden.get(kleur).forEach((doek, i) => {
+    legerBeelden.get(sl).forEach((doek, i) => {
       const c = document.createElement('canvas');
       c.width = doek.width; c.height = doek.height;
       c.getContext('2d').drawImage(doek, 0, 0);
@@ -335,14 +350,14 @@ function legerVoorbeeld(kleur) {
 
 function tekenLeger(inhoud) {
   const st = schatkist.stand();
-  const nu = legerKleur() ? schatkist.gekozen('leger') : null;
+  const nu = legerStijl() ? schatkist.gekozen('leger') : null;
   for (const u of LEGER) {
     const sl = u.naam ? `leger:${u.naam}` : null;
     const heeft = !sl || schatkist.heeft(sl);
     const draagt = (u.naam || null) === (nu || null);
     const kaart = maak('div', 'winkel-kaart held leger');
     if (draagt) kaart.classList.add('bezit');
-    kaart.append(legerVoorbeeld(u.kleur));
+    kaart.append(legerVoorbeeld(u));
     const tekst = maak('div', 'winkel-tekst');
     tekst.append(maak('strong', 'winkel-naam', u.titel), maak('p', 'winkel-passief', u.tekst));
     kaart.append(tekst);
