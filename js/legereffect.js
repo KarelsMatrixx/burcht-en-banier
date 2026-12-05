@@ -122,6 +122,74 @@ export const EFFECTEN = {
   },
 };
 
+// 0.168.0: legendarische steen voor je kasteel (Store, tab Castle). Zelfde werkwijze, zonder gloed:
+// muurstukken liggen tegen elkaar en een gloed zou naden geven. Wel hier en daar wat deeltjes.
+const blok = (x, y, bx = 9, by = 6) => { const r = Math.floor(y / by); return [Math.floor((x + (r % 2) * bx / 2) / bx), r]; };
+EFFECTEN.ijs = {
+  schaal: 2,
+  stof: (x, y) => {
+    const [bx, by] = blok(x, y, 12, 8);
+    const v = hash(bx, by, 21);
+    const c = mix([120, 190, 240], [225, 248, 255], 0.35 + v * 0.55);
+    const rand = (x + (by % 2) * 6) % 12 < 1 || y % 8 < 1;
+    return rand ? [250, 255, 255] : hash(x, y, 22) < 0.012 ? [255, 255, 255] : c;
+  },
+  deeltjes: (ctx, w, h, f, s) => { for (let i = 0; i < 5; i++) ster(ctx, hash(i, 23, w) * w, (0.15 + hash(i, 24, h) * 0.6) * h, (1 + hash(i, 25) * 1.2) * s, '#f2fbff'); },
+};
+EFFECTEN.obsidiaan = {
+  schaal: 2,
+  stof: (x, y) => {
+    const n = ruis(x / 7, y / 7);
+    const barst = Math.abs(n - 0.5) < 0.022;
+    if (barst) return [255, 150, 40];
+    if (Math.abs(n - 0.5) < 0.05) return [170, 60, 20];
+    return mix([22, 20, 30], [60, 55, 75], hash(...blok(x, y, 10, 7), 26) * 0.6);
+  },
+};
+EFFECTEN.goudsteen = {
+  schaal: 2,
+  stof: (x, y) => {
+    const [bx, by] = blok(x, y, 11, 7);
+    const g = mix([170, 115, 20], [255, 215, 100], 0.3 + hash(bx, by, 27) * 0.6);
+    const band = ((x - y * 0.8) % 90 + 90) % 90;
+    return band < 6 ? mix(g, [255, 255, 230], 0.7) : g;
+  },
+  deeltjes: (ctx, w, h, f, s) => { for (let i = 0; i < 4; i++) ster(ctx, hash(i, 28, w) * w, (0.1 + hash(i, 29, h) * 0.6) * h, (1.2 + hash(i, 30) * 1.4) * s, '#fffbe0'); },
+};
+EFFECTEN.amethist = {
+  schaal: 2,
+  stof: (x, y) => {
+    const fx = Math.floor((x + y * 0.6) / 7), fy = Math.floor((y - x * 0.6) / 7);
+    const v = hash(fx, fy, 31);
+    const c = mix([70, 30, 120], [200, 150, 255], v);
+    return hash(x, y, 32) < 0.015 ? [255, 240, 255] : c;
+  },
+  deeltjes: (ctx, w, h, f, s) => { for (let i = 0; i < 5; i++) ster(ctx, hash(i, 33, w) * w, (0.1 + hash(i, 34, h) * 0.65) * h, (1 + hash(i, 35) * 1.2) * s, '#f4e6ff'); },
+};
+EFFECTEN.groenhart = {
+  schaal: 2,
+  stof: (x, y) => {
+    const [bx, by] = blok(x, y, 10, 7);
+    const steen = mix([120, 120, 105], [170, 165, 145], hash(bx, by, 36));
+    const mos = ruis(x / 6, y / 5);
+    if (Math.abs(Math.sin(x * 0.2 + ruis(x / 9, y / 9) * 6)) < 0.08) return [50, 110, 40];   // ranken
+    if (hash(x >> 1, y >> 1, 37) < 0.01) return [255, 230, 120];                           // bloemetjes
+    return mos > 0.62 ? mix([60, 120, 45], [110, 170, 70], (mos - 0.62) * 2.5) : steen;
+  },
+};
+EFFECTEN.hemelsteen = {
+  schaal: 2,
+  stof: (x, y) => {
+    const [bx, by] = blok(x, y, 12, 8);
+    const basis = mix([24, 20, 70], [55, 40, 120], hash(bx, by, 38) * 0.7);
+    const h = hash(x >> 1, y >> 1, 39);
+    if (h < 0.03) return [255, 250, 220];
+    if ((x + (by % 2) * 6) % 12 < 1 || y % 8 < 1) return [140, 120, 220];
+    return basis;
+  },
+  deeltjes: (ctx, w, h, f, s) => { for (let i = 0; i < 6; i++) ster(ctx, hash(i, 40, w) * w, (0.05 + hash(i, 41, h) * 0.7) * h, (0.8 + hash(i, 42) * 1.3) * s, i % 2 ? '#fff6cf' : '#c9d4ff'); },
+};
+
 function ster(ctx, x, y, r, kleur) {
   ctx.fillStyle = kleur;
   ctx.beginPath();
@@ -137,9 +205,10 @@ function vlok(ctx, x, y, r) {
 // Is deze pixel (een tint van) de sleutelkleur? Geeft [licht, wit] of null.
 function sleutelPixel(r, g, b) {
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  if (max < 18 || max - min < 0.22 * max) return null;
+  if (max < 18 || max - min < 0.15 * max) return null;
   if (g !== min) return null;                       // magenta: groen is het laagst
-  if (Math.abs(r - b) > 0.32 * (max - min) + 6) return null;
+  if (r - g < 0.4 * (max - min) || b - g < 0.15 * (max - min)) return null;   // ook gemengd met bruin (puin aan de voet)
+  if (r < 0.8 * b) return null;   // paars (bijv. een paarse banier) is geen sleutelkleur
   return [max / 255, min / 255];
 }
 
@@ -159,7 +228,7 @@ export function effectOpDoek(doek, naam, beeld = 0) {
     const p = sleutelPixel(d[i], d[i + 1], d[i + 2]);
     if (!p) continue;
     const x = (i >> 2) % w, y = (i >> 2) / w | 0;
-    const c = e.stof(x, y, beeld);
+    const c = e.schaal ? e.stof(x / e.schaal, y / e.schaal, beeld) : e.stof(x, y, beeld);
     const [licht, wit] = p;
     const k = 0.35 + licht * 0.75;
     d[i] = Math.min(255, c[0] * k + (255 - c[0] * k) * wit * 0.8);

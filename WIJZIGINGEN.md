@@ -1,3 +1,12 @@
+## 0.171.0: achtergronden in de menu's (5 december 2026)
+- Campaign, Modes, Store en Profile hebben het laatste shot van de introfilm als achtergrond (beelden/menu/slotshot.webp).
+- Standard en Endless hebben hun eigen schilderij achter de kaarten.
+- Het oude schilderij beelden/startscherm.webp wordt niet meer gebruikt (staat nog in de repo).
+
+## 0.170.0: steen voor je kasteel in de Store (5 december 2026)
+- Store, tab Castle: steen voor je muren, torens, poort en burcht. Voor Crowns: Snowstone en Sandstone 1500, Grey Granite 2000, Black Basalt 2500.
+- Zes legendarische stenen voor diamanten: Elderwood Keep 200, Frost Palace 250, Amethyst Spire 250, Obsidian Forge 300, Golden Citadel 300, Celestial Keep 350.
+- Rood houdt altijd zijn eigen steen. Geldt vanaf het volgende potje, alleen op je eigen scherm.
 ## 0.169.0: jouw banier op je burcht (5 december 2026)
 - De banier uit je profiel hangt nu boven op je burcht in het spel, aan een paal op de toren, in plaats van het blauwe vlaggetje. Geldt voor campagne, Standard en Endless.
 - Pas je de banier aan, dan zie je hem vanaf je volgende potje (of na herladen).
