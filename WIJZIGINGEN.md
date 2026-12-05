@@ -1,3 +1,8 @@
+## 0.167.0: legers in de Store (5 december 2026)
+- Store, tab Army: kleuren voor je hele leger (soldaten, werkers, koning, helden, machines). Acht basiskleuren voor Crowns (Royal Blue gratis, tot 5000), geen rood of oranje.
+- Zes legendarische legers voor diamanten: Thornwood 200, Frostborn 250, Spectral Host 250, Soulfire 300, Sunforged 300, Starforged 350. Patroon op de stof, gloed en deeltjes (js/legereffect.js).
+- Geldt vanaf het volgende potje, alleen op je eigen scherm.
+
 ## 0.165.0: helden van rood gebruiken aura en ability (5 december 2026)
 - In Standard werken de aura en de ability van de helden van rood nu echt. Aura's gelden voor zijn eigen mannen (Odila heelt, Dirk versnelt ruiters, Morwen vertraagt jouw soldaten, Aleid beschermt, Mechteld vergroot bereik). Een fout is hersteld: die aura's pakten eerder altijd jouw leger.
 - De bot zet de ability in zodra er genoeg vijanden dichtbij zijn (1, bij schildmuur, heiligdom en maansluier 3, bij berserker 2). Lysbet (vermomming) en Hugo (tunnel) blijven voor de bot uit, want die vragen sturing.
