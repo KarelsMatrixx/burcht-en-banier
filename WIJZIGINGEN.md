@@ -1,3 +1,9 @@
+## 0.163.0: helden van rood gebruiken aura en ability (5 december 2026)
+- In Standard werken de aura en de ability van de helden van rood nu echt. Aura's gelden voor zijn eigen mannen (Odila heelt, Dirk versnelt ruiters, Morwen vertraagt jouw soldaten, Aleid beschermt, Mechteld vergroot bereik). Een fout is hersteld: die aura's pakten eerder altijd jouw leger.
+- De bot zet de ability in zodra er genoeg vijanden dichtbij zijn (1, bij schildmuur, heiligdom en maansluier 3, bij berserker 2). Lysbet (vermomming) en Hugo (tunnel) blijven voor de bot uit, want die vragen sturing.
+- Dit geldt voor alle helden van rood in Standard, dus ook Beul, Ravenmagier, Brandt en Lambrecht: zij worden sterker dan voorheen. De campagne verandert niet (regel roodHelden alleen in Standard).
+- Niet gespeeld: de balans is een schatting. Test rood163 (5 checks).
+
 ## 0.162.0: winkelhelden en Wessel Young als tegenstander (5 december 2026)
 - Standard heeft nu 14 tegenstanders: Odila, Dirk, Morwen, Hugo, Lysbet en Amara (de winkelhelden) en Wessel Young. Elk met eigen bouwstijl, plan en leger (data/tegenstanders.json) en hun portret.
 - Slot: een winkelheld gaat open als je hem in de Store hebt gekocht (nieuw veld `winkel`). Wessel Young gaat open na level 10. Dichte helden zeggen waarom.
