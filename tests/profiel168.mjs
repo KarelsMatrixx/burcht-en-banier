@@ -51,7 +51,7 @@ await p.screenshot({ path: `${map}/43-banier.png` });
 // Inventory
 await p.tap('.winkel-tab[data-tab="inventaris"]');
 const inv = await p.evaluate(() => [...document.querySelectorAll('.inv-kop')].map((k) => k.textContent));
-check('Inventory: acht groepen', inv.length === 8, JSON.stringify(inv));
+check('Inventory: negen groepen', inv.length === 9, JSON.stringify(inv));
 check('Inventory: Odila in bezit, Dirk niet', await p.evaluate(() => { const it = [...document.querySelectorAll('.inv-item')]; const v = (n) => it.find((i) => i.querySelector('.inv-naam').textContent.startsWith(n)); return v('Sister Odila') && !v('Sister Odila').classList.contains('dicht') && v('Sir Dirk').classList.contains('dicht'); }));
 check('Inventory: ruiter (level 5) wel, ingenieur (level 6) niet', await p.evaluate(() => { const it = [...document.querySelectorAll('.inv-item')]; const v = (n) => it.find((i) => i.querySelector('.inv-naam').textContent === n); return !v('Mounted Knight').classList.contains('dicht') && v('Siege Engineer').classList.contains('dicht') && /Giant/.test(v('Siege Engineer').textContent); }));
 check('Inventory: soldaten hebben een figuur', await p.evaluate(() => document.querySelectorAll('.inv-beeld canvas').length > 20));
