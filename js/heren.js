@@ -1476,23 +1476,37 @@ function valkenier(ctx, houding, beeld) {
 
 // ---------- De koning (jouw blauwe koning, en de rode in vrij spel): geen kroon, wel een
 // bontkraag, een gouden speld, bruin haar en baard, en een dik tweehandig zwaard (geen schild).
+// 0.164.0: uitrustingen uit de Store (tab King) voor jouw koning. zetKoningUitrusting() zet de gekozen
+// uitrusting voordat de sprites gemaakt worden; alleen de blauwe koning (jij) draagt hem.
+export const KONING_UITRUSTING = {
+  zwartijzer: { staal: '#5a5e66', staalD: '#3c3f46', mantel: '#18181d', kraag: '#4a4a50', spikkel: '#202024', goud: '#9aa0aa', been: ['#26262c', '#30303a'] },
+  verguld: { staal: '#e8cf6a', staalD: '#b8973a', mantel: '#efece2', mantelLicht: true, kraag: '#ffffff', spikkel: '#e3c04a', goud: '#f2d670' },
+  winterbont: { staal: '#b9bec6', staalD: '#90969e', mantel: '#6e4e32', kraag: '#f3efe6', spikkel: '#8a7a68', goud: '#d8b060', bontmuts: true, bontrand: true },
+  stormkroon: { staal: '#3e4654', staalD: '#2a303a', mantel: '#1a2236', kraag: '#2e3a52', spikkel: '#7ec8ff', goud: '#9fd8ff', kroon: true, bliksem: true, been: ['#232a36', '#2c3442'] },
+};
+let koningUitrusting = null;
+export function zetKoningUitrusting(naam) { koningUitrusting = KONING_UITRUSTING[naam] ? naam : null; }
+
 function koning(ctx, houding, beeld, def = {}) {
   const K = def.kleur || '#2f5fc4';
-  const goud = def.wapen && def.wapen !== '#1d1d22' ? def.wapen : '#e3c04a';
+  const blauw = def.wapen !== '#1d1d22';
+  const U = (def.uitrusting ? KONING_UITRUSTING[def.uitrusting] : blauw && koningUitrusting ? KONING_UITRUSTING[koningUitrusting] : null) || {};
+  const goud = U.goud || (def.wapen && def.wapen !== '#1d1d22' ? def.wapen : '#e3c04a');
   const huid = '#e1c0a0';
-  const staal = '#c3c8d0', staalD = '#9aa0aa';
+  const staal = U.staal || '#c3c8d0', staalD = U.staalD || '#9aa0aa';
   const haar = '#4a2f1c';
   const vecht = houding !== 'lopen';
   const wip = !vecht && beeld % 2 ? -0.7 : 0;
   const pas = vecht ? 1.6 : [0, 1.6, 0, -1.6][beeld];
   const wapper = vecht ? 0 : [0, 1.1, 0, -1.1][beeld];
   const mx = 13;
-  const donker = tint(K, -0.3);
+  const donker = U.mantel || tint(K, -0.3);
   // lange mantel achter de schouders
   vlak(ctx, [[mx - 5, 16.8 + wip], [mx + 5, 16.8 + wip], [mx + 5.4 - wapper, 31.4], [mx - 7.4 - wapper, 31.8]], donker);
   vlak(ctx, [[mx + 1, 17 + wip], [mx + 5, 16.8 + wip], [mx + 5.4 - wapper, 31.4], [mx + 1.4 - wapper, 31.6]], 'rgba(255,255,255,0.10)');
-  lijn(ctx, mx - 7.4 - wapper, 31.6, mx + 5.4 - wapper, 31.2, goud, 0.8);
-  benen(ctx, mx, wip, pas, { top: 28, b: 3, sp: 2.2, been: ['#3a3a44', '#4a4a56'], laars: '#2a2220', laarsH: 5 });
+  lijn(ctx, mx - 7.4 - wapper, 31.6, mx + 5.4 - wapper, 31.2, U.bontrand ? '#f3efe6' : goud, U.bontrand ? 1.8 : 0.8);
+  if (U.mantelLicht) lijn(ctx, mx - 5, 17.4 + wip, mx - 7.2 - wapper, 31.4, 'rgba(0,0,0,0.12)', 1.2);
+  benen(ctx, mx, wip, pas, { top: 28, b: 3, sp: 2.2, been: U.been || ['#3a3a44', '#4a4a56'], laars: '#2a2220', laarsH: 5 });
   // rok in teamkleur met gouden zoom en riem
   vlak(ctx, [[mx - 4.8, 17 + wip], [mx + 4.8, 17 + wip], [mx + 5.2, 30 + wip], [mx - 5.2, 30 + wip]], K);
   blok(ctx, mx - 5, 18 + wip, 2.6, 12, 'rgba(0,0,0,0.2)');
@@ -1503,8 +1517,9 @@ function koning(ctx, houding, beeld, def = {}) {
   blok(ctx, mx - 4.8, 24.2 + wip, 9.6, 1.3, '#3a2a1a');
   blok(ctx, mx - 1, 24 + wip, 2, 1.7, goud);
   // bontkraag met zwarte spikkels
-  ovaal(ctx, mx, 17.8 + wip, 5.6, 2.4, '#efece4');
-  for (const dx of [-3.6, -1.6, 0.6, 2.6, 4]) ovaal(ctx, mx + dx, 18.2 + wip, 0.5, 0.8, '#2a2a30');
+  ovaal(ctx, mx, 17.8 + wip, U.bontrand ? 6.4 : 5.6, U.bontrand ? 3 : 2.4, U.kraag || '#efece4');
+  for (const dx of [-3.6, -1.6, 0.6, 2.6, 4]) ovaal(ctx, mx + dx, 18.2 + wip, 0.5, 0.8, U.spikkel || '#2a2a30');
+  if (U.bliksem) { lijn(ctx, mx - 3, 21 + wip, mx - 1, 24 + wip, '#7ec8ff', 0.6); lijn(ctx, mx - 1, 24 + wip, mx - 2.4, 26 + wip, '#7ec8ff', 0.6); lijn(ctx, mx + 2.4, 20.4 + wip, mx + 3.6, 23 + wip, '#7ec8ff', 0.6); }
   ovaal(ctx, mx + 2.6, 17.2 + wip, 2.4, 0.8, 'rgba(255,255,255,0.5)');
   ovaal(ctx, mx, 18.6 + wip, 1, 1, goud);
   // schouders van staal
@@ -1524,6 +1539,22 @@ function koning(ctx, houding, beeld, def = {}) {
   ovaal(ctx, hx, hy - 2.6, 4.5, 3.2, haar);
   vlak(ctx, [[hx - 4.4, hy - 1.6], [hx - 3.2, hy + 3.6], [hx - 2.6, hy - 0.6]], haar);
   ovaal(ctx, hx + 1.8, hy - 4.4, 1.6, 0.8, 'rgba(255,255,255,0.18)');
+  if (U.bontmuts) {
+    ovaal(ctx, hx, hy - 4.6, 4.8, 4, '#6e4e32');
+    ovaal(ctx, hx - 1.6, hy - 5.6, 1.6, 1.4, 'rgba(255,255,255,0.12)');
+    ovaal(ctx, hx, hy - 1.8, 5.4, 1.8, '#f3efe6');
+    for (const dx of [-3.4, -1, 1.4, 3.4]) ovaal(ctx, hx + dx, hy - 1.6, 0.45, 0.7, '#8a7a68');
+    ovaal(ctx, hx, hy - 8.4, 1.2, 1.2, '#f3efe6');
+  }
+  if (U.kroon) {
+    // ijzeren kroon met blauw licht
+    const g = ctx.createRadialGradient(hx, hy - 6.4, 0.4, hx, hy - 6.4, 4);
+    g.addColorStop(0, 'rgba(140,210,255,0.5)'); g.addColorStop(1, 'rgba(140,210,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy - 6.4, 4, 0, Math.PI * 2); ctx.fill();
+    vlak(ctx, [[hx - 3.8, hy - 4.6], [hx - 4, hy - 7.4], [hx - 2, hy - 5.8], [hx, hy - 8.6], [hx + 2, hy - 5.8], [hx + 4, hy - 7.4], [hx + 3.8, hy - 4.6]], '#8e98aa');
+    blok(ctx, hx - 3.9, hy - 5.2, 7.8, 0.9, '#b8c2d2');
+    ovaal(ctx, hx, hy - 6.6, 0.6, 0.6, '#9fe0ff');
+  }
   // tweehandig zwaard: een brede, dikke kling met bloedgeul, brede pareerstang en een lange greep
   const zwaard = (x1, y1, x2, y2) => {
     const hoek = Math.atan2(y2 - y1, x2 - x1);
@@ -1560,8 +1591,15 @@ function koning(ctx, houding, beeld, def = {}) {
     arm(mx + 5.4, 19.6, mx + 5.2, 20.4);
     hand(ctx, mx + 2.4, 19.6, staalD, 1.7);
     hand(ctx, mx + 5.4, 20.4, staalD, 1.7);
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.7;
+    ctx.strokeStyle = U.bliksem ? 'rgba(140,210,255,0.85)' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = U.bliksem ? 1 : 0.7;
     ctx.beginPath(); ctx.arc(mx + 4, 17, 15, -1.2, 0.4); ctx.stroke();
+  }
+  if (U.bliksem && houding !== 'lopen') {
+    // Stormkroon: een bliksemspoor langs het zwaard
+    const [bx, by, ex, ey] = houding === 'hoog' ? [mx + 5, 15, mx + 7.6, -3] : [mx + 6, 20.4, mx + 23, 25.8];
+    ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 0; i <= 6; i++) { const t = i / 6; const x = bx + (ex - bx) * t + (i % 2 ? 1.6 : -1.6); const y = by + (ey - by) * t + (i % 2 ? -1 : 1); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
   }
 }
 

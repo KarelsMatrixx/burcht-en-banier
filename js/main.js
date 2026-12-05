@@ -53,7 +53,7 @@ import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
 import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
-import { beloonLevel, beloonStandard, heeft as inKist } from './schatkist.js';
+import { beloonLevel, beloonStandard, heeft as inKist, gekozen as gekozenUit } from './schatkist.js';
 import * as winkel from './winkel.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
@@ -153,6 +153,9 @@ async function start() {
     aanpassingen['object.boom'] = { kleur: landschapProfiel.boomKleur, stijl: landschapProfiel.bomen };
     if (landschapProfiel.rotsKleur || landschapProfiel.rotsSneeuw) aanpassingen['object.steen'] = { ...(landschapProfiel.rotsKleur ? { kleur: landschapProfiel.rotsKleur } : {}), sneeuw: !!landschapProfiel.rotsSneeuw };
   }
+  // 0.164.0: de uitrusting van jouw koning uit de Store (tab King).
+  const uitrusting = gekozenUit('koning');
+  if (uitrusting) aanpassingen['eenheid.koning_blauw'] = { uitrusting };
   const assets = await laadAssets(aanpassingen, roodKasteel);
   assets.meldingen.forEach((tekst) => ui.toonMelding(tekst, { soort: 'uitleg' }));
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.

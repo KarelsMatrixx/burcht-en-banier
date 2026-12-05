@@ -2075,3 +2075,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 
 /* Endless (0.161.0): je beste golf onder het slagveld. */
 .slag-record { display: block; font: 600 10px/1.2 Georgia, 'Times New Roman', serif; color: #f3d37a; text-shadow: 0 1px 2px #000a; text-align: center; margin-top: 1px; }
+
+/* 0.164.0: uitrustingen van de koning in de Store */
+.winkel-beeld.koning-beeld { background: radial-gradient(circle at 50% 60%, #4a6aa8, #1c2238 75%); }
+.winkel-beeld .koning-doek { position: absolute; left: 50%; bottom: -4px; height: 122%; transform: translateX(-50%); image-rendering: auto; }

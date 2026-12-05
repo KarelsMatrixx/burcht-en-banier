@@ -29,6 +29,7 @@ function lees() {
       eerste: Array.isArray(v.eerste) ? v.eerste.filter(Number.isInteger) : [],
       bezit: Array.isArray(v.bezit) ? v.bezit.filter((s) => typeof s === 'string') : [],
       standard: Array.isArray(v.standard) ? v.standard.filter((s) => typeof s === 'string') : [],
+      gekozen: v.gekozen && typeof v.gekozen === 'object' ? v.gekozen : {},
     };
   } catch { return leeg(); }
 }
@@ -118,4 +119,19 @@ export function beloonStandard(slagveld, profiel) {
   if (eerste) v.standard.push(sleutel);
   schrijf(v);
   return buit;
+}
+
+// 0.164.0: wat je draagt (bijvoorbeeld de uitrusting van je koning). Alleen iets wat je bezit, of niets (standaard).
+export function gekozen(soort) {
+  try { const g = JSON.parse(localStorage.getItem(SLEUTEL) || '{}').gekozen || {}; return typeof g[soort] === 'string' ? g[soort] : null; } catch { return null; }
+}
+export function kies(soort, naam) {
+  const v = lees();
+  if (naam && !v.bezit.includes(`${soort}:${naam}`)) return false;
+  let ruw = {};
+  try { ruw = JSON.parse(localStorage.getItem(SLEUTEL) || '{}') || {}; } catch { ruw = {}; }
+  const gekozen = { ...(ruw.gekozen || {}) };
+  if (naam) gekozen[soort] = naam; else delete gekozen[soort];
+  schrijf({ ...v, gekozen });
+  return true;
 }
