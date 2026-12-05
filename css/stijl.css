@@ -1799,6 +1799,20 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
   background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(255, 230, 180, 0.03) 22px 23px);
 }
+/* Een schilderij achter elk keuzescherm, zacht en donker zodat de kaarten voorop blijven. */
+#keuze-achter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#keuze-achter::before {
+  content: ''; position: absolute; inset: -12px;   /* iets ruimer, zodat de vervaging geen lichte rand geeft */
+  background: url('../beelden/startscherm.webp') 70% 50% / cover no-repeat;
+  filter: blur(2px);
+}
+#keuze-achter::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(14, 10, 6, 0.2) 0%, rgba(14, 10, 6, 0.6) 100%);
+}
+#titel-keuze[data-scherm="standard"] #keuze-achter::before { background-image: url('../beelden/modes/standard.webp'); background-position: 50% 62%; }
+#titel-keuze[data-scherm="endless"] #keuze-achter::before { background-image: url('../beelden/modes/endless.webp'); background-position: 50% 48%; }
+#titel-keuze[data-scherm="endless"] #keuze-achter::before { filter: blur(2px) brightness(1.35); }
 #keuze-kaarten {
   position: absolute; left: 0; right: 0;
   top: calc(max(2px, var(--sa-top)) + 78px); bottom: calc(max(6px, var(--sa-bottom)) + 44px);
