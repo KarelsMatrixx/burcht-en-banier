@@ -1,3 +1,11 @@
+## 0.162.0: winkelhelden en Wessel Young als tegenstander (5 december 2026)
+- Standard heeft nu 14 tegenstanders: Odila, Dirk, Morwen, Hugo, Lysbet en Amara (de winkelhelden) en Wessel Young. Elk met eigen bouwstijl, plan en leger (data/tegenstanders.json) en hun portret.
+- Slot: een winkelheld gaat open als je hem in de Store hebt gekocht (nieuw veld `winkel`). Wessel Young gaat open na level 10. Dichte helden zeggen waarom.
+- Let op: bij rood werken de ability en de aura van deze helden nog niet. Ze rijden mee met een aanval als gewone, sterke soldaat. Wessel Young heeft geen held, want hij is onkwetsbaar en doet geen schade.
+- Het laadscherm gebruikt voor deze zeven nog het gewone beeld (level 10). Eigen Gemini beelden volgen.
+- Alle getallen (tempo, sterkte, legers) zijn schattingen van Claude en niet gespeeld.
+- Tests: tegen162 (nieuw, 8), tegen158 aangepast (77).
+
 ## 0.161.1: beloning in Endless (5 december 2026)
 - Elke verslagen golf levert 10 goud voor de Store op (schatkist.js). Haalt je record een veelvoud van 10 golven, dan krijg je ook 1 diamant. Het staat in de melding en op het eindscherm. Getallen in data/endless.json (beloning), volgens plan-winkel-goud-diamanten.md.
 - Let op: dit goud kun je verdienen door steeds opnieuw te beginnen. Dat is zo bedoeld in het plan, maar kijk of het te makkelijk gaat.
