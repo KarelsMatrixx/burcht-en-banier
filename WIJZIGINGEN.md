@@ -3,6 +3,10 @@
 - Standard en Endless hebben hun eigen schilderij achter de kaarten.
 - Het oude schilderij beelden/startscherm.webp wordt niet meer gebruikt (staat nog in de repo).
 
+## 0.170.1: kasteelstenen in de Inventory (5 december 2026)
+- De Inventory toont nu ook de stenen voor je kasteel uit de Store (tab Castle), met welke je gebruikt ("built").
+- Test: profiel168 (18).
+
 ## 0.170.0: steen voor je kasteel in de Store (5 december 2026)
 - Store, tab Castle: steen voor je muren, torens, poort en burcht. Voor Crowns: Snowstone en Sandstone 1500, Grey Granite 2000, Black Basalt 2500.
 - Zes legendarische stenen voor diamanten: Elderwood Keep 200, Frost Palace 250, Amethyst Spire 250, Obsidian Forge 300, Golden Citadel 300, Celestial Keep 350.
