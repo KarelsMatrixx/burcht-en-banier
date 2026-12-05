@@ -1803,8 +1803,8 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #keuze-achter { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #keuze-achter::before {
   content: ''; position: absolute; inset: -12px;   /* iets ruimer, zodat de vervaging geen lichte rand geeft */
-  background: url('../beelden/startscherm.webp') 70% 50% / cover no-repeat;
-  filter: blur(2px);
+  background: url('../beelden/menu/slotshot.webp') 50% 40% / cover no-repeat;
+  filter: blur(1px) brightness(1.22);
 }
 #keuze-achter::after {
   content: ''; position: absolute; inset: 0;
@@ -1919,7 +1919,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 
 /* Het Store-scherm. */
 #winkel { position: fixed; inset: 0; z-index: 80; color: #f7ecd0; font-family: Georgia, 'Times New Roman', serif; pointer-events: auto; overflow: hidden;
-  background: linear-gradient(90deg, rgba(10, 9, 7, 0.9), rgba(10, 9, 7, 0.72)), #14130f url(../beelden/startscherm.webp) 85% 50% / cover no-repeat; }
+  background: linear-gradient(90deg, rgba(10, 9, 7, 0.9), rgba(10, 9, 7, 0.72)), #14130f url(../beelden/menu/slotshot.webp) 50% 40% / cover no-repeat; }
 #winkel[hidden] { display: none; }
 #winkel .winkel-terug { position: absolute; top: max(8px, var(--sa-top)); left: max(12px, var(--sa-left)); width: 54px; height: 54px; min-width: 0; min-height: 0; padding: 0;
   display: flex; align-items: center; justify-content: center; background: transparent url('../beelden/hud/medaillon.webp') center / 100% 100% no-repeat; border: 0; border-radius: 50%; box-shadow: none; filter: drop-shadow(0 3px 4px #0009); }
@@ -2109,7 +2109,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #titelscherm.op-kaart #titel-inventaris, #titel-voorpagina[hidden] ~ #titel-inventaris, #titel-voorpagina[hidden] ~ #titel-schat #titel-profiel { display: none; }
 
 #profiel { position: fixed; inset: 0; z-index: 82; color: #f7ecd0; font-family: Georgia, 'Times New Roman', serif; pointer-events: auto; overflow: hidden;
-  background: linear-gradient(90deg, rgba(10, 9, 7, 0.9), rgba(10, 9, 7, 0.76)), #14130f url(../beelden/titel/achtergrond.webp) 70% 50% / cover no-repeat; }
+  background: linear-gradient(90deg, rgba(10, 9, 7, 0.9), rgba(10, 9, 7, 0.76)), #14130f url(../beelden/menu/slotshot.webp) 50% 40% / cover no-repeat; }
 #profiel[hidden] { display: none; }
 #profiel .winkel-terug { position: absolute; top: max(8px, var(--sa-top)); left: max(12px, var(--sa-left)); width: 54px; height: 54px; min-width: 0; min-height: 0; padding: 0;
   display: flex; align-items: center; justify-content: center; background: transparent url('../beelden/hud/medaillon.webp') center / 100% 100% no-repeat; border: 0; border-radius: 50%; box-shadow: none; filter: drop-shadow(0 3px 4px #0009); }
