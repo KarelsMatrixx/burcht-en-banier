@@ -51,10 +51,10 @@ const BINNENKORT = {
 // 0.164.0: uitrustingen voor jouw koning. Alleen de figuur in het spel verandert; portretten en verhaalbeelden blijven.
 const KONING = [
   { naam: null, titel: 'Royal Blue', tekst: 'The armour he wore when Wessel was taken.' },
-  { naam: 'zwartijzer', titel: 'Black Iron', tekst: 'Dark plate and a black cloak.', goud: 800 },
-  { naam: 'verguld', titel: 'Gilded Guard', tekst: 'Gold trim and a white cloak.', goud: 1200 },
-  { naam: 'winterbont', titel: 'Winter Fur', tekst: 'A fur hat and furs from the northern passes.', goud: 1500 },
-  { naam: 'stormkroon', titel: 'Stormcrown', tekst: 'Legendary: an iron crown, and lightning trails his sword.', diamanten: 80 },
+  { naam: 'zwartijzer', titel: 'Black Iron', tekst: 'A horned helm with a burning visor, spiked plate and a black blade.', goud: 800 },
+  { naam: 'verguld', titel: 'Gilded Guard', tekst: 'A winged golden helm and a white cloak with a golden sun.', goud: 1200 },
+  { naam: 'winterbont', titel: 'Winter Fur', tekst: 'A wolf\'s head as his hood, furs and an ice-blue blade.', goud: 1500 },
+  { naam: 'stormkroon', titel: 'Stormcrown', tekst: 'Legendary: a floating crown, glowing eyes and lightning.', diamanten: 80 },
 ];
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [

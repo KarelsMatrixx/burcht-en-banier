@@ -1980,7 +1980,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Test: tests/winkel162.mjs (9); endless161 verwacht nu "Crowns".
 
 ## 0.164.0 (5 december 2026): uitrustingen voor je koning (Store, tab King)
-- Vijf uitrustingen: Royal Blue (standaard), Black Iron 800, Gilded Guard 1200, Winter Fur 1500 Crowns, Stormcrown 80 diamanten (ijzeren kroon met blauw licht, bliksemspoor langs het zwaard). Kopen met twee tikken; daarna Wear/Worn. Voorbeeld van de figuur op elke kaart (heren.maakHeer).
+- Vijf uitrustingen, elk met een eigen silhouet (helm, schouders, grote cape met embleem, gekleurde kling met gloed, deeltjes): Royal Blue (standaard); Black Iron 800 (gehoornde helm met gloeiend vizier, stekelschouders, schedel op de cape, zwarte kling met rode rand, sintels); Gilded Guard 1200 (gevleugelde gouden helm, witte cape met gouden zon, vonken); Winter Fur 1500 Crowns (wolvenkop als kap, bont, ijsblauwe kling, sneeuw); Stormcrown 80 diamanten (zwevende kroon, gloeiende ogen, stormcape met bliksem). De tabbaard krijgt de kleur van de uitrusting met een baan in de teamkleur. Kopen met twee tikken; daarna Wear/Worn. Voorbeeld van de figuur op elke kaart (heren.maakHeer).
 - schatkist: `gekozen` per soort (gekozen('koning'), kies('koning', naam)); bezit als `koning:<naam>`.
 - main.js geeft de gekozen uitrusting mee aan eenheid.koning_blauw (`uitrusting`); heren.js koning() tekent KONING_UITRUSTING. Alleen de figuur in het spel verandert, portretten en verhaalbeelden niet. Geldt vanaf het volgende potje.
 - Test: tests/koning164.mjs (9).
