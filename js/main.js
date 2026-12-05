@@ -247,7 +247,7 @@ async function start() {
   };
   pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (endless ? { geenKoning: true, zonderKasteel: true } : standaardRood()) : null);
   if (endless) regels.strijd.golven = [];   // Endless: de golven komen uit js/endless.js, niet uit de strijd zelf   // 0.156.0: latere slagvelden hebben een sterker rood
-  if (!missie && tegenstander) regels.strijd.roodHelden = true;   // 0.164.0: in Standard gebruiken de helden van rood hun aura en ability (campagne blijft zoals het was)
+  if (!missie && tegenstander) regels.strijd.roodHelden = true;   // 0.165.0: in Standard gebruiken de helden van rood hun aura en ability (campagne blijft zoals het was)
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
   if (ontwerp && ontwerp.hoog) regels.strijd.roodMuurHoog = true;   // te hoog voor ladders
   // De proloog: geen winst of verlies, geen rode heer in zijn burcht (js/proloog.js).
