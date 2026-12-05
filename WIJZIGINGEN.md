@@ -1,7 +1,11 @@
-## 0.170.2: Bartholts eerste raad alleen in level 1 t/m 3, level 10 zonder achterpoortverhaal (5 december 2026)
+## 0.171.1: Bartholts eerste raad alleen in level 1 t/m 3, level 10 zonder achterpoortverhaal (5 december 2026)
 - "Build these first, Sire..." van Bartholt komt nu alleen nog als eerste bericht in level 1, 2 en 3 (campagne.json eersteBericht.totLevel: 3; js/verhaal.js). Vanaf level 4 niet meer.
 - Het verhaal van de achterpoort die Reinout opende is weggehaald: de slotzinnen van level 9, de intro en het verhaal van level 10, Reinouts openingskaartje bij het bevrijden, de verwijzing in Bartholts bericht en Ottgers bubbel "The outer ring... Reinout". De open ring op de kaart (3 tegels zonder muur) is nog wel aanwezig: alleen de tekst is verwijderd.
 - Aangepaste Engelse teksten zijn na te lezen. Test tests/eerste3_171.mjs.
+## 0.171.0: achtergronden in de menu's (5 december 2026)
+- Campaign, Modes, Store en Profile hebben het laatste shot van de introfilm als achtergrond (beelden/menu/slotshot.webp).
+- Standard en Endless hebben hun eigen schilderij achter de kaarten.
+- Het oude schilderij beelden/startscherm.webp wordt niet meer gebruikt (staat nog in de repo).
 
 ## 0.170.1: kasteelstenen in de Inventory (5 december 2026)
 - De Inventory toont nu ook de stenen voor je kasteel uit de Store (tab Castle), met welke je gebruikt ("built").
