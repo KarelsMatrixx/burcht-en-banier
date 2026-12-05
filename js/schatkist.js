@@ -46,6 +46,7 @@ export function opVerandering(f) { luisteraars.add(f); return () => luisteraars.
 export function stand() { const v = lees(); return { goud: v.goud, diamanten: v.diamanten }; }
 export const heeft = (sleutel) => lees().bezit.includes(sleutel);
 export const bezit = () => lees().bezit.slice();
+export const standardGewonnen = () => lees().standard.slice();   // 0.168.0: slagveld:moeilijkheid, voor het profiel
 
 // Wat een gewonnen level oplevert, zonder iets te veranderen.
 export function berekenBeloning(id) {

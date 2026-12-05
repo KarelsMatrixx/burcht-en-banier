@@ -208,6 +208,7 @@ function sleutelPixel(r, g, b) {
   if (max < 18 || max - min < 0.15 * max) return null;
   if (g !== min) return null;                       // magenta: groen is het laagst
   if (r - g < 0.4 * (max - min) || b - g < 0.15 * (max - min)) return null;   // ook gemengd met bruin (puin aan de voet)
+  if (r < 0.8 * b) return null;   // paars (bijv. een paarse banier) is geen sleutelkleur
   return [max / 255, min / 255];
 }
 

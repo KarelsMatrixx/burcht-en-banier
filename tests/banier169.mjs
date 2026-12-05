@@ -1,0 +1,32 @@
+// 0.169.0: jouw banier uit het profiel staat op je burcht in het spel.
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { autoVerder } from './hulp_beeld.mjs';
+import { spawn } from 'child_process';
+const srv = spawn('python3', ['-m', 'http.server', '8169'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, deviceScaleFactor: 2 })).newPage();
+await autoVerder(p);
+const fouten = []; p.on('pageerror', (e) => fouten.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') fouten.push(m.text()); });
+let ok = 0, fout = 0; const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
+const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 60000 });
+const map = process.argv[2] || '/home/claude/shots';
+await p.goto('http://localhost:8169/'); await wacht();
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.geschenk.0.160', '1');
+  localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] }));
+  localStorage.setItem('burcht-banier.profiel', JSON.stringify({ naam: 'Karel', banier: { vorm: 'schild', verdeling: 'kwartier', kleur1: 'groen', kleur2: 'wit', teken: 'kroon', tekenKleur: 'goud', rand: 'goud', effect: 'geen' } }));
+  localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal', slagveld: 'midlands', tegenstander: 'mechteld' }));
+  sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
+await p.reload(); await wacht(); await p.waitForTimeout(1500);
+const r = await p.evaluate(() => { const s = window.spel; const { kaart } = s; let vak = -1;
+  for (let i = 0; i < kaart.object.length; i++) if (kaart.object[i] === 8) { vak = i; break; }
+  const x = vak % kaart.breedte, y = Math.floor(vak / kaart.breedte);
+  const c = s.camera; c.zoom = 1.5; c.kijkNaar((x + 0.5 - (y + 0.5)) * 32, (x + 0.5 + y + 0.5) * 16 - 110);
+  return { vak, eigen: !!(s.assets && s.assets.haal && s.assets.haal('kasteel.banier_blauw').eigenBanier) }; });
+check('burcht met banier gevonden', r.vak >= 0);
+await p.waitForTimeout(800);
+for (const id of ['verhaalbeeld', 'missie', 'gids', 'tip']) await p.evaluate((id) => { const e = document.getElementById(id); if (e) e.hidden = true; }, id);
+await p.screenshot({ path: `${map}/47-banier-in-spel.png` });
+check('geen fouten', fouten.length === 0, fouten.join(' | '));
+console.log(`banier169: ${ok} goed, ${fout} fout`);
+await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

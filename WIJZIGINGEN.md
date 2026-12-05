@@ -1,7 +1,22 @@
-## 0.168.0: steen voor je kasteel in de Store (5 december 2026)
+## 0.170.0: steen voor je kasteel in de Store (5 december 2026)
 - Store, tab Castle: steen voor je muren, torens, poort en burcht. Voor Crowns: Snowstone en Sandstone 1500, Grey Granite 2000, Black Basalt 2500.
 - Zes legendarische stenen voor diamanten: Elderwood Keep 200, Frost Palace 250, Amethyst Spire 250, Obsidian Forge 300, Golden Citadel 300, Celestial Keep 350.
 - Rood houdt altijd zijn eigen steen. Geldt vanaf het volgende potje, alleen op je eigen scherm.
+## 0.169.0: jouw banier op je burcht (5 december 2026)
+- De banier uit je profiel hangt nu boven op je burcht in het spel, aan een paal op de toren, in plaats van het blauwe vlaggetje. Geldt voor campagne, Standard en Endless.
+- Pas je de banier aan, dan zie je hem vanaf je volgende potje (of na herladen).
+- Effecten (wapperen, gloed, sterren) zijn alleen in het menu te zien, niet op de burcht.
+- De vlaggetjes op muren en torens blijven in je legerkleur. Online ziet de tegenstander je banier nog niet.
+- Test: banier169 (2), met schermafdruk.
+
+## 0.168.0: profiel, banierontwerper en Inventory (5 december 2026)
+- Beginscherm: knop met je banier en naam (rechtsboven, naast de munten) en een knop Inventory onder de Store.
+- Profiel (js/profiel.js): naam (max 18 tekens), je banier groot, voortgang in The Search for Wessel, overwinningen in Standard, beste golf in Endless, aantal helden. Alleen op deze telefoon; een account met e-mail komt met online Battle.
+- Banierontwerper: vorm, patroon, kleur, tweede kleur, teken, tekenkleur, rand en effect. Basis gratis. Te koop met Crowns: vormen Swallowtail 100 en Tongues 200, patronen Chevron en Saltire 150, Waves 250, kleuren Purple, Sea Teal, Copper en Sky 200, tekens Oak 200, Eagle 300, Lion 300, rand Notched Gold 150. Met diamanten: patroon Checky 20, effecten Living Banner 40 (wappert), Golden Glow 60, Starlight 80. Kopen met twee tikken, zelfde schatkist als de Store (sleutel banier:<deel>:<id>). Geen rood: rood blijft de vijand.
+- Store, tab Banners: geen "Coming soon" meer maar je banier met de knop Design banner.
+- Inventory: soldaten, helden, kasteel, gebouwen, wonderen, legerkleuren, uitrusting van de koning en banieronderdelen. Wat je hebt staat in kleur; wat je mist grijs, met waar je het krijgt (welk level of de Store). Soldaten en gebouwen met hun figuur uit het spel, helden met hun portret.
+- Nog niet: de banier verschijnt nog niet in het spel zelf (vlaggen bij je burcht) en nog niet online. Alle prijzen en namen zijn voorstellen van Claude.
+- Test: profiel168 (18).
 
 ## 0.167.0: legers in de Store (5 december 2026)
 - Store, tab Army: kleuren voor je hele leger (soldaten, werkers, koning, helden, machines). Acht basiskleuren voor Crowns (Royal Blue gratis, tot 5000), geen rood of oranje.
