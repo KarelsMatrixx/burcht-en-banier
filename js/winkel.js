@@ -86,6 +86,8 @@ export function legerStijl() {
 }
 export const legerKleur = () => { const s = legerStijl(); return s ? s.kleur : null; };
 
+// 0.168.0: voor de Inventory (js/profiel.js via main.js): alle uitrustingen met naam.
+export const koningUitrustingen = () => KONING.map((u) => ({ naam: u.naam, titel: u.titel }));
 // Echt geld: alleen de knoppen. Bedragen zijn voorbeelden, er wordt niets afgeschreven.
 const SCHATKAMER = [
   { naam: 'Purse of Crowns', goud: 1000, prijs: '€0.99' },
@@ -112,7 +114,7 @@ const getal = (n) => n.toLocaleString('en-US');
 const bedrag = (soort, n) => { const s = maak('span', 'bedrag'); s.append(munt(soort), document.createTextNode(getal(n))); return s; };
 
 // Tellers: goud en diamanten naast elkaar.
-function maakTellers() {
+export function maakTellers() {
   const t = maak('div', 'schat-tellers');
   const g = maak('span', 'schat-teller'); g.append(munt('goud'), maak('b'));
   const d = maak('span', 'schat-teller'); d.append(munt('diamant'), maak('b'));
@@ -404,6 +406,19 @@ function koopUitrusting(u, sl, munt, prijs, soort) {
   teken();
 }
 
+// 0.168.0: banieren koop en kies je in de banierontwerper (js/profiel.js).
+function tekenBanieren(inhoud) {
+  const kaart = maak('div', 'winkel-kaart klein');
+  const vak = maak('div', 'winkel-banier');
+  import('./profiel.js').then((p) => { vak.append(p.banierSvg(undefined, { maat: 120 })); });
+  kaart.append(vak, maak('strong', 'winkel-naam', 'Your banner'), maak('p', 'winkel-passief', 'New shapes, colours and signs for Crowns. Living effects for diamonds.'));
+  const knop = maak('button', 'winkel-koop', 'Design banner');
+  knop.type = 'button';
+  knop.addEventListener('click', () => { geluid.speel('ui_click'); import('./profiel.js').then((p) => p.open('banier', () => { if (scherm && !scherm.hidden) teken(); })); });
+  kaart.append(knop);
+  inhoud.append(kaart);
+}
+
 function tekenBinnenkort(inhoud, lijst) {
   for (const w of lijst) {
     const kaart = maak('div', 'winkel-kaart klein binnenkort');
@@ -444,13 +459,14 @@ function teken() {
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
   else if (tab === 'koning') tekenKoning(inhoud);
   else if (tab === 'leger') tekenLeger(inhoud);
+  else if (tab === 'banieren') tekenBanieren(inhoud);
   else tekenBinnenkort(inhoud, BINNENKORT[tab]);
   inhoud.scrollLeft = scroll;
   const uitleg = {
     helden: 'New heroes for diamonds. Once bought, they are yours for good.',
     wonders: 'Wonders for your Architect Guild, bought with Crowns.',
     koning: 'Armour for your king. Only his figure in battle changes.',
-    banieren: 'Shapes, colours and signs for your own banner. Coming soon.',
+    banieren: 'Shapes, colours, signs and effects for your own banner.',
     leger: 'Colours for your whole army, your king included.',
     burcht: 'New stone for your walls and towers. Coming soon.',
     schatkamer: 'Crowns and diamonds for real money. Not open yet.',

@@ -1,3 +1,12 @@
+## 0.168.0: profiel, banierontwerper en Inventory (5 december 2026)
+- Beginscherm: knop met je banier en naam (rechtsboven, naast de munten) en een knop Inventory onder de Store.
+- Profiel (js/profiel.js): naam (max 18 tekens), je banier groot, voortgang in The Search for Wessel, overwinningen in Standard, beste golf in Endless, aantal helden. Alleen op deze telefoon; een account met e-mail komt met online Battle.
+- Banierontwerper: vorm, patroon, kleur, tweede kleur, teken, tekenkleur, rand en effect. Basis gratis. Te koop met Crowns: vormen Swallowtail 100 en Tongues 200, patronen Chevron en Saltire 150, Waves 250, kleuren Purple, Sea Teal, Copper en Sky 200, tekens Oak 200, Eagle 300, Lion 300, rand Notched Gold 150. Met diamanten: patroon Checky 20, effecten Living Banner 40 (wappert), Golden Glow 60, Starlight 80. Kopen met twee tikken, zelfde schatkist als de Store (sleutel banier:<deel>:<id>). Geen rood: rood blijft de vijand.
+- Store, tab Banners: geen "Coming soon" meer maar je banier met de knop Design banner.
+- Inventory: soldaten, helden, kasteel, gebouwen, wonderen, legerkleuren, uitrusting van de koning en banieronderdelen. Wat je hebt staat in kleur; wat je mist grijs, met waar je het krijgt (welk level of de Store). Soldaten en gebouwen met hun figuur uit het spel, helden met hun portret.
+- Nog niet: de banier verschijnt nog niet in het spel zelf (vlaggen bij je burcht) en nog niet online. Alle prijzen en namen zijn voorstellen van Claude.
+- Test: profiel168 (18).
+
 ## 0.167.0: legers in de Store (5 december 2026)
 - Store, tab Army: kleuren voor je hele leger (soldaten, werkers, koning, helden, machines). Acht basiskleuren voor Crowns (Royal Blue gratis, tot 5000), geen rood of oranje.
 - Zes legendarische legers voor diamanten: Thornwood 200, Frostborn 250, Spectral Host 250, Soulfire 300, Sunforged 300, Starforged 350. Patroon op de stof, gloed en deeltjes (js/legereffect.js).

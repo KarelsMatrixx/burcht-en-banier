@@ -55,6 +55,8 @@ import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
 import { beloonLevel, beloonStandard, heeft as inKist, gekozen as gekozenUit } from './schatkist.js';
 import * as winkel from './winkel.js';
+import * as profielScherm from './profiel.js';
+import { standardGewonnen } from './schatkist.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
@@ -1767,6 +1769,56 @@ async function start() {
   let geenTitel = false;
   try { geenTitel = window.sessionStorage.getItem(GEEN_TITEL) === '1'; window.sessionStorage.removeItem(GEEN_TITEL); } catch (fout) { /* geen geheugen: dan toon je het gewoon */ }
   winkel.zetOpBeginscherm();
+  // 0.168.0: profiel, banier en Inventory (js/profiel.js). Hier de lijst van wat je hebt, met figuren en campagne.
+  {
+    const levelVan = new Map();
+    for (const c of missies.campagne) for (const sl of c.beloning || []) levelVan.set(sl, c);
+    const verdiend = (sl) => { const c = levelVan.get(sl); return !c || voortgang().includes(c.id); };
+    const waarom = (sl) => { const c = levelVan.get(sl); return c ? `Win ${c.naam}` : ''; };
+    const figuurSoort = (def) => { try { return tekenaar.figuurVan(SOORT[def.soort]); } catch (fout) { return null; } };
+    const figuurWerk = (w) => { try { return assets.haal(OBJECT_ASSET[w.soort]).beeld; } catch (fout) { return null; } };
+    // Muur en poort hebben geen los plaatje (ze worden per stuk getekend): een eenvoudig icoon.
+    const muurIcoon = (sl) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 60 50');
+      svg.innerHTML = '<path d="M4 46V14H12V8H20V14H26V8H34V14H40V8H48V14H56V46Z" fill="#cfc4ad" stroke="#5a4a36" stroke-width="2"/><path d="M4 24H56M4 35H56M18 14V24M38 14V24M28 24V35M12 35V46M46 35V46" stroke="#8a7b62" stroke-width="1.5"/>'
+        + (sl === 'poort' ? '<path d="M19 46V30A11 11 0 0 1 41 30V46Z" fill="#6b4a2b" stroke="#3a2614" stroke-width="2"/><path d="M24 46V31M30 46V28M36 46V31" stroke="#2a1a0c" stroke-width="2"/>' : '');
+      return svg;
+    };
+    const KAZERNES = new Set(['klassiek', 'belegering', 'mystiek', 'stal']);
+    const soldaten = Object.entries(regels.soldaten);
+    const werken = Object.entries(bouwwerken);
+    const werkItem = ([sl, w]) => {
+      const winkelWonder = w.wonder && w.wonder.winkel;
+      const heeft = winkelWonder ? inKist(`wonder:${sl}`) : verdiend(sl);
+      const figuur = figuurWerk(w);
+      return { naam: w.naam, figuur, svg: figuur ? null : muurIcoon(sl), heeft, waarom: winkelWonder ? 'In the Store' : waarom(sl) };
+    };
+    profielScherm.koppel({
+      inventaris: () => [
+        { kop: 'Soldiers', items: soldaten.filter(([, d]) => KAZERNES.has(d.kazerne)).map(([sl, d]) => ({ naam: d.naam, figuur: figuurSoort(d), heeft: verdiend(sl), waarom: waarom(sl) })) },
+        { kop: 'Heroes', items: soldaten.filter(([, d]) => d.held).map(([sl, d]) => ({ naam: d.naam, portret: `beelden/portretten/${d.portret || sl}.jpg`,
+          heeft: d.winkel ? inKist(d.winkel) : verdiend(sl), waarom: d.winkel ? 'In the Store' : waarom(sl) })) },
+        { kop: 'Castle', items: werken.filter(([, w]) => w.groep === 'kasteel').map(werkItem) },
+        { kop: 'Buildings', items: werken.filter(([, w]) => w.groep !== 'kasteel' && w.groep !== 'gilde').map(werkItem) },
+        { kop: 'Wonders', items: werken.filter(([, w]) => w.groep === 'gilde').map(werkItem) },
+        { kop: 'Army colours', items: winkel.LEGER.map((l) => ({ naam: l.titel + ((gekozenUit('leger') || null) === l.naam ? ' (worn)' : ''), staal: l.kleur || 'linear-gradient(135deg, #f3d37a, #6a3fa8 55%, #1d2f6b)', heeft: !l.naam || inKist(`leger:${l.naam}`), waarom: 'In the Store' })) },
+        { kop: 'King', items: winkel.koningUitrustingen().map((u) => ({ naam: u.titel + (u.naam === (gekozenUit('koning') || null) ? ' (worn)' : ''), heeft: !u.naam || inKist(`koning:${u.naam}`), waarom: 'In the Store' })) },
+      ],
+      stats: () => {
+        const klaar = voortgang();
+        const helden = soldaten.filter(([sl, d]) => d.held && (d.winkel ? inKist(d.winkel) : verdiend(sl))).length;
+        const golf = Math.max(0, ...Object.values(endlessRecords()).filter(Number.isFinite));
+        return [
+          { naam: 'The Search for Wessel', waarde: `${missies.campagne.filter((c) => klaar.includes(c.id)).length} of ${missies.campagne.length} levels won` },
+          { naam: 'Standard', waarde: `${standardGewonnen().length} battlefield victories` },
+          { naam: 'Endless', waarde: golf ? `best: wave ${golf}` : 'not played yet' },
+          { naam: 'Heroes', waarde: `${helden} of ${soldaten.filter(([, d]) => d.held).length}` },
+        ];
+      },
+    });
+    profielScherm.zetOpBeginscherm();
+  }
   if (!geenTitel) toonTitel();
   // De afdekking van het laden weg (index.html): het beginscherm of het spel staat er nu.
   { const laden = document.getElementById('laden'); if (laden) { laden.classList.add('weg'); setTimeout(() => laden.remove(), 400); } }
