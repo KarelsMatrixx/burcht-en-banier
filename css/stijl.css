@@ -1886,7 +1886,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #keuze-tekst:empty { display: none; }
 /* ===== 0.150.0: goud, diamanten en de Store (js/schatkist.js, js/winkel.js) ===== */
 .munt { display: inline-block; width: 18px; height: 18px; flex: none; background: center / contain no-repeat; vertical-align: -4px; }
-.munt-goud { background-image: url(../beelden/hud/res/goud.svg); }
+.munt-goud { background-image: url(../beelden/hud/res/kroon.svg); }   /* 0.162.0: Crowns, niet het goud uit een level */
 .munt-diamant { background-image: url(../beelden/hud/res/diamant.svg); }
 .bedrag { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-weight: 700; }
 

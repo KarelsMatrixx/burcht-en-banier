@@ -53,7 +53,7 @@ import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
 import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
-import { beloonLevel, heeft as inKist } from './schatkist.js';
+import { beloonLevel, beloonStandard, heeft as inKist } from './schatkist.js';
 import * as winkel from './winkel.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
 
@@ -1467,11 +1467,15 @@ async function start() {
       } else {
         // 0.156.0: Standard: dit slagveld telt als gewonnen; het volgende in de reeks gaat open.
         const nieuwWon = slagveld && !herladen ? veldGewonnen(slagveld.id) : false;
+        // 0.162.0: Crowns (en de eerste keer diamanten) voor de Store; niet opnieuw na herladen.
+        const buit = herladen || buitUit || !slagveld ? null : beloonStandard(slagveld.id, modus.profiel);
+        if (buit) { buitUit = true; bewaar(); }
         const daarna = slagveld && slagveld.reeks ? missies.slagvelden.find((v) => v.reeks === slagveld.reeks + 1) : null;
         ui.toonEinde({
           open: true, titel: slagveld ? (tegenstander ? `Victory over ${tegenstander.naam}!` : `Victory on ${slagveld.naam}!`) : 'Victory!', tekst: `The enemy king is defeated and yours still lives.${na}`, verder: true,
           erbij: nieuwWon && daarna ? `New battlefield unlocked: ${daarna.naam}.` : '',
         });
+        winkel.toonBeloning(buit);
       }
     } else {
       ui.verbergVerhaal();
@@ -1479,7 +1483,7 @@ async function start() {
       if (endless && doel && doel.stand) {
         const st = doel.stand();
         const w = st.verslagen;
-        ui.toonEinde({ open: true, titel: 'Your king has fallen', tekst: `You beat ${w} ${w === 1 ? 'wave' : 'waves'} on ${slagveld.naam}. Your record here: wave ${Math.max(st.record, w)}.${st.goud || st.diamanten ? ` You earned ${st.goud} gold${st.diamanten ? ` and ${st.diamanten} ${st.diamanten === 1 ? 'diamond' : 'diamonds'}` : ''} for the Store.` : ''} Start again and go further.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
+        ui.toonEinde({ open: true, titel: 'Your king has fallen', tekst: `You beat ${w} ${w === 1 ? 'wave' : 'waves'} on ${slagveld.naam}. Your record here: wave ${Math.max(st.record, w)}.${st.goud || st.diamanten ? ` You earned ${st.goud} Crowns${st.diamanten ? ` and ${st.diamanten} ${st.diamanten === 1 ? 'diamond' : 'diamonds'}` : ''} for the Store.` : ''} Start again and go further.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
       } else if (hut && hut.gevallen) ui.toonEinde({ open: true, titel: 'Defeat', tekst: "Brandt's hunters broke into Gesina's hut. The Silent Folk will not come now. Start again and try once more.", verloren: true, portret: { naam: 'Mother Gesina', portret: 'gesina' } });
       else ui.toonEinde({ open: true, titel: 'Defeat', tekst: `Your king fell during attack ${s.golf}. Start again and try once more.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
     }

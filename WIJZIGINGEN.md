@@ -1978,3 +1978,9 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.160.2: eikenblad overal weg (4 december 2026)
 - Op verzoek van Karel: het eikenblad op de blauwe banier is niet meer van deze game. Weggehaald uit: het logo aan het einde van de introfilm (nu het huidige logo zonder banier, met "Banners of the Vale" op het lint; film 37,5 s), de app-icoontjes (nu de gouden A uit het logo op donkerblauw), en de wapperende vlaggen op het beginscherm (banier, top, wimpel a, b en c).
 - Uitzondering, bewust: Karel en Wessel houden het eikenblad. Het is nu hun persoonlijke banierembleem; de zes portretten (karel, karel_boos, karel_rouw, wessel, wessel_bang, wessel_blij) zijn ongewijzigd. De verhaalbeelden van level 0 en level 1 (beelden/verhaal/level00.webp en level01.webp) zijn ook niet aangepast; daar staat het blad op banieren, tabberds en schilden van Karels volk. Of dat mag blijven, besluit Karel nog.
+
+## 0.163.0 (5 december 2026): Crowns en beloning in Standard
+- Het goud van de Store heet nu Crowns, met een eigen kroonicoon (beelden/hud/res/kroon.svg) in plaats van de munt van het level-goud. In de code blijft het `goud` (schatkist.js). Teksten in Store, Treasury, Wonders, Endless en het eindscherm aangepast.
+- Standard gewonnen (schatkist.beloonStandard): Easy 100, Normal 200, Hard 300 Crowns; de eerste winst op een slagveld met die moeilijkheid geeft ook 1, 2 of 3 diamanten (`standard` in de schatkist). Niet opnieuw na herladen (`buitUit`). Buit in het eindvenster.
+- Startwaarden van Claude, na te lezen.
+- Test: tests/winkel162.mjs (9); endless161 verwacht nu "Crowns".
