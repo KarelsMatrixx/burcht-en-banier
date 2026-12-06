@@ -66,7 +66,7 @@ const k = await p.evaluate(() => { const s = window.spel; const st = s.kaart.sta
   const nu = s.hulp.roepHulp();
   const L = s.leger.lijst.filter((e) => !e.dood);
   const gasten = L.filter((e) => e.gast).map((e) => e.soldaat.sleutel).sort();
-  const eigen = s.leger.heldStand() && s.leger.heldStand().sleutel;
+  const eigen = s.leger.heldenStand().map((x) => x.sleutel).find((x) => x === 'rutger');
   const held = !!s.leger.held() && !s.leger.held().gast;   // (in deze test lopen er ook nog een Beul en Ravenmagiër van de vorige checks rond)
   return { komt, nu, gasten, eigen, held, rutgers: L.filter((e) => e.soldaat.sleutel === 'rutger').length }; });
 check('al een held gekocht: de andere twee komen', k.komt.join() === 'mechteld,aleid' && k.nu.join() === 'mechteld,aleid', JSON.stringify(k));

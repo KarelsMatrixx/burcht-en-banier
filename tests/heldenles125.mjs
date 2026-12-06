@@ -52,7 +52,7 @@ await startLevel(9, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
 check('kaartje 1 van Bartholt', await kaartOpen());
 const k1 = await p.evaluate(() => document.getElementById('gids-kaart').textContent);
 check('kaartje: eerst een heldenzaal', /Hall of Heroes/.test(k1), k1.slice(0, 80));
-check('geen held bij de start', await p.evaluate(() => !window.spel.leger.held() && !window.spel.leger.heldStand()));
+check('geen held bij de start', await p.evaluate(() => !window.spel.leger.held() && !window.spel.leger.heldenStand().length));
 const voor = await p.evaluate(() => ({ ...window.spel.economie.voorraad }));
 await tikOp('#gids-kaart button');
 await p.waitForTimeout(1200);

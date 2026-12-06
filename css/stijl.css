@@ -1648,6 +1648,7 @@ button.actief .knop-lijn { color: #3a2614; }
 
 /* Abilityknop van de gekozen held (0.125.0): goud, grijs zolang hij wacht */
 #knop-held { border-color: #d4a83a; color: #f3d37a; font-weight: bold; }
+#knop-held { white-space: pre-line; line-height: 1.15; }   /* 0.173.0: bij meer helden de naam boven de ability */
 #knop-held.wacht { opacity: 0.55; color: inherit; }
 #knop-held.actief { box-shadow: 0 0 8px #f3d37a; }
 /* 0.133.0: de knop licht op als je hem gebruikt, en pulseert als hij weer klaar is */

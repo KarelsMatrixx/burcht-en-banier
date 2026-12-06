@@ -49,7 +49,7 @@ export function maakHeldenLes({ gids, leger, strijd, bouwer, bouwwerken, kaart, 
   }
 
   function start() {
-    if (!werk || !leger.soorten.rutger || leger.heldStand() || !kiesZaal()) { fase = 'klaar'; opKlaar(); return; }   // al een held of geen plek: dan geen les
+    if (!werk || !leger.soorten.rutger || leger.heldenStand().length || !kiesZaal()) { fase = 'klaar'; opKlaar(); return; }   // al een held of geen plek: dan geen les
     fase = 'kaart1';
     sluitPanelen();
     leger.kies([]);

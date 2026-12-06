@@ -293,7 +293,7 @@ async function start() {
   let buitUit = false;   // 0.150.0: de buit van dit spel is al uitbetaald (ook na herladen van een gewonnen stand)
   const bewaar = () => {
     if (!bewaren) return;
-    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldStand(), buitUit };
+    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldenStand(), buitUit };
     if (opslag.bewaar(stand) || bewaarFoutGemeld) return;
     bewaarFoutGemeld = true;
     ui.toonMelding('Saving does not work here. Your progress is lost when you close the game.', { soort: 'uitleg', toon: true });
@@ -403,7 +403,7 @@ async function start() {
       // 0.158.1: zijn eigen architectuur en de held die hij uit zijn heldenzaal kiest
       extra: ((tegenstander && tegenstander.bouwstijl && tegenstander.bouwstijl.extra) || []).map((n) => OBJECT[n]).filter(Number.isInteger),
       hoektoren: tegenstander && tegenstander.bouwstijl && OBJECT[tegenstander.bouwstijl.hoektoren],
-      held: (tegenstander && tegenstander.kiestHeld) || null, begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
+      helden: ((tegenstander && tegenstander.kiestHelden) || []).slice(0, botCfg.helden || 2), begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
     opVerandering: bewaar,
@@ -733,7 +733,7 @@ async function start() {
       },
       regels: [
         gebouw.leidtOp === 'held' ? `${gebouw.naam}. Gold: ${economie.voorraad.goud}. A hero takes no army place and no peasant.` : `${gebouw.naam}. Army places: ${leger.plekken()} of ${leger.max}. Gold: ${economie.voorraad.goud}. Idle peasants: ${Math.max(0, volk.vrij)}.`,
-        kazerneBericht || (gebouw.leidtOp === 'held' ? (leger.heldStand() ? (leger.held() ? `${leger.soorten[leger.heldStand().sleutel].naam} is your hero. One hero per game: if he falls, he returns here after 3 minutes.` : `${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns here in ${klok(leger.heldTerugOver())}.`) : 'Call one hero for gold. One hero per game, so choose well: if he falls, he returns here after 3 minutes.') : gebouw.leidtOp === 'mystiek' ? 'Mystic soldiers cost gold, copper and two idle peasants.' : gebouw.leidtOp === 'belegering' ? 'Siege gear costs gold, planks and one idle peasant. Ladder bearers are trained at the barracks.' : gebouw.leidtOp === 'stal' ? 'A mounted knight costs gold, copper, wheat and one idle peasant. Each stable holds five horses and needs a horse keeper.' : 'A soldier costs gold and one idle peasant.'),
+        kazerneBericht || (gebouw.leidtOp === 'held' ? heldenRegel(): gebouw.leidtOp === 'mystiek' ? 'Mystic soldiers cost gold, copper and two idle peasants.' : gebouw.leidtOp === 'belegering' ? 'Siege gear costs gold, planks and one idle peasant. Ladder bearers are trained at the barracks.' : gebouw.leidtOp === 'stal' ? 'A mounted knight costs gold, copper, wheat and one idle peasant. Each stable holds five horses and needs a horse keeper.' : 'A soldier costs gold and one idle peasant.'),
       ],
       knoppen: Object.values(leger.soorten).filter((def) => mag(def.sleutel) && (!def.winkel || inKist(def.winkel)) && (def.kazerne || 'klassiek') === (gebouw.leidtOp === true ? 'klassiek' : gebouw.leidtOp)).map((def) => ({ sleutel: def.sleutel, naam: def.naam, kost: economie.kostTekst(def.kosten), kan: !leger.waaromNiet(def.sleutel, heldOpties(def.sleutel)) && !(def.held && heldenLes && heldenLes.actief() && def.sleutel !== 'rutger'), ...(def.held ? heldKaart(def) : soldaatKaart(def)) })),
     });
@@ -741,6 +741,12 @@ async function start() {
   // Level 9 (heldenles): Rutger is gratis. In de les mag alleen Rutger.
   const heldGratis = (sleutel) => !!(missie && missie.heldenLes && sleutel === 'rutger');
   const heldOpties = (sleutel) => ({ gratis: heldGratis(sleutel) });
+  // De regel onder de kop van de heldenzaal: wie is er gevallen en wanneer komt hij terug.
+  const heldenRegel = () => {
+    const weg = leger.heldenStand().filter((h) => h.terug > 0);
+    if (weg.length) return `Returning here: ${weg.map((h) => `${leger.soorten[h.sleutel].naam} in ${klok(h.terug)}`).join(', ')}.`;
+    return 'Call as many heroes as you can pay for, each of them once. A fallen hero returns here after 3 minutes.';
+  };
   // Heldenzaal (0.125.0): wat een kaartje van een held toont (portret, poppetje, uitleg, prijs).
   // Kazerne (0.134.0): het kaartje van een gewone soldaat: poppetje, wat hij kan, stats, kosten en waarom niet.
   const getal = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10));
@@ -804,6 +810,7 @@ async function start() {
       kostDelen: kostDelenVan(def, heldGratis(def.sleutel)),
       goudKort: !heldGratis(def.sleutel) && (economie.voorraad.goud || 0) < ((def.kosten && def.kosten.goud) || 0),
       tip: def.tip || '',
+      aantal: leger.aantalVan(def.sleutel),
     };
   };
   // Architectengilde: het kaartje van een wonder (gebouwd? betaalbaar? wat doet het?).
@@ -1110,8 +1117,28 @@ async function start() {
     naLeger();
   });
   // De ability van de gekozen held (0.125.0).
+  // Meer helden gekozen (0.173.0): de knop hoort bij de eerste die klaar is, anders bij wie het kortst moet wachten.
+  // Na een tik schuift hij dus door naar de volgende held.
+  const gekozenHelden = () => leger.gekozen().filter((e) => leger.soorten[e.soldaat.sleutel].ability);
+  function abilityHeld() {
+    let beste = null;
+    let kort = Infinity;
+    for (const e of gekozenHelden()) {
+      const st = strijd.heldStand(e);
+      const wacht = !st ? Infinity : st.wacht;
+      if (wacht < kort) { beste = e; kort = wacht; }
+    }
+    return beste;
+  }
+  function abilityStand() {
+    const h = abilityHeld();
+    const st = h ? strijd.heldStand(h) : null;
+    if (!st || gekozenHelden().length < 2) return st;
+    const kort = leger.soorten[h.soldaat.sleutel].naam.replace(/^(Sister|Sir|Master) /, '').split(' ')[0];
+    return { ...st, naam: `${kort}\n${st.naam}` };
+  }
   ui.opHeld(() => {
-    const h = leger.gekozen().find((e) => leger.soorten[e.soldaat.sleutel].ability);
+    const h = abilityHeld();
     const reden = strijd.heldDaad(h);
     if (reden) {
       geluid.speel('ui_denied');
@@ -1161,8 +1188,7 @@ async function start() {
     const formatie = gewoon && telG.houdbaar > 1 ? FORMATIE_NAAM[leger.formatie()] : null;
     const houd = gewoon && telG.houdbaar > 0 ? { aan: telG.houdt === telG.houdbaar } : null;
     if (gewoon && telG.houdbaar > 0 && telG.houdt === telG.houdbaar && hint) hint = hint.replace(' selected.', ' selected (Hold).');
-    const heldGekozen = !bouwt && !proloog ? leger.gekozen().find((e) => leger.soorten[e.soldaat.sleutel].ability) : null;
-    ui.toonLeger({ held: heldGekozen ? strijd.heldStand(heldGekozen) : null, formatie, houd, zichtbaar: !bouwt && leger.aantal() > 0, hint, kader: kaderAan, gekozen: gekozen > 0, bouw: ingenieur ? { menu: bouwMenu, trebuchet: { actief: trebuchetModus, tekst: trebuchetModus ? (trebuchetPlek && trebuchetPlek.ok ? 'Build here' : 'Cancel') : 'Trebuchet' }, ballista: { actief: ballistaModus, tekst: ballistaModus ? (ballistaPlek && ballistaPlek.ok ? 'Build here' : 'Cancel') : 'Ballista' } } : null, ontkoppel: staandGekozen });
+    ui.toonLeger({ held: !bouwt && !proloog ? abilityStand() : null, formatie, houd, zichtbaar: !bouwt && leger.aantal() > 0, hint, kader: kaderAan, gekozen: gekozen > 0, bouw: ingenieur ? { menu: bouwMenu, trebuchet: { actief: trebuchetModus, tekst: trebuchetModus ? (trebuchetPlek && trebuchetPlek.ok ? 'Build here' : 'Cancel') : 'Trebuchet' }, ballista: { actief: ballistaModus, tekst: ballistaModus ? (ballistaPlek && ballistaPlek.ok ? 'Build here' : 'Cancel') : 'Ballista' } } : null, ontkoppel: staandGekozen });
     // Groepen (dichtbij, afstand, belegering) en losse soorten kiezen.
     if (!bouwt && leger.aantal() > 0) {
       const t = leger.telling();
@@ -1366,20 +1392,23 @@ async function start() {
   const tijd = (seconden) => `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
   let vijandInBeeld = false;
   const heerNaam = missie ? missie.heer : 'Red';
-  // Een held per spel (0.127.0): sneuvelt hij, dan meldt het spel wanneer hij terugkomt.
-  let heldLeefde = !!leger.held();
+  // Sneuvelt een held, dan meldt het spel dat hij terugkomt.
+  let heldenLeefden = leger.helden().map((e) => e.soldaat.sleutel);
   leger.opHeldTerug = (e) => {
     ui.toonMelding(`${leger.soorten[e.soldaat.sleutel].naam} is back at the Hall of Heroes.`, { soort: 'leger' });
     if (kazerneVak >= 0) toonKazerne();
   };
   naStrijd = () => {
     // Helden (0.125.0): de passieve oogst van Brandt en de aftelling op de abilityknop.
-    const held = leger.held();
-    if (heldLeefde && !held && leger.heldStand()) ui.toonMelding(`${leger.soorten[leger.heldStand().sleutel].naam} has fallen. He returns at the Hall of Heroes in 3 minutes.`, { soort: 'leger' });
-    heldLeefde = !!held;
-    economie.zetOogst(held ? leger.soorten[held.soldaat.sleutel].oogst : null);
-    const heldGekozen = leger.gekozen().find((e) => leger.soorten[e.soldaat.sleutel].held) || null;   // level 10: meer helden tegelijk
-    ui.toonHeld(heldGekozen ? strijd.heldStand(heldGekozen) : null);
+    const leven = leger.helden();
+    const nu = leven.map((e) => e.soldaat.sleutel);
+    const wachtend = leger.heldenStand().filter((h) => h.terug > 0).map((h) => h.sleutel);
+    const gevallen = heldenLeefden.filter((k) => !nu.includes(k) && wachtend.includes(k));
+    if (gevallen.length) ui.toonMelding(`${gevallen.map((k) => leger.soorten[k].naam).join(' and ')} ${gevallen.length === 1 ? 'has' : 'have'} fallen and will return at the Hall of Heroes in 3 minutes.`, { soort: 'leger' });
+    heldenLeefden = nu;
+    const oogster = leven.find((e) => leger.soorten[e.soldaat.sleutel].oogst);
+    economie.zetOogst(oogster ? leger.soorten[oogster.soldaat.sleutel].oogst : null);
+    ui.toonHeld(abilityStand());
     const s = strijd.stand();
     let kort = '';
     let lang = '';

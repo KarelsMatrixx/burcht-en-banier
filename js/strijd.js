@@ -3553,7 +3553,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Eén rekenstap van het hele gevecht.
   // --- Helden (0.125.0, js/helden.js) ------------------------------------------------
   // Een held is een soldaat met def.held. Hij heeft een passief effect (aura) en een ability
-  // met een wachttijd (e.heldKlaar, in stappen). Er loopt er maar een tegelijk (leger.js).
+  // met een wachttijd (e.heldKlaar, in stappen). Je kunt er meer tegelijk hebben (leger.js).
   const heldVan = (team = SPELER) => lijstVan(team).find((e) => !e.dood && krijgVan(e).def.held && !e.verslagen) || null;
   const vijandenBinnen = (x, y, r, team = SPELER) => lijstVan(team === SPELER ? VIJAND : SPELER).filter((a) => !a.dood && !a.verslagen && vastHypot(a.x - x, a.y - y) <= r);
   // Alle bouwwerken van eigenaar van (1 = speler, ROOD = rood; geen burcht) met schade binnen r tegels.

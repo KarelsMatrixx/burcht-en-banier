@@ -125,7 +125,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     e.leven = Number.isFinite(leven) ? Math.max(1, Math.min(def.leven, Math.round(leven))) : def.leven;
     e.gast = !!gast;   // een gastheld (level 10, js/hulp.js) helpt een tijdje mee: hij is niet jouw gekochte held
     soldaten.push(e);
-    if (def.held && !gast) { heldGekocht = sleutel; heldTerug = 0; }   // een held per spel (0.127.0)
+    if (def.held && !gast) gekocht.set(sleutel, 0);   // gekochte helden (0.173.0: zoveel als je wilt)
     return e;
   }
 
@@ -158,12 +158,13 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   // Een held (0.125.0) neemt geen plek in het leger in en kost geen boer.
   const plekkenVan = (def) => (def.held || def.metgezel ? 0 : def.legerPlekken || 1);   // 0.159.0: de leeuw van Amara neemt geen plek in
   const boerenVan = (def) => (def.held ? 0 : def.boeren || 1);
-  // De levende held van de speler, of null. Er loopt er maar een tegelijk.
-  const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast) || null;   // een gastheld telt hier niet mee
-  // Een held per spel (0.127.0): wie je kocht, blijft je held. Sneuvelt hij, dan komt hij na
-  // CONFIG.held.terugNa seconden terug bij de heldenzaal (of de burcht). Telt in rekenstappen.
-  let heldGekocht = null;
-  let heldTerug = 0;
+  // De eerste levende gekochte held van de speler, of null. Gasthelden (level 10) tellen hier niet mee.
+  const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast) || null;
+  const helden = () => soldaten.filter((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast);
+  const leeft = (sleutel) => soldaten.some((e) => !e.dood && e.soldaat.sleutel === sleutel);
+  // Helden (0.173.0): zoveel als je wilt, maar iedere held maar een keer. Sneuvelt hij, dan komt hij na
+  // CONFIG.held.terugNa seconden terug bij de heldenzaal (of de burcht). Per held de rekenstappen tot hij terug is.
+  const gekocht = new Map();
   const TERUG = Math.round(((CONFIG.held && CONFIG.held.terugNa) || 180) * stappenPerSeconde);
   const klokTekst = (st) => { const s = Math.ceil(st / stappenPerSeconde); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   let opHeldTerug = () => {};
@@ -207,10 +208,9 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     const def = soorten[sleutel];
     if (!def) return 'that soldier does not exist';
     if (def.koning) return 'there is only one king';
-    if (def.held && heldGekocht) {
-      const naam = soorten[heldGekocht].naam;
-      if (held()) return `${naam} is already your hero. Only one hero per game`;
-      return `${naam} is your hero and returns in ${klokTekst(heldTerug)}. Only one hero per game`;
+    if (def.held) {
+      if (leeft(sleutel)) return `${def.naam} is already in your army`;
+      if (gekocht.has(sleutel)) return `${def.naam} returns in ${klokTekst(gekocht.get(sleutel))}`;
     }
     // Een ruiter heeft een stal met een paardenboer nodig: perStal paarden per stal.
     if (def.perStal) {
@@ -620,19 +620,21 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   // Eén rekenstap: wie zijn route kwijt is (er is gebouwd), zoekt een nieuwe.
-  // De gesneuvelde held telt af en komt terug bij de heldenzaal, anders bij de burcht.
+  // Gesneuvelde helden tellen af en komen terug bij de heldenzaal, anders bij de burcht.
   function heldStap() {
-    if (!heldGekocht || heldTerug <= 0 || held()) return;
-    if (--heldTerug > 0) return;
-    let thuis = -1;
-    for (let i = 0; i < N && thuis < 0; i++) if (kaart.eigenaar[i] === EIGENAAR_SPELER && kaart.object[i] === OBJECT.HELDENZAAL) thuis = i;
-    if (thuis < 0) thuis = koningThuis;
-    const vak = thuis >= 0 ? plekBij(thuis, 8) : -1;
-    if (vak < 0) { heldTerug = stappenPerSeconde; return; }   // geen plek: over een seconde opnieuw
-    const e = maak(heldGekocht, vak);
-    opVerandering();
-    opLeger();
-    opHeldTerug(e);
+    for (const [sleutel, nog] of gekocht) {
+      if (nog <= 0 || leeft(sleutel)) continue;
+      if (nog > 1) { gekocht.set(sleutel, nog - 1); continue; }
+      let thuis = -1;
+      for (let i = 0; i < N && thuis < 0; i++) if (kaart.eigenaar[i] === EIGENAAR_SPELER && kaart.object[i] === OBJECT.HELDENZAAL) thuis = i;
+      if (thuis < 0) thuis = koningThuis;
+      const vak = thuis >= 0 ? plekBij(thuis, 8) : -1;
+      if (vak < 0) { gekocht.set(sleutel, stappenPerSeconde); continue; }   // geen plek: over een seconde opnieuw
+      const e = maak(sleutel, vak);
+      opVerandering();
+      opLeger();
+      opHeldTerug(e);
+    }
   }
 
   function stap() {
@@ -664,14 +666,16 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   // --- Bewaren en terugzetten ---------------------------------------------------------
   // Per soldaat: wie het is, waar hij staat en hoeveel leven hij nog heeft.
   // Staat hij op de muur, dan komt er een 1 achter.
-  // De held van dit spel: wie, en hoeveel seconden nog tot hij terugkomt (0.127.0).
-  const heldStand = () => (heldGekocht ? { sleutel: heldGekocht, terug: Math.ceil(heldTerug / stappenPerSeconde) } : null);
+  // De gekochte helden: wie, en hoeveel seconden nog tot hij terugkomt (0 = in het veld).
+  const heldenStand = () => [...gekocht].map(([sleutel, nog]) => ({ sleutel, terug: Math.ceil(nog / stappenPerSeconde) }));
+  // Neemt ook een bewaard potje van voor 0.173.0 aan (een enkele held in plaats van een lijst).
   function zetHeldStand(st) {
-    if (!st || !Object.prototype.hasOwnProperty.call(soorten, st.sleutel) || !soorten[st.sleutel].held) return;
-    heldGekocht = st.sleutel;
-    if (held()) { heldTerug = 0; return; }
-    const sec = Number(st.terug);
-    heldTerug = Number.isFinite(sec) && sec > 0 ? Math.min(TERUG, Math.round(sec * stappenPerSeconde)) : 1;
+    for (const h of Array.isArray(st) ? st : [st]) {
+      if (!h || !Object.prototype.hasOwnProperty.call(soorten, h.sleutel) || !soorten[h.sleutel].held) continue;
+      if (soldaten.some((e) => !e.dood && !e.gast && e.soldaat.sleutel === h.sleutel)) { gekocht.set(h.sleutel, 0); continue; }
+      const sec = Number(h.terug);
+      gekocht.set(h.sleutel, Number.isFinite(sec) && sec > 0 ? Math.min(TERUG, Math.round(sec * stappenPerSeconde)) : 1);
+    }
   }
   const bewaarStand = () => soldaten.filter((e) => !e.dood).map((e) => {
     const regel = [e.soldaat.sleutel, Math.floor(e.x), Math.floor(e.y), Math.max(1, Math.round(e.leven))];
@@ -712,8 +716,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   function herstel() {
     for (const e of soldaten) eenheden.verwijder(e);
     soldaten.length = 0;
-    heldGekocht = null;
-    heldTerug = 0;
+    gekocht.clear();
     if (koningThuis >= 0) zetKoning(koningThuis);   // de koning staat weer bij de burcht
     opLeger();
   }
@@ -742,16 +745,15 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     if (plek < 0) return;
     soldaten.splice(plek, 1);
     eenheden.verwijder(e);
-    if (soorten[e.soldaat.sleutel].held && heldGekocht === e.soldaat.sleutel && !held()) heldTerug = TERUG;   // hij komt terug
+    if (!e.gast && gekocht.has(e.soldaat.sleutel)) gekocht.set(e.soldaat.sleutel, TERUG);   // hij komt terug
     opVerandering();
     opLeger();
   }
 
   return {
     gekozenHoog: () => gekozen().some(isHoog),
-    soorten, zetGilde(g) { gilde = g; }, get max() { return legerMax(); }, waaromNiet, leidOp, held, heldStand, zetHeldStand, plekkenVan, boerenVan, aantalVan,
-    vergeetHeld: () => { heldGekocht = null; heldTerug = 0; },   // alleen voor tests
-    heldTerugOver: () => (heldGekocht && !held() ? Math.ceil(heldTerug / stappenPerSeconde) : 0),
+    soorten, zetGilde(g) { gilde = g; }, get max() { return legerMax(); }, waaromNiet, leidOp, held, helden, heldenStand, zetHeldStand, plekkenVan, boerenVan, aantalVan,
+    vergeetHeld: () => gekocht.clear(),   // alleen voor tests
     set opHeldTerug(f) { opHeldTerug = f || (() => {}); },
     vind, kies, stuur, stap,
     kiesAlles: () => kies(soldaten.filter((e) => !isKoning(e))),
