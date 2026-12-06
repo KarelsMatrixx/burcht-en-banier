@@ -1169,6 +1169,23 @@ export function maakKaart(recept) {
       if (dichtbij && (grond[i] === GROND.AARDE || grond[i] === GROND.AKKER || grond[i] === GROND.GRAS_DONKER)) grond[i] = GROND.GRAS;
     }
   }
+  // 0.177.0 (samen Endless): de plek van rood wordt de burcht van je bondgenoot (eigenaar 3). Zijn burcht blijft,
+  // zijn muren, torens, werken en garnizoensplekken gaan weg: de bondgenoot begint net als jij zonder muren.
+  if (r.bondgenoot) {
+    for (let i = 0; i < aantal; i++) {
+      if (eigenaar[i] !== 2) continue;
+      const x = i % breedte;
+      const y = (i - x) / breedte;
+      const kern = Math.max(Math.abs(x - start[1].x), Math.abs(y - start[1].y)) <= 1;
+      if (kern && (object[i] === OBJECT.BURCHT || object[i] === OBJECT.BANIER_ROOD)) {
+        eigenaar[i] = 3;
+        if (object[i] === OBJECT.BANIER_ROOD) object[i] = OBJECT.BANIER_BLAUW;
+      } else {
+        object[i] = OBJECT.GEEN;
+        eigenaar[i] = 0;
+      }
+    }
+  }
   if (r.eigenMuur) {
     // Eén ring (gewoon spel) of meer ringen (proloog: vier ringen, naar Karel). Alle poorten
     // aan de oostkant, op één lijn: dat is de weg naar het dorp.

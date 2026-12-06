@@ -1,3 +1,12 @@
+## 0.177.0: samen Endless, stap A3: een tweede rijk op de kaart (6 december 2026)
+- Nog niet te kiezen in het menu (alleen modus { endless, samen } in tests); wie het tweede rijk bestuurt, komt met de bevelen over het net.
+- Kaartvlag bondgenoot: de plek van rood wordt de burcht van je bondgenoot (eigenaar 3) met zijn dorp, zonder muren.
+- Tweede economie, bouwer en leger (eigenaar 3, startNr 1) met eigen voorraad en eigen koning; ze rekenen mee in de spellus. Zijn leger vecht aan jouw kant.
+- Verloren pas als beide koningen zijn gevallen.
+- Samen Endless heeft een eigen opslagplek (burcht-banier.samen); het tweede rijk wordt nog niet bewaard.
+- Nog niet: eigen kleur en banier voor de bondgenoot (nu blauw zoals jij).
+- Test: samen177 (7).
+
 ## 0.176.0: live 1v1 en samen Endless, stap A1 en A2: meer koninkrijken in de spelkern (6 december 2026)
 - Voorbereiding (plan: claude/plan-live-1v1-coop.md). Voor de speler verandert er niets.
 - economie, leger en bouwer hebben een eigenaar (standaard 1 = jij); een tweede koninkrijk kan een eigen exemplaar krijgen.

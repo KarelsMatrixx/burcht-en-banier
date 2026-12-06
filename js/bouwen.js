@@ -33,7 +33,7 @@ export async function laadBouwwerken() {
 
 // opVerandering wordt aangeroepen na elke keer bouwen of slopen, zodat
 // het kasteel bewaard kan worden.
-export function maakBouwer({ eigenaar: SPELER = 1, kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0, beschikbaar = null }) {
+export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0, beschikbaar = null }) {
   const B = kaart.breedte;
 
   // Bij elke soort op de kaart het bouwwerk uit bouwwerken.json.
@@ -50,7 +50,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, kaart, wegvinder, tekenaar, e
     if (werk && werk.dichtbij && werk.dichtbij.geenOpKaart && !kaart.object.includes(werk.dichtbij.soort)) return werk.dichtbij.geenOpKaart;
     const i = y * B + x;
     // Je bouwt alleen in de buurt van je eigen burcht (bouwStraal in economie.json).
-    const thuis = kaart.start[0];
+    const thuis = kaart.start[startNr];
     // Greyford: na elke doorbraak (beide poorten van een muur weg) schuift je bouwgebied naar voren (de hamervlag van het leger).
     if (kaart.tolMuren && kaart.tolMuren.length && bouwStraal > 0) {
       let voorY = thuis.y - bouwStraal;

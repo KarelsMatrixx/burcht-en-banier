@@ -91,6 +91,7 @@ async function start() {
   // 0.158.0: tegen wie je speelt in Standard (data/tegenstanders.json).
   // 0.161.0: Endless: hetzelfde slagveld, maar zonder kasteel en koning van rood; golven vanaf de rand (js/endless.js).
   const endless = !!(slagveld && modus.endless);
+  const samen = !!(endless && modus.samen);   // 0.177.0: samen Endless, met een bondgenoot op de plek van rood (nog alleen lokaal en in tests)
   // 0.174.0: Battle (asynchroon, js/battle.js): je eigen kasteel bouwen ('bouw') of dat van een ander aanvallen ('aanval').
   const battle = slagveld && modus.battle ? modus.battle : null;
   const battleOntwerp = battle === 'aanval' ? battleMod.ontwerpVan(modus.doel, null) : null;
@@ -196,7 +197,7 @@ async function start() {
   const wonderDicht = (w) => (w.wonder.winkel ? (inKist(`wonder:${w.sleutel}`) ? '' : 'buy it in the Store first') : gildeMag(w.sleutel) ? '' : 'win level 10 first');
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (endless || battle === 'bouw' ? { zonderRood: true } : battle ? {} : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (samen ? { bondgenoot: true } : endless || battle === 'bouw' ? { zonderRood: true } : battle ? {} : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -363,6 +364,15 @@ async function start() {
   const leger = maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVerandering: bewaar, opLeger: () => naLeger() });
   leger.zetGilde(gilde);
   economie.zetEters(() => leger.soldaten().length);   // soldaten eten ook
+  // 0.177.0: samen Endless: het rijk van je bondgenoot (eigenaar 3, op kaart.start[1]) met een eigen economie, bouwer en leger.
+  // Wie het bestuurt, komt later (bevelen over het net); nu alleen de spelkern. Wordt (nog) niet bewaard.
+  const bond = samen ? (() => {
+    const e2 = maakEconomie({ eigenaar: 3, startNr: 1, regels, kaart, wegvinder, eenheden, opKaart: kaartGewijzigd, opVoorraad: () => {}, opVerandering: () => {}, opMelding: () => {}, opGeveld: (vak, kant) => naGeveld(vak, kant) });
+    const b2 = maakBouwer({ eigenaar: 3, startNr: 1, kaart, wegvinder, tekenaar, eenheden, economie: e2, bouwwerken, beschikbaar: (werk) => (werk.wonder ? 'not in this mode' : ''), opVerandering: () => {} });
+    const l2 = maakLeger({ eigenaar: 3, regels, kaart, wegvinder, eenheden, economie: e2, opVerandering: () => {}, opLeger: () => {} });
+    e2.zetEters(() => l2.soldaten().length);
+    return { economie: e2, bouwer: b2, leger: l2 };
+  })() : null;
   // Het gevecht: de aanvallen van de rode heer, winnen en verliezen.
   let naStrijd = () => {};     // de cijfers in beeld bijwerken
   let naEinde = () => {};      // gewonnen of verloren
@@ -446,6 +456,12 @@ async function start() {
   // "Start over" niet terug en verlies je meteen weer ("Your king fell during attack 0").
   leger.zetKoningThuis(koningVak);
   if (!strijd.uitslag()) leger.zetKoning(koningVak);
+  if (bond) {   // 0.177.0: de koning van de bondgenoot, en zijn leger vecht mee aan jouw kant
+    strijd.zetBondgenoot(bond.leger);
+    const k2 = (kaart.start[1].y - 2) * kaart.breedte + kaart.start[1].x - 2;
+    bond.leger.zetKoningThuis(k2);
+    if (!strijd.uitslag()) bond.leger.zetKoning(k2);
+  }
   // Helden (0.127.0): je begint zonder held; je koopt er een in de heldenzaal (in level 9 is Rutger gratis).
   bewaren = true;
 
@@ -2599,6 +2615,7 @@ async function start() {
       eenheden.stap(dt);
       economie.stap();
       leger.stap();
+      if (bond) { bond.economie.stap(); bond.leger.stap(); }
       // Havenles: zolang Bartholt de haven uitlegt, staat de oorlog stil (geen klok in een les).
       if (!lesLoopt()) strijd.stap();
       if (ijs && !lesLoopt()) ijs.stap(dt);
@@ -2682,7 +2699,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { bond, stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
     tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
