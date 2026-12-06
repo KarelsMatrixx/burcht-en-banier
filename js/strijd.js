@@ -85,7 +85,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // als de laatste van hen dood is (Karels regel, eerst alleen in level 8: golven.js).
   let golfMannen = [];
   let laatstenTijd = 0;         // seconden dat er nog maar een paar over zijn (zie golfStap)
-  let vrede = golven.length === 0 && !R.geenVrede;    // gewonnen en verder gespeeld: er komt niemand meer (0.173.0: Battle-aanval: geen golven, toch geen vrede)
+  let vrede = golven.length === 0 && !R.geenVrede;    // gewonnen en verder gespeeld: er komt niemand meer (0.174.0: Battle-aanval: geen golven, toch geen vrede)
   let uitslag = null;           // 'gewonnen' of 'verloren': het spel staat stil
   let koningBeschermd = false;   // level 8: de rode koning kan nog niet vallen
   let gestaakt = false;          // level 10: het gevecht is gestaakt (Wessel op de muur); niemand beweegt nog
@@ -203,7 +203,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       return gemaakt;
     }
-    // 0.173.0 (Battle): het garnizoen uit het bouwplan van de verdediger, op vaste plekken.
+    // 0.174.0 (Battle): het garnizoen uit het bouwplan van de verdediger, op vaste plekken.
     if (Array.isArray(R.ontwerpGarnizoen)) return maakGarnizoen(R.ontwerpGarnizoen) + maakExtraGarnizoen();
     const wens = R.garnizoen;
     if (!wens) return maakExtraGarnizoen();

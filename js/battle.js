@@ -1,4 +1,4 @@
-// BATTLE, ASYNCHROON (0.173.0)
+// BATTLE, ASYNCHROON (0.174.0)
 // Je bouwt je eigen kasteel en slaat het op als bouwplan. Een ander valt het aan terwijl de bot het verdedigt;
 // jij valt het kasteel van een ander aan. Delen gaat (nog zonder server) met een deelcode die je kopieert en
 // verstuurt, bijvoorbeeld via WhatsApp. Later komen dezelfde bouwplannen op een server (claude/plan-online-battle.md).

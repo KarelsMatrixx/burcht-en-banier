@@ -1,8 +1,8 @@
-// 0.173.0: Battle asynchroon: kasteel bouwen en opslaan, deelcode, aanvallen (eigen en van een ander), winst en tijd op.
+// 0.174.0: Battle asynchroon: kasteel bouwen en opslaan, deelcode, aanvallen (eigen en van een ander), winst en tijd op.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { autoVerder } from './hulp_beeld.mjs';
 import { spawn } from 'child_process';
-const srv = spawn('python3', ['-m', 'http.server', '8173'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
+const srv = spawn('python3', ['-m', 'http.server', '8174'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, deviceScaleFactor: 2 })).newPage();
@@ -12,7 +12,7 @@ p.on('dialog', async (d) => { await d.accept(globalThis.__code || ''); });
 let ok = 0, fout = 0; const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
 const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 60000 });
 const map = process.argv[2] || '/home/claude/shots';
-await p.goto('http://localhost:8173/'); await wacht();
+await p.goto('http://localhost:8174/'); await wacht();
 await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.geschenk.0.160', '1'); localStorage.setItem('burcht-banier.schatkist', JSON.stringify({ goud: 0, diamanten: 0, bezit: [] }));
   localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] }));
   localStorage.setItem('burcht-banier.profiel', JSON.stringify({ naam: 'Karel', banier: { vorm: 'punt', verdeling: 'effen', kleur1: 'blauw', kleur2: 'goud', teken: 'toren', tekenKleur: 'goud', rand: 'goud', effect: 'geen' } })); });
@@ -101,5 +101,5 @@ globalThis.__code = 'AV1-onzin';
 await p.tap('.slag-tegel[data-veld="code"]'); await p.waitForTimeout(300);
 check('ongeldige code geweigerd', (await p.evaluate(() => JSON.parse(localStorage.getItem('burcht-banier.battle.lijst')).length)) === 1);
 check('geen fouten', fouten.length === 0, fouten.join(' | '));
-console.log(`battle173: ${ok} goed, ${fout} fout`);
+console.log(`battle174: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

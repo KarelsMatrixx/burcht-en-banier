@@ -481,7 +481,7 @@ export function maakKaart(recept) {
   //     Zonder ontwerp blijft de gespiegelde ringmuur van hierboven staan.
   //     In het ontwerp is "voor" de kant naar jou toe; ringen tellen van
   //     binnen naar buiten. Poorten: voor, achter, links, rechts.
-  const vrijVakken = [];   // 0.173.0: wat uit een vrij bouwplan (Battle) komt; van rood
+  const vrijVakken = [];   // 0.174.0: wat uit een vrij bouwplan (Battle) komt; van rood
   const ontwerp = r.kasteel || { ringen: [{ maat: RING, poorten: ['voor'] }] };
   const ringen = ontwerp.ringen.slice().sort((p, q) => p.maat - q.maat);
   // Een ring kan van het midden af staan (ring.midden: [dx, dy], bij Greyford: de keep achterin) of bastions hebben (ring.bastions): de omvang telt dat mee.
@@ -610,7 +610,7 @@ export function maakKaart(recept) {
         if (i < 0 || !DECOR[naam] || (object[i] !== OBJECT.GEEN && !kapt) || grond[i] === GROND.WATER) continue;
         object[i] = DECOR[naam];
       }
-      // 0.173.0 (Battle): een vrij bouwplan van een speler. [OBJECTNAAM, dx, dy] vanaf zijn burcht, gezien vanaf
+      // 0.174.0 (Battle): een vrij bouwplan van een speler. [OBJECTNAAM, dx, dy] vanaf zijn burcht, gezien vanaf
       // zijn eigen kant; plek() spiegelt het naar rood. De burcht zelf (3x3) blijft van de kaart.
       for (const [naam, dx, dy] of ontwerp.vrij || []) {
         const i = plek(dx, dy);
@@ -666,7 +666,7 @@ export function maakKaart(recept) {
     }
   }
 
-  for (const i of vrijVakken) eigenaar[i] = 2;   // 0.173.0: alles uit het bouwplan van de verdediger is van rood
+  for (const i of vrijVakken) eigenaar[i] = 2;   // 0.174.0: alles uit het bouwplan van de verdediger is van rood
 
   // 5a2. Havens (kaarten.json havens, level 8): een bekken met een geul naar zee, bij jou en
   //      gespiegeld bij rood. dx, dy vanaf jouw burcht; naar is de richting van de geul (zee).

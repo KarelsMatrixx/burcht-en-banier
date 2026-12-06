@@ -91,7 +91,7 @@ async function start() {
   // 0.158.0: tegen wie je speelt in Standard (data/tegenstanders.json).
   // 0.161.0: Endless: hetzelfde slagveld, maar zonder kasteel en koning van rood; golven vanaf de rand (js/endless.js).
   const endless = !!(slagveld && modus.endless);
-  // 0.173.0: Battle (asynchroon, js/battle.js): je eigen kasteel bouwen ('bouw') of dat van een ander aanvallen ('aanval').
+  // 0.174.0: Battle (asynchroon, js/battle.js): je eigen kasteel bouwen ('bouw') of dat van een ander aanvallen ('aanval').
   const battle = slagveld && modus.battle ? modus.battle : null;
   const battleOntwerp = battle === 'aanval' ? battleMod.ontwerpVan(modus.doel, null) : null;
   const tegenstander = slagveld && !endless && !battle ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
@@ -175,7 +175,7 @@ async function start() {
   if (legerStijl) { aanpassingen.legerKleur = legerStijl.kleur; if (legerStijl.effect) aanpassingen.legerEffect = legerStijl.effect; }
   // 0.169.0: jouw eigen banier (profiel) wappert op je burcht. Lukt het plaatje niet, dan het gewone blauwe vlaggetje.
   try { aanpassingen['kasteel.banier_blauw'] = { ...(aanpassingen['kasteel.banier_blauw'] || {}), eigenBanier: await profielScherm.banierBeeld(undefined, 140) }; } catch (fout) { /* gewone vlag */ }
-  // 0.173.0: bij een aanval in Battle draagt de rode burcht de banier van de verdediger.
+  // 0.174.0: bij een aanval in Battle draagt de rode burcht de banier van de verdediger.
   if (battleOntwerp && battleOntwerp.banier) {
     try {
       const beeld = await profielScherm.banierBeeld({ ...profielScherm.STANDAARD_BANIER, ...battleOntwerp.banier }, 140);
@@ -273,7 +273,7 @@ async function start() {
     };
   };
   pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (endless || battle === 'bouw' ? { geenKoning: true, zonderKasteel: true } : battle ? { lijfwacht: { soort: 'ridder', aantal: missies.battle.lijfwacht || 4 } } : standaardRood()) : null);
-  if (battle === 'bouw') pasProfielToe(regels, { begin: missies.battle.bouwBegin || {} });   // 0.173.0: een oorlogskas om je kasteel te bouwen
+  if (battle === 'bouw') pasProfielToe(regels, { begin: missies.battle.bouwBegin || {} });   // 0.174.0: een oorlogskas om je kasteel te bouwen
   if (battle) regels.strijd.golven = [];
   if (battle === 'aanval') regels.strijd.geenVrede = true;   // geen golven van rood, maar zijn koning verslaan wint wel
   if (battleOntwerp) regels.strijd.ontwerpGarnizoen = battleMod.garnizoen({ ...battleOntwerp, leger: battleOntwerp.leger.filter(([k]) => regels.soldaten[k] && !regels.soldaten[k].held) }, kaart);
@@ -1465,7 +1465,7 @@ async function start() {
         lang = `Wave ${st.golven + 1} comes in ${tijd(nog)}. Record: wave ${st.record}.`;
       }
     }
-    if (battle === 'aanval' && doel && doel.stand) {   // 0.173.0
+    if (battle === 'aanval' && doel && doel.stand) {   // 0.174.0
       const st = doel.stand();
       kort = `${st.tekst} left`;
       lang = `Attack on ${(battleOntwerp && battleOntwerp.naam) ? `${battleOntwerp.naam}'s castle` : 'this castle'}: defeat the enemy king within ${st.tekst}.`;
@@ -1537,7 +1537,7 @@ async function start() {
         });
         winkel.toonBeloning(buit);
       } else {
-        if (battle === 'aanval') {   // 0.173.0: Battle gewonnen
+        if (battle === 'aanval') {   // 0.174.0: Battle gewonnen
           let buit = null;
           if (!herladen && !buitUit) {
             const eerste = modus.doel !== 'eigen' && battleMod.markeerGewonnen(modus.doel);
@@ -1568,7 +1568,7 @@ async function start() {
     } else {
       ui.verbergVerhaal();
       const hut = strijd.hut();
-      if (battle === 'aanval') {   // 0.173.0
+      if (battle === 'aanval') {   // 0.174.0
         if (doel && doel.klaar) doel.klaar();
         const tijdOp = doel && doel.stand && doel.stand().over <= 0;
         ui.toonEinde({ open: true, titel: 'The attack failed', tekst: tijdOp ? 'Time is up: the castle still stands. Look at where the defence is strong and try another way in.' : 'Your king has fallen before the castle walls. Try again with a different plan.', verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
@@ -1605,7 +1605,7 @@ async function start() {
     bewaar();   // wat je nu hebt blijft bewaard bij deze modus
     if (nieuw.slagveld) {
       try {
-        if (nieuw.battle) {   // 0.173.0: Battle heeft eigen opslag (bouw en aanval elk een spel)
+        if (nieuw.battle) {   // 0.174.0: Battle heeft eigen opslag (bouw en aanval elk een spel)
           if (nieuwStandard) { window.localStorage.removeItem(opslagSleutel(nieuw)); if (nieuw.battle === 'aanval') window.localStorage.removeItem('burcht-banier.battle.klok'); }
           window.localStorage.setItem(battleMod.MODUS, JSON.stringify(nieuw));
         } else {
@@ -1807,7 +1807,7 @@ async function start() {
     if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
     toonBattle();
   };
-  // --- Battle, asynchroon (0.173.0, js/battle.js) ---------------------------------------------
+  // --- Battle, asynchroon (0.174.0, js/battle.js) ---------------------------------------------
   const battleBouwBewaard = () => { try { return !!window.localStorage.getItem(battleMod.BOUW); } catch (fout) { return false; } };
   const battleAanvalBewaard = () => { try { const m = JSON.parse(window.localStorage.getItem(battleMod.MODUS) || 'null'); return m && m.battle === 'aanval' && window.localStorage.getItem(battleMod.AANVAL) ? m : null; } catch (fout) { return null; } };
   const battleVeld = () => (missies.slagvelden.some((v) => v.id === missies.battle.slagveld) ? missies.battle.slagveld : missies.slagvelden[0].id);
@@ -2115,7 +2115,7 @@ async function start() {
     kaartGewijzigd,
     opSlot: (aan) => tekenaar.zetZon(aan),
   }) : null;
-  // 0.173.0: een aanval in Battle heeft een klok: na de tijd heb je verloren.
+  // 0.174.0: een aanval in Battle heeft een klok: na de tijd heb je verloren.
   if (battle === 'aanval') doel = battleMod.maakAanvalKlok({ minuten: missies.battle.minuten || 15, strijd, toonTaak: (t) => ui.toonTaak(t) });
   // Endless (0.161.0): de golven van js/endless.js doen dienst als doel.
   if (endless) {

@@ -1,3 +1,12 @@
+## 0.174.0: Battle, asynchroon (6 december 2026)
+- Battle is open (na level 3). Drie kaarten: Your castle, Attack en Share your castle. Besluit Karel: eerst asynchroon, echte 1-tegen-1 later.
+- Your castle: een slagveld zonder vijand met een oorlogskas (600 hout, 900 steen, 1500 goud, 300 voedsel). Bouw muren, torens, poorten, gebouwen en een leger en tik Save castle. Opgeslagen wordt alles van jou binnen 14 tegels van je burcht (max 260 stukken) en je soldaten daar (max 60, geen helden of belegering) als garnizoen.
+- Attack: kies een kasteel (je eigen om te oefenen, of dat van een ander) en neem het in binnen 15 minuten. Rood is het bouwplan gespiegeld, met het garnizoen, een koning met 4 lijfwachten en de banier van de verdediger. Rood bouwt en valt niet aan. Winst: 150 Crowns, de eerste keer per kasteel ook 3 diamanten; je eigen kasteel geeft niets.
+- Share your castle: een deelcode (AV1-..., ongeveer 1000 tekens) via delen of het klembord, bijvoorbeeld voor WhatsApp. Enter a code in Attack voegt het kasteel toe. Codes van anderen worden altijd gecontroleerd (alleen toegestane gebouwen, soldaten en afstanden).
+- Techniek: js/battle.js (nieuw), data/battle.json, kaart.js vrij bouwplan (ontwerp.vrij, eigenaar 2), strijd.js regels ontwerpGarnizoen en geenVrede, eigen opslag per Battle-modus.
+- Nog niet: server en willekeurige tegenstanders; je weet niet wie jouw kasteel aanviel. Boogschutters van het garnizoen staan naast de muur, niet erop. Alle getallen zijn schattingen van Claude.
+- Test: battle174 (18).
+
 ## 0.173.0: zoveel helden als je wilt (6 december 2026)
 - De regel een held per spel is weg. In de Hall of Heroes koop je elke held die je kunt betalen, iedere held een keer.
 - Sneuvelt een held, dan komt hij na 3 minuten terug; elke held heeft zijn eigen klok.
