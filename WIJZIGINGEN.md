@@ -1,3 +1,10 @@
+## 0.176.0: live 1v1 en samen Endless, stap A1 en A2: meer koninkrijken in de spelkern (6 december 2026)
+- Voorbereiding (plan: claude/plan-live-1v1-coop.md). Voor de speler verandert er niets.
+- economie, leger en bouwer hebben een eigenaar (standaard 1 = jij); een tweede koninkrijk kan een eigen exemplaar krijgen.
+- strijd kent bondgenoten: strijd.zetBondgenoot(leger). Hun soldaten (eigenaar 3) vechten mee, worden aangevallen en sneuvelen in hun eigen leger. Zonder bondgenoot werkt alles als voorheen.
+- Wegvinden: muren en poorten van eigenaar 3 zijn ook van team 0 (je loopt door de poort van je bondgenoot).
+- Test: bondgenoot176 (5). Regressie groen; endless161 heeft de bekende wisselende controle bovenin, veldheer38 de bekende fout.
+
 ## 0.175.0: Hugo's tunnel met begin en eind (6 december 2026)
 - Hugo's ability Tunnel: druk op de knop, tik het begin aan en daarna het eind, hoogstens 15 vakjes verder. Nog eens op de knop: stoppen.
 - De tunnel loopt recht onder alles door (muren, gebouwen, water) en is 1:30 open, alleen voor jouw soldaten. Hugo hoeft niet meer naast een muur te staan en graaft niet meer 15 seconden.

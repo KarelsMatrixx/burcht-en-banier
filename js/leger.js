@@ -14,7 +14,6 @@ import { CONFIG } from './config.js';
 import { SOORT } from './eenheden.js';
 import { OBJECT } from './kaart.js';
 import { HOOG } from './wegvinden.js';
-import { SPELER as EIGENAAR_SPELER } from './bouwen.js';
 // 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
 const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
@@ -22,7 +21,7 @@ const TEAM = 0;   // de speler
 
 // opVerandering(): tijd om te bewaren. opLeger(): het leger of de keuze is
 // veranderd, de knoppen in beeld moeten mee.
-export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVerandering, opLeger }) {
+export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvinder, eenheden, economie, opVerandering, opLeger }) {
   const B = kaart.breedte;
   const H = kaart.hoogte;
   const N = B * H;
@@ -117,6 +116,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     const def = soorten[sleutel];
     const e = eenheden.maakWerker(vak, TEAM, SOORT[def.soort], def.snelheid);
     e.soldaat = { sleutel, doel: -1, wacht: 0, pogingen: 0 };
+    if (EIGENAAR_SPELER !== 1) e.eigenaar = EIGENAAR_SPELER;   // 0.176.0: soldaat van een bondgenoot
     e.gekozen = false;
     e.lagen = !def.nietKlimmen;
     e.opMuur = opMuur;
@@ -751,6 +751,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   return {
+    eigenaar: EIGENAAR_SPELER,
     gekozenHoog: () => gekozen().some(isHoog),
     soorten, zetGilde(g) { gilde = g; }, get max() { return legerMax(); }, waaromNiet, leidOp, held, helden, heldenStand, zetHeldStand, plekkenVan, boerenVan, aantalVan,
     vergeetHeld: () => gekocht.clear(),   // alleen voor tests

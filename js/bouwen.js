@@ -33,7 +33,7 @@ export async function laadBouwwerken() {
 
 // opVerandering wordt aangeroepen na elke keer bouwen of slopen, zodat
 // het kasteel bewaard kan worden.
-export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0, beschikbaar = null }) {
+export function maakBouwer({ eigenaar: SPELER = 1, kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0, beschikbaar = null }) {
   const B = kaart.breedte;
 
   // Bij elke soort op de kaart het bouwwerk uit bouwwerken.json.

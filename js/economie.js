@@ -46,7 +46,7 @@ export async function laadEconomie() {
 // opKaart(vakken): de kaart is veranderd (er is een boom om).
 // opVoorraad(): de voorraad is veranderd. opVerandering(): tijd om te bewaren.
 // opMelding(tekst): iets dat de speler moet weten.
-export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVoorraad, opVerandering, opMelding, opGeveld = () => {} }) {
+export function maakEconomie({ eigenaar = 1, startNr = 0, regels, kaart, wegvinder, eenheden, opKaart, opVoorraad, opVerandering, opMelding, opGeveld = () => {} }) {
   const B = kaart.breedte;
   const H = kaart.hoogte;
   const stappenPerSeconde = CONFIG.spel.stappenPerSeconde;
@@ -170,7 +170,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
   const afleverplek = new Uint8Array(B * H);
   const isBurcht = (soort) => soort === OBJECT.BURCHT || soort === OBJECT.BANIER_BLAUW;
   {
-    const s = kaart.start[TEAM];
+    const s = kaart.start[startNr];
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const x = s.x + dx;
@@ -201,7 +201,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
     afleverplek.set(afleverBurcht);
     kamers = 0;
     for (let vak = 0; vak < B * H; vak++) {
-      if (kaart.object[vak] !== OBJECT.VOORRAADKAMER || kaart.eigenaar[vak] !== TEAM + 1) continue;
+      if (kaart.object[vak] !== OBJECT.VOORRAADKAMER || kaart.eigenaar[vak] !== eigenaar) continue;
       kamers++;
       const x = vak % B;
       const y = (vak - x) / B;
@@ -312,7 +312,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
       const vak = pleinVakken[(begin + k) % pleinVakken.length];
       if (isVrijVak(vak)) return vak;
     }
-    const s = kaart.start[TEAM];
+    const s = kaart.start[startNr];
     return vrijBij(s.y * B + s.x, 8);
   }
 
@@ -332,7 +332,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
   }
 
   function nieuweLoper(vak) {
-    const e = eenheden.maakWerker(vak >= 0 ? vak : kaart.start[TEAM].y * B + kaart.start[TEAM].x, TEAM, SOORT.BOER, volkRegels.loperSnelheid);
+    const e = eenheden.maakWerker(vak >= 0 ? vak : kaart.start[startNr].y * B + kaart.start[startNr].x, TEAM, SOORT.BOER, volkRegels.loperSnelheid);
     e.wijkt = true;
     e.loper = { wacht: stappen(0.5 + gok() * 4) };
     lopers.push(e);
@@ -381,7 +381,7 @@ export function maakEconomie({ regels, kaart, wegvinder, eenheden, opKaart, opVo
       return;
     }
     e.loper.wacht = stappen(2 + gok() * 5);
-    const s = kaart.start[TEAM];
+    const s = kaart.start[startNr];
     const x = s.x + Math.round((gok() * 2 - 1) * PLEIN);
     const y = s.y + Math.round((gok() * 2 - 1) * PLEIN);
     if (wegvinder.isVrij(x, y, TEAM)) loopNaar(e, hier, y * B + x);

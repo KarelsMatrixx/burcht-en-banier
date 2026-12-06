@@ -120,7 +120,8 @@ export function maakWegvinder(kaart) {
       const stapel = [];
       for (let i = 0; i < N; i++) {
         const soort = kaart.object[i];
-        const eigen = kaart.eigenaar[i] === team + 1;
+        // 0.176.0: eigenaar 3 is een bondgenoot van de speler (samen Endless): zijn muren en poorten zijn ook van team 0.
+        const eigen = kaart.eigenaar[i] === team + 1 || (team === 0 && kaart.eigenaar[i] === 3);
         // Het hoofdkasteel kun je ook op: elke tegel van de burcht is een trap (maximaal 5 man, zie leger.js).
         const ix = i % B;
         const iy = (i - ix) / B;
