@@ -1,0 +1,8 @@
+{
+  "_uitleg": "Battle, asynchroon (0.174.0, js/battle.js). slagveld = waar je je kasteel bouwt en waar aanvallen plaatsvinden. bouwBegin = je voorraad bij het bouwen van je kasteel. minuten = tijd voor een aanval. beloning = Crowns bij een gewonnen aanval; eersteKeer = extra diamanten de eerste keer dat je een kasteel van een ander verslaat. lijfwacht = soldaten rond de koning van de verdediger. Alle getallen zijn schattingen van Claude.",
+  "slagveld": "midlands",
+  "bouwBegin": { "hout": 600, "steen": 900, "goud": 1500, "voedsel": 300 },
+  "minuten": 15,
+  "lijfwacht": 4,
+  "beloning": { "goud": 150, "eersteKeer": { "diamanten": 3 } }
+}

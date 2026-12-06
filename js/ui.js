@@ -775,7 +775,7 @@ export function maakUi() {
         t.dataset.veld = v.id;
         const ruit = document.createElement('div');
         ruit.className = 'slag-ruit';
-        if (v.willekeurig) { ruit.classList.add('willekeurig'); ruit.textContent = '?'; }
+        if (v.willekeurig) { ruit.classList.add('willekeurig'); ruit.textContent = v.symbool || '?'; }
         else v.teken().then((c) => { c.className = 'slag-mini'; ruit.appendChild(c); }).catch(() => {});
         const naam = document.createElement('span');
         naam.className = 'slag-naam';

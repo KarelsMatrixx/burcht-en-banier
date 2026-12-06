@@ -2191,3 +2191,8 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .inv-naam { color: #f7ecd0; }
 .inv-waarom { font: italic 10px/1.15 Georgia, serif; color: #e9c46a; }
 .winkel-banier { display: flex; justify-content: center; min-height: 120px; }
+
+/* 0.174.0: Battle, je kasteel opslaan (alleen als je je kasteel bouwt). */
+#battle-opslaan { position: fixed; z-index: 30; top: calc(max(10px, var(--sa-top)) + 64px); right: calc(max(12px, var(--sa-right)) + 4px); min-height: 42px; padding: 0 16px; font-size: 15px;
+  color: #2a1706; text-shadow: none; background: linear-gradient(180deg, #f3d37a, #c99a3a); border: 2px solid #fff0b8; border-radius: 21px; box-shadow: 0 3px 6px #0009; }
+.slag-ruit.willekeurig { font-size: 30px; }

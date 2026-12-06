@@ -85,7 +85,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // als de laatste van hen dood is (Karels regel, eerst alleen in level 8: golven.js).
   let golfMannen = [];
   let laatstenTijd = 0;         // seconden dat er nog maar een paar over zijn (zie golfStap)
-  let vrede = golven.length === 0;    // gewonnen en verder gespeeld: er komt niemand meer
+  let vrede = golven.length === 0 && !R.geenVrede;    // gewonnen en verder gespeeld: er komt niemand meer (0.174.0: Battle-aanval: geen golven, toch geen vrede)
   let uitslag = null;           // 'gewonnen' of 'verloren': het spel staat stil
   let koningBeschermd = false;   // level 8: de rode koning kan nog niet vallen
   let gestaakt = false;          // level 10: het gevecht is gestaakt (Wessel op de muur); niemand beweegt nog
@@ -203,6 +203,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       return gemaakt;
     }
+    // 0.174.0 (Battle): het garnizoen uit het bouwplan van de verdediger, op vaste plekken.
+    if (Array.isArray(R.ontwerpGarnizoen)) return maakGarnizoen(R.ontwerpGarnizoen) + maakExtraGarnizoen();
     const wens = R.garnizoen;
     if (!wens) return maakExtraGarnizoen();
     const sleutels = [];
@@ -4232,7 +4234,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (Number.isFinite(s.klok) && s.klok > 0) klok = Math.min(stappen(s.klok), stappen(Math.max(R.eersteGolf, R.tussenGolven)));
     if (heer) heer.zet(s.heer);
     if (Number.isFinite(s.burcht)) burcht.leven = klem(Math.round(s.burcht), 0, burcht.max);
-    vrede = golven.length === 0 || s.vrede === 1 || s.vrede === true;
+    vrede = (golven.length === 0 && !R.geenVrede) || s.vrede === 1 || s.vrede === true;
     if (Array.isArray(s.schade)) {
       for (const regel of s.schade) {
         if (!Array.isArray(regel)) continue;
@@ -4340,7 +4342,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       opKaart(new Set());
     }
     zetWachters(null);
-    vrede = golven.length === 0;
+    vrede = golven.length === 0 && !R.geenVrede;
     uitslag = null;
     balkenBij();
     opStand();

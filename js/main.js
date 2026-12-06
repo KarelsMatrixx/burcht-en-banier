@@ -38,6 +38,7 @@ import { maakBouwLes } from './bouwles.js';
 import { maakHeldenLes } from './heldenles.js';
 import { maakGolven } from './golven.js';
 import { maakEndless } from './endless.js';
+import * as battleMod from './battle.js';
 import { maakZeeleven } from './zeeleven.js';
 import { maakHeerRoep } from './heerroep.js';
 import { maakFiguranten } from './figuranten.js';
@@ -53,7 +54,7 @@ import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
 import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
-import { beloonLevel, beloonStandard, heeft as inKist, gekozen as gekozenUit } from './schatkist.js';
+import { beloonLevel, beloonStandard, heeft as inKist, gekozen as gekozenUit, geef as geefSchat } from './schatkist.js';
 import * as winkel from './winkel.js';
 import * as profielScherm from './profiel.js';
 import { standardGewonnen } from './schatkist.js';
@@ -90,7 +91,10 @@ async function start() {
   // 0.158.0: tegen wie je speelt in Standard (data/tegenstanders.json).
   // 0.161.0: Endless: hetzelfde slagveld, maar zonder kasteel en koning van rood; golven vanaf de rand (js/endless.js).
   const endless = !!(slagveld && modus.endless);
-  const tegenstander = slagveld && !endless ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
+  // 0.174.0: Battle (asynchroon, js/battle.js): je eigen kasteel bouwen ('bouw') of dat van een ander aanvallen ('aanval').
+  const battle = slagveld && modus.battle ? modus.battle : null;
+  const battleOntwerp = battle === 'aanval' ? battleMod.ontwerpVan(modus.doel, null) : null;
+  const tegenstander = slagveld && !endless && !battle ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
   const tegenKoning = tegenstander && tegenstander.koning != null ? ((missies.campagne.find((c) => c.id === tegenstander.koning) || {}).rood || {}).koning || null : null;
 
   // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
@@ -116,7 +120,7 @@ async function start() {
     // 0.159.1: het beeld hoort bij de held tegen wie je speelt; zonder lint en tekst (Karel).
     const geladen = new Promise((ok) => { meldGeladen = ok; });
     vroegBeeld = ui.toonVerhaalbeeld({
-      beeld: (tegenstander && tegenstander.beeld) || (endless && missies.endless.beelden && missies.endless.beelden.length ? missies.endless.beelden[Math.floor(Math.random() * missies.endless.beelden.length)] : 'beelden/verhaal/level10.webp'), reserve: 'beelden/verhaal/level10.webp',
+      beeld: (tegenstander && tegenstander.beeld) || ((endless || battle) && missies.endless.beelden && missies.endless.beelden.length ? missies.endless.beelden[Math.floor(Math.random() * missies.endless.beelden.length)] : 'beelden/verhaal/level10.webp'), reserve: 'beelden/verhaal/level10.webp',
       seconden: 10, wachtOp: geladen, vanzelf: true, zonderLint: true,
     });
     const dek = document.getElementById('laden');
@@ -126,7 +130,7 @@ async function start() {
 
   // Het kasteel van rood: in de campagne het ontwerp van het level (stap 33).
   const { kastelen, materialen } = await laadKastelen();
-  const ontwerp = missie && missie.kasteel ? kastelen[missie.kasteel] : null;
+  const ontwerp = missie && missie.kasteel ? kastelen[missie.kasteel] : battleOntwerp ? battleMod.kasteelRecept(battleOntwerp) : null;
 
   if (missie && missie.kasteel && !ontwerp) throw new Error(`campagne.json: level ${missie.id} kent geen kasteel ${missie.kasteel}`);
   // Het materiaal van dat kasteel: eigen plaatjes voor muur, torens, poort en burcht van rood.
@@ -171,6 +175,14 @@ async function start() {
   if (legerStijl) { aanpassingen.legerKleur = legerStijl.kleur; if (legerStijl.effect) aanpassingen.legerEffect = legerStijl.effect; }
   // 0.169.0: jouw eigen banier (profiel) wappert op je burcht. Lukt het plaatje niet, dan het gewone blauwe vlaggetje.
   try { aanpassingen['kasteel.banier_blauw'] = { ...(aanpassingen['kasteel.banier_blauw'] || {}), eigenBanier: await profielScherm.banierBeeld(undefined, 140) }; } catch (fout) { /* gewone vlag */ }
+  // 0.174.0: bij een aanval in Battle draagt de rode burcht de banier van de verdediger.
+  if (battleOntwerp && battleOntwerp.banier) {
+    try {
+      const beeld = await profielScherm.banierBeeld({ ...profielScherm.STANDAARD_BANIER, ...battleOntwerp.banier }, 140);
+      aanpassingen['kasteel.banier_rood'] = { ...(aanpassingen['kasteel.banier_rood'] || {}), eigenBanier: beeld };
+      if (roodKasteel['rood.banier_rood']) roodKasteel['rood.banier_rood'] = { ...roodKasteel['rood.banier_rood'], eigenBanier: beeld };
+    } catch (fout) { /* gewone rode vlag */ }
+  }
   const assets = await laadAssets(aanpassingen, roodKasteel);
   assets.meldingen.forEach((tekst) => ui.toonMelding(tekst, { soort: 'uitleg' }));
   // In de campagne heb je alleen wat het verhaal al heeft vrijgegeven.
@@ -184,7 +196,7 @@ async function start() {
   const wonderDicht = (w) => (w.wonder.winkel ? (inKist(`wonder:${w.sleutel}`) ? '' : 'buy it in the Store first') : gildeMag(w.sleutel) ? '' : 'win level 10 first');
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (endless ? { zonderRood: true } : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (endless || battle === 'bouw' ? { zonderRood: true } : battle ? {} : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -246,7 +258,7 @@ async function start() {
   const regels = await laadEconomie();
   // Vrij spel of een missie: de regels van die modus over de gewone regels heen.
   // 0.157.0: in Standard is rood een bot met een lijfwacht rond zijn koning (zonder muren is hij anders in het begin te makkelijk).
-  const botCfg = slagveld && !endless ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
+  const botCfg = slagveld && !endless && !battle ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
   // De tegenstander (0.158.0) legt zijn eigen stijl over het slagveld heen: sterkte en tempo vermenigvuldigen.
   const standaardRood = () => {
     const v = slagveld.rood || {}, t = (tegenstander && tegenstander.rood) || {};
@@ -260,7 +272,11 @@ async function start() {
       ...(tegenstander && tegenstander.held ? { helden: [tegenstander.held], ringGarnizoen: [] } : {}),
     };
   };
-  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (endless ? { geenKoning: true, zonderKasteel: true } : standaardRood()) : null);
+  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (endless || battle === 'bouw' ? { geenKoning: true, zonderKasteel: true } : battle ? { lijfwacht: { soort: 'ridder', aantal: missies.battle.lijfwacht || 4 } } : standaardRood()) : null);
+  if (battle === 'bouw') pasProfielToe(regels, { begin: missies.battle.bouwBegin || {} });   // 0.174.0: een oorlogskas om je kasteel te bouwen
+  if (battle) regels.strijd.golven = [];
+  if (battle === 'aanval') regels.strijd.geenVrede = true;   // geen golven van rood, maar zijn koning verslaan wint wel
+  if (battleOntwerp) regels.strijd.ontwerpGarnizoen = battleMod.garnizoen({ ...battleOntwerp, leger: battleOntwerp.leger.filter(([k]) => regels.soldaten[k] && !regels.soldaten[k].held) }, kaart);
   if (endless) regels.strijd.golven = [];   // Endless: de golven komen uit js/endless.js, niet uit de strijd zelf   // 0.156.0: latere slagvelden hebben een sterker rood
   if (!missie && tegenstander) regels.strijd.roodHelden = true;   // 0.165.0: in Standard gebruiken de helden van rood hun aura en ability (campagne blijft zoals het was)
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
@@ -379,7 +395,7 @@ async function start() {
   if (veld) strijd.koppelVeld(veld);
   // De rode heer: eigen voorraad, eigen werken, beslist zelf wanneer hij aanvalt.
   // In de proloog is er nog geen rode heer met een eigen economie.
-  const rood = (missie && missie.proloog) || endless ? null : maakRood({
+  const rood = (missie && missie.proloog) || endless || battle ? null : maakRood({
     regels, kaart, bouwwerken, leger, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
@@ -1449,6 +1465,14 @@ async function start() {
         lang = `Wave ${st.golven + 1} comes in ${tijd(nog)}. Record: wave ${st.record}.`;
       }
     }
+    if (battle === 'aanval' && doel && doel.stand) {   // 0.174.0
+      const st = doel.stand();
+      kort = `${st.tekst} left`;
+      lang = `Attack on ${(battleOntwerp && battleOntwerp.naam) ? `${battleOntwerp.naam}'s castle` : 'this castle'}: defeat the enemy king within ${st.tekst}.`;
+    } else if (battle === 'bouw') {
+      kort = 'Build your castle';
+      lang = 'No enemy here. Build walls, towers and an army, then tap Save castle. Others will attack it while the computer defends it.';
+    }
     lang += ` Keep: ${s.burcht} of ${s.burchtMax}.`;
     if (!s.vrede && !regels.strijd.proloog) lang += ' Defeating the red king wins the level.';
     ui.toonStrijd({ kort, lang: lang.trim(), slecht: (missie && missie.doel && missie.doel.soort === 'golven') || endless ? !!(doel && doel.stand && doel.stand().golfBezig) : s.vijanden > 0 });
@@ -1513,6 +1537,22 @@ async function start() {
         });
         winkel.toonBeloning(buit);
       } else {
+        if (battle === 'aanval') {   // 0.174.0: Battle gewonnen
+          let buit = null;
+          if (!herladen && !buitUit) {
+            const eerste = modus.doel !== 'eigen' && battleMod.markeerGewonnen(modus.doel);
+            const b = missies.battle.beloning || {};
+            buit = { goud: modus.doel === 'eigen' ? 0 : b.goud || 0, diamanten: eerste ? ((b.eersteKeer || {}).diamanten || 0) : 0, eerste, campagneUit: false };
+            geefSchat({ goud: buit.goud, diamanten: buit.diamanten });
+            buitUit = true; bewaar();
+            if (!buit.goud && !buit.diamanten) buit = null;
+          }
+          if (doel && doel.klaar) doel.klaar();
+          ui.toonEinde({ open: true, titel: battleOntwerp && battleOntwerp.naam ? `${battleOntwerp.naam}'s castle has fallen!` : 'The castle has fallen!',
+            tekst: modus.doel === 'eigen' ? 'You took your own castle. Good practice: now you know where it is weak.' : `The enemy king is defeated, with ${doel && doel.stand ? doel.stand().tekst : ''} to spare.`, verder: false });
+          winkel.toonBeloning(buit);
+          return;
+        }
         // 0.156.0: Standard: dit slagveld telt als gewonnen; het volgende in de reeks gaat open.
         const nieuwWon = slagveld && !herladen ? veldGewonnen(slagveld.id) : false;
         // 0.162.0: Crowns (en de eerste keer diamanten) voor de Store; niet opnieuw na herladen.
@@ -1528,7 +1568,11 @@ async function start() {
     } else {
       ui.verbergVerhaal();
       const hut = strijd.hut();
-      if (endless && doel && doel.stand) {
+      if (battle === 'aanval') {   // 0.174.0
+        if (doel && doel.klaar) doel.klaar();
+        const tijdOp = doel && doel.stand && doel.stand().over <= 0;
+        ui.toonEinde({ open: true, titel: 'The attack failed', tekst: tijdOp ? 'Time is up: the castle still stands. Look at where the defence is strong and try another way in.' : 'Your king has fallen before the castle walls. Try again with a different plan.', verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
+      } else if (endless && doel && doel.stand) {
         const st = doel.stand();
         const w = st.verslagen;
         ui.toonEinde({ open: true, titel: 'Your king has fallen', tekst: `You beat ${w} ${w === 1 ? 'wave' : 'waves'} on ${slagveld.naam}. Your record here: wave ${Math.max(st.record, w)}.${st.goud || st.diamanten ? ` You earned ${st.goud} Crowns${st.diamanten ? ` and ${st.diamanten} ${st.diamanten === 1 ? 'diamond' : 'diamonds'}` : ''} for the Store.` : ''} Start again and go further.`, verloren: true, portret: { naam: 'King Karel', portret: 'karel_rouw' } });
@@ -1546,7 +1590,7 @@ async function start() {
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
   // --- Het menu: de campagne en Modes (0.149.0: vrij spel heet nu Standard, onder Modes) ----
-  const modusNaam = missie ? missie.titel : endless ? `Endless: ${slagveld.naam}` : `Standard: ${tegenstander ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
+  const modusNaam = missie ? missie.titel : battle === 'bouw' ? 'Battle: your castle' : battle === 'aanval' ? `Battle: attack on ${(battleOntwerp && battleOntwerp.naam) || 'a castle'}` : endless ? `Endless: ${slagveld.naam}` : `Standard: ${tegenstander ? `${tegenstander.naam}, ` : ''}${slagveld ? `${slagveld.naam}, ` : ''}${missies.profielen[modus.profiel].naam}`;
   document.getElementById('versie').textContent += ` · ${missie ? 'mission ' + missie.id : missies.profielen[modus.profiel].naam.toLowerCase()}`;
   const gewonnenNu = () => voortgang();   // elke keer opnieuw lezen: na een winst in dit level moet het volgende level meteen open zijn
   // sleutel = 'missie:N' of 'vrij:profiel'; of een modus-object (Standard: { soort: 'vrij', profiel, slagveld }).
@@ -1561,8 +1605,13 @@ async function start() {
     bewaar();   // wat je nu hebt blijft bewaard bij deze modus
     if (nieuw.slagveld) {
       try {
+        if (nieuw.battle) {   // 0.174.0: Battle heeft eigen opslag (bouw en aanval elk een spel)
+          if (nieuwStandard) { window.localStorage.removeItem(opslagSleutel(nieuw)); if (nieuw.battle === 'aanval') window.localStorage.removeItem('burcht-banier.battle.klok'); }
+          window.localStorage.setItem(battleMod.MODUS, JSON.stringify(nieuw));
+        } else {
         if (nieuwStandard) { window.localStorage.removeItem(nieuw.endless ? ENDLESS : STANDARD); if (nieuw.endless) window.localStorage.removeItem('burcht-banier.endless.stand'); }
         window.localStorage.setItem(nieuw.endless ? ENDLESS_MODUS : STANDARD_MODUS, JSON.stringify(nieuw));
+        }
       } catch (fout) { /* dan gewoon verder */ }
     }
     // 0.159.0: Standard ook een laadscherm
@@ -1756,8 +1805,124 @@ async function start() {
   let keuzeTerugNaar = toonTitel;
   const tikBattle = () => {
     if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
-    ui.toonTitelMelding('Battle is being built: online play against other players. It will arrive soon.');
+    toonBattle();
   };
+  // --- Battle, asynchroon (0.174.0, js/battle.js) ---------------------------------------------
+  const battleBouwBewaard = () => { try { return !!window.localStorage.getItem(battleMod.BOUW); } catch (fout) { return false; } };
+  const battleAanvalBewaard = () => { try { const m = JSON.parse(window.localStorage.getItem(battleMod.MODUS) || 'null'); return m && m.battle === 'aanval' && window.localStorage.getItem(battleMod.AANVAL) ? m : null; } catch (fout) { return null; } };
+  const battleVeld = () => (missies.slagvelden.some((v) => v.id === missies.battle.slagveld) ? missies.battle.slagveld : missies.slagvelden[0].id);
+  // Een klein plattegrondje van een bouwplan voor de tegels in het menu.
+  const miniPlan = (o) => {
+    const c = document.createElement('canvas');
+    c.width = 120; c.height = 72;
+    const ctx = c.getContext('2d');
+    const KLEUR = { MUUR: '#cfc4ad', POORT: '#8a5a2b', WACHTTOREN: '#e8dcc0', TOREN: '#e8dcc0', MOORDGATENTOREN: '#b9ad94' };
+    ctx.translate(60, 36); ctx.scale(1, 0.5); ctx.rotate(Math.PI / 4);
+    const ver = Math.max(4, ...o.stukken.map((q) => Math.max(Math.abs(q[1]), Math.abs(q[2])))) + 1;
+    const t = 44 / ver;
+    ctx.fillStyle = 'rgba(80,110,60,0.55)'; ctx.fillRect(-ver * t, -ver * t, 2 * ver * t, 2 * ver * t);
+    for (const [n, dx, dy] of o.stukken) { ctx.fillStyle = KLEUR[n] || '#9a7a4a'; ctx.fillRect(dx * t - t / 2, dy * t - t / 2, t, t); }
+    ctx.fillStyle = '#2f5fc4'; ctx.fillRect(-1.5 * t, -1.5 * t, 3 * t, 3 * t);
+    ctx.fillStyle = '#c23a2e';
+    for (const [, dx, dy] of o.leger) ctx.fillRect(dx * t - 1.5, dy * t - 1.5, 3, 3);
+    return Promise.resolve(c);
+  };
+  const deelKasteel = async () => {
+    const eigen = battleMod.eigen();
+    if (!eigen) { geluid.speel('ui_denied'); ui.toonTitelMelding('Build your castle and tap Save castle first.'); return; }
+    const code = battleMod.naarCode(eigen);
+    const tekst = `Attack my castle in Aldervale! In Battle, tap Attack, then Enter a code, and paste: ${code}`;
+    try { if (navigator.share) { await navigator.share({ text: tekst }); return; } } catch (fout) { /* geannuleerd: dan kopiëren */ }
+    try { await navigator.clipboard.writeText(code); ui.toonTitelMelding('Your castle code is copied. Paste it in a message to a friend.'); return; } catch (fout) { /* geen klembord */ }
+    window.prompt('Copy your castle code:', code);
+  };
+  const voerCodeIn = () => {
+    const c = window.prompt('Paste the castle code you received:');
+    if (c === null) return null;
+    const o = battleMod.uitCode(c, regels.soldaten);
+    if (!o || !o.stukken.length) { geluid.speel('ui_denied'); ui.toonTitelMelding('That is not a valid castle code.'); return null; }
+    const code = battleMod.voegToe(o);
+    geluid.speel('unit_unlocked');
+    return code;
+  };
+  let keuzeKasteel = 'eigen';
+  const toonAanval = () => {
+    titelOpen = true;
+    keuzeTerugNaar = toonBattle;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    const eigen = battleMod.eigen();
+    const lijst = battleMod.lijst();
+    if (keuzeKasteel === 'eigen' && !eigen && lijst.length) keuzeKasteel = lijst[0].code;
+    const bewaard = battleAanvalBewaard();
+    const naamVan = (code) => (code === 'eigen' ? 'your own castle' : `${((lijst.find((x) => x.code === code) || {}).ontwerp || {}).naam || 'a player'}'s castle`);
+    ui.toonSlagveldKeuze({
+      kop: 'Attack',
+      velden: [
+        ...(eigen ? [{ id: 'eigen', naam: 'Your own castle', teken: () => miniPlan(eigen), record: 'Practice, no Crowns' }] : []),
+        ...lijst.map((x) => ({ id: x.code, naam: `${x.ontwerp.naam || 'A player'}'s castle`, teken: () => miniPlan(x.ontwerp), gewonnen: x.gewonnen, record: (() => { const t = battleMod.telling(x.ontwerp); return `${t.muren} walls, ${t.torens} towers, ${t.soldaten} men`; })() })),
+        { id: 'code', naam: 'Enter a code', willekeurig: true, symbool: '+' },
+      ],
+      moeilijk: [], tegenstanders: [], startTekst: 'Attack',
+      veld: keuzeKasteel, moeilijkheid: 'normaal',
+      verder: bewaard ? `Continue: attack on ${naamVan(bewaard.doel)}` : null,
+      opKies: (veld) => {
+        if (veld === 'code') { const code = voerCodeIn(); if (code) { keuzeKasteel = code; toonAanval(); } return; }
+        keuzeKasteel = veld;
+      },
+      opStart: () => {
+        if (keuzeKasteel === 'code' || !battleMod.ontwerpVan(keuzeKasteel, regels.soldaten)) { geluid.speel('ui_denied'); ui.toonTitelMelding('Choose a castle first, or enter a code.'); return; }
+        kiesModus({ soort: 'vrij', profiel: 'normaal', slagveld: battleVeld(), battle: 'aanval', doel: keuzeKasteel }, { nieuwStandard: true });
+      },
+      opVerder: () => {
+        const b = battleAanvalBewaard();
+        if (!b) return;
+        if (battle === 'aanval' && modus.doel === b.doel) { sluitTitel(); return; }
+        kiesModus(b);
+      },
+    });
+  };
+  const toonBattle = () => {
+    titelOpen = true;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    keuzeTerugNaar = toonTitel;
+    const eigen = battleMod.eigen();
+    const t = eigen ? battleMod.telling(eigen) : null;
+    ui.toonKeuze({
+      kop: 'Battle',
+      kaarten: [
+        { id: 'bouw', naam: 'Your castle', sub: 'Build your castle and save it. Others attack it while the computer defends it.', beeld: 'beelden/verhaal/level06.webp',
+          stand: t ? `Saved: ${t.muren} walls, ${t.torens} towers, ${t.soldaten} men` : battleBouwBewaard() ? 'Being built' : '' },
+        { id: 'aanval', naam: 'Attack', sub: 'Storm the castle of another player. Enter their castle code, or practise on your own.', beeld: 'beelden/verhaal/level08.webp',
+          stand: battleAanvalBewaard() ? 'Attack in progress' : '' },
+        { id: 'deel', naam: 'Share your castle', sub: eigen ? 'Send your castle code to a friend so they can attack it.' : 'Save your castle first.', beeld: 'beelden/verhaal/level02.webp', slot: !eigen },
+      ],
+      tekst: 'Online opponents and matchmaking come later. For now you share castles with a code.',
+      opKies: (id) => {
+        if (id === 'aanval') { toonAanval(); return; }
+        if (id === 'deel') { deelKasteel(); return; }
+        if (battle === 'bouw') { sluitTitel(); return; }   // je bent er al mee bezig
+        kiesModus({ soort: 'vrij', profiel: 'normaal', slagveld: battleVeld(), battle: 'bouw' }, { nieuwStandard: !battleBouwBewaard() });
+      },
+    });
+  };
+  // In het spel: je kasteel opslaan (alleen als je het bouwt).
+  if (battle === 'bouw') {
+    const knop = document.createElement('button');
+    knop.type = 'button';
+    knop.id = 'battle-opslaan';
+    knop.textContent = 'Save castle';
+    knop.addEventListener('click', () => {
+      const p = profielScherm.profiel();
+      const o = battleMod.legVast({ kaart, leger, soorten: regels.soldaten, naam: p.naam, banier: p.banier });
+      if (!o || !o.stukken.length) { geluid.speel('ui_denied'); ui.toonMelding('Build some walls or towers first: there is nothing to save yet.', { soort: 'uitleg', toon: true }); return; }
+      battleMod.zetEigen(o);
+      bewaar();
+      geluid.speel('unit_unlocked');
+      const tl = battleMod.telling(o);
+      ui.toonMelding(`Castle saved: ${tl.muren} walls, ${tl.torens} towers, ${tl.poorten} gates, ${tl.gebouwen} buildings and ${tl.soldaten} soldiers. Share it from the Battle menu.`, { soort: 'uitleg', toon: true });
+    });
+    document.body.append(knop);
+  }
   const tikModes = () => {   // 0.158.0: Modes pas na level 3, net als Battle
     if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Modes.'); return; }
     toonModes();
@@ -1950,6 +2115,8 @@ async function start() {
     kaartGewijzigd,
     opSlot: (aan) => tekenaar.zetZon(aan),
   }) : null;
+  // 0.174.0: een aanval in Battle heeft een klok: na de tijd heb je verloren.
+  if (battle === 'aanval') doel = battleMod.maakAanvalKlok({ minuten: missies.battle.minuten || 15, strijd, toonTaak: (t) => ui.toonTaak(t) });
   // Endless (0.161.0): de golven van js/endless.js doen dienst als doel.
   if (endless) {
     doel = maakEndless({
