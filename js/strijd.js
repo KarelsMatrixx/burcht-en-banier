@@ -733,6 +733,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Een sluipmoordenaar die al even niet heeft geslagen, zie je pas van dichtbij.
   const verborgenVoor = (a, d) => {
     if (a.onzichtbaar) return true;   // de verborgen reserve van rood (level 9)
+    if (a.onderGrond) return true;   // in Hugo's tunnel (0.175.0)
     if (a.vermomdTot > stapNr) return true;   // Lysbet (Store, 0.159.0): vermomd als soldaat van de tegenstander
     if (a.stormVerborgen && d > 1.6) return true;   // in de sneeuwstorm (level 9): niet gezien, alleen van vlakbij te raken
     if (a.gezienDoorZiener) return false;   // een ziener van de andere kant ziet hem
@@ -3025,18 +3026,6 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (k.doelwit) kijkNaar(e, k.doelwit.x, k.doelwit.y);
       return;
     }
-    // Hugo: graaft een tunnel. Hij staat stil en hakt; daarna gaat de tunnel open.
-    if (e.graaf) {
-      if (stapNr < e.graaf.tot) {
-        if (e.pad) zetPad(e, null);
-        k.doelwit = null;
-        zetHouding(e, 'sla');
-        if (stapNr % stappen(1.2) === 0) { slaToe(e, k); rook(e.graaf.x, e.graaf.y); geluid.speel('stone_chisel', { x: e.x, y: e.y }); }
-        return;
-      }
-      openTunnel(e, e.graaf);
-      e.graaf = null;
-    }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
     e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1);
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
@@ -3696,48 +3685,51 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     e.heldKlaar = stapNr + stappen(a.wacht || 120);   // de wachttijd telt vanaf het einde van de vermomming
     geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
   }
-  // Hugo (0.159.0): tunnels. Een tunnel is voor zijn team een doorgang onder de muurtegels door (wegvinder.zetTunnel).
+  // Hugo (0.175.0): de speler tikt een begin- en een eindpunt aan, hoogstens 15 vakjes uit elkaar.
+  // De tunnel loopt in een rechte lijn (alleen recht, geen schuine stappen) onder alles door:
+  // muren, gebouwen, water. Hij is anderhalve minuut open en alleen voor Hugo's team.
+  // Wie in de tunnel loopt onder iets dat je normaal niet begaat, is onder de grond: niet te zien en niet te raken.
   const tunnels = [];
-  const MUURSOORT = new Set(['MUUR', 'POORT', 'TOREN', 'WACHTTOREN', 'MOORDGATENTOREN'].map((n) => OBJECT[n]).filter((n) => n !== undefined));
-  function tunnelPlan(e, dikte) {
-    const ex = Math.floor(e.x), ey = Math.floor(e.y);
-    const ander = e.team === SPELER ? ROOD : 1;
-    let beste = null;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      for (let af = 1; af <= 2; af++) {
-        const x = ex + dx * af, y = ey + dy * af;
-        if (x < 0 || y < 0 || x >= B || y >= H) break;
-        const vak = y * B + x;
-        if (!MUURSOORT.has(kaart.object[vak])) continue;
-        if (kaart.eigenaar[vak] !== ander) break;
-        // onder de muur door: hoogstens `dikte` muurtegels, dan vrije grond
-        const vakken = [];
-        let nx = x, ny = y;
-        while (vakken.length <= dikte && nx >= 0 && ny >= 0 && nx < B && ny < H && MUURSOORT.has(kaart.object[ny * B + nx])) {
-          if (kaart.eigenaar[ny * B + nx] !== ander) break;
-          vakken.push(ny * B + nx); nx += dx; ny += dy;
-        }
-        if (!vakken.length || vakken.length > dikte) break;
-        const uit = ny * B + nx;
-        if (nx < 0 || ny < 0 || nx >= B || ny >= H || kaart.object[uit] !== OBJECT.GEEN || kaart.grond[uit] === GROND.WATER || (kaart.klif && kaart.klif[uit])) break;
-        const inVak = (y - dy) * B + (x - dx);
-        if (!beste || af < beste.af) beste = { af, vakken, uit, in: inVak, x: x + 0.5 - dx * 0.5, y: y + 0.5 - dy * 0.5 };
-        break;
-      }
+  const tunnelGrond = new Uint8Array(B * H);   // vakken van een open tunnel waar je normaal niet kunt lopen
+  const vrijeGrond = (vak) => kaart.grond[vak] !== GROND.WATER && !(kaart.klif && kaart.klif[vak]) && (kaart.object[vak] === OBJECT.GEEN || kaart.object[vak] === OBJECT.BOOM);
+  function tunnelLijn(begin, eind) {
+    let x = begin % B, y = Math.floor(begin / B);
+    const ex = eind % B, ey = Math.floor(eind / B);
+    const vakken = [begin];
+    const dx = Math.abs(ex - x), dy = Math.abs(ey - y);
+    const sx = Math.sign(ex - x), sy = Math.sign(ey - y);
+    let fout = 0;
+    // afwisselend een stap in x en in y, zodat de lijn recht blijft maar nooit schuin over een hoek gaat
+    while (x !== ex || y !== ey) {
+      if (y === ey || (x !== ex && fout + dy <= dx - fout)) { x += sx; fout += dy; }
+      else { y += sy; fout -= dx; }
+      vakken.push(y * B + x);
     }
-    return beste;
+    return vakken;
   }
-  function openTunnel(e, plan) {
-    const t = { vakken: plan.vakken, team: e.team, tot: stapNr + stappen(plan.open), in: plan.in, uit: plan.uit };
+  function tunnelKeur(e, begin, eind, a) {
+    if (!(begin >= 0 && begin < B * H) || !(eind >= 0 && eind < B * H)) return 'tap a spot on the map';
+    if (!vrijeGrond(begin)) return 'the tunnel must start on open ground';
+    if (eind === begin) return 'the end must be somewhere else';
+    if (!vrijeGrond(eind)) return 'the tunnel must end on open ground';
+    const lengte = Math.hypot((eind % B) - (begin % B), Math.floor(eind / B) - Math.floor(begin / B));
+    if (lengte > (a.lengte || 15) + 0.01) return `a tunnel is at most ${a.lengte || 15} tiles long`;
+    return '';
+  }
+  function openTunnel(e, begin, eind, a) {
+    const vakken = tunnelLijn(begin, eind);
+    const t = { vakken, team: e.team, tot: stapNr + stappen(a.open), in: begin, uit: eind };
     tunnels.push(t);
-    wegvinder.zetTunnel(t.vakken, t.team, true);
+    for (const v of vakken) if (!vrijeGrond(v)) tunnelGrond[v] = 1;
+    wegvinder.zetTunnel(vakken, t.team, true);
     wegvinder.herbereken();
-    const duur = plan.open * 1000;
-    effect({ soort: 'tunnel', x: (plan.in % B) + 0.5, y: Math.floor(plan.in / B) + 0.5, duur });
-    effect({ soort: 'tunnel', x: (plan.uit % B) + 0.5, y: Math.floor(plan.uit / B) + 0.5, duur });
-    rook((plan.uit % B) + 0.5, Math.floor(plan.uit / B) + 0.5);
-    geluid.speel('wall_collapse', { x: e.x, y: e.y, volume: 0.6 });
-    opMelding('Hugo broke through: the tunnel is open for a minute.');
+    const duur = a.open * 1000;
+    for (const v of [begin, eind]) {
+      effect({ soort: 'tunnel', x: (v % B) + 0.5, y: Math.floor(v / B) + 0.5, duur });
+      rook((v % B) + 0.5, Math.floor(v / B) + 0.5);
+    }
+    geluid.speel('wall_collapse', { x: (begin % B) + 0.5, y: Math.floor(begin / B) + 0.5, volume: 0.6 });
+    geluid.speel('stone_chisel', { x: e.x, y: e.y });
   }
   function tunnelStap() {
     for (let i = tunnels.length - 1; i >= 0; i--) {
@@ -3745,9 +3737,20 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (stapNr < t.tot) continue;
       tunnels.splice(i, 1);
       wegvinder.zetTunnel(t.vakken, t.team, false);
+      for (const v of t.vakken) if (!tunnels.some((o) => o.vakken.includes(v))) tunnelGrond[v] = 0;
+      for (const o of tunnels) wegvinder.zetTunnel(o.vakken, o.team, true);   // een andere tunnel over dezelfde vakken blijft open
       wegvinder.herbereken();
-      // Wie nog in de tunnel zit, komt er aan de overkant uit.
-      for (const m of lijstVan(t.team)) if (!m.dood && t.vakken.includes(vakVan(m))) { m.x = (t.uit % B) + 0.5; m.y = Math.floor(t.uit / B) + 0.5; m.vorigeX = m.x; m.vorigeY = m.y; if (m.pad) zetPad(m, null); }
+      // Wie nog in de tunnel zit, komt er aan het einde uit.
+      for (const m of lijstVan(t.team)) if (!m.dood && t.vakken.includes(vakVan(m)) && tunnelGrond[vakVan(m)] === 0 && !vrijeGrond(vakVan(m))) { m.x = (t.uit % B) + 0.5; m.y = Math.floor(t.uit / B) + 0.5; m.vorigeX = m.x; m.vorigeY = m.y; m.onderGrond = false; if (m.pad) zetPad(m, null); }
+      onderGrondStap();
+    }
+  }
+  // Elke stap: wie op een tunnelvak onder een muur, gebouw of water staat, is onder de grond.
+  function onderGrondStap() {
+    for (const lijst of [leger.lijst, vijanden]) for (const m of lijst) {
+      const v = m.dood ? -1 : vakVan(m);
+      const onder = v >= 0 && tunnelGrond[v] === 1 && !m.hoogte && tunnels.some((t) => t.team === m.team && t.vakken.includes(v));
+      if (onder !== !!m.onderGrond) { m.onderGrond = onder; if (onder) krijgVan(m).doelwit = null; }
     }
   }
   // Amara (0.159.0): haar leeuw. Er is er een; sneuvelt hij, dan komt er na een minuut een nieuwe.
@@ -3772,7 +3775,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (!kl.doelwit && vastHypot(l.x - held.x, l.y - held.y) > 2.5) zetPad(l, zoekPad(l, vakVan(held)));
   }
   // De ability van een held. Geeft een lege tekst als het lukte, anders de reden (de wachttijd loopt dan niet).
-  function heldDaad(e) {
+  function heldDaad(e, doel) {
     if (!e || e.dood) return 'your hero has fallen';
     const k = krijgVan(e);
     const a = k.def.ability;
@@ -3882,14 +3885,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       e.heldKlaar = e.vermomdTot + stappen(a.wacht);   // nooit tijdens de vermomming; ontmasker() zet hem goed
       return '';
     } else if (a.soort === 'tunnel') {
-      if (e.graaf) return 'he is already digging';
-      if (e.opMuur || e.klimt) return 'he cannot dig up here';
-      const plan = tunnelPlan(e, a.dikte || 3);
-      if (!plan) return 'stand him right next to an enemy wall (not the main castle) with open ground behind it';
-      e.graaf = { ...plan, tot: stapNr + stappen(a.graaf), open: a.open };
-      kijkNaar(e, plan.x, plan.y);
-      effect({ soort: 'tunnel', x: (plan.in % B) + 0.5, y: Math.floor(plan.in / B) + 0.5, graaf: true, duur: a.graaf * 1000 });
-      geluid.speel('stone_chisel', { x: e.x, y: e.y });
+      // Begin en eind komen van de speler (twee tikken op de kaart, main.js).
+      if (!doel) return 'tap where the tunnel starts';
+      const reden = tunnelKeur(e, doel.begin, doel.eind, a);
+      if (reden) return reden;
+      openTunnel(e, doel.begin, doel.eind, a);
     } else if (a.soort === 'heiligdom') {
       // Odila (Store, 0.156.0): iedereen van jou binnen de straal geneest een deel van zijn leven.
       const maten = lijstVan(e.team).filter((m) => !m.dood && vastHypot(m.x - e.x, m.y - e.y) <= a.straal);
@@ -4019,6 +4019,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
     if (tunnels.length) tunnelStap();
+    if (tunnels.length) onderGrondStap();
     jagerStap();
     if (stapNr % stappen(0.5) === 0 && vijanden.some((e) => e.reserveWacht)) reserveZicht();
     if (stapNr % stappen(0.5) === 0) zienerZicht();
@@ -4392,7 +4393,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak), ballistaPlekOk: (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), SPELER) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
     // Voor de tests: hoeveel harder deze soldaat slaat (vaandel van koning of banierdrager).
     sterkteVan: (e) => sterkteVan(e, krijgVan(e)),
-    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t })), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
+    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t })), tunnelKeur: (e, begin, eind) => tunnelKeur(e, begin, eind, krijgVan(e).def.ability), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
     bouwSchade: (vak) => { const s = schade.get(vak); return s ? { leven: s.leven, max: maxLeven(s.soort, s.van, vak) } : null; },
     bereikVan: (e) => bereikVan(e, krijgVan(e)),
     maakVijand,   // voor de tests (saboteur, 0.124.3)

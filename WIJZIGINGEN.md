@@ -1,3 +1,9 @@
+## 0.175.0: Hugo's tunnel met begin en eind (6 december 2026)
+- Hugo's ability Tunnel: druk op de knop, tik het begin aan en daarna het eind, hoogstens 15 vakjes verder. Nog eens op de knop: stoppen.
+- De tunnel loopt recht onder alles door (muren, gebouwen, water) en is 1:30 open, alleen voor jouw soldaten. Hugo hoeft niet meer naast een muur te staan en graaft niet meer 15 seconden.
+- Wie onder een muur of gebouw door loopt, is onder de grond: niet te zien en niet te raken. Gaat de tunnel dicht, dan komt wie er nog in zit aan het eind boven.
+- Test: tunnel175 (9), winkelhelden159 bijgewerkt.
+
 ## 0.174.1 (was 0.173.1): minder canvasgeheugen tegen zwarte blokken (6 december 2026)
 - Heren en helden worden pas getekend als het spel ze nodig heeft.
 - Hoogstens 56 scherpe grondstukken bewaren (was 90); er blijven er altijd genoeg voor wat in beeld is.

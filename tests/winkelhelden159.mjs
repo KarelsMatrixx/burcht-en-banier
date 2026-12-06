@@ -133,7 +133,7 @@ check('drie tellen geen klap', lys.tijdensStil === lys.vl0, JSON.stringify(lys))
 check('daarna de Backstab (driedubbel)', lys.vl0 - lys.naStil >= lys.schade * 3 - 2, JSON.stringify(lys));
 await p.screenshot({ path: `${UIT}/159-lysbet.png` });
 
-// --- Hugo: tunnel onder een rode muur ---
+// --- Hugo (0.175.0): tunnel van begin naar eind, hoogstens 15 vakjes, onder een rode muur door ---
 const hugo = await p.evaluate(async (vak) => {
   const { leger, strijd, economie, kaart, wegvinder } = window.spel;
   for (const m of leger.lijst) if (leger.soorten[m.soldaat.sleutel].held) m.dood = true;
@@ -144,46 +144,50 @@ const hugo = await p.evaluate(async (vak) => {
   await new Promise((r) => setTimeout(r, 1300));
   const h = leger.held();
   const B = kaart.breedte;
-  const ver = strijd.heldDaad(h);   // geen muur in de buurt
-  // zoek een rode muurtegel met vrije grond aan twee kanten (x-richting)
-  const MUUR = 3;
+  const zonder = strijd.heldDaad(h);   // zonder begin en eind
+  const vrij = (i) => kaart.object[i] === 0 && kaart.grond[i] !== 3 && wegvinder.isVrij(i % B, Math.floor(i / B), 0);
+  // een rode muurtegel met vrije grond twee vakjes ervoor en erachter (x-richting)
   let plek = null;
   for (let i = 0; i < kaart.object.length && !plek; i++) {
-    if (kaart.eigenaar[i] !== 2) continue;
-    const naam = kaart.object[i];
-    if (!(naam > 0)) continue;
+    if (kaart.eigenaar[i] !== 2 || !(kaart.object[i] > 0)) continue;
     const x = i % B, y = Math.floor(i / B);
-    for (const [dx, dy] of [[1, 0], [0, 1]]) {
-      const a = (y - dy) * B + (x - dx), z = (y + dy) * B + (x + dx);
-      if (kaart.object[a] === 0 && kaart.object[z] === 0 && wegvinder.isVrij(x - dx, y - dy, 0) && kaart.grond[z] !== 2) {
-        // alleen een echte muur (geen gebouw): vraag het aan de tunnelplanner via de held
-        plek = { i, x, y, dx, dy, a, z };
-        h.x = x - dx + 0.5; h.y = y - dy + 0.5; h.vorigeX = h.x; h.vorigeY = h.y; h.opMuur = false; h.hoogte = 0; h.klimt = false; if (h.pad) h.pad = null;
-        const r = strijd.heldDaad(h);
-        if (r !== '') { plek = null; h.heldKlaar = 0; continue; }
-        plek.r = r;
-        break;
-      }
-    }
+    const a = y * B + x - 2, z = y * B + x + 2;
+    if (x < 2 || x > B - 3 || !vrij(a) || !vrij(z) || kaart.object[y * B + x - 1] !== 0) continue;
+    if (wegvinder.zoekPad(x - 2, y, x + 2, y, 0) && wegvinder.zoekPad(x - 2, y, x + 2, y, 0).length < 8) continue;   // er is al een korte weg
+    plek = { i, x, y, a, z };
   }
-  if (!plek) return { f, ver, geenMuur: true };
-  const graaft = !!h.graaf;
-  h.graaf.tot = 0;   // de test wacht geen 15 s
-  await new Promise((r) => setTimeout(r, 600));
+  if (!plek) return { f, zonder, geenMuur: true };
+  let ver = -1;
+  for (let k = 16; k < 40 && ver < 0; k++) { if (plek.x - 2 + k < B && vrij(plek.a + k)) ver = plek.a + k; if (ver < 0 && plek.x - 2 - k >= 0 && vrij(plek.a - k)) ver = plek.a - k; }
+  const teVer = strijd.heldDaad(h, { begin: plek.a, eind: ver });
+  const opMuur = strijd.heldDaad(h, { begin: plek.a, eind: plek.i });
+  const voor = wegvinder.zoekPad(plek.x - 2, plek.y, plek.x + 2, plek.y, 0);
+  const r = strijd.heldDaad(h, { begin: plek.a, eind: plek.z });
+  await new Promise((r) => setTimeout(r, 400));
+  const t = strijd.tunnels()[0];
   const open = wegvinder.isTunnel(plek.i, 0);
-  const pad = wegvinder.zoekPad(plek.x - plek.dx, plek.y - plek.dy, plek.x + plek.dx, plek.y + plek.dy, 0);
+  const pad = wegvinder.zoekPad(plek.x - 2, plek.y, plek.x + 2, plek.y, 0);
   const roodPad = wegvinder.isTunnel(plek.i, 1);
+  // een soldaat op de muurtegel in de tunnel is onder de grond
+  h.x = plek.x + 0.5; h.y = plek.y + 0.5; h.vorigeX = h.x; h.vorigeY = h.y; if (h.pad) h.pad = null;
+  await new Promise((r) => setTimeout(r, 500));
+  const onder = !!h.onderGrond;
+  const duur = t ? Math.round((t.tot - window.spel.strijd.stapNr?.() || 0)) : null;
   strijd.tunnelsDicht();
   await new Promise((r) => setTimeout(r, 600));
   const dicht = !wegvinder.isTunnel(plek.i, 0);
-  return { f, ver, plek, graaft, open, padLengte: pad ? pad.length : null, roodPad, dicht };
+  const eruit = { x: Math.floor(h.x), y: Math.floor(h.y), onder: !!h.onderGrond };
+  return { f, zonder, plek, teVer, opMuur, voorLengte: voor ? voor.length : null, r, open, padLengte: pad ? pad.length : null, roodPad, onder, dicht, eruit, uit: [plek.z % B, Math.floor(plek.z / B)] };
 }, startVak);
 check('Hugo opgeroepen', hugo.f === '', JSON.stringify(hugo));
-check('Tunnel zonder muur geweigerd', /enemy wall/.test(hugo.ver), hugo.ver);
-check('Tunnel bij een rode muur: hij graaft', !hugo.geenMuur && hugo.graaft, JSON.stringify(hugo));
-check('tunnel open: onder de muur door', hugo.open && hugo.padLengte !== null && hugo.padLengte <= 3, JSON.stringify(hugo));
+check('Tunnel zonder begin geweigerd', /starts/.test(hugo.zonder), hugo.zonder);
+check('rode muur gevonden', !hugo.geenMuur, JSON.stringify(hugo));
+check('langer dan 15 vakjes geweigerd', /at most 15/.test(hugo.teVer), hugo.teVer);
+check('eind op een muur geweigerd', /open ground/.test(hugo.opMuur), hugo.opMuur);
+check('tunnel open: onder de muur door', hugo.r === '' && hugo.open && hugo.padLengte !== null && hugo.padLengte <= 6, JSON.stringify(hugo));
 check('tunnel alleen voor jou, niet voor rood', hugo.roodPad === false, JSON.stringify(hugo));
-check('na een minuut dicht', hugo.dicht, JSON.stringify(hugo));
+check('onder de muur: onder de grond', hugo.onder, JSON.stringify(hugo));
+check('dicht: wie erin zat komt aan het eind uit', hugo.dicht && hugo.eruit.x === hugo.uit[0] && hugo.eruit.y === hugo.uit[1] && !hugo.eruit.onder, JSON.stringify(hugo));
 await p.screenshot({ path: `${UIT}/159-hugo.png` });
 
 // Figuren los, groot

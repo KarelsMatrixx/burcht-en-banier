@@ -183,7 +183,8 @@ export function maakWegvinder(kaart) {
       // Wat de speler heeft gebouwd, kan de vijand kapotmaken.
       const breekbaar = basis === BREEK && kaart.eigenaar[i] === 1 && !(hoog && kaart.object[i] === OBJECT.POORT);
       const tunnel = !hoog && basis !== BREEK && tunnelVan[team][i] === 1;
-      vrij[i] = land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar || tunnel) ? 1 : 0;
+      // Een tunnel (0.175.0) gaat onder alles door: muren, gebouwen, water en kliffen.
+      vrij[i] = tunnel || (land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar)) ? 1 : 0;
     }
     gebied.fill(0);
     const stapel = new Int32Array(N);

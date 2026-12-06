@@ -1159,9 +1159,9 @@
    "slagTijd": 1.2,
    "bereik": 1.5,
    "zicht": 6,
-   "ability": {"soort": "tunnel", "naam": "Tunnel", "graaf": 15, "open": 60, "dikte": 3, "wacht": 180},
-   "uitleg": {"ability": "Next to an enemy wall he digs for 15 seconds. Then the tunnel is open for 60 seconds: your soldiers walk under the wall. Not under the walls of the main castle.", "passief": "Hits gates and walls hard with his pickaxe."},
-   "tip": "Master Hugo Delver, a tunnel digger bought in the Store. His pickaxe breaks walls and gates fast. Ability Tunnel: next to an enemy wall he digs for 15 seconds, then your soldiers can walk under the wall for 60 seconds."
+   "ability": {"soort": "tunnel", "naam": "Tunnel", "open": 90, "lengte": 15, "wacht": 180},
+   "uitleg": {"ability": "Tap where the tunnel starts and where it ends, at most 15 tiles apart. For 1:30 your soldiers walk through it, under walls, buildings and water, unseen by the enemy.", "passief": "Hits gates and walls hard with his pickaxe."},
+   "tip": "Master Hugo Delver, a tunnel digger bought in the Store. His pickaxe breaks walls and gates fast. Ability Tunnel: tap a start and an end up to 15 tiles apart. For 1:30 your soldiers walk under walls, buildings and water."
   },
   "aleid": {
   "naam": "Aleid of Whirlward",

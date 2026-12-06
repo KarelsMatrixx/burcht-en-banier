@@ -692,6 +692,7 @@ async function start() {
 
   // Wat je ziet als een held zijn ability gebruikt (Engels, na te lezen).
   const HELD_ZIN = {
+    tunnel: 'Hugo breaks through: the tunnel is open for 1:30.',
     berserker: 'Rutger roars: Berserker! Double damage, half the pain, for ten seconds.',
     windvlaag: 'Mechteld calls the wind: a volley of arrows falls on the enemy.',
     noodherstel: 'Lambrecht and his hammer: your walls and buildings nearby are mended.',
@@ -1137,8 +1138,44 @@ async function start() {
     const kort = leger.soorten[h.soldaat.sleutel].naam.replace(/^(Sister|Sir|Master) /, '').split(' ')[0];
     return { ...st, naam: `${kort}\n${st.naam}` };
   }
+  // Hugo (0.175.0): de knop Tunnel vraagt twee tikken op de kaart, begin en eind. Nog eens op de knop: stoppen.
+  let tunnelKeuze = null;
+  function tunnelTik(x, y) {
+    const B = kaart.breedte;
+    const vak = binnenKaart(kaart, x, y) ? y * B + x : -1;
+    const h = tunnelKeuze.held;
+    if (!h || h.dood) { tunnelKeuze = null; return; }
+    if (tunnelKeuze.begin === null) {
+      const reden = vak < 0 ? 'tap a spot on the map' : strijd.tunnelKeur(h, vak, -1);
+      if (vak < 0 || /start/.test(reden)) { geluid.speel('ui_denied'); ui.toonMelding(`Not here: ${reden}.`, { soort: 'leger' }); return; }
+      tunnelKeuze.begin = vak;
+      staat.doel = { x, y, duur: 600000, tot: performance.now() + 600000 };
+      geluid.speel('stone_chisel');
+      ui.toonMelding('Now tap where the tunnel ends, at most 15 tiles away.', { soort: 'leger' });
+      return;
+    }
+    const reden = strijd.heldDaad(h, { begin: tunnelKeuze.begin, eind: vak });
+    if (reden) { geluid.speel('ui_denied'); ui.toonMelding(`Not here: ${reden}.`, { soort: 'leger' }); return; }
+    tunnelKeuze = null;
+    staat.doel = { x, y, duur: 900, tot: performance.now() + 900 };
+    ui.toonMelding(HELD_ZIN.tunnel, { soort: 'leger' });
+    naLeger();
+  }
   ui.opHeld(() => {
     const h = abilityHeld();
+    if (tunnelKeuze) {
+      tunnelKeuze = null; staat.doel = null;
+      geluid.speel('ui_click');
+      ui.toonMelding('No tunnel.', { soort: 'leger' });
+      return;
+    }
+    const st = h ? strijd.heldStand(h) : null;
+    if (h && leger.soorten[h.soldaat.sleutel].ability.soort === 'tunnel' && st && !st.wacht) {
+      tunnelKeuze = { held: h, begin: null };
+      geluid.speel('ui_click');
+      ui.toonMelding('Tunnel: tap where it starts. Press the button again to stop.', { soort: 'leger' });
+      return;
+    }
     const reden = strijd.heldDaad(h);
     if (reden) {
       geluid.speel('ui_denied');
@@ -2256,6 +2293,7 @@ async function start() {
         if (binnenKaart(kaart, x, y)) tikBouw(x, y);
         return;
       }
+      if (tunnelKeuze) { tunnelTik(x, y); return; }
       // Een bouwwerk van rood onder je vinger gaat voor op wie erachter
       // staat: die zie je niet, dus die bedoel je ook niet.
       let vanRood = roodOnder(wereld.x, wereld.y);
@@ -2645,6 +2683,8 @@ async function start() {
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
   window.spel = { stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+    // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
+    tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
     tikDoel: (sx, sy) => { const w = camera.schermNaarWereld(sx, sy); return { rood: roodOnder(w.x, w.y), muur: muurOnder(w.x, w.y), grond: grondOnder(w.x, w.y) }; } };
 

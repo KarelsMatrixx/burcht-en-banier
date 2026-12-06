@@ -3,7 +3,7 @@
 // ophogen en nieuwe bestanden aan KERN toevoegen.
 // (Opnieuw opgebouwd in stap 15: de vorige sw.js stond niet in het artifact.)
 <<<<<<< HEAD
-const VERSIE = 'burcht-banier-0.174.1';
+const VERSIE = 'burcht-banier-0.175.0';
 =======
 const VERSIE = 'burcht-banier-0.174.0';
 >>>>>>> origin/main

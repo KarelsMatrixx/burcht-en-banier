@@ -1210,7 +1210,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       for (let k = 0; k < aantal; k++) {
         const i = rij[k];
         const e = eenheden[i];
-        if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar) continue;
+        if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar || e.onderGrond) continue;
         const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.team];   // Lysbet vermomd (0.159.0)
         tekenSchaduw(ctx, basis, kiesBeeld(e, i, s), s.b, s.h, plekX[i] - s.ax, plekY[i] - s.ay, plekY[i]);
       }
@@ -1267,7 +1267,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.ellipse(plekX[i], plekY[i], 11, 5.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (e.onzichtbaar || (e.stormVerborgen && e.team !== 0)) continue;   // de verborgen reserve van rood en wie in de sneeuwstorm niet te zien is (level 9)
+        if (e.onzichtbaar || e.onderGrond || (e.stormVerborgen && e.team !== 0)) continue;   // onderGrond: in Hugo's tunnel (0.175.0); de verborgen reserve van rood en wie in de sneeuwstorm niet te zien is (level 9)
         const plaatje = kiesBeeld(e, i, s);
         // Een houthakker sleept zijn boom achter zich aan.
         const sleep = sleeptBoom(e) && !(e.werk.wacht > 0) ? sleepRichting(e) : null;
