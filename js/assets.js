@@ -98,7 +98,8 @@ const VORMEN = {
 for (const vorm of [...Object.keys(SOLDATEN), 'werker']) VORMEN[vorm] = (naam, def) => tekenNieuw(vorm, def, naam);
 Object.assign(VORMEN, MACHINES);   // ram, katapult, belegeringstoren met omlijning
 // Deze vormen worden pas getekend bij de eerste haal() (0.138.2, canvasgeheugen iPhone).
-const LUI = new Set([...Object.keys(SOLDATEN), 'werker', ...Object.keys(MACHINES)]);
+// 0.173.1: ook de heren en helden ('koning'): vooraf tekenen kostte ruim 30 MB, een potje gebruikt er maar een paar.
+const LUI = new Set([...Object.keys(SOLDATEN), 'werker', 'koning', ...Object.keys(MACHINES)]);
 
 async function laadSprite(pad) {
   const plaatje = new Image();

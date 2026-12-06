@@ -32,7 +32,7 @@ const S_GROF = 0.5;          // snelle voorlopige versie, tot het scherpe stuk k
 const OVERZICHT = 0.4;       // 0.149.0: onder deze zoom zijn de voorlopige (lichte) stukken scherp genoeg
 const BUDGET_MS = 14;        // zoveel tijd per beeld voor het verscherpen van stukken
 const OVERLAP = 2;           // stukken overlappen, zodat er geen naden zijn
-const MAX_STUKKEN = 90;      // zoveel stukken bewaren we (ca. 0,5 MB per stuk)
+const MAX_STUKKEN = 56;      // zoveel stukken bewaren we (ca. 0,5 MB per stuk)
 const MARGE_STUKKEN = 12;    // ver uitgezoomd: zoveel boven wat in beeld is (0.138.2)
 
 // iPhone (0.138.2): een weggegooid doek houdt zijn geheugen vast tot de opruimer langskomt.
@@ -296,8 +296,11 @@ export function maakLandschap(kaart, profiel = null) {
     const doek = document.createElement('canvas');
     doek.width = bw;
     doek.height = bh;
-    const c = doek.getContext('2d');
-    const beeld = c.createImageData(bw, bh);
+    // 0.173.1: is het canvasgeheugen vol (iPhone), dan geeft Safari geen tekenvlak. Dan geen stuk, in plaats
+    // van een fout halverwege het beeld (dat gaf een zwart scherm met losse vlakken).
+    let c = null;
+    let beeld = null;
+    try { c = doek.getContext('2d'); beeld = c.createImageData(bw, bh); } catch (fout) { vrijgeven({ doek }); return null; }
     const px32 = new Uint32Array(beeld.data.buffer);
     const { N, M, LB } = veld;
     const vLand = veld.land;
@@ -538,10 +541,16 @@ export function maakLandschap(kaart, profiel = null) {
   // Het scherpe stuk nu maken.
   function maakScherp(cx, cy) {
     const s = maakStuk(cx, cy, S);
+    if (!s) { ruimOp(Math.floor(stukken.size / 2)); return null; }
     s.gebruikt = ++teller;
     stukken.set(sleutelVan(cx, cy), s);
-    while (stukken.size > grens) {
-      // Gooi het stuk weg dat het langst niet gebruikt is
+    ruimOp(grens);
+    return s;
+  }
+
+  // Gooit de stukken weg die het langst niet gebruikt zijn, tot er hoogstens zoveel over zijn.
+  function ruimOp(over) {
+    while (stukken.size > over) {
       let oudste = null;
       let oudsteTeller = Infinity;
       for (const [sl, st] of stukken) {
@@ -550,7 +559,6 @@ export function maakLandschap(kaart, profiel = null) {
       vrijgeven(stukken.get(oudste));
       stukken.delete(oudste);
     }
-    return s;
   }
 
   // Het voorlopige stuk: snel, en altijd meteen beschikbaar.
@@ -559,6 +567,7 @@ export function maakLandschap(kaart, profiel = null) {
     let s = grof.get(sl);
     if (!s) {
       s = maakStuk(cx, cy, S_GROF);
+      if (!s) { ruimOp(Math.floor(stukken.size / 2)); return null; }
       grof.set(sl, s);
     }
     return s;
@@ -589,7 +598,7 @@ export function maakLandschap(kaart, profiel = null) {
       for (let cx = c0; cx <= c1; cx++) {
         if (!opKaart(cx, cy)) continue;
         const s = voorlopig(cx, cy);
-        ctx.drawImage(s.doek, s.x0, s.y0, s.b, s.h);
+        if (s) ctx.drawImage(s.doek, s.x0, s.y0, s.b, s.h);
       }
     }
   }
@@ -632,7 +641,7 @@ export function maakLandschap(kaart, profiel = null) {
           s = voorlopig(cx, cy);
           nodig.push([cx, cy, (cx - middenX) * (cx - middenX) + (cy - middenY) * (cy - middenY) * 4]);
         }
-        ctx.drawImage(s.doek, s.x0, s.y0, s.b, s.h);
+        if (s) ctx.drawImage(s.doek, s.x0, s.y0, s.b, s.h);
       }
     }
     // Nooit minder bewaren dan er in beeld zijn: anders gooien we elk beeld weg wat we net maakten.
@@ -641,8 +650,7 @@ export function maakLandschap(kaart, profiel = null) {
       nodig.sort((a, b) => a[2] - b[2]);
       const start = performance.now();
       for (const [cx, cy] of nodig) {
-        maakScherp(cx, cy);
-        if (performance.now() - start > BUDGET_MS) break;
+        if (!maakScherp(cx, cy) || performance.now() - start > BUDGET_MS) break;
       }
     } else {
       voorbereiden(Math.floor(middenX), Math.floor(middenY));

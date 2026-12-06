@@ -1,3 +1,10 @@
+## 0.173.1: minder canvasgeheugen tegen zwarte blokken (6 december 2026)
+- Heren en helden worden pas getekend als het spel ze nodig heeft.
+- Hoogstens 56 scherpe grondstukken bewaren (was 90); er blijven er altijd genoeg voor wat in beeld is.
+- Geeft Safari geen tekenvlak meer, dan ruimt het landschap oude stukken op in plaats van halverwege het beeld te stoppen.
+- Meting (Chrome, nagebootst): start Endless 118 naar 72 MB, zwaar scenario 190 naar 158 MB. Niet op een iPhone getest.
+- Test: tests/geheugen173.mjs.
+
 ## 0.173.0: zoveel helden als je wilt (6 december 2026)
 - De regel een held per spel is weg. In de Hall of Heroes koop je elke held die je kunt betalen, iedere held een keer.
 - Sneuvelt een held, dan komt hij na 3 minuten terug; elke held heeft zijn eigen klok.
