@@ -1,15 +1,33 @@
-## 0.182.0 (9 december 2026): Store-troepen ronde 1, tab Units en Crowns voor diamanten
-- Vijf nieuwe soldaten voor de kazerne, te koop in de Store (tab Units), zijwaarts en hoogstens 4 per soort in je leger. Ontwerp: knowledge/claude/store-troepen-voorstel.md (akkoord Karel 9 december).
+## 0.182.0 (9 december 2026): twintig Store-troepen in vier rondes, Store verbouwd, Crowns voor diamanten
+- Twintig nieuwe eenheden in de Store (tab Units), zijwaarts en met een maximum per leger: klassiek 4, mystiek 2, belegering 2. Ontwerp: knowledge/claude/store-troepen-voorstel.md (akkoord Karel 9 december). Gekocht = open in elk level en elke modus. Rood gebruikt ze (nog) niet. De Inventory toont ze als "In the Store" tot je ze hebt.
+- Ronde 1 (kazerne):
   - Pavise Bearer (2.000 Crowns): eigen soldaten binnen 2 tegels krijgen de helft van een pijl. Stapelt niet met een eigen schild.
   - Longbowman (2.000 Crowns): bereik 9, trager schot.
   - Drummer (2.500 Crowns): vecht niet, eigen soldaten binnen 4 tegels lopen 25% sneller. Twee trommen stapelen niet.
   - Sellsword (2.500 Crowns): kost alleen goud (18), geen boer, veel schade, weinig leven, vertrekt na 3 minuten.
   - Slinger (1.500 Crowns): betaalt met steen (4 goud, 4 steen), bereik 5, dubbele schade aan poorten en houten gebouwen.
-- Gekocht = open in elk level en elke modus. Rood gebruikt ze (nog) niet. De Inventory in het profiel toont ze als "In the Store" tot je ze hebt.
-- Store-kaarten in Units draaien om bij een tik (animatie): voorkant figuur en uitleg, achterkant twee houdingen uit het spel en de stats.
-- Crowns voor diamanten: 1 diamant = 25 Crowns. Pakketten in de Treasury (10 = 250, 40 = 1.100, 100 = 3.000). Heb je te weinig Crowns voor iets, dan vraagt de knop of de rest van je diamanten mag. Nooit andersom.
-- Alle prijzen, getallen en Engelse teksten zijn voorstellen van Claude, na te lezen.
-- Test: troepen182 (15).
+- Ronde 2:
+  - Horse Archer (45 diamanten, stal): schiet te paard en wijkt uit als een vijand van dichtbij komt.
+  - Javelineer (2.500 Crowns): drie speren van afstand, daarna vecht hij met de speer van dichtbij.
+  - Houndmaster (3.000 Crowns): komt met twee War Hounds (sterk tegen schutters); een gevallen hond komt na 45 s terug zolang de meester leeft.
+  - Frost Maiden (30 diamanten, mystiek): ijsschicht, doel en wie ernaast staat lopen 4 s 40% trager.
+  - Duelist (2.500 Crowns): ontwijkt 40% van de klappen van dichtbij. Vervangt de Wall Stormer zolang Karel daar niet anders over beslist.
+- Ronde 3 (mystiek):
+  - Venom Doll (35 diamanten): steek vergiftigt (3 per seconde, 6 s); zo klein dat de helft van de pijlen mist.
+  - Illusionist (40 diamanten): elke 20 s twee spiegelbeelden van een soldaat in de buurt (30 leven, 12 s, doen geen schade).
+  - Thorn Witch (40 diamanten): schiet, en zet elke 25 s een doornhaag van 3 tegels voor de dichtstbijzijnde vijand (bijna stilstaan, schrammen). De haag blokkeert de weg niet echt.
+  - Wardweaver (35 diamanten): elke 8 s een schild van 40 op de zwaarst gewonde soldaat binnen 5 tegels.
+  - Spirit Caller (50 diamanten): een gevallen soldaat binnen 5 tegels staat 15 s op als geest, op halve kracht (hoogstens één per 6 s).
+- Ronde 4 (belegering):
+  - Mortar (40 diamanten): de Siege Engineer bouwt hem alleen, op de grond (knop Mortar in het Build-menu, pas na aankoop). Gooit over muren op soldaten (bereik 12, niet dichter dan 3), raakt iedereen binnen 1,5 tegel. Schiet alleen met zijn ingenieur erbij. Hoogstens 2.
+  - Bridge Cart (3.000 Crowns): staat hij stil aan het water, dan legt hij een houten brug van hoogstens 3 tegels en is hij op. Bruggen blijven na herladen. Breder water vraagt een tweede kar.
+  - Smoke Wagon (35 diamanten): elke 25 s een rookwolk (4 tegels breed, 10 s) op de dichtstbijzijnde vijandelijke schutters; daarin zien en schieten ze maar 2 tegels ver.
+  - Bolt Wagon (4.000 Crowns): rijdende kar, waaier van 4 schichten op het doel en wie ernaast staat, bereik 8.
+  - Field Forge (3.000 Crowns): herstelt eigen belegeringstuig binnen 3 tegels, 2% per seconde.
+- Store verbouwd: kaarten (Heroes, Units, Wonders) draaien om bij een tik, achterkant met het figuur of gebouw uit het spel en de stats. King, Army en Castle samen in de tab Skins. Banieronderdelen te koop in de tab Banners. Wonderkaarten krijgen Gemini-plaatjes van Karel (prompts: knowledge/claude/wonderkaarten-gemini-prompts.md); tot die er zijn toont de voorkant het gebouw.
+- Crowns voor diamanten: 1 diamant = 25 Crowns. Pakketten in de Treasury (10 = 250, 40 = 1.100, 100 = 3.000). Heb je te weinig Crowns, dan vraagt de knop of de rest van je diamanten mag. Nooit andersom.
+- Alle prijzen, getallen en Engelse teksten zijn voorstellen van Claude, na te lezen. Niets is gespeeld op balans.
+- Test: troepen182 (31). Aangepast: winkel150, winkel156, koning164, leger167, burcht168.
 ## 0.181.0 (9 december 2026): beloningen buiten de campagne pas na winst
 - In Standard, Endless en Battle kun je een eenheid of gebouw uit een levelbeloning pas gebruiken als je dat level in de campagne hebt gewonnen. Voorheen was buiten de campagne alles open, behalve het gilde, de vier wonderen van Otger en Wessel Young. Daardoor waren de Beul, de Ravenmagiër en Aleid (level 10) al te koop zonder level 10 te winnen.
 - Dit geldt nu voor elke beloning: de helden van level 8 en 10, de stal en ruiters, de haven, kruisboog, ram enzovoort. Wat in geen beloning staat (ridder, boogschutter, kazerne) heb je altijd. Zelfde regel als de Inventory in het profiel.
