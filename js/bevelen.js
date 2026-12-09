@@ -34,8 +34,25 @@ export function maakBevelen({ eenheden }) {
     return functie(bevel);
   }
 
+  // Online (js/netwerk.js maakOnline): een bevel van deze telefoon gaat niet meteen uit, maar in het beurtbericht
+  // van over een paar stappen, voor beide telefoons tegelijk. De knop wil toch meteen een antwoord (gelukt of een
+  // reden waarom niet), dus geven we een voorlopig antwoord uit de controles van het spel. De echte uitkomst
+  // volgt een paar stappen later; mislukt hij dan, dan gebeurt er stil niets.
+  let online = null;
+  let voorlopig = {};
+  const voorlopigStandaard = { bouw: 1, sloop: true, stuur: 1, houd: 1, valAan: 1, valBouwAan: { n: 1, kregen: [] }, ladder: { n: 1, kregen: [] }, klim: true, beman: 1, ballista: 1, trebuchet: 1, ontkoppel: { n: 0, sloop: 0 }, held: '', poort: true, opleiden: '', verkoop: '', havenBestel: '' };
+  function zetOnline(sessie, eigen = {}) { online = sessie; voorlopig = { ...voorlopigStandaard, ...eigen }; }
+
   // Een bevel van deze telefoon. Zonder net: meteen, met de uitkomst terug.
   function voer(bevel) {
+    if (online) {
+      bevel.eigenaar = online.eigenaar;
+      const wat = voorlopig[bevel.soort];
+      const antwoord = typeof wat === 'function' ? wat(bevel) : wat;
+      // Alleen bevelen die door de controle komen (of geen controle hebben) gaan het net op.
+      if (antwoord === '' || typeof antwoord !== 'string') online.plak(bevel);
+      return antwoord;
+    }
     if (!bevel.eigenaar) bevel.eigenaar = 1;
     return voerUit(bevel);
   }
@@ -46,8 +63,14 @@ export function maakBevelen({ eenheden }) {
   }
 
   // Aan het begin van elke rekenstap: wat voor deze stap gepland staat, in vaste volgorde.
+  // Geeft false als deze stap niet mag (online: de ander is er nog niet); dan telt de stap niet mee.
   function voorStap() {
-    if (!wachtrij.length) return;
+    if (online) {
+      const st = online.stap(tel);
+      if (!st.ok) return false;
+      for (const bevel of st.bevelen) voerUit(bevel);
+    }
+    if (!wachtrij.length) return true;
     const nu = [];
     const later = [];
     for (const w of wachtrij) (w.s <= tel ? nu : later).push(w);
@@ -55,14 +78,16 @@ export function maakBevelen({ eenheden }) {
     // Eerst op stap, dan eigenaar, dan volgorde van binnenkomst: op elke telefoon gelijk.
     nu.sort((a, b) => a.s - b.s || (a.bevel.eigenaar || 1) - (b.bevel.eigenaar || 1));
     for (const w of nu) voerUit(w.bevel);
+    return true;
   }
-  function naStap() { tel++; }
+  function naStap() { if (online) online.naStap(tel); tel++; }
 
   // Een logboek van een andere pagina naspelen.
   function speelAf(lijst) { for (const { s, bevel } of lijst) plan(bevel, s); }
 
   return {
-    registreer, voer, plan, voorStap, naStap, speelAf, wie, nrs,
+    registreer, voer, plan, voorStap, naStap, speelAf, wie, nrs, zetOnline,
+    isOnline: () => !!online,
     stap: () => tel,
     logboek: () => logboek,
     zetSchrijven: (aan) => { schrijven = !!aan; },

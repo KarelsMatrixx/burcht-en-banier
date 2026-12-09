@@ -471,6 +471,12 @@ async function start() {
     R('havenBestel', (b) => haven.bestel(b.vak, b.modus, b.goed, b.partij));
     R('havenHerhaal', (b) => haven.zetHerhaal(b.vak, b.herhaal));
   }
+  // 0.182.0: online spelen. De sessie komt uit js/netwerk.js (maakOnline). Het voorlopige antwoord van een knop
+  // komt uit de controles die het spel al heeft; wat hier niet staat, krijgt een standaardantwoord (zie bevelen.js).
+  const zetOnline = (sessie) => bevelen.zetOnline(sessie, {
+    opleiden: (b) => rijkVan(b.eigenaar).leger.waaromNiet(b.sleutel, b.opties || {}) || '',
+    verkoop: (b) => (rijkVan(b.eigenaar).economie.voorraad[b.goed] >= (regels.handel ? regels.handel.per : 1) ? '' : 'you do not have enough to sell'),
+  });
   naBouw = () => {
     strijd.kaartVeranderd();
     leger.kaartVeranderd();   // wie op een gesloopte muur stond, staat weer op de grond
@@ -2657,15 +2663,15 @@ async function start() {
       // Stilstaan zonder trillen: de tekenaar tekent tussen de vorige en de huidige plek in; zonder rekenstap
       // zou hij blijven heen en weer springen. Dus de vorige plek gelijk aan de huidige.
       const stilzetten = () => { for (const e of eenheden.lijst) { e.vorigeX = e.x; e.vorigeY = e.y; } };
-      if (strijd.uitslag() || titelOpen || beeldOpen || !menuPaneel.hidden) { stilzetten(); return; }   // gewonnen of verloren, beginscherm of menu open: alles staat stil
+      // Online (0.182.0) staat het spel nooit stil voor een menu: de ander speelt door, dus beide telefoons moeten dezelfde stappen rekenen.
+      if (strijd.uitslag() || (!bevelen.isOnline() && (titelOpen || beeldOpen || !menuPaneel.hidden))) { stilzetten(); return; }   // gewonnen of verloren, beginscherm of menu open: alles staat stil
       // Proloog: zolang er een kaartje openstaat (Bartholt of een gesprek) lopen de klokken van de tutorial niet.
       // Overdag leeft het dorp gewoon door; bij avond en nacht staat alles stil, ook het leger van Ottger.
       // Level 10: zolang er een gesprek openstaat (de grote aanval, het slot) staat alles stil.
       if (!proloog && gids && gids.kaartOpen()) { stilzetten(); return; }
       const leest = proloog && gids.kaartOpen();
       if (leest && proloog.fase() !== 'bouw') { stilzetten(); return; }
-      bevelen.voorStap();   // 0.178.0: bevelen die voor deze stap gepland staan (naspelen, later van het net)
-      bevelen.naStap();
+      if (!bevelen.voorStap()) { stilzetten(); return; }   // 0.182.0: bevelen voor deze stap (naspelen, van het net); online wachten tot de ander er is
       eenheden.stap(dt);
       economie.stap();
       leger.stap();
@@ -2706,6 +2712,7 @@ async function start() {
       if (sporen) sporen.stap(dt);
       if (sluipers) sluipers.stap(dt);
       slachting.stap(dt);
+      bevelen.naStap();   // telt de stap en deelt online de vingerafdruk
     },
     teken: (tussenstand) => tekenaar.teken(staat, tussenstand),
     meld: {
@@ -2753,7 +2760,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { bond, bevelen, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economie, bond.economie] : [economie] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { bond, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economie, bond.economie] : [economie] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
     tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm

@@ -1,0 +1,212 @@
+// NETWERK (0.182.0): twee telefoons spelen hetzelfde potje. Alleen bevelen gaan over het net.
+//
+// Twee lagen in dit bestand:
+//
+// 1. maakKanaal: een kamer op Supabase Realtime (Broadcast). Zonder bibliotheek: het Phoenix-protocol
+//    over een gewone WebSocket. Berichten die de ene telefoon in de kamer zet, krijgt de andere.
+//    Supabase doet hier niets met de inhoud: er is geen tabel, geen opslag en geen inlog nodig.
+//
+// 2. maakOnline: lockstep bovenop zo'n kanaal. Zie het plan: plan-live-1v1-coop.md.
+//    - Elke telefoon rekent elke stap zelf. Een stap mag pas als van BEIDE spelers het "beurtbericht"
+//      voor die stap er is. Een beurtbericht is de lijst bevelen van een speler voor een stap (vaak leeg).
+//    - Een bevel van jou gaat in het beurtbericht voor stap nu + vertraging, zodat de ander het op tijd heeft.
+//    - Ontbreekt het bericht van de ander, dan wacht het spel (opWachten) en vragen we het opnieuw.
+//    - Om de zoveel stappen sturen we een vingerafdruk van de stand. Klopt die niet, dan melden we een
+//      desync en stoppen. Dat is beter dan stil doorspelen in twee verschillende potjes.
+//
+// Rollen: 'host' is eigenaar 1 (jouw kant van de kaart), 'gast' is eigenaar 3 (de bondgenoot).
+
+const KAMER_TEKENS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // geen I, O, 0 en 1: te veel verwarring in WhatsApp
+
+export function maakKamerCode(lengte = 5) {
+  const b = new Uint32Array(lengte);
+  (globalThis.crypto || window.crypto).getRandomValues(b);
+  let uit = '';
+  for (let i = 0; i < lengte; i++) uit += KAMER_TEKENS[b[i] % KAMER_TEKENS.length];
+  return uit;
+}
+
+export const kamerCodeOk = (c) => typeof c === 'string' && c.length === 5 && [...c].every((x) => KAMER_TEKENS.includes(x));
+
+// --- 1. Het kanaal ---------------------------------------------------------------------------------
+//
+// url: bijvoorbeeld https://<project>.supabase.co (of ws://localhost:8199 voor de testserver)
+// sleutel: de publishable (anon) key van het project; die mag in de app staan.
+// Geeft { zend(event, payload), sluit(), status() } terug. opBericht(event, payload) voor alles wat de ander stuurt.
+export function maakKanaal({ url, sleutel, kamer, opBericht, opStatus = () => {}, WS = globalThis.WebSocket, hartslagMs = 25000 }) {
+  const wsUrl = `${url.replace(/^http/, 'ws').replace(/\/$/, '')}/realtime/v1/websocket?apikey=${encodeURIComponent(sleutel)}&vsn=1.0.0`;
+  const topic = `realtime:aldervale-${kamer}`;
+  let ws = null;
+  let ref = 0;
+  let toestand = 'sluit';      // 'sluit' | 'verbinden' | 'open' (joined)
+  let gesloten = false;
+  let hart = null;
+  let poging = 0;
+  const wacht = [];            // berichten die wachten tot het kanaal open is
+
+  const stuurRuw = (obj) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+  const zet = (t) => { if (t !== toestand) { toestand = t; opStatus(t); } };
+
+  function verbind() {
+    if (gesloten) return;
+    zet('verbinden');
+    ws = new WS(wsUrl);
+    ws.onopen = () => {
+      stuurRuw({ topic, event: 'phx_join', ref: String(++ref), join_ref: '1', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false }, access_token: sleutel } });
+      hart = setInterval(() => stuurRuw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) }), hartslagMs);
+    };
+    ws.onmessage = (m) => {
+      let b; try { b = JSON.parse(m.data); } catch (e) { return; }
+      if (b.event === 'phx_reply' && b.topic === topic && b.payload && b.payload.status === 'ok' && toestand !== 'open') {
+        zet('open'); poging = 0;
+        while (wacht.length) stuurRuw(wacht.shift());
+      } else if (b.event === 'phx_reply' && b.topic === topic && b.payload && b.payload.status === 'error') {
+        zet('fout');
+      } else if (b.event === 'broadcast' && b.topic === topic && b.payload && b.payload.event) {
+        opBericht(b.payload.event, b.payload.payload);
+      }
+    };
+    const weg = () => {
+      clearInterval(hart);
+      if (gesloten) return;
+      if (toestand !== 'fout') zet('sluit');
+      setTimeout(verbind, Math.min(8000, 400 * 2 ** Math.min(poging++, 5)));   // opnieuw proberen, steeds iets langer wachten
+    };
+    ws.onclose = weg;
+    ws.onerror = () => {};
+  }
+  verbind();
+
+  return {
+    zend(event, payload) {
+      const m = { topic, event: 'broadcast', ref: String(++ref), payload: { type: 'broadcast', event, payload } };
+      if (toestand === 'open') stuurRuw(m); else wacht.push(m);
+    },
+    sluit() { gesloten = true; clearInterval(hart); if (ws) try { ws.close(); } catch (e) { /* al dicht */ } },
+    status: () => toestand,
+  };
+}
+
+// --- 2. Lockstep ------------------------------------------------------------------------------------
+//
+// opties:
+//   kanaal      uit maakKanaal (of een ander object met zend en een opBericht-koppeling: zie koppel)
+//   rol         'host' of 'gast'
+//   vertraging  hoeveel stappen een bevel later ingaat (bij 10 stappen per seconde: 3 = 0,3 s)
+//   hashElke    om de zoveel stappen de vingerafdruk vergelijken (100 = 10 s)
+//   hash        () => tekst: vingerafdruk van de stand
+//   opWachten(bool)  we wachten op de ander (of niet meer)
+//   opDesync(stap, mijn, zijn)
+//   opKlaar()   de ander is er en het potje mag beginnen
+export function maakOnline({ kanaal, rol, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now() }) {
+  const ik = rol === 'host' ? 1 : 3;
+  const hij = rol === 'host' ? 3 : 1;
+  const beurten = new Map();      // stap -> { 1: [...], 3: [...] }
+  const verstuurd = new Map();    // stap -> mijn bevelen (voor opnieuw sturen)
+  const hashes = new Map();       // stap -> { ik, hij }
+  let open = vertraging;          // het eerstvolgende beurtbericht van mij dat nog niet is verstuurd
+  let wachtend = [];              // mijn bevelen die in dat beurtbericht komen
+  let anderKlaar = false;
+  let gestart = false;
+  let klaar = false;
+  let kapot = false;
+  let wacht = false;
+  let wachtSinds = 0;
+  let laatstGevraagd = 0;
+  let laatsteBericht = nu();
+
+  const beurt = (s) => { let b = beurten.get(s); if (!b) { b = {}; beurten.set(s, b); } return b; };
+
+  function zendBeurt(s, bevelen) {
+    verstuurd.set(s, bevelen);
+    beurt(s)[ik] = bevelen;
+    kanaal.zend('beurt', { s, van: ik, bevelen });
+  }
+
+  function opBericht(event, p) {
+    laatsteBericht = nu();
+    if (!p || kapot) return;
+    if (event === 'hallo') {
+      if (p.rol === rol) return;   // twee keer dezelfde rol: negeren
+      anderKlaar = true;
+      if (gestart) kanaal.zend('hallo', { rol });   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
+      controleerKlaar();
+    } else if (event === 'beurt') {
+      if (p.van !== hij || !Array.isArray(p.bevelen)) return;
+      beurt(p.s)[hij] = p.bevelen;
+    } else if (event === 'vraag') {
+      const b = verstuurd.get(p.s);
+      if (b) kanaal.zend('beurt', { s: p.s, van: ik, bevelen: b });
+    } else if (event === 'hash') {
+      if (p.van !== hij) return;
+      const h = hashes.get(p.s) || {};
+      h.hij = p.h; hashes.set(p.s, h);
+      vergelijk(p.s);
+    }
+  }
+
+  function controleerKlaar() {
+    if (klaar || !anderKlaar || !gestart) return;
+    klaar = true;
+    // Voor de eerste stappen is er niets te bevelen: lege beurten, zodat de eerste stappen niet wachten.
+    for (let s = 0; s < vertraging; s++) { zendBeurt(s, []); beurt(s)[hij] = beurt(s)[hij] || []; }
+    opKlaar();
+  }
+
+  function vergelijk(s) {
+    const h = hashes.get(s);
+    if (h && h.ik !== undefined && h.hij !== undefined) {
+      if (h.ik !== h.hij) { kapot = true; opDesync(s, h.ik, h.hij); }
+      hashes.delete(s);
+    }
+  }
+
+  // Meld dat deze telefoon klaar staat. De groet wordt herhaald tot de ander antwoordt.
+  let groetTimer = null;
+  function start() {
+    gestart = true;
+    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', { rol }); };
+    groet();
+    groetTimer = setInterval(groet, 1000);
+    controleerKlaar();
+  }
+
+  return {
+    rol, eigenaar: ik, start, opBericht,
+    isKlaar: () => klaar,
+    isKapot: () => kapot,
+    // Een bevel van mij: komt in het beurtbericht van stap (nu + vertraging).
+    plak(bevel) { wachtend.push(bevel); },
+    // Mag stap s worden uitgevoerd? Zo ja: de bevelen van beide spelers, in vaste volgorde (host eerst).
+    // Dit is ook het moment om mijn beurtbericht voor s + vertraging te versturen.
+    stap(s) {
+      if (kapot || !klaar) return { ok: false, reden: kapot ? 'desync' : 'wachten op de ander' };
+      const b = beurt(s);
+      if (b[ik] === undefined || b[hij] === undefined) {
+        const t = nu();
+        if (!wacht) { wacht = true; wachtSinds = t; opWachten(true); }
+        if (b[hij] === undefined && t - laatstGevraagd > 700) { laatstGevraagd = t; kanaal.zend('vraag', { s }); }
+        return { ok: false, reden: 'wachten op de ander' };
+      }
+      if (wacht) { wacht = false; opWachten(false); }
+      // Mijn beurtbericht voor s + vertraging: wat er sinds het vorige is gekozen.
+      if (open === s + vertraging) { zendBeurt(open, wachtend.map((x) => ({ ...x, eigenaar: ik }))); wachtend = []; open++; }
+      const bevelen = [...(b[1] || []), ...(b[3] || [])];
+      beurten.delete(s - 50);
+      verstuurd.delete(s - 400);   // lang genoeg bewaard om nog opnieuw te kunnen sturen
+      return { ok: true, bevelen };
+    },
+    // Na het uitvoeren van stap s: om de hashElke stappen mijn vingerafdruk delen en vergelijken.
+    naStap(s) {
+      if ((s + 1) % hashElke !== 0) return;
+      const h = hash();
+      const e = hashes.get(s) || {};
+      e.ik = h; hashes.set(s, e);
+      kanaal.zend('hash', { s, van: ik, h });
+      vergelijk(s);
+    },
+    wachtTijd: () => (wacht ? nu() - wachtSinds : 0),
+    laatsteBerichtMs: () => nu() - laatsteBericht,
+    sluit() { clearInterval(groetTimer); },
+  };
+}
