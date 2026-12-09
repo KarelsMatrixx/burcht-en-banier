@@ -2075,3 +2075,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - kaart.js stap 5a4 (r.rivier), tekenaar.js tekent de houten brug in tekenTerras. Rood krijgt geen rivier; zijn leger moet over een brug.
 - Ligging, breedte en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
 - Test: tests/rivier176.mjs (8).
+
+## 0.177.0 (9 december 2026): grotere rivier met takken, tot in de gracht van Otger
+- kaarten.json rouwburcht `rivier.takken`: een hoofdstroom van 5 tegels breed van de zuidrand langs je burcht naar het noordoosten, die uitmondt in de gracht rond Otgers burcht; drie zijtakken van 3 breed: west (naar de westrand), noord (naar de noordrand) en oost (naar de oostrand).
+- Acht houten bruggen: vijf over de hoofdstroom (twee bij je burcht, twee onderweg, een vlak voor de gracht) en een over elke zijtak.
+- kaart.js 5a4: meerdere takken; eerst al het water, dan de bruggen. De oude vorm (een rivier zonder takken) werkt nog.
+- Ligging, breedtes en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
+- Test: tests/rivier177.mjs (8), vervangt rivier176.

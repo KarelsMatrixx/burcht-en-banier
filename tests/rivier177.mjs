@@ -29,7 +29,7 @@ const info = await p.evaluate(() => {
   let brug = 0, water = 0, brugWater = 0;
   for (let i = 0; i < k.grond.length; i++) { if (k.brug && k.brug[i]) { brug++; if (k.grond[i] === 3) brugWater++; } }
   // water op de middellijn ten oosten van je burcht (dx 13, dy -6..-3 en 4..9)
-  for (const dy of [-6, -5, 4, 5, 8, 9]) if (k.grond[(j.y + dy) * B + j.x + 13] === 3) water++;
+  for (const dy of [-1, 6, 7, 8, 10, 20]) if (k.grond[(j.y + dy) * B + j.x + 16] === 3) water++;
   // een pad over land van je burcht naar die van rood (alleen bruggen over de rivier)
   const vrij = (i) => k.grond[i] !== 3 && (k.object[i] === 0 || k.object[i] === 1);
   const van = (j.y) * B + j.x + 7; const r = k.start[1];
@@ -43,7 +43,7 @@ const info = await p.evaluate(() => {
 });
 console.log(JSON.stringify(info));
 check('rivier ten oosten van je burcht', info.water === 6, String(info.water));
-check('bruggen (3 x ongeveer 3 x 4 tegels)', info.brug >= 27 && info.brug <= 60, String(info.brug));
+check('bruggen (8)', info.brug >= 80 && info.brug <= 200, String(info.brug));
 check('brugtegels zijn geen water', info.brugWater === 0);
 check('weg over land naar rood (over een brug)', info.bereikt);
 check('niet bouwen op een brug', /bridge/.test(info.brugReden), info.brugReden);
@@ -52,7 +52,7 @@ check('niet bouwen op een brug', /bridge/.test(info.brugReden), info.brugReden);
 const haven = await p.evaluate(() => {
   const s = window.spel; const k = s.kaart; const B = k.breedte; const j = k.start[0];
   s.economie.voorraad.goud = 9999; s.economie.voorraad.hout = 999; s.economie.voorraad.steen = 999; if ('planken' in s.economie.voorraad) s.economie.voorraad.planken = 999;
-  for (let dy = -4; dy <= 8; dy++) for (let dx = 9; dx <= 12; dx++) {
+  for (let dy = -4; dy <= 8; dy++) for (let dx = 11; dx <= 14; dx++) {
     const x = j.x + dx, y = j.y + dy; const reden = s.bouwer.waaromNiet(x, y, s.bouwwerken.haven);
     if (!reden) { s.bouwer.plaats(s.bouwwerken.haven, [{ x, y }]); return { x, y }; }
   }
@@ -72,8 +72,10 @@ const zie = async (x, y, zoom, bestand) => {
 };
 const j = info.start[0];
 await zie(j.x + 4, j.y - 2, 0.32, 'rivier10_overzicht');
-await zie(j.x + 13, j.y, 1, 'rivier10_brug_oost');
-await zie(j.x - 2, j.y - 13, 1, 'rivier10_brug_noord');
+ await zie(j.x + 45, j.y - 40, 0.22, 'rivier10_midden');
+ await zie(j.x + 60, j.y - 55, 0.5, 'rivier10_gracht');
+await zie(j.x + 16, j.y + 2, 0.8, 'rivier10_brug_oost');
+await zie(j.x - 2, j.y - 14, 0.8, 'rivier10_brug_noord');
 if (haven) await zie(haven.x, haven.y, 0.8, 'rivier10_haven');
 // Kaartje van bovenaf
 const png = await p.evaluate(() => {
