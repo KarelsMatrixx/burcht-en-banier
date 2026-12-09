@@ -140,6 +140,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
       e.vorigeX = e.x;
       e.vorigeY = e.y;
       e.loopt = false;
+      if (e.pad && e.graaf && e.graaf.fase === 'graaf') e.pad = null;   // Hugo graaft onder de grond: strijd.js zet hem verder (0.177.0)
       if (!e.pad) {
         if (e.klimt) land(e);   // zijn route viel weg terwijl hij op de trap was
         continue;
