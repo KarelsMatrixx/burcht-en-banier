@@ -41,7 +41,7 @@ await p.tap('#titel-modes');
 check('Modes op slot tot level 3', /unlock Modes/.test(await tekst('titel-melding')) && !(await zicht('titel-keuze')));
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes');
-check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 2);
+check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 3);
 await p.waitForTimeout(600);
 await p.screenshot({ path: `${map}/5-modes.png` });
 await p.tap('.keuze-kaart[data-id="standard"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]'); await p.tap('#slag-start');   // 0.154.0: via het keuzescherm van Standard

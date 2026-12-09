@@ -7,6 +7,8 @@
 // wisselen zonder iets kwijt te raken. Vrij spel op Normaal gebruikt de
 // bewaarde stand van vóór stap 17.
 
+import { kamerCodeOk } from './netwerk.js';
+
 const MODUS = 'burcht-banier.modus';
 const VOORTGANG = 'burcht-banier.campagne';
 export const STANDARD = 'burcht-banier.standard';             // het bewaarde Standard-spel (0.154.0)
@@ -124,7 +126,9 @@ export function leesModus(missies) {
   if (m && m.soort === 'vrij' && missies.profielen[m.profiel]) {
     // 0.154.0: Standard op een gekozen slagveld; zonder slagveld het oude vrij spel (oude opslag blijft werken).
     if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) {
-      if (m.endless) return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, endless: true, ...(m.samen ? { samen: true } : {}) };
+      // 0.182.0: online samen Endless: { kamer, rol, t }. Een oude kamer (ouder dan twee uur) is dood: dan gewoon Endless.
+      const on = m.samen && m.online && kamerCodeOk(m.online.kamer) && (m.online.rol === 'host' || m.online.rol === 'gast') && Date.now() - Number(m.online.t) < 2 * 3600 * 1000 ? { kamer: m.online.kamer, rol: m.online.rol, t: m.online.t } : null;
+      if (m.endless) return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, endless: true, ...(m.samen ? { samen: true } : {}), ...(on ? { online: on } : {}) };
       // 0.174.0: Battle: je eigen kasteel bouwen (bouw) of het kasteel van een ander aanvallen (aanval, met de code van het kasteel).
       if (m.battle === 'bouw') return { soort: 'vrij', profiel: 'normaal', slagveld: m.slagveld, battle: 'bouw' };
       if (m.battle === 'aanval' && typeof m.doel === 'string') return { soort: 'vrij', profiel: 'normaal', slagveld: m.slagveld, battle: 'aanval', doel: m.doel };   // 0.161.0: Endless, zonder tegenstander

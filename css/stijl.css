@@ -604,7 +604,7 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 }
 
 /* Het menu en de missie-intro (stap 17) */
-#menu, #missie {
+#menu, #missie, #online-paneel {
   position: fixed;
   inset: 0;
   margin: auto;
@@ -619,8 +619,12 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   pointer-events: auto;
   line-height: 1.4;
 }
-#menu[hidden], #missie[hidden] { display: none; }
-#menu .knoppen, #missie .knoppen { justify-content: center; margin-top: 10px; }
+#menu[hidden], #missie[hidden], #online-paneel[hidden] { display: none; }
+#menu .knoppen, #missie .knoppen, #online-paneel .knoppen { justify-content: center; margin-top: 10px; }
+#online-paneel { z-index: 60; text-align: center; }
+#online-titel { display: block; font-size: 18px; }
+#online-code { margin: 10px 0 4px; font: 700 44px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: 0.3em; padding-left: 0.3em; color: #f3d37a; text-shadow: 0 2px 4px #000c; user-select: all; }
+#online-tekst { margin: 6px 0 4px; }
 #menu-nu { opacity: 0.8; margin: 2px 0 4px; font-size: 0.9em; }
 #menu-lijst .groep { margin: 8px 0 2px; font-weight: 700; opacity: 0.9; }
 #menu-lijst button { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 6px 12px; min-height: 48px; }

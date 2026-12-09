@@ -11,7 +11,7 @@ const STAPPEN = Number(process.argv[2]) || 6000;
 const tegen = process.argv[3] || 'mechteld';
 async function speel() {
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
-  await autoVerder(p);
+  await autoVerder(p); await p.addInitScript(() => { globalThis.alleenTestStappen = true; });
   const fouten = []; p.on('pageerror', (e) => fouten.push(String(e)));
   await p.goto('http://localhost:8171/'); await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 60000 });
   await p.evaluate((tegen) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.geschenk.0.160', '1');

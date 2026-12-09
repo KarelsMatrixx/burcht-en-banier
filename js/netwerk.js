@@ -97,8 +97,9 @@ export function maakKanaal({ url, sleutel, kamer, opBericht, opStatus = () => {}
 //   hash        () => tekst: vingerafdruk van de stand
 //   opWachten(bool)  we wachten op de ander (of niet meer)
 //   opDesync(stap, mijn, zijn)
+//   versie      versie van het spel; verschilt die van de ander, dan opVersie(zijnVersie) en geen potje
 //   opKlaar()   de ander is er en het potje mag beginnen
-export function maakOnline({ kanaal, rol, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now() }) {
+export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now() }) {
   const ik = rol === 'host' ? 1 : 3;
   const hij = rol === 'host' ? 3 : 1;
   const beurten = new Map();      // stap -> { 1: [...], 3: [...] }
@@ -128,8 +129,9 @@ export function maakOnline({ kanaal, rol, vertraging = 3, hashElke = 100, hash =
     if (!p || kapot) return;
     if (event === 'hallo') {
       if (p.rol === rol) return;   // twee keer dezelfde rol: negeren
+      if (p.versie !== undefined && p.versie !== versie) { if (!kapot && gestart) kanaal.zend('hallo', { rol, versie }); kapot = true; opVersie(p.versie); return; }   // ook antwoorden, zodat de ander het verschil ook ziet   // twee verschillende spellen rekenen nooit gelijk
       anderKlaar = true;
-      if (gestart) kanaal.zend('hallo', { rol });   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
+      if (gestart) kanaal.zend('hallo', { rol, versie });   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
       controleerKlaar();
     } else if (event === 'beurt') {
       if (p.van !== hij || !Array.isArray(p.bevelen)) return;
@@ -165,7 +167,7 @@ export function maakOnline({ kanaal, rol, vertraging = 3, hashElke = 100, hash =
   let groetTimer = null;
   function start() {
     gestart = true;
-    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', { rol }); };
+    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', { rol, versie }); };
     groet();
     groetTimer = setInterval(groet, 1000);
     controleerKlaar();

@@ -12,6 +12,7 @@ import { maakWegvinder } from './wegvinden.js';
 import { maakEenheden } from './eenheden.js';
 import { maakSpellus } from './spellus.js';
 import { maakBevelen, vingerafdruk } from './bevelen.js';
+import { maakKanaal, maakOnline, maakKamerCode, kamerCodeOk } from './netwerk.js';
 import { maakMeting } from './meting.js';
 import { laadEconomie, maakEconomie } from './economie.js';
 import { laadBouwwerken, maakBouwer } from './bouwen.js';
@@ -295,7 +296,7 @@ async function start() {
   let buitUit = false;   // 0.150.0: de buit van dit spel is al uitbetaald (ook na herladen van een gewonnen stand)
   const bewaar = () => {
     if (!bewaren) return;
-    const stand = { bouwwerken: bouwer.eigenBouwwerken(), ...economie.bewaarStand(), leger: leger.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldenStand(), buitUit };
+    const stand = { bouwwerken: bouwerS.eigenBouwwerken(), ...economieS.bewaarStand(), leger: legerS.bewaarStand(), strijd: strijd.bewaarStand(), haven: haven ? haven.stand() : [], havenLes: havenLesKlaar, visLes: visLesKlaar, handelLes: handelLesKlaar, legerLes: legerLesKlaar, bouwLes: bouwLesKlaar, heldenLes: heldenLesKlaar, held: leger.heldenStand(), buitUit };
     if (opslag.bewaar(stand) || bewaarFoutGemeld) return;
     bewaarFoutGemeld = true;
     ui.toonMelding('Saving does not work here. Your progress is lost when you close the game.', { soort: 'uitleg', toon: true });
@@ -331,29 +332,34 @@ async function start() {
   let naVoorraad = () => {};
   let naGeveld = () => {};     // een gevelde boom valt om (beeld); ingevuld als het gevecht er is
   let verversHandel = () => {};   // het paneel van de voorraadkamer, als het openstaat   // wordt verderop ingevuld, als de bouwbalk er is
-  const economie = maakEconomie({
+  // 0.182.0 (online): de rijken heten hier economieS, bouwerS en legerS (S = de rekenkant: eigenaar 1, de host). Daaronder
+  // staan 'kijklagen' economie, bouwer en leger: dat is het rijk dat DEZE telefoon bestuurt (host: S, gast: het rijk van eigenaar 3).
+  // Alles wat meerekent (strijd, rood, veldheer, de stap) gebruikt altijd de S-rijken en bond, op elke telefoon hetzelfde.
+  // Meldingen en cijfers in beeld horen bij het eigen rijk: daarom wisselen de beeld-haken (opVoorraad, opMelding, opLeger) per rol.
+  const gastKant = !!(modus.online && modus.online.rol === 'gast' && samen);
+  const economieS = maakEconomie({
     regels, kaart, wegvinder, eenheden,
     opKaart: kaartGewijzigd,
-    opVoorraad: () => naVoorraad(),
+    opVoorraad: () => { if (!gastKant) naVoorraad(); },
     opVerandering: bewaar,
     // Economie: stil in het logboek, behalve als het echt dringend is.
-    opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'economie', toon: /food has run out|unhappy/.test(tekst) }),
+    opMelding: (tekst) => { if (!gastKant) ui.toonMelding(tekst, { soort: 'economie', toon: /food has run out|unhappy/.test(tekst) }); },
     opGeveld: (vak, kant) => naGeveld(vak, kant),
   });
   // Havens (0.106.0): een schip haalt en brengt goederen (data/economie.json "haven").
-  haven = maakHaven({ kaart, economie, regels: regels.haven || { reis: 120, per: 10, koop: {}, verkoop: {} }, grondstoffen: regels.grondstoffen, geluid,
+  haven = maakHaven({ kaart, economie: economieS, regels: regels.haven || { reis: 120, per: 10, koop: {}, verkoop: {} }, grondstoffen: regels.grondstoffen, geluid,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'economie', toon: true }) });
   // Vissershutten (0.120.0): een bootje vist voedsel. Zijn de schepen van rood op zee, dan blijft het aan wal.
-  visserij = maakVisserij({ kaart, economie, regels: regels.visserij || {}, geluid,
+  visserij = maakVisserij({ kaart, economie: economieS, regels: regels.visserij || {}, geluid,
     gevaar: () => !!(doel && doel.stand && doel.stand().onderweg > 0),
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'economie', toon: true }) });
   let naBouw = () => {};       // wordt hieronder ingevuld, als het gevecht er is
   // Het Architectengilde (js/gilde.js): de wonderen werken in economie, leger en strijd.
   const spelMs = () => { try { return strijd.stapNr() * 1000 / CONFIG.spel.stappenPerSeconde; } catch (fout) { return 0; } };   // 0.171.0: spelklok voor lockstep
   const gilde = maakGilde({ kaart, bouwwerken, klok: spelMs });
-  economie.zetGilde(gilde);
-  const bouwer = maakBouwer({
-    kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, beschikbaar: (werk) => (werk.wonder ? wonderDicht(werk) : werk.sleutel === 'gilde' && !gildeMag() ? 'you can build this after level 10' : ''), bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
+  economieS.zetGilde(gilde);
+  const bouwerS = maakBouwer({
+    kaart, wegvinder, tekenaar, eenheden, economie: economieS, bouwwerken, beschikbaar: (werk) => (werk.wonder ? wonderDicht(werk) : werk.sleutel === 'gilde' && !gildeMag() ? 'you can build this after level 10' : ''), bouwStraal: missie && missie.proloog ? 0 : (missie && missie.bouwStraal) || regels.bouwStraal,   // proloog: bouw waar Bartholt het wijst; een level kan een eigen bouwStraal hebben (level 9: 28)
     opVerandering: () => {
       gilde.ververs(true);
       naBouw();
@@ -362,24 +368,32 @@ async function start() {
   });
   let naLeger = () => {};      // wordt verderop ingevuld, als de knoppen er zijn
   let legerOpen = null;        // legerbalk: welke groep openstaat (null = het begin)
-  const leger = maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVerandering: bewaar, opLeger: () => naLeger() });
-  leger.zetGilde(gilde);
-  economie.zetEters(() => leger.soldaten().length);   // soldaten eten ook
+  const legerS = maakLeger({ regels, kaart, wegvinder, eenheden, economie: economieS, opVerandering: bewaar, opLeger: () => { if (!gastKant) naLeger(); } });
+  legerS.zetGilde(gilde);
+  economieS.zetEters(() => legerS.soldaten().length);   // soldaten eten ook
   // 0.177.0: samen Endless: het rijk van je bondgenoot (eigenaar 3, op kaart.start[1]) met een eigen economie, bouwer en leger.
   // Wie het bestuurt, komt later (bevelen over het net); nu alleen de spelkern. Wordt (nog) niet bewaard.
   const bond = samen ? (() => {
-    const e2 = maakEconomie({ eigenaar: 3, startNr: 1, regels, kaart, wegvinder, eenheden, opKaart: kaartGewijzigd, opVoorraad: () => {}, opVerandering: () => {}, opMelding: () => {}, opGeveld: (vak, kant) => naGeveld(vak, kant) });
+    const e2 = maakEconomie({ eigenaar: 3, startNr: 1, regels, kaart, wegvinder, eenheden, opKaart: kaartGewijzigd, opVoorraad: () => { if (gastKant) naVoorraad(); }, opVerandering: () => {},
+      opMelding: (tekst) => { if (gastKant) ui.toonMelding(tekst, { soort: 'economie', toon: /food has run out|unhappy/.test(tekst) }); }, opGeveld: (vak, kant) => naGeveld(vak, kant) });
     const b2 = maakBouwer({ eigenaar: 3, startNr: 1, kaart, wegvinder, tekenaar, eenheden, economie: e2, bouwwerken, beschikbaar: (werk) => (werk.wonder ? 'not in this mode' : ''), opVerandering: () => {} });
-    const l2 = maakLeger({ eigenaar: 3, regels, kaart, wegvinder, eenheden, economie: e2, opVerandering: () => {}, opLeger: () => {} });
+    const l2 = maakLeger({ eigenaar: 3, regels, kaart, wegvinder, eenheden, economie: e2, opVerandering: () => {}, opLeger: () => { if (gastKant) naLeger(); } });
     e2.zetEters(() => l2.soldaten().length);
     return { economie: e2, bouwer: b2, leger: l2 };
   })() : null;
+  // De kijklagen: het rijk dat deze telefoon bestuurt. Zonder online en op de host zijn het de S-rijken zelf.
+  const kijk = (naam, S) => new Proxy({}, { get: (_, sleutel) => (gastKant && bond ? bond[naam] : S)[sleutel] });
+  const economie = kijk('economie', economieS);
+  const bouwer = kijk('bouwer', bouwerS);
+  const leger = kijk('leger', legerS);
+  const mijnEigenaar = gastKant ? 3 : 1;
+  const mijnStart = kaart.start[gastKant ? 1 : 0];
   // Het gevecht: de aanvallen van de rode heer, winnen en verliezen.
   let naStrijd = () => {};     // de cijfers in beeld bijwerken
   let naEinde = () => {};      // gewonnen of verloren
   let naVerwoest = () => {};   // de vijand heeft iets van je vernield
   const strijd = maakStrijd({
-    regels, kaart, wegvinder, eenheden, leger, bouwer, bouwwerken,
+    regels, kaart, wegvinder, eenheden, leger: legerS, bouwer: bouwerS, bouwwerken,
     opVerandering: bewaar,
     opStand: () => naStrijd(),
     // Van de vijand of over je eigen leger, te zien aan de zin.
@@ -387,7 +401,7 @@ async function start() {
     opVerwoest: (werk, van) => naVerwoest(werk, van),
     opKaart: (vakken) => kaartGewijzigd(vakken),
     opEinde: (wat) => naEinde(wat),
-    opTerug: (kosten) => economie.geefAllesTerug(kosten),
+    opTerug: (kosten) => economieS.geefAllesTerug(kosten),
   });
   naGeveld = (vak, kant) => {
     const gx = (vak % kaart.breedte) + 0.5;
@@ -399,7 +413,7 @@ async function start() {
   };
   // De veldheer: hoe rood zijn aanvallen aanpakt (timing, doelkeuze, tegenzetten, terugtrekken).
   const veld = missie && missie.proloog ? null : maakVeldheer({
-    regels, kaart, leger, strijd,
+    regels, kaart, leger: legerS, strijd,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
   });
@@ -407,7 +421,7 @@ async function start() {
   // De rode heer: eigen voorraad, eigen werken, beslist zelf wanneer hij aanvalt.
   // In de proloog is er nog geen rode heer met een eigen economie.
   const rood = (missie && missie.proloog) || endless || battle ? null : maakRood({
-    regels, kaart, bouwwerken, leger, strijd, eenheden, veld, wegvinder,
+    regels, kaart, bouwwerken, leger: legerS, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
     bouwt: botCfg ? { inkomen: botCfg.inkomen, elke: botCfg.elke * ((tegenstander && tegenstander.elke) || 1), plan: (tegenstander && tegenstander.plan) || 'evenwicht', ring: 5,
@@ -423,7 +437,7 @@ async function start() {
   // 0.178.0: de bevelenlaag (js/bevelen.js). Alles wat een speler aan het potje verandert, gaat via bevelen.voer,
   // met de eigenaar erbij (1 = jij, 3 = je bondgenoot in samen Endless) en eenheden als nummer, niet als keuze.
   const bevelen = maakBevelen({ eenheden });
-  const rijkVan = (eigenaar) => (eigenaar === 3 && bond ? bond : { economie, bouwer, leger });
+  const rijkVan = (eigenaar) => (eigenaar === 3 && bond ? bond : { economie: economieS, bouwer: bouwerS, leger: legerS });
   const naarXY = (vak) => ({ x: vak % kaart.breedte, y: Math.floor(vak / kaart.breedte) });
   {
     const R = bevelen.registreer;
@@ -473,23 +487,24 @@ async function start() {
   }
   // 0.182.0: online spelen. De sessie komt uit js/netwerk.js (maakOnline). Het voorlopige antwoord van een knop
   // komt uit de controles die het spel al heeft; wat hier niet staat, krijgt een standaardantwoord (zie bevelen.js).
-  const zetOnline = (sessie) => bevelen.zetOnline(sessie, {
+  function zetOnline(sessie) { bevelen.zetOnline(sessie, {
     opleiden: (b) => rijkVan(b.eigenaar).leger.waaromNiet(b.sleutel, b.opties || {}) || '',
     verkoop: (b) => (rijkVan(b.eigenaar).economie.voorraad[b.goed] >= (regels.handel ? regels.handel.per : 1) ? '' : 'you do not have enough to sell'),
-  });
+  }); }
   naBouw = () => {
     strijd.kaartVeranderd();
-    leger.kaartVeranderd();   // wie op een gesloopte muur stond, staat weer op de grond
+    legerS.kaartVeranderd();   // wie op een gesloopte muur stond, staat weer op de grond
+    if (bond) bond.leger.kaartVeranderd();
   };
 
   // De stand van de vorige keer terugzetten, voordat de soldaten komen:
   // eerst de omgehakte bomen en de voorraad, dan wat je had gebouwd.
-  const bewaard = opslag.laad();
+  const bewaard = modus.online ? null : opslag.laad();   // online (0.182.0): niets bewaren en niets terugzetten, anders starten de twee telefoons niet gelijk
   buitUit = !!(bewaard && bewaard.buitUit);
   if (bewaard) {
-    const bomenWeg = economie.zetStand(bewaard);
+    const bomenWeg = economieS.zetStand(bewaard);
     if (bomenWeg.size) kaartGewijzigd(bomenWeg);
-    const teruggezet = bouwer.zetTerug(bewaard.bouwwerken);
+    const teruggezet = bouwerS.zetTerug(bewaard.bouwwerken);
     haven.laad(bewaard.haven);
     // De havenles begint elke keer dat je het level vanaf de levelkaart start; bij een herlaad midden in het level blijft hij gedaan.
     havenLesKlaar = !!bewaard.havenLes && !viaKaart;
@@ -500,8 +515,8 @@ async function start() {
     heldenLesKlaar = !!bewaard.heldenLes;   // de bouwles net zo
     legerLesKlaar = !!bewaard.legerLes;   // de legerles net zo (de acht man staan al in je bewaarde leger)
     if (teruggezet) ui.toonMelding(`Your castle is back: ${teruggezet} ${teruggezet === 1 ? 'building' : 'buildings'}.`, { soort: 'uitleg' });
-    leger.zetStand(bewaard.leger);
-    leger.zetHeldStand(bewaard.held);   // een held per spel; telt hij nog af, dan komt hij later terug
+    legerS.zetStand(bewaard.leger);
+    legerS.zetHeldStand(bewaard.held);   // een held per spel; telt hij nog af, dan komt hij later terug
     strijd.zetStand(bewaard.strijd);
   } else {
     strijd.maakRoodKoning();
@@ -512,8 +527,8 @@ async function start() {
   const koningVak = (kaart.start[0].y + 2) * kaart.breedte + kaart.start[0].x + 2;   // voor de burcht, zodat je hem ziet
   // Het thuisvak ook onthouden als het level al beslist was (bewaarde winst): zonder dat komt de koning bij
   // "Start over" niet terug en verlies je meteen weer ("Your king fell during attack 0").
-  leger.zetKoningThuis(koningVak);
-  if (!strijd.uitslag()) leger.zetKoning(koningVak);
+  legerS.zetKoningThuis(koningVak);
+  if (!strijd.uitslag()) legerS.zetKoning(koningVak);
   if (bond) {   // 0.177.0: de koning van de bondgenoot, en zijn leger vecht mee aan jouw kant
     strijd.zetBondgenoot(bond.leger);
     const k2 = (kaart.start[1].y - 2) * kaart.breedte + kaart.start[1].x - 2;
@@ -521,7 +536,59 @@ async function start() {
     if (!strijd.uitslag()) bond.leger.zetKoning(k2);
   }
   // Helden (0.127.0): je begint zonder held; je koopt er een in de heldenzaal (in level 9 is Rutger gratis).
-  bewaren = true;
+  bewaren = !modus.online;   // online (0.182.0) wordt niets bewaard: twee telefoons beginnen altijd schoon en gelijk
+
+  // --- Online samen Endless (0.182.0, js/netwerk.js) -----------------------------------------------------------------
+  // De host opent een kamer en deelt de code, de gast vult die in. Het spel rekent pas als beiden er zijn (zie maakOnline).
+  // Het paneel staat over het spel heen tot het zover is, en bij een fout (andere versie, uit de pas gelopen).
+  let netwerk = null;
+  if (modus.online && samen) {
+    const paneel = document.getElementById('online-paneel');
+    const q = (id) => document.getElementById(id);
+    const toon = ({ titel, sub = '', code = '', tekst = '', deel = false }) => {
+      q('online-titel').textContent = titel; q('online-sub').textContent = sub;
+      q('online-code').textContent = code; q('online-code').hidden = !code;
+      q('online-tekst').textContent = tekst; q('online-deel').hidden = !deel;
+      paneel.hidden = false;
+    };
+    const kamer = modus.online.kamer;
+    const isHost = modus.online.rol === 'host';
+    let kanaalStatus = 'verbinden';
+    let ernst = null;   // een fout waarbij het potje niet verder kan: { titel, tekst }
+    let sluitTot = 0;
+    const ververs = () => {
+      if (ernst) { toon({ titel: ernst.titel, tekst: ernst.tekst }); return; }
+      if (netwerk && netwerk.sessie && netwerk.sessie.isKlaar()) { paneel.hidden = true; return; }
+      const zonderNet = kanaalStatus !== 'open' && Date.now() - sluitTot > 10000;
+      if (isHost) toon({ titel: 'Room open', sub: 'Endless, together', code: kamer, deel: true, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Send this code to your ally. The battle starts when they join.' });
+      else toon({ titel: 'Joining room', sub: 'Endless, together', code: kamer, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Waiting for the host. If nothing happens, ask them for a new code.' });
+    };
+    const kanaal = maakKanaal({ url: (() => { try { return window.localStorage.getItem('burcht-banier.onlineUrl') || CONFIG.online.url; } catch (fout) { return CONFIG.online.url; } })(), sleutel: CONFIG.online.sleutel, kamer,
+      opBericht: (e, p) => { if (netwerk && netwerk.sessie) netwerk.sessie.opBericht(e, p); },
+      opStatus: (t) => { kanaalStatus = t; if (t !== 'open' && !sluitTot) sluitTot = Date.now(); if (t === 'open') sluitTot = 0; ververs(); } });
+    let laatsteWacht = 0;
+    const sessie = maakOnline({ kanaal, rol: modus.online.rol, versie: CONFIG.versie, vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
+      hash: () => vingerafdruk({ eenheden, kaart, economieen: [economieS, bond.economie] }),
+      opKlaar: () => { ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
+      opWachten: (w) => { if (w && Date.now() - laatsteWacht > 5000) { laatsteWacht = Date.now(); ui.toonMelding('Waiting for your ally...', { soort: 'uitleg', toon: true }); } },
+      opDesync: (st) => { ernst = { titel: 'Out of sync', tekst: `The two games drifted apart at step ${st} and the match was stopped. This should not happen.` }; ververs(); },
+      opVersie: (v) => { ernst = { titel: 'Different versions', tekst: `Your ally plays version ${v || 'unknown'} and you play ${CONFIG.versie}. Both of you need the newest version: close the app and open it again.` }; ververs(); } });
+    netwerk = { kanaal, sessie, kamer, fout: () => ernst, paneelOpen: () => !paneel.hidden };
+    zetOnline(sessie);
+    q('online-weg').addEventListener('click', () => {
+      sessie.sluit(); kanaal.sluit();
+      zetModus({ soort: 'vrij', profiel: 'normaal', slagveld: modus.slagveld, endless: true });
+      try { window.sessionStorage.removeItem(GEEN_TITEL); } catch (fout) { /* dan blijft het scherm zoals het was */ }
+      window.location.reload();
+    });
+    q('online-deel').addEventListener('click', () => {
+      const tekst = `Join my game in Aldervale! Open Modes, then Online, then Join a room, and enter the code: ${kamer}`;
+      if (navigator.share) navigator.share({ text: tekst }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(() => ui.toonMelding('Copied. Paste it in a message to your ally.', { soort: 'uitleg', toon: true })).catch(() => {});
+    });
+    ververs();
+    sessie.start();
+  }
 
   // Alles wat de tekenlaag moet weten. doel = waar je soldaten heen stuurt
   // (licht kort op), kader = het kader waarmee je soldaten kiest, effecten =
@@ -1713,7 +1780,7 @@ async function start() {
       return;
     }
     bewaar();   // wat je nu hebt blijft bewaard bij deze modus
-    if (nieuw.slagveld) {
+    if (nieuw.slagveld && !nieuw.online) {   // online (0.182.0) raakt je bewaarde Endless niet
       try {
         if (nieuw.battle) {   // 0.174.0: Battle heeft eigen opslag (bouw en aanval elk een spel)
           if (nieuwStandard) { window.localStorage.removeItem(opslagSleutel(nieuw)); if (nieuw.battle === 'aanval') window.localStorage.removeItem('burcht-banier.battle.klok'); }
@@ -1786,11 +1853,44 @@ async function start() {
       kaarten: [
         { id: 'standard', naam: 'Standard', sub: 'Choose a battlefield and how hard the enemy is.', beeld: 'beelden/modes/standard.webp', stand: standardBewaard() ? 'Game in progress' : '' },
         { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger enemy waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: endlessBewaard() ? 'Game in progress' : '' },
+        { id: 'online', naam: 'Online', sub: 'Play with a friend, each with your own castle.', beeld: 'beelden/modes/endless.webp', stand: '' },
       ],
       tekst: '',
       opKies: (id) => {
         if (id === 'endless') { toonEndless(); return; }
+        if (id === 'online') { toonOnlineKeuze(); return; }
         toonStandard();
+      },
+    });
+  };
+  // Online (0.182.0): samen Endless met een vriend. Een kamer maken geeft een code van 5 tekens; de ander vult hem in.
+  // Duel en een tegenstander zoeken (matchmaking) komen hierna: dat is de bedoeling van Online.
+  const ONLINE_VELD = () => missies.slagvelden[0].id;
+  const startOnline = (rol, kamer) => kiesModus({ soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), endless: true, samen: true, online: { kamer, rol, t: Date.now() } }, { nieuwStandard: true });
+  const toonOnlineKeuze = () => {
+    titelOpen = true;
+    keuzeTerugNaar = toonModes;
+    ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
+    ui.toonKeuze({
+      kop: 'Online',
+      kaarten: [
+        { id: 'maak', naam: 'Create a room', sub: 'Endless together. You get a code to send to your ally.', beeld: 'beelden/modes/endless.webp', stand: '' },
+        { id: 'doe', naam: 'Join a room', sub: 'Enter the code of a friend who made a room.', beeld: 'beelden/modes/standard.webp', stand: '' },
+        { id: 'duel', naam: 'Duel', sub: 'One against one, castle against castle. Coming soon.', beeld: 'beelden/modes/standard.webp', slot: true },
+        { id: 'zoek', naam: 'Find an opponent', sub: 'Matchmaking against players near your level. Coming soon.', beeld: 'beelden/modes/endless.webp', slot: true },
+      ],
+      tekst: 'Both of you need the same version of the game.',
+      opKies: (id) => {
+        if (id === 'maak') { startOnline('host', maakKamerCode()); return; }
+        if (id === 'doe') {
+          const c = (window.prompt('Enter the 5 letter room code:') || '').trim().toUpperCase();
+          if (!c) return;
+          if (!kamerCodeOk(c)) { geluid.speel('ui_denied'); ui.toonTitelMelding('That is not a room code: it has 5 letters and numbers.'); return; }
+          startOnline('gast', c);
+          return;
+        }
+        geluid.speel('ui_denied');
+        ui.toonTitelMelding('Duel and matchmaking are coming.');
       },
     });
   };
@@ -2023,7 +2123,7 @@ async function start() {
     knop.textContent = 'Save castle';
     knop.addEventListener('click', () => {
       const p = profielScherm.profiel();
-      const o = battleMod.legVast({ kaart, leger, soorten: regels.soldaten, naam: p.naam, banier: p.banier });
+      const o = battleMod.legVast({ kaart, leger: legerS, soorten: regels.soldaten, naam: p.naam, banier: p.banier });
       if (!o || !o.stukken.length) { geluid.speel('ui_denied'); ui.toonMelding('Build some walls or towers first: there is nothing to save yet.', { soort: 'uitleg', toon: true }); return; }
       battleMod.zetEigen(o);
       bewaar();
@@ -2148,39 +2248,39 @@ async function start() {
     plekNaarScherm: (x, y, boven = false) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); const h = boven ? hoogteOp(y * kaart.breedte + x) : 0; const sc = camera.wereldNaarScherm(w.x, w.y - h); return { x: sc.x, y: sc.y, zoom: camera.zoom }; },
     tegelMaat: { breedte: CONFIG.tegel.breedte, hoogte: CONFIG.tegel.hoogte },
   }) : null;
-  const slachting = maakSlachting({ strijd, economie, wegvinder, kaart, eenheden, leger, rood });
+  const slachting = maakSlachting({ strijd, economie: economieS, wegvinder, kaart, eenheden, leger: legerS, rood });
   // Level 8: Bartholt leert je de haven (js/havenles.js).
-  havenLes = missie && missie.havenLes && !strijd.uitslag() ? maakHavenLes({ gids, haven, bouwer, bouwwerken, kaart, economie, klaarAl: havenLesKlaar, opKlaar: () => { havenLesKlaar = true; bewaar(); }, sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
+  havenLes = missie && missie.havenLes && !strijd.uitslag() ? maakHavenLes({ gids, haven, bouwer: bouwerS, bouwwerken, kaart, economie: economieS, klaarAl: havenLesKlaar, opKlaar: () => { havenLesKlaar = true; bewaar(); }, sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
   // Level 8, na de havenles: Bartholt leert je de vissershut (js/visles.js).
-  visLes = missie && missie.visLes && mag('vissershut') && !strijd.uitslag() ? maakVisLes({ gids, visserij, bouwer, bouwwerken, kaart, economie, klaarAl: visLesKlaar,
+  visLes = missie && missie.visLes && mag('vissershut') && !strijd.uitslag() ? maakVisLes({ gids, visserij, bouwer: bouwerS, bouwwerken, kaart, economie: economieS, klaarAl: visLesKlaar,
     wachtOp: () => !havenLes || havenLes.klaar(),
     opKlaar: () => { visLesKlaar = true; bewaar(); },
     glijNaar: (x, y) => { const w = rasterNaarWereld(x, y); camera.glijNaar(w.x, w.y, 900); },
     sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
   // Level 1: Bartholt leert je verkopen in de voorraadkamer (js/handelles.js).
-  handelLes = missie && missie.handelLes && !strijd.uitslag() ? maakHandelLes({ gids, bouwer, bouwwerken, kaart, economie, regels, klaarAl: handelLesKlaar, opKlaar: () => { handelLesKlaar = true; bewaar(); }, sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
+  handelLes = missie && missie.handelLes && !strijd.uitslag() ? maakHandelLes({ gids, bouwer: bouwerS, bouwwerken, kaart, economie: economieS, regels, klaarAl: handelLesKlaar, opKlaar: () => { handelLesKlaar = true; bewaar(); }, sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
   // Level 1, na de handelles: Bartholt leert je muur, poort, toren en slopen (js/bouwles.js).
-  bouwLes = missie && missie.bouwLes && !strijd.uitslag() ? maakBouwLes({ gids, bouwer, bouwwerken, kaart, economie, klaarAl: bouwLesKlaar,
+  bouwLes = missie && missie.bouwLes && !strijd.uitslag() ? maakBouwLes({ gids, bouwer: bouwerS, bouwwerken, kaart, economie: economieS, klaarAl: bouwLesKlaar,
     bouwStand: () => bouw,
     wachtOp: () => !handelLes || handelLes.klaar(),
     opKlaar: () => { bouwLesKlaar = true; ui.vrijBouw(); bewaar(); },
     glijNaar: (x, y) => { const w = rasterNaarWereld(x, y); camera.glijNaar(w.x, w.y, 900); },
     sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
   // Level 9: Bartholt leert je de helden: Rutger, zijn Berserker en de heldenzaal (js/heldenles.js).
-  heldenLes = missie && missie.heldenLes && mag('heldenzaal') && !strijd.uitslag() ? maakHeldenLes({ gids, leger, strijd, bouwer, bouwwerken, kaart, economie, klaarAl: heldenLesKlaar,
+  heldenLes = missie && missie.heldenLes && mag('heldenzaal') && !strijd.uitslag() ? maakHeldenLes({ gids, leger: legerS, strijd, bouwer: bouwerS, bouwwerken, kaart, economie: economieS, klaarAl: heldenLesKlaar,
     bouwStand: () => bouw,
     opKlaar: () => { heldenLesKlaar = true; ui.vrijBouw(); naLeger(); bewaar(); },
     glijNaar: (x, y) => { const w = rasterNaarWereld(x, y); camera.glijNaar(w.x, w.y, 900); },
     sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); sluitKazerne(); } }) : null;
   // Level 3: Bartholt leert je het leger besturen: box, groep, formatie en Hold (js/legerles.js).
-  legerLes = missie && missie.legerLes && !strijd.uitslag() ? maakLegerLes({ gids, leger, kaart, wegvinder, klaarAl: legerLesKlaar,
+  legerLes = missie && missie.legerLes && !strijd.uitslag() ? maakLegerLes({ gids, leger: legerS, kaart, wegvinder, klaarAl: legerLesKlaar,
     opKlaar: () => { legerLesKlaar = true; ui.beperkKnoppen(null); ui.vrijBouw(); naLeger(); bewaar(); },
     kaderAan: () => kaderAan,
     glijNaar: (x, y) => { const w = rasterNaarWereld(x, y); camera.glijNaar(w.x, w.y, 900); },
     sluitPanelen: () => { stopBouw(); ui.sluitPaneel(); handelVak = -1; handelBericht = ''; ui.toonHandel({ open: false }); } }) : null;
-  const figuranten = missie && missie.proloog ? maakFiguranten({ kaart, eenheden, wegvinder, leger, strijd }) : null;
+  const figuranten = missie && missie.proloog ? maakFiguranten({ kaart, eenheden, wegvinder, leger: legerS, strijd }) : null;
   proloog = missie && missie.proloog ? maakProloog({
-    soortKoning: SOORT.KONING, kaart, bouwer, bouwwerken, leger, strijd, wegvinder, eenheden,
+    soortKoning: SOORT.KONING, kaart, bouwer: bouwerS, bouwwerken, leger: legerS, strijd, wegvinder, eenheden,
     koningSoort: 'koning', gids, figuranten, bevolking: () => economie.bevolking(),
     glijNaar: (x, y, duur) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.glijNaar(w.x, w.y, duur); },
     // Het oog uit: met het oog aan telt een tik als een tik op de grond, dan kom je de muur niet op
@@ -2215,12 +2315,12 @@ async function start() {
   if (proloog) leger.zetKiesFilter((e) => proloog.magKiezen(e));
   // Een level met een eigen doel (level 4: de hut van Gesina houden).
   doel = missie && missie.doel ? (missie.doel.soort === 'loodsen' ? maakLoodsen : (missie.doel.soort === 'bevrijden' || missie.doel.soort === 'koning') ? maakBevrijding : missie.doel.soort === 'golven' ? maakGolven : maakDoel)({
-    missie, kaart, bouwer, strijd, wegvinder,
+    missie, kaart, bouwer: bouwerS, strijd, wegvinder,
     toonVerhaal: (b) => ui.toonVerhaal(b),
     toonTaak: (t) => ui.toonTaak(t),
     toonAanvalKlok: (k) => ui.toonAanvalKlok(k),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
-    leger,
+    leger: legerS,
     kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.glijNaar(w.x, w.y, 900); },
     toonKaart: (k, f) => gids.kaart(k, f),   // level 10: gesprek met kaartjes waar je zelf doorheen klikt
     kaartGewijzigd,
@@ -2239,7 +2339,7 @@ async function start() {
   }
   // Level 10 (Mournkeep): een gewoon bouwlevel; op een gegeven moment trekt Ottger zijn Zwarte Garde uit en krijg je hulp van drie helden (js/hulp.js).
   const hulp = missie && missie.hulp ? maakHulp({
-    missie, kaart, strijd, leger, geluid,
+    missie, kaart, strijd, leger: legerS, geluid,
     toonVerhaal: (b) => ui.toonVerhaal(b),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.glijNaar(w.x, w.y, 900); },
@@ -2250,7 +2350,7 @@ async function start() {
   if (missie && missie.geenEconomie) for (const id of ['knop-hamer', 'knop-buidel']) { const k = document.getElementById(id); if (k) k.hidden = true; }
   // Zeeleven (0.112.0, White Dike): walvissen, meeuwen, vissersboten, mist, avondlicht, Rutger op de dijk, eilandjes met een kist.
   const zeeleven = missie && missie.zeeleven ? maakZeeleven({
-    kaart, economie, haven,
+    kaart, economie: economieS, haven,
     melding: (t, toon) => ui.toonMelding(t, { soort: /^Rutger/.test(t) ? 'vijand' : 'uitleg', toon: !!toon }),
     volgendeGolf: () => (doel && doel.volgende ? doel.volgende() : Infinity),
     rutger: () => (doel && doel.rutgerThuis ? doel.rutgerThuis() : null),
@@ -2269,19 +2369,19 @@ async function start() {
   });
   // Level 2: boogschutters in de rotsen van de pas (js/hinderlaag.js)
   const hinderlaag = missie && missie.hinderlaag ? maakHinderlaag({
-    instelling: missie.hinderlaag, kaart, leger, strijd, kaartGewijzigd,
+    instelling: missie.hinderlaag, kaart, leger: legerS, strijd, kaartGewijzigd,
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     toonVerhaal: (tekst) => ui.toonVerhaal({ naam: missie.heer, portret: missie.portret, tekst }),
   }) : null;
   // Level 9: de verborgen reserve van Valkenier (js/reserve.js)
   const reserve = missie && missie.reserve ? maakReserve({
-    missie, kaart, strijd, leger, wegvinder,
+    missie, kaart, strijd, leger: legerS, wegvinder,
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     toonVerhaal: (tekst) => ui.toonVerhaal({ naam: missie.heer, portret: missie.portret, tekst }),
   }) : null;
   // Level 4: ongeveer dertig plekken waar uit het niets een sluipmoordenaar opduikt (js/sluipers.js)
   const sluipers = missie && missie.sluipers ? maakSluipers({
-    missie, kaart, eenheden, leger, strijd, wegvinder,
+    missie, kaart, eenheden, leger: legerS, strijd, wegvinder,
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
   }) : null;
   // Level 9: af en toe een sneeuwstorm (js/storm.js); alleen je zieners kijken erdoorheen.
@@ -2291,7 +2391,7 @@ async function start() {
   strijd.zetGilde(gilde, maakGilde({ kaart, bouwwerken, eigenaar: 2, klok: spelMs }));
   if (storm) { strijd.zetStorm(storm); staat.storm = storm; }
   // Level 9: de valken van Falconer boven zijn toren (js/valken.js) en sporen in de sneeuw (js/sporen.js).
-  const valken = missie && missie.valken ? maakValken({ kaart, strijd, leger, opMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }) }) : null;
+  const valken = missie && missie.valken ? maakValken({ kaart, strijd, leger: legerS, opMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }) }) : null;
   const sporen = missie && missie.sporen ? maakSporen({ kaart, eenheden, storm }) : null;
   staat.valken = valken;
   staat.sporen = sporen;
@@ -2346,7 +2446,7 @@ async function start() {
 
   const naarStart = () => {
     if (meting.isBezig()) return;
-    const s = kaart.start[0];
+    const s = mijnStart;
     const midden = rasterNaarWereld(s.x + 0.5, s.y + 0.5);
     camera.zetZoom(CONFIG.camera.zoomStart);
     camera.kijkNaar(midden.x, midden.y);
@@ -2673,8 +2773,8 @@ async function start() {
       if (leest && proloog.fase() !== 'bouw') { stilzetten(); return; }
       if (!bevelen.voorStap()) { stilzetten(); return; }   // 0.182.0: bevelen voor deze stap (naspelen, van het net); online wachten tot de ander er is
       eenheden.stap(dt);
-      economie.stap();
-      leger.stap();
+      economieS.stap();
+      legerS.stap();
       if (bond) { bond.economie.stap(); bond.leger.stap(); }
       // Havenles: zolang Bartholt de haven uitlegt, staat de oorlog stil (geen klok in een les).
       if (!lesLoopt()) strijd.stap();
@@ -2760,7 +2860,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { bond, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economie, bond.economie] : [economie] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { get netwerk() { return netwerk; }, bond, economieS, bouwerS, legerS, mijnEigenaar, gastKant, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economieS, bond.economie] : [economieS] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
     tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm

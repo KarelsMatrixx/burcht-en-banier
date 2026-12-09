@@ -34,6 +34,9 @@ export const CONFIG = {
   // Hoe vaak per seconde het spel rekent. Tekenen gaat vaker en vloeit
   // tussen de rekenstappen door.
   spel: { stappenPerSeconde: 10 },
+  // Online spelen (js/netwerk.js): Supabase-project 'aldervale'. De publishable key is bedoeld voor in de app; er staat niets achter
+  // wat een bezoeker kan lezen of wijzigen, het project gebruikt alleen Realtime Broadcast.
+  online: { url: 'https://knafqdpauvxssnzjyrst.supabase.co', sleutel: 'sb_publishable_iYlT37ZBCanXPBV5rDhQRg_gN_xEzEy', vertraging: 3, hashElke: 100 },
   // Helden (0.127.0): een gesneuvelde held komt na zoveel seconden terug bij de heldenzaal (of de burcht).
   // Herstel (0.137.2): per seconde dit deel van zijn leven terug; in een gevecht minder. Rust = rustNa
   // seconden geen klap gehad. Zo is een held die uit het gevecht stapt na ongeveer 40 s weer heel.
