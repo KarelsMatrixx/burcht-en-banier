@@ -46,7 +46,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   const vakVan = (e) => Math.floor(e.y) * B + Math.floor(e.x);
-  const knoopVan = (e) => vakVan(e) + (e.opMuur ? N : 0);
+  const knoopVan = (e) => vakVan(e) + (e.onderGrond ? 2 * N : e.opMuur ? N : 0);   // onder de grond: in Hugo's tunnel (0.177.0)
   const isVrij = (vak) => vak >= 0 && vak < N && wegvinder.isVrij(vak % B, Math.floor(vak / B), TEAM);
   const isMuur = (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), TEAM);
   // Kan een soldaat op deze knoop staan?
@@ -351,11 +351,12 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
     // zoeken we ook over de muur (een toren of een ladder is ook een
     // doorgang). Een stormram blijft altijd op de grond.
     const beeld = isHoog(e) ? HOOG + TEAM : TEAM;   // een hoge toren ziet alle poorten als dicht
-    const grond = van < N && naar < N && wegvinder.verbonden(van, naar, beeld);
+    const onder = van >= 2 * N;
+    const grond = (van < N && naar < N && wegvinder.verbonden(van, naar, beeld)) || (onder && naar < N);
     // Belegeringstroepen (ram, katapult, ladder, toren) blijven op de grond: nooit een muur, toren of kasteel op.
     if (!grond && !magOpMuur(e.soldaat.sleutel)) return false;
     const pad = grond
-      ? wegvinder.zoekPad(van % B, Math.floor(van / B), naar % B, Math.floor(naar / B), beeld)
+      ? wegvinder.zoekPad((van % N) % B, Math.floor((van % N) / B), naar % B, Math.floor(naar / B), beeld, onder)
       : wegvinder.zoekPadLagen(van, naar, beeld);
     if (!pad) return false;
     e.pad = eerst >= 0 ? [eerst, ...pad] : pad;

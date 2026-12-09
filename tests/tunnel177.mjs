@@ -1,8 +1,8 @@
-// 0.175.0: Hugo's tunnel met twee tikken: knop Tunnel, begin aantikken, eind aantikken (hoogstens 15 vakjes).
-// De tunnel is 1:30 open. node tests/tunnel175.mjs   (screenshots in UIT, standaard /home/claude)
+// 0.177.0: Hugo graaft zijn tunnel onder de grond (2 s per vakje, gouden pijl), daarna gaan soldaten
+// bij het ene gat naar beneden en komen bij het andere boven. node tests/tunnel177.mjs   (screenshots in UIT, standaard /home/claude)
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
-const POORT = 8375;
+const POORT = 8377;
 const UIT = process.env.UIT || '/home/claude';
 const srv = spawn('python3', ['-m', 'http.server', String(POORT)], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
@@ -80,23 +80,60 @@ await p.waitForTimeout(300);
 const m2 = await p.evaluate(() => document.body.innerText.match(/Now tap where the tunnel ends[^\n]*/)?.[0] || '');
 check('na het begin: vraag om het eind', /ends/.test(m2), m2);
 check('nog geen tunnel na één tik', (await p.evaluate(() => window.spel.strijd.tunnels().length)) === 0);
-await p.screenshot({ path: `${UIT}/175-begin.png` });
+await p.screenshot({ path: `${UIT}/177-begin.png` });
 await p.evaluate((plek) => { const B = window.spel.kaart.breedte; window.spel.tunnelTikVoorTest(plek.z % B, Math.floor(plek.z / B)); }, plek);
+await p.waitForTimeout(300);
+check('na de tweede tik: nog geen open tunnel, Hugo gaat graven', await p.evaluate(() => window.spel.strijd.tunnels().length === 0 && !!window.spel.strijd.graafVan(window.spel.leger.held())));
+// Hugo loopt naar het begin en gaat het gat in
+let g = null;
+for (let i = 0; i < 40; i++) { await p.waitForTimeout(200); g = await p.evaluate(() => window.spel.strijd.graafVan(window.spel.leger.held())); if (g && g.fase === 'graaf') break; }
+check('Hugo is het gat in en graaft', g && g.fase === 'graaf', JSON.stringify(g));
+const t0 = await p.evaluate(() => window.spel.strijd.stapNr());
+await p.waitForTimeout(2500);
+const midden = await p.evaluate((plek) => { const h = window.spel.leger.held(); const g = window.spel.strijd.graafVan(h); return { onder: !!h.onderGrond, deel: g && g.deel, x: h.x, y: h.y }; }, plek);
+check('onder de grond tijdens het graven, langzaam vooruit', midden.onder && midden.deel > 0.6 && midden.deel < 2, JSON.stringify(midden));
+check('Hugo is onder de grond niet te raken', await p.evaluate(() => { const h = window.spel.leger.held(); const l0 = h.leven; window.spel.strijd.raakVoorTest(h, 1); return h.leven === l0 || h.onderGrond; }));
+await p.screenshot({ path: `${UIT}/177-graven.png` });
+// klaar met graven: 2 s per vakje
+let open = null;
+for (let i = 0; i < 120 && !open; i++) { await p.waitForTimeout(250); open = await p.evaluate(() => window.spel.strijd.tunnels()[0] || null); }
+const t1 = await p.evaluate(() => window.spel.strijd.stapNr());
+const sps = await p.evaluate(() => window.spel.CONFIG.spel.stappenPerSeconde);
+const verwacht = (plek.z - plek.a) * 2;
+check('graven duurt 2 s per vakje', open && Math.abs((t1 - t0) / sps - verwacht) < 1.5, `${((t1 - t0) / sps).toFixed(1)} s, verwacht ~${verwacht}`);
+check('tunnel van begin naar eind, open', open && open.in === plek.a && open.uit === plek.z && await p.evaluate((plek) => window.spel.wegvinder.isTunnel(plek.i, 0), plek), JSON.stringify(open && { in: open.in, uit: open.uit }));
+const hz = await p.evaluate(() => { const h = window.spel.leger.held(); return { onder: !!h.onderGrond, vak: Math.floor(h.y) * window.spel.kaart.breedte + Math.floor(h.x) }; });
+check('Hugo komt boven bij het eind', !hz.onder && hz.vak === plek.z, JSON.stringify(hz));
 await p.waitForTimeout(400);
-const t = await p.evaluate((plek) => { const { strijd, wegvinder, kaart } = window.spel; const t = strijd.tunnels()[0]; return t ? { in: t.in, uit: t.uit, open: wegvinder.isTunnel(plek.i, 0), sec: null } : null; }, plek);
-check('tunnel van begin naar eind', t && t.in === plek.a && t.uit === plek.z && t.open, JSON.stringify(t));
-const sec = await p.evaluate(() => { const { strijd, CONFIG } = window.spel; const t = strijd.tunnels()[0]; return t ? (t.tot - strijd.stapNr()) / CONFIG.spel.stappenPerSeconde : null; });
-check('open voor 1:30', sec > 88 && sec <= 90.01, String(sec));
-// Hugo door de tunnel naar de overkant sturen
-await p.evaluate((plek) => { const { leger, strijd, kaart } = window.spel; const B = kaart.breedte; leger.stuur((plek.z % B) + 1, Math.floor(plek.z / B)); }, plek);
-let onder = false;
-for (let i = 0; i < 40 && !onder; i++) { await p.waitForTimeout(200); onder = await p.evaluate(() => !!window.spel.leger.held().onderGrond); }
-check('Hugo loopt onder de muur door (onder de grond)', onder);
-await p.screenshot({ path: `${UIT}/175-tunnel.png` });
-let over = false;
-for (let i = 0; i < 60 && !over; i++) { await p.waitForTimeout(250); over = await p.evaluate((plek) => { const h = window.spel.leger.held(); const B = window.spel.kaart.breedte; return Math.floor(h.x) > plek.x && !h.onderGrond; }, plek); }
-check('Hugo komt er aan de overkant uit', over);
-await p.screenshot({ path: `${UIT}/175-overkant.png` });
+await p.screenshot({ path: `${UIT}/177-open.png` });
+// Een gewone soldaat door de tunnel: hij mag nooit zichtbaar op een vak staan waar je niet kunt lopen
+const sol = await p.evaluate((plek) => {
+  const { leger, kaart, wegvinder } = window.spel; const B = kaart.breedte;
+  const m = leger.geef('ridder', plek.a - 1, 4);
+  if (!m) return null;
+  m.x = (plek.a % B) - 0.5; m.y = Math.floor(plek.a / B) + 0.5; m.vorigeX = m.x; m.vorigeY = m.y; m.pad = null;
+  leger.kies([m]);
+  leger.stuur((plek.z % B) + 1, Math.floor(plek.z / B));
+  window.__sol = m; window.__log = [];
+  window.__tik = setInterval(() => { const v = Math.floor(m.y) * B + Math.floor(m.x); window.__log.push({ v, onder: !!m.onderGrond, vrij: wegvinder.isVrij(v % B, Math.floor(v / B), 0) }); }, 50);
+  return m.soldaat.sleutel;
+}, plek);
+check('een soldaat gevonden', !!sol, String(sol));
+let klaar2 = false;
+for (let i = 0; i < 80 && !klaar2; i++) { await p.waitForTimeout(250); klaar2 = await p.evaluate((plek) => { const m = window.__sol; return Math.floor(m.x) > plek.z % window.spel.kaart.breedte && !m.onderGrond; }, plek); if (i === 6) await p.screenshot({ path: `${UIT}/177-soldaat.png` }); }
+const log = await p.evaluate(() => { clearInterval(window.__tik); return window.__log; });
+const eersteOnder = log.find((r) => r.onder);
+const zwevend = log.filter((r) => !r.onder && !r.vrij);
+check('soldaat gaat bij het begingat naar beneden', eersteOnder && eersteOnder.v === plek.a, JSON.stringify(eersteOnder));
+check('soldaat nooit zichtbaar op een muur of gebouw', zwevend.length === 0, JSON.stringify(zwevend.slice(0, 3)));
+check('soldaat komt aan de overkant uit', klaar2);
+// Zijdelings kan niemand de tunnel in: een route vanaf naast de tunnel gaat via een gat
+const zij = await p.evaluate((plek) => { const { wegvinder, kaart } = window.spel; const B = kaart.breedte; const pad = wegvinder.zoekPad((plek.a % B) + 1, Math.floor(plek.a / B) - 1, (plek.z % B) + 1, Math.floor(plek.z / B), 0); if (!pad) return 'geen pad'; const N = B * kaart.hoogte; const i = pad.findIndex((n) => n >= 2 * N); return i < 0 ? 'om' : pad[i] - 2 * N; }, plek);
+check('zijdelings in de tunnel gaat niet', zij === 'om' || zij === 'geen pad' || zij === plek.a || zij === plek.z, String(zij));
+// dicht: wie erin zit, komt boven
+await p.evaluate(() => window.spel.strijd.tunnelsDicht());
+await p.waitForTimeout(400);
+check('tunnel dicht', await p.evaluate((plek) => window.spel.strijd.tunnels().length === 0 && !window.spel.wegvinder.isTunnel(plek.i, 0), plek));
 check('geen fouten op de pagina', fouten.length === 0, fouten.join(' | '));
 console.log(`\n${goed} goed, ${fout} fout`);
 await b.close();

@@ -692,7 +692,7 @@ async function start() {
 
   // Wat je ziet als een held zijn ability gebruikt (Engels, na te lezen).
   const HELD_ZIN = {
-    tunnel: 'Hugo breaks through: the tunnel is open for 1:30.',
+    tunnel: 'Hugo goes down and digs, 2 seconds per tile. Follow the golden arrow.',
     berserker: 'Rutger roars: Berserker! Double damage, half the pain, for ten seconds.',
     windvlaag: 'Mechteld calls the wind: a volley of arrows falls on the enemy.',
     noodherstel: 'Lambrecht and his hammer: your walls and buildings nearby are mended.',
