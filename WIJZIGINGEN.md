@@ -5,6 +5,7 @@
 - Lockstepfout hersteld: `js/slachting.js` (vijanden doden je boeren) gebruikte de echte klok en Math.random; nu speltijd en een vaste toevalsreeks.
 - spellus.js: `globalThis.alleenTestStappen` laat alleen de test rekenen (anders glipt er soms een stap van de echte lus tussen en lopen twee testpagina's een stap uit elkaar).
 - Niet via bevelen (bewust): kiezen van soldaten en camera (lokaal), Start over en het laden van een bewaarde stand, de lessen in de campagne, Battle-bouwmodus en wonderen kiezen (komen niet online).
+- tests/endless161.mjs: voor golf 11 eerst een rekenstap (opruimen); de controle "Attack! Wave 11" hing af van toevallige timing van de echte spellus.
 - Test: tests/bevelen178.mjs: pagina A speelt Standard en samen Endless met bevelen voor beide rijken, pagina B speelt alleen het logboek na. Elk tussenpunt gelijk (3 rondes, 39/0).
 
 ## 0.177.0: samen Endless, stap A3: een tweede rijk op de kaart (6 december 2026)

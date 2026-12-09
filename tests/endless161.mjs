@@ -64,7 +64,9 @@ check('record gaat omhoog bij elke verslagen golf', w3.uit.join() === '2,3,4,5,6
 const bel = await p.evaluate(() => { const d = window.spel.doel; const voor = JSON.parse(localStorage.getItem('burcht-banier.schatkist') || '{}'); for (let i = 0; i < 4; i++) { d.zetTijd(0); d.stap(0.6); for (const e of window.spel.strijd.alleVijanden()) { e.leven = 0; e.dood = true; } d.stap(0.6); } const na = JSON.parse(localStorage.getItem('burcht-banier.schatkist')); return { dGoud: na.goud - (voor.goud || 0), dDia: na.diamanten - (voor.diamanten || 0), v: d.stand().verslagen }; });
 check('beloning: 40 goud voor 4 golven, een diamant bij golf 10', bel.v === 10 && bel.dGoud === 40 && bel.dDia === 1, JSON.stringify(bel));
 // De HUD
-await p.evaluate(() => { const d = window.spel.doel; d.zetTijd(0); d.stap(0.6); });
+// 0.178.0: eerst een rekenstap, zodat de gedode vijanden van golf 1 tot 10 worden opgeruimd (anders zit de grens van het
+// aantal vijanden vol en komt golf 11 niet: dat hing af van of de echte spellus toevallig net een stap had gezet)
+await p.evaluate(() => { window.spel.stapVoorTest(1); const d = window.spel.doel; d.zetTijd(0); d.stap(0.6); });
 await p.waitForTimeout(1200);
 const hud = await p.evaluate(() => document.body.innerText);
 check('bovenin: Attack! en het golfnummer', /Attack! Wave 11/.test(hud), hud.slice(0, 300));
