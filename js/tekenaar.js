@@ -244,6 +244,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.hond_blauw', 'eenheid.hond_rood'],
     ['eenheid.ijsmaagd_blauw', 'eenheid.ijsmaagd_rood'],
     ['eenheid.duelist_blauw', 'eenheid.duelist_rood'],
+    ['eenheid.gifpop_blauw', 'eenheid.gifpop_rood'],
+    ['eenheid.illusionist_blauw', 'eenheid.illusionist_rood'],
+    ['eenheid.doornheks_blauw', 'eenheid.doornheks_rood'],
+    ['eenheid.ward_blauw', 'eenheid.ward_rood'],
+    ['eenheid.geestroeper_blauw', 'eenheid.geestroeper_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
@@ -984,6 +989,28 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           }
           continue;
         }
+        if (f.soort === 'doorn') {
+          // 0.182.0 Thorn Witch: een doornhaag op een tegel, groeit op en verwelkt aan het eind.
+          const t = Math.min(1, (nu - f.van) / f.duur);
+          const groei = Math.min(1, t * 8) * (t > 0.9 ? (1 - t) * 10 : 1);
+          const wx0 = (f.x - f.y) * HALVE_BREEDTE;
+          const wy0 = (f.x + f.y) * HALVE_HOOGTE;
+          ctx.fillStyle = `rgba(40, 60, 24, ${0.55 * groei})`;
+          ctx.beginPath(); ctx.ellipse(wx0, wy0, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(92, 60, 30, ${groei})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let k = 0; k < 9; k++) {
+            const h = k * 0.7 + (f.x * 3 + f.y) % 1;
+            const r1 = 4 + (k % 3) * 3.5;
+            ctx.moveTo(wx0 + Math.cos(h) * r1, wy0 + Math.sin(h) * r1 * 0.5);
+            ctx.quadraticCurveTo(wx0 + Math.cos(h + 0.8) * 6, wy0 - 10 * groei, wx0 + Math.cos(h + 1.6) * r1, wy0 + Math.sin(h + 1.6) * r1 * 0.5 - 4 * groei);
+          }
+          ctx.stroke();
+          ctx.fillStyle = `rgba(70, 130, 50, ${groei})`;
+          for (let k = 0; k < 6; k++) { const h = k * 1.1; ctx.fillRect(wx0 + Math.cos(h) * 8 - 1, wy0 - 3 * groei + Math.sin(h) * 3 - 1, 2.2, 1.6); }
+          continue;
+        }
         if (f.soort === 'plas' || f.soort === 'lijk') {
           const wx0 = (f.x - f.y) * HALVE_BREEDTE;
           const wy0 = (f.x + f.y) * HALVE_HOOGTE;
@@ -1339,6 +1366,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         // alleen van dichtbij te zien (dat bepaalt strijd.js; hier vaag).
         if (sleep !== null && Math.sin(sleep) < 0) tekenSleepboom(e, i, plekX[i], plekY[i], sleep, nu);
         if (e.verborgen) ctx.globalAlpha = 0.5;
+        if (e.schijn || e.geest) ctx.globalAlpha = e.geest ? 0.55 : 0.7;   // 0.182.0: Illusionist en Spirit Caller
         // Een klap: de soldaat springt even naar voren (de vechtanimatie)
         const stoot = e.pose > 0 && e.houding === 'sla' ? e.kijkt * 3 : 0;
         ctx.drawImage(plaatje, plekX[i] - s.ax + stoot, plekY[i] - s.ay - (stoot ? 1 : 0), s.b, s.h);
@@ -1991,10 +2019,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         const t = Math.min(1, Math.max(0, (nu - f.van) / f.duur));
         const wx = (f.x - f.y) * HALVE_BREEDTE;
         const wy = (f.x + f.y) * HALVE_HOOGTE - (f.h || 0) - 10 - t * 10;
-        ctx.fillStyle = `rgba(255, 224, 120, ${0.55 * (1 - t)})`;
+        ctx.fillStyle = `rgba(${f.kleur || '255, 224, 120'}, ${0.55 * (1 - t)})`;   // 0.182.0: ook ijs (blauw), gif (groen), schild
         ctx.beginPath();
         ctx.arc(wx, wy, 5 + t * 3, 0, Math.PI * 2);
         ctx.fill();
+        if (f.kleur) continue;
         ctx.fillStyle = `rgba(255, 255, 220, ${0.9 * (1 - t)})`;
         ctx.fillRect(wx - 0.6, wy - 3, 1.2, 6);
         ctx.fillRect(wx - 3, wy - 0.6, 6, 1.2);

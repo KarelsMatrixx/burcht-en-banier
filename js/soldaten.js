@@ -1786,11 +1786,181 @@ function duelist(def) {
   return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
 }
 
+// -------------------------------------------------------------- gifpop (0.182.0, Store)
+// Een levend lappenpoppetje, half zo groot als een man: knoopogen, stiksels, een groen druipende dolk.
+function gifpop(def) {
+  const K = def.kleur;
+  const LAP = '#c9b08a', GIF = '#7ad04a';
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const steek = houding === 'slag';
+    const wip = !vecht && beeld % 2 ? -0.8 : 0;
+    const pas = vecht ? 0.8 : LOOP[beeld] * 0.6;
+    const mx = 12.5;
+    // groene walm
+    const g = ctx.createRadialGradient(mx, 33, 0.4, mx, 33, 6);
+    g.addColorStop(0, 'rgba(120,210,80,0.4)'); g.addColorStop(1, 'rgba(120,210,80,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(mx, 33, 6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    // stompe beentjes
+    lijn(ctx, mx - 1.6, 28 + wip, mx - 1.8 - pas, 33, LAP, 2.2);
+    lijn(ctx, mx + 1.6, 28 + wip, mx + 1.8 + pas, 33, tint(LAP, -0.12), 2.2);
+    // lijfje: jurkje in teamkleur met lappen
+    vlak(ctx, [[mx - 3, 21 + wip], [mx + 3, 21 + wip], [mx + 4, 29 + wip], [mx - 4, 29 + wip]], K);
+    blok(ctx, mx - 2.6, 25 + wip, 2.2, 2.2, tint(K, -0.3));
+    for (let i = 0; i < 4; i++) lijn(ctx, mx - 3.2 + i * 2, 28.6 + wip, mx - 2.6 + i * 2, 29.6 + wip, '#2a1a10', 0.4);
+    // grote kop met knoopogen
+    ovaal(ctx, mx, 18 + wip, 3.8, 3.6, LAP);
+    lijn(ctx, mx - 3.4, 18 + wip, mx - 1.6, 18 + wip, '#5a4430', 0.3);
+    ovaal(ctx, mx - 1.2, 17.6 + wip, 0.9, 0.9, '#1a120c'); ovaal(ctx, mx + 1.6, 17.6 + wip, 0.9, 0.9, '#1a120c');
+    ovaal(ctx, mx - 1.2, 17.6 + wip, 0.3, 0.3, '#8ae060'); ovaal(ctx, mx + 1.6, 17.6 + wip, 0.3, 0.3, '#8ae060');
+    for (let i = 0; i < 4; i++) lijn(ctx, mx - 1 + i * 0.9, 20 + wip, mx - 1 + i * 0.9, 20.8 + wip, '#3a2618', 0.35);
+    // haar van touw
+    for (let i = 0; i < 5; i++) lijn(ctx, mx - 3 + i * 1.5, 15 + wip, mx - 3.6 + i * 1.7, 13.2 + wip, '#8a3a22', 0.8);
+    // dolk met gif
+    const hx = steek ? mx + 6.4 : vecht ? mx + 4 : mx + 4.4, hy = steek ? 23 : vecht ? 19 : 24 + wip;
+    const px = steek ? hx + 6 : vecht ? hx + 1.6 : hx + 0.8, py = steek ? hy + 0.4 : vecht ? hy - 5 : hy + 4;
+    lijn(ctx, hx, hy, px, py, '#d8dee4', 1);
+    lijn(ctx, hx, hy, px * 0.4 + hx * 0.6, py * 0.4 + hy * 0.6, GIF, 1);
+    ovaal(ctx, px, py + 1.2, 0.5, 0.8, GIF);
+    hand(ctx, hx, hy, LAP, 1.3);
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// ---------------------------------------------------------- illusionist (0.182.0, Store)
+// Een lange gestalte in een nachtblauwe mantel vol sterretjes, kraag in teamkleur, een spiegel in de hand.
+function illusionist(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const wip = beeld % 2 ? -1 : 0;
+    const pas = LOOP[beeld] * 0.5;
+    const mx = 12.5;
+    vlak(ctx, [[mx - 4, 16 + wip], [mx + 4, 16 + wip], [mx + 6 + pas, 33], [mx - 6 - pas, 33]], '#2a2e5a');
+    vlak(ctx, [[mx - 4, 16 + wip], [mx - 1, 16 + wip], [mx - 2, 33], [mx - 6 - pas, 33]], 'rgba(0,0,0,0.18)');
+    const sterren = [[-3, 21], [2, 24], [-1, 28], [3.4, 30], [-4.2, 31], [1, 19]];
+    for (const [sx, sy] of sterren) { ovaal(ctx, mx + sx, sy + wip, 0.5, 0.5, '#f4e8a0'); }
+    // hoge kraag in teamkleur
+    vlak(ctx, [[mx - 4.6, 17 + wip], [mx - 5, 11.4 + wip], [mx - 2, 15.6 + wip]], K);
+    vlak(ctx, [[mx + 4.6, 17 + wip], [mx + 5, 11.4 + wip], [mx + 2, 15.6 + wip]], tint(K, -0.2));
+    gezichtje(ctx, mx + 0.5, 12.2 + wip, { huid: '#e2cdb8', haar: '#1a1a24' });
+    // half masker
+    vlak(ctx, [[mx + 0.6, 10.6 + wip], [mx + 3.4, 10.8 + wip], [mx + 3.2, 13.4 + wip], [mx + 0.6, 13 + wip]], '#f2f0ea');
+    // puntmuts
+    vlak(ctx, [[mx - 3.6, 9.6 + wip], [mx + 3.8, 9.6 + wip], [mx - 1.6, 1.6 + wip]], '#2a2e5a');
+    ovaal(ctx, mx - 1.6, 1.8 + wip, 0.7, 0.7, '#f4e8a0');
+    // spiegel
+    const hx = mx + 6, hy = 20 + wip;
+    lijn(ctx, hx, hy, hx + 0.6, hy - 3, '#b89a50', 0.9);
+    ovaal(ctx, hx + 0.8, hy - 5.2, 2, 2.6, '#d8b24a');
+    ovaal(ctx, hx + 0.8, hy - 5.2, 1.4, 2, '#cfe6f4');
+    if (beeld % 2) ovaal(ctx, hx + 0.4, hy - 6, 0.5, 0.7, '#ffffff');
+    hand(ctx, hx, hy, '#e2cdb8', 1.3);
+  };
+  return pakket(teken, { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
+// ------------------------------------------------------------ doornheks (0.182.0, Store)
+// Oude heks in een mosgroene vodden-mantel, kap in teamkleur, een kromme takkenstaf met doorns en blaadjes.
+function doornheks(def) {
+  const K = def.kleur;
+  const TAK = '#5a4028';
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const los = houding === 'los';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 0 : LOOP[beeld] * 0.5;
+    const mx = 12;
+    // rafelige mantel
+    vlak(ctx, [[mx - 4, 16 + wip], [mx + 4, 16 + wip], [mx + 6 + pas, 31], [mx + 4, 33], [mx + 2, 31.4], [mx, 33], [mx - 2, 31.4], [mx - 4, 33], [mx - 6 - pas, 31]], '#4a5a2e');
+    vlak(ctx, [[mx - 4, 16 + wip], [mx - 1, 16 + wip], [mx - 2, 32], [mx - 6 - pas, 31]], 'rgba(0,0,0,0.15)');
+    for (let i = 0; i < 3; i++) ovaal(ctx, mx - 3 + i * 3, 22 + i * 3 + wip, 0.9, 0.6, '#7aa04a');
+    // krom en gebogen: kop iets naar voren
+    gezichtje(ctx, mx + 1.4, 12.8 + wip, { huid: '#c8b89a', haar: '#9a9a8a' });
+    ovaal(ctx, mx + 3.6, 13.6 + wip, 0.8, 0.6, '#b8a888');   // haakneus
+    // kap in teamkleur
+    vlak(ctx, [[mx - 3.8, 16.4 + wip], [mx - 3.6, 10 + wip], [mx + 0.6, 7.2 + wip], [mx + 4.2, 9.6 + wip], [mx + 3, 11 + wip], [mx - 1, 11 + wip], [mx - 1.6, 16.4 + wip]], K);
+    // takkenstaf
+    const sx = mx + 6, top = vecht ? 5 : 7 + wip, kx = sx + (vecht ? 2 : 0);
+    ctx.strokeStyle = TAK; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, 32); ctx.quadraticCurveTo(sx - 1.4, 20, kx, top); ctx.stroke();
+    ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(kx, top + 1); ctx.lineTo(kx - 2.4, top - 1.6); ctx.moveTo(kx, top + 2); ctx.lineTo(kx + 2.4, top - 0.6); ctx.stroke(); ctx.lineCap = 'butt';
+    for (let i = 0; i < 4; i++) vlak(ctx, [[sx - 0.6, 26 - i * 4], [sx - 2, 25 - i * 4], [sx - 0.6, 25.4 - i * 4]], '#3a2a18');
+    ovaal(ctx, kx - 2.4, top - 1.8, 0.9, 0.6, '#7aa04a'); ovaal(ctx, kx + 2.4, top - 0.8, 0.9, 0.6, '#6a9040');
+    hand(ctx, sx - 0.6, 20 + wip, '#c8b89a', 1.3);
+    if (los) {
+      for (let i = 0; i < 5; i++) { const h = -0.9 + i * 0.45; lijn(ctx, kx, top, kx + Math.cos(h) * 5.6, top + Math.sin(h) * 5.6, '#7aa04a', 0.7); }
+      ovaal(ctx, kx, top, 2.4, 2.4, 'rgba(140,200,90,0.45)');
+    }
+  };
+  return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
+}
+
+// -------------------------------------------------------- schildweefster (0.182.0, Store)
+// Vrouw in een wit-blauw gewaad met sjerp in teamkleur; weeft met beide handen een draaiende ring van licht.
+function schildweefster(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const wip = beeld % 2 ? -1 : 0;
+    const pas = LOOP[beeld] * 0.5;
+    const mx = 12.5;
+    vlak(ctx, [[mx - 4, 16 + wip], [mx + 4, 16 + wip], [mx + 5.6 + pas, 33], [mx - 5.6 - pas, 33]], '#e8eef6');
+    vlak(ctx, [[mx - 4, 16 + wip], [mx - 1, 16 + wip], [mx - 2, 33], [mx - 5.6 - pas, 33]], 'rgba(60,90,140,0.15)');
+    blok(ctx, mx - 5.4 - pas, 31.6, 11 + pas * 2, 1.4, '#7aa6d8');
+    lijn(ctx, mx - 4, 17 + wip, mx + 4.4, 25 + wip, K, 2);   // sjerp
+    gezichtje(ctx, mx + 0.5, 12 + wip, { huid: '#ecd6c2', haar: '#c89a50' });
+    ovaal(ctx, mx - 0.4, 9.4 + wip, 3.8, 2.2, '#c89a50');
+    lijn(ctx, mx - 3, 10 + wip, mx - 3.6, 17 + wip, '#c89a50', 1.4);
+    blok(ctx, mx - 3, 8.6 + wip, 6.4, 0.8, '#d8b24a');   // diadeem
+    // lichtring tussen de handen
+    const rx = mx + 1, ry = 21 + wip;
+    ctx.strokeStyle = 'rgba(150,210,255,0.85)'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.ellipse(rx, ry, 5.6, 2.4, (beeld % 4) * 0.25, 0, Math.PI * 2); ctx.stroke();
+    ovaal(ctx, rx, ry, 2.2, 1.6, 'rgba(190,230,255,0.45)');
+    hand(ctx, mx - 4.4, ry, '#ecd6c2', 1.3);
+    hand(ctx, mx + 6.2, ry, '#ecd6c2', 1.3);
+  };
+  return pakket(teken, { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
+// --------------------------------------------------------- geestroeper (0.182.0, Store)
+// Grijze oude man in een asgrauwe pij met teamkleurige stola, een staf met een lantaarn vol blauw dodenlicht.
+function geestroeper(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const wip = beeld % 2 ? -1 : 0;
+    const pas = LOOP[beeld] * 0.5;
+    const mx = 12;
+    vlak(ctx, [[mx - 4, 16 + wip], [mx + 4, 16 + wip], [mx + 5.6 + pas, 33], [mx - 5.6 - pas, 33]], '#5a5a60');
+    vlak(ctx, [[mx - 4, 16 + wip], [mx - 1, 16 + wip], [mx - 2, 33], [mx - 5.6 - pas, 33]], 'rgba(0,0,0,0.18)');
+    lijn(ctx, mx - 2, 16.6 + wip, mx - 2.6, 31, K, 1.6);
+    lijn(ctx, mx + 2, 16.6 + wip, mx + 2.6, 31, K, 1.6);
+    gezichtje(ctx, mx + 0.6, 12.4 + wip, { huid: '#cfc4b6', baard: '#d8d8d8', haar: '#bcbcbc' });
+    vlak(ctx, [[mx - 4, 16 + wip], [mx - 3.8, 10 + wip], [mx + 0.4, 7.2 + wip], [mx + 4, 9.6 + wip], [mx + 3, 10.6 + wip], [mx - 1.4, 10.8 + wip], [mx - 1.8, 16 + wip]], '#4a4a50');
+    // staf met lantaarn
+    const sx = mx + 6;
+    lijn(ctx, sx, 32, sx + 0.4, 6 + wip, '#3a2e24', 1.2);
+    lijn(ctx, sx + 0.4, 6 + wip, sx + 3.4, 6.6 + wip, '#3a2e24', 1);
+    const lx = sx + 3.4, ly = 10 + wip;
+    const g = ctx.createRadialGradient(lx, ly, 0.3, lx, ly, 6);
+    g.addColorStop(0, 'rgba(140,220,255,0.65)'); g.addColorStop(1, 'rgba(140,220,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill();
+    lijn(ctx, lx, 6.6 + wip, lx, 8 + wip, '#2a2a2a', 0.5);
+    blok(ctx, lx - 1.4, 8 + wip, 2.8, 4, '#2a2a30');
+    blok(ctx, lx - 1, 8.6 + wip, 2, 2.8, beeld % 2 ? '#bff0ff' : '#8ad8f4');
+    hand(ctx, sx + 0.2, 19 + wip, '#cfc4b6', 1.3);
+    // een klein geestje dat meedrijft
+    ovaal(ctx, mx - 7, 17 + wip * 2, 1.6, 2, 'rgba(180,230,255,0.45)');
+    vlak(ctx, [[mx - 8.6, 17 + wip * 2], [mx - 5.4, 17 + wip * 2], [mx - 7, 21 + wip * 2]], 'rgba(180,230,255,0.35)');
+  };
+  return pakket(teken, { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
 // ------------------------------------------------------------------ export
 export const SOLDATEN = {
   ridder, bijlridder, berserker, beul, ravenmagier, boogschutter, kruisboogschutter, sluipmoordenaar, vlammenwever, ladderdrager,
   hellebaardier, vuurboogschutter, zwaardvechter, banierdrager, heler, steenwachter, ingenieur, windzanger, saboteur, ziener, ruiter, paard: (def) => ruiter(def, true),
   pavese, langboog, trommelaar, huurling, slinger, boogruiter, speerwerper, hondenmeester, hond, ijsmaagd, duelist,
+  gifpop, illusionist, doornheks, schildweefster, geestroeper,
 };
 
 export const heeftSoldaat = (vorm) => vorm === 'werker' || Object.prototype.hasOwnProperty.call(SOLDATEN, vorm);

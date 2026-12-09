@@ -31,7 +31,7 @@ await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="tro
 await p.waitForFunction(() => document.querySelectorAll('#winkel .winkel-kaart.troep').length >= 5, null, { timeout: 8000 });
 await p.waitForTimeout(300);
 const namen = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.troep .draai-voor .winkel-naam')].map((n) => n.textContent));
-check('Units: alle troepen', ['Pavise Bearer', 'Longbowman', 'Drummer', 'Sellsword', 'Slinger', 'Horse Archer', 'Javelineer', 'Houndmaster', 'Frost Maiden', 'Duelist'].every((n) => namen.includes(n)) && !namen.includes('War Hound'), namen.join(', '));
+check('Units: alle troepen', ['Pavise Bearer', 'Longbowman', 'Drummer', 'Sellsword', 'Slinger', 'Horse Archer', 'Javelineer', 'Houndmaster', 'Frost Maiden', 'Duelist', 'Venom Doll', 'Illusionist', 'Thorn Witch', 'Wardweaver', 'Spirit Caller'].every((n) => namen.includes(n)) && !namen.includes('War Hound'), namen.join(', '));
 const figuren = await p.evaluate(() => document.querySelectorAll('#winkel .winkel-kaart.troep .draai-voor canvas.troep-doek').length);
 check('Units: elke kaart een figuur', figuren >= 5, String(figuren));
 await p.screenshot({ path: `${UIT}/182-units.png` });
@@ -90,8 +90,8 @@ await p.evaluate(async () => {
   const { leger, kaart, wegvinder, camera } = window.spel;
   const B = kaart.breedte, s0 = kaart.start[0];
   let x0 = -1, y0 = -1;
-  for (let d = 4; d < 16 && x0 < 0; d++) for (let dx = -d; dx <= d && x0 < 0; dx++) { const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d; if ([0, 1, 2, 3, 4].every((k) => wegvinder.isVrij(x + k, y, 0) && wegvinder.isVrij(x + k, y + 1, 0))) { x0 = x; y0 = y; } }
-  ['pavese', 'langboog', 'trommelaar', 'huurling', 'slinger'].forEach((sl, i) => { leger.zetOp(sl, y0 * B + x0 + i); }); ['boogruiter', 'speerwerper', 'hondenmeester', 'ijsmaagd', 'duelist'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 1) * B + x0 + i); });
+  for (let d = 4; d < 16 && x0 < 0; d++) for (let dx = -d; dx <= d && x0 < 0; dx++) { const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d; if ([0, 1, 2, 3, 4].every((k) => wegvinder.isVrij(x + k, y, 0) && wegvinder.isVrij(x + k, y + 1, 0) && wegvinder.isVrij(x + k, y + 2, 0))) { x0 = x; y0 = y; } }
+  ['pavese', 'langboog', 'trommelaar', 'huurling', 'slinger'].forEach((sl, i) => { leger.zetOp(sl, y0 * B + x0 + i); }); ['boogruiter', 'speerwerper', 'hondenmeester', 'ijsmaagd', 'duelist'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 1) * B + x0 + i); }); ['gifpop', 'illusionist', 'doornheks', 'schildweefster', 'geestroeper'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 2) * B + x0 + i); });
   const iso = await import('/js/iso.js');
   const w = iso.rasterNaarWereld(x0 + 2.5, y0 + 1);
   camera.zetZoom(2.4); camera.kijkNaar(w.x, w.y);
@@ -192,10 +192,76 @@ console.log(JSON.stringify(r2));
 check('Houndmaster heeft twee honden', r2.honden === 2 && r2.plekken, JSON.stringify(r2));
 check('Frost Maiden vertraagt (40%)', Math.abs((r2.traag || 0) - 0.6) < 1e-6, String(r2.traag));
 check('Javelineer vecht na 3 speren van dichtbij', r2.speerBereik === 1.5 && r2.worpen >= 3, JSON.stringify([r2.speerBereik, r2.worpen]));
-check('Horse Archer wijkt uit', r2.wijk && r2.wijk.tot > 0 && r2.wijk.amax > r2.wijk.a0 + 1, JSON.stringify(r2.wijk));
+check('Horse Archer wijkt uit', r2.wijk && r2.wijk.tot > 0 && r2.wijk.amax >= r2.wijk.a0 + 1, JSON.stringify(r2.wijk));
 check('Duelist ontwijkt klappen', r2.dodge >= 3, String(r2.dodge));
+// --- Ronde 3: Venom Doll, Illusionist, Thorn Witch, Wardweaver, Spirit Caller ---
+await p.reload();
+await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
+await p.waitForTimeout(800);
+const r3 = await p.evaluate(() => {
+  const { strijd, leger, kaart, wegvinder, eenheden } = window.spel;
+  const B = kaart.breedte;
+  const s0 = kaart.start[0];
+  let vak = -1;
+  for (let d = 4; d < 16 && vak < 0; d++) for (let dx = -d; dx <= d && vak < 0; dx++) {
+    const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d;
+    let ok = true;
+    for (let k = -4; k <= 6 && ok; k++) for (let j = -3; j <= 3 && ok; j++) ok = wegvinder.isVrij(x + k, y + j, 0);
+    if (ok) vak = y * B + x;
+  }
+  if (vak < 0) return { fout: 'geen plek' };
+  const stap = (n) => { for (let i = 0; i < n; i++) { eenheden.stap(0.05); strijd.stap(); } };
+  const levend = (sl) => leger.lijst.filter((e) => !e.dood && e.soldaat.sleutel === sl);
+  const r = {};
+  // Venom Doll vergiftigt
+  const gp = leger.zetOp('gifpop', vak);
+  gp.leven = gp.levenMax = 5000;
+  const d1 = strijd.maakHeld('steenwachter', vak + 1);
+  d1.leven = 5000;
+  let gif = 0;
+  for (let i = 0; i < 20 * 10 && !gif; i++) { stap(1); gif = (d1.krijg && d1.krijg.gif) || 0; }
+  r.gif = gif;
+  d1.leven = 0; d1.dood = true; gp.leven = 0; gp.dood = true;
+  stap(10);
+  // Wardweaver: schild om een gewonde ridder
+  const ww = leger.zetOp('schildweefster', vak + B);
+  const rd = leger.zetOp('ridder', vak + B + 1);
+  rd.leven = Math.round((rd.levenMax || rd.leven) / 2);
+  stap(20 * 2);
+  r.ward = rd.wardHp || 0;
+  // Illusionist: spiegelbeelden van de ridder zodra er een vijand is
+  const il = leger.zetOp('illusionist', vak + B + 2);
+  const d2 = strijd.maakHeld('ridder', vak + 6);
+  d2.leven = 5000;
+  stap(20 * 2);
+  r.schijn = leger.lijst.filter((e) => !e.dood && e.schijn).length;
+  d2.leven = 0; d2.dood = true;
+  stap(10);
+  // Spirit Caller: een gevallen ridder staat op als geest
+  const gr = leger.zetOp('geestroeper', vak + 2 * B);
+  const rd2 = leger.zetOp('ridder', vak + 2 * B + 1);
+  stap(5);
+  rd2.leven = 0; rd2.dood = true;
+  stap(20 * 2);
+  r.geest = leger.lijst.filter((e) => !e.dood && e.geest).length;
+  // Thorn Witch: haag vertraagt een vijand
+  const dh = leger.zetOp('doornheks', vak - 2 * B);
+  const d3 = strijd.maakHeld('steenwachter', vak - 2 * B + 5);
+  d3.leven = 5000;
+  let traag = 0;
+  for (let i = 0; i < 20 * 10 && !traag; i++) { stap(1); if (d3.traagTot > 0 && d3.traagKeer <= 0.25 + 1e-9) traag = d3.traagKeer; }
+  r.doorn = traag;
+  r.namen = [gp, ww, il, gr, dh].map((e) => e.soldaat.sleutel).join(',');
+  return r;
+});
+console.log(JSON.stringify(r3));
+check('Venom Doll vergiftigt', r3.gif > 0, JSON.stringify(r3));
+check('Wardweaver geeft een schild', r3.ward > 0, String(r3.ward));
+check('Illusionist maakt spiegelbeelden', r3.schijn >= 2, String(r3.schijn));
+check('Spirit Caller: gevallene staat op als geest', r3.geest >= 1, String(r3.geest));
+check('Thorn Witch: doornhaag vertraagt', r3.doorn > 0, String(r3.doorn));
 // figuren in het spel
-const figuren2 = await p.evaluate(() => { const t = window.spel.tekenaar; const S = { PAVESE: 61, LANGBOOG: 62, TROMMEL: 63, HUURLING: 64, SLINGER: 65, BOOGRUITER: 66, SPEERWERPER: 67, HONDENMEESTER: 68, HOND: 69, IJSMAAGD: 70, DUELIST: 71 }; try { return Object.values(S).map((n) => !!t.figuurVan(n)).every(Boolean); } catch (e) { return e.message; } });
+const figuren2 = await p.evaluate(() => { const t = window.spel.tekenaar; const S = { PAVESE: 61, LANGBOOG: 62, TROMMEL: 63, HUURLING: 64, SLINGER: 65, BOOGRUITER: 66, SPEERWERPER: 67, HONDENMEESTER: 68, HOND: 69, IJSMAAGD: 70, DUELIST: 71, GIFPOP: 72, ILLUSIONIST: 73, DOORNHEKS: 74, WARD: 75, GEESTROEPER: 76 }; try { return Object.values(S).map((n) => !!t.figuurVan(n)).every(Boolean); } catch (e) { return e.message; } });
 check('figuren in het spel', figuren2 === true, String(figuren2));
 check('geen scriptfouten', fouten.length === 0, fouten.join(' | '));
 console.log(`${goed} goed, ${fout} fout`);

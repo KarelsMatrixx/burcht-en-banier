@@ -1010,6 +1010,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // Wessel Young: kan niet dood (onkwetsbaar) en doet zelf geen schade (geenSchade).
     if (doel.soldaat && soorten[doel.soldaat.sleutel] && soorten[doel.soldaat.sleutel].onkwetsbaar) return;
     if (door && door.soldaat && soorten[door.soldaat.sleutel] && soorten[door.soldaat.sleutel].geenSchade) return;
+    // 0.182.0: een schijnbeeld (Illusionist) doet niets, een geest (Spirit Caller) de helft.
+    if (door && door.schijn) return;
+    if (door && door.geest && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (door.geestDeel || 0.5)));
     // Banner of Valor: soldaten van jou dichtbij het wonder slaan harder.
     if (gilde && door && door.team === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.schade(door.x, door.y)));
     // Level 10: Otgers eigen Banner of Valor werkt ook voor zijn soldaten.
@@ -1032,6 +1035,13 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
     else if (doel.auraTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.auraMinder || 0.2))));
+    // Wardweaver (0.182.0): het schild vangt de klap eerst op.
+    if (doel.wardHp > 0 && hoeveel > 0) {
+      const op = Math.min(doel.wardHp, hoeveel);
+      doel.wardHp -= op;
+      hoeveel -= op;
+      if (hoeveel <= 0) { effect({ soort: 'heel', kleur: '140, 180, 255', x: doel.x, y: doel.y, h: doel.hoogte || 0, duur: 400 }); return; }
+    }
     doel.leven -= hoeveel;
     if (hoeveel > 0) doel.geraaktStap = stapNr;   // voor het herstel van helden: wanneer kreeg hij de laatste klap
     if (hoeveel > 0) {
@@ -1367,6 +1377,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       return;
     }
+    // Venom Doll (0.182.0): zo klein dat een deel van de pijlen mist.
+    const kd0 = doel.soldaat && soorten[doel.soldaat.sleutel];
+    if (isSchutter(k) && kd0 && kd0.klein && ontwijkToeval() < kd0.klein) {
+      pijl(e.x, e.y, 20 + (e.hoogte || 0), doel.x + 0.6, doel.y + 0.4, 0);
+      return;
+    }
     if (isSchutter(k)) {
       pijl(e.x, e.y, 20 + (e.hoogte || 0), doel.x, doel.y, 16 + (doel.hoogte || 0));
       inslagGeluid(doel, doel.opMuur || dekkingVan(doel) < 1 ? 'arrow_hit_shield' : 'arrow_hit_flesh', e.x, e.y);
@@ -1375,6 +1391,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (!k.def.doorboort) schade = Math.max(1, Math.round(schade * dekkingVan(doel)));
     }
     raak(doel, schade, e);
+    // Venom Doll (0.182.0): een steek vergiftigt. Nog een steek begint het gif opnieuw.
+    if (k.def.gif && !doel.dood) { const kd = krijgVan(doel); kd.gif = k.def.gif.duur; kd.gifPer = k.def.gif.per; kd.gifDoor = e; }
     // Javelineer (Store, 0.182.0): na zijn laatste speer vecht hij van dichtbij.
     if (k.def.speren) {
       k.worpen = (k.worpen || 0) + 1;
@@ -1519,6 +1537,18 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         gebruikt = true;
       }
       if (gebruikt) rook(tx, ty);
+    }
+  }
+  // Venom Doll (0.182.0): gif doet elke seconde schade, tot het op is.
+  function gifStap() {
+    for (const lijst of [leger.lijst, vijanden]) {
+      for (const a of lijst) {
+        const ka = a.krijg;
+        if (!ka || !(ka.gif > 0) || a.dood) continue;
+        ka.gif -= 1;
+        effect({ soort: 'heel', kleur: '120, 200, 80', x: a.x, y: a.y, h: a.hoogte || 0, duur: 600 });
+        raak(a, ka.gifPer || 3, null);
+      }
     }
   }
   function helerStap() {
@@ -3570,17 +3600,42 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       iets = true;
     }
     const eigen = leger.lijst;
+    const opstaan = [];
     for (let i = eigen.length - 1; i >= 0; i--) {
       const e = eigen[i];
       if (!e.dood) continue;
+      if (!e.schijn && !e.geest) { const r = geestRoeper(e); if (r) opstaan.push([e.soldaat.sleutel, vakVan(e), r]); }
       val(e);
       leger.sneuvel(e);
       iets = true;
+    }
+    // Spirit Caller (0.182.0): de gevallene staat even op als geest.
+    for (const [sl, vak, r] of opstaan) {
+      const g = leger.geef(sl, vak, 2, true);
+      if (!g) continue;
+      const info = krijgVan(r).def.geest;
+      g.geest = true;
+      g.geestDeel = info.deel;
+      g.schijnTot = stapNr + stappen(info.duur);
+      effect({ soort: 'heel', kleur: '190, 230, 255', x: g.x, y: g.y, h: 0, duur: 1200 });
     }
     if (iets) {
       opVerandering();
       opStand();
     }
+  }
+
+  function geestRoeper(e) {
+    const d = soorten[e.soldaat.sleutel];
+    if (!kanSpiegelen(d) && !(d && d.steun && !d.held)) return null;
+    for (const r of leger.lijst) {
+      if (r.dood || r === e) continue;
+      const g = krijgVan(r).def.geest;
+      if (!g || r.geestKlaar > stapNr || vastHypot(r.x - e.x, r.y - e.y) > g.bereik) continue;
+      r.geestKlaar = stapNr + stappen(g.wacht);
+      return r;
+    }
+    return null;
   }
 
   function einde(wat) {
@@ -3683,7 +3738,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           if (!(a.huurTot > 0)) a.huurTot = stapNr + stappen(def.huur);
           else if (stapNr >= a.huurTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
         }
+        if (a.schijnTot && stapNr >= a.schijnTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
         if (def.honden && lijst === leger.lijst) hondenBeurt(a, def.honden);
+        if (def.schijn && lijst === leger.lijst) schijnBeurt(a, def.schijn);
+        if (def.ward) wardBeurt(a, def.ward, lijst);
+        if (def.doorn && lijst === leger.lijst) doornBeurt(a, def.doorn);
         const t = def.trom, p = def.pavese;
         if (!t && !p) continue;
         for (const m of lijst) {
@@ -3956,6 +4015,85 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   // Houndmaster (Store, 0.182.0): zijn honden. Zolang hij leeft komt een gevallen hond na info.terug seconden terug.
   // Ze vallen aan wat hij aanvalt; anders blijven ze bij hem.
+  // Illusionist (0.182.0): spiegelbeelden van een soldaat in de buurt, alleen als er vijanden zijn.
+  const kanSpiegelen = (d) => d && !d.held && !d.koning && !d.metgezel && !d.alleenBouw && !d.ladder && !d.bouwt && !d.steun && !d.staand && !d.geschut;
+  function schijnBeurt(a, info) {
+    if (a.schijnKlaar > stapNr || !vijandenBinnen(a.x, a.y, 10, a.team).length) return;
+    let bron = null, min = info.bereik;
+    for (const m of leger.lijst) {
+      if (m.dood || m === a || m.schijn || m.geest || m.opMuur || !kanSpiegelen(soorten[m.soldaat.sleutel])) continue;
+      const d = vastHypot(m.x - a.x, m.y - a.y);
+      if (d <= min) { min = d; bron = m; }
+    }
+    if (!bron) return;
+    for (let i = 0; i < info.aantal; i++) {
+      const c = leger.geef(bron.soldaat.sleutel, vakVan(bron), 2, true);
+      if (!c) break;
+      c.schijn = true;
+      c.leven = c.levenMax = info.leven;
+      c.schijnTot = stapNr + stappen(info.duur);
+      rook(c.x, c.y);
+    }
+    a.schijnKlaar = stapNr + stappen(info.elke);
+  }
+  // Wardweaver (0.182.0): een schild om de zwaarst gewonde soldaat in de buurt die er nog geen heeft.
+  function wardBeurt(a, info, lijst) {
+    if (a.wardKlaar > stapNr) return;
+    let beste = null, deel = 2;
+    for (const m of lijst) {
+      if (m.dood || m === a || m.wardHp > 0 || m.schijn) continue;
+      if (vastHypot(m.x - a.x, m.y - a.y) > info.bereik) continue;
+      const max = m.levenMax || krijgVan(m).def.leven || 1;
+      const d = m.leven / max;
+      if (d < deel) { deel = d; beste = m; }
+    }
+    if (!beste) return;
+    beste.wardHp = info.hp;
+    effect({ soort: 'heel', kleur: '140, 180, 255', x: beste.x, y: beste.y, h: beste.hoogte || 0, duur: 900 });
+    a.wardKlaar = stapNr + stappen(info.elke);
+  }
+  // Thorn Witch (0.182.0): een doornhaag van info.lengte tegels dwars voor de dichtstbijzijnde vijand.
+  // Wie erin staat loopt bijna niet (traag) en krijgt schrammen. Het blokkeert de weg niet echt (geen kaartobject).
+  const hagen = [];   // { vakken: Set, tot, info, team }
+  function doornBeurt(a, info) {
+    if (a.doornKlaar > stapNr) return;
+    let doel = null, min = info.bereik;
+    for (const v of vijandenBinnen(a.x, a.y, info.bereik, a.team)) {
+      if (v.opMuur) continue;
+      const d = vastHypot(v.x - a.x, v.y - a.y);
+      if (d < min) { min = d; doel = v; }
+    }
+    if (!doel) return;
+    // dwars op de lijn heks-vijand, door de vijand heen
+    const dx = doel.x - a.x, dy = doel.y - a.y, l = vastHypot(dx, dy) || 1;
+    const px = -dy / l, py = dx / l;
+    const vakken = new Set();
+    const half = Math.floor(info.lengte / 2);
+    for (let i = -half; i <= info.lengte - 1 - half; i++) {
+      const x = Math.floor(doel.x + px * i), y = Math.floor(doel.y + py * i);
+      if (x < 0 || y < 0 || x >= B || y >= H) continue;
+      const v = y * B + x;
+      if (!vrijVoor(v, doel.team)) continue;
+      vakken.add(v);
+      effect({ soort: 'doorn', x: x + 0.5, y: y + 0.5, duur: info.duur * 1000 });
+    }
+    if (!vakken.size) return;
+    hagen.push({ vakken, tot: stapNr + stappen(info.duur), info, team: a.team });
+    geluid.speel('heal', { x: doel.x, y: doel.y });
+    a.doornKlaar = stapNr + stappen(info.elke);
+  }
+  function hagenStap() {
+    for (let i = hagen.length - 1; i >= 0; i--) {
+      const h = hagen[i];
+      if (stapNr >= h.tot) { hagen.splice(i, 1); continue; }
+      for (const v of lijstVan(h.team === SPELER ? VIJAND : SPELER)) {
+        if (v.dood || v.opMuur || !h.vakken.has(vakVan(v))) continue;
+        v.traagTot = stapNr + stappen(0.6);
+        v.traagKeer = Math.min(v.traagKeer && v.traagTot > stapNr ? v.traagKeer : 1, h.info.traag);
+        if (stapNr % stappen(1) === 0) raak(v, h.info.per, null);
+      }
+    }
+  }
   function hondenBeurt(m, info) {
     if (!m.honden) m.honden = leger.lijst.filter((h) => !h.dood && h.soldaat && h.soldaat.sleutel === info.sleutel && !h.baasHeld).slice(0, info.aantal);   // na herladen
     m.honden = m.honden.filter((h) => !h.dood);
@@ -4239,6 +4377,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     burchtStap(burcht, vijanden);
     if (!R.proloog) burchtStap(rood, eigen);
     if (stapNr % stappen(1) === 0) helerStap();
+    if (stapNr % stappen(1) === 0) gifStap();
+    if (hagen.length && stapNr % stappen(0.5) === 0) hagenStap();
     if (wervelaars.size) wervelStap();
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
