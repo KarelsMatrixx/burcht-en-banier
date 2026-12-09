@@ -1,3 +1,12 @@
+## 0.178.0: live 1v1 en samen Endless, stap B: de bevelenlaag (9 december 2026)
+- Nieuw `js/bevelen.js`: alles wat een speler aan het potje verandert loopt via `bevelen.voer({ soort, eigenaar, ... })`. Een bevel is plat JSON (eenheden als nummer, niet als keuze) en komt met de stap in een logboek. Zonder net voert voer() meteen uit en geeft de uitkomst terug: voor de speler verandert niets. `plan(bevel, stap)` en `voorStap()` (begin van elke rekenstap in main.js) zijn er voor naspelen en straks het net. `vingerafdruk()` voor de desync-controle.
+- Soorten: bouw, sloop, opleiden, stuur (met formatie), houd, valAan, valBouwAan, ladder, klim, beman, ballista, trebuchet, ontkoppel, held, poort, belasting, verkoop, reserve, havenBestel, havenHerhaal. Handlers in main.js, met `rijkVan(eigenaar)`: eigenaar 3 = de bondgenoot. Een bevel stuurt alleen soldaten van zijn eigen rijk.
+- eenheden.js: elke eenheid een vast nummer (`nr`), `metNr(nr)`. leger.stuur(x, y, opMuur, wie, formatie): wie en formatie kunnen worden meegegeven.
+- Lockstepfout hersteld: `js/slachting.js` (vijanden doden je boeren) gebruikte de echte klok en Math.random; nu speltijd en een vaste toevalsreeks.
+- spellus.js: `globalThis.alleenTestStappen` laat alleen de test rekenen (anders glipt er soms een stap van de echte lus tussen en lopen twee testpagina's een stap uit elkaar).
+- Niet via bevelen (bewust): kiezen van soldaten en camera (lokaal), Start over en het laden van een bewaarde stand, de lessen in de campagne, Battle-bouwmodus en wonderen kiezen (komen niet online).
+- Test: tests/bevelen178.mjs: pagina A speelt Standard en samen Endless met bevelen voor beide rijken, pagina B speelt alleen het logboek na. Elk tussenpunt gelijk (3 rondes, 39/0).
+
 ## 0.177.0: samen Endless, stap A3: een tweede rijk op de kaart (6 december 2026)
 - Nog niet te kiezen in het menu (alleen modus { endless, samen } in tests); wie het tweede rijk bestuurt, komt met de bevelen over het net.
 - Kaartvlag bondgenoot: de plek van rood wordt de burcht van je bondgenoot (eigenaar 3) met zijn dorp, zonder muren.

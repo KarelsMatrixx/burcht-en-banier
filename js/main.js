@@ -11,6 +11,7 @@ import { maakTekenaar } from './tekenaar.js';
 import { maakWegvinder } from './wegvinden.js';
 import { maakEenheden } from './eenheden.js';
 import { maakSpellus } from './spellus.js';
+import { maakBevelen, vingerafdruk } from './bevelen.js';
 import { maakMeting } from './meting.js';
 import { laadEconomie, maakEconomie } from './economie.js';
 import { laadBouwwerken, maakBouwer } from './bouwen.js';
@@ -419,6 +420,57 @@ async function start() {
     opVerandering: bewaar,
   });
   if (rood) strijd.koppelHeer(rood);
+  // 0.178.0: de bevelenlaag (js/bevelen.js). Alles wat een speler aan het potje verandert, gaat via bevelen.voer,
+  // met de eigenaar erbij (1 = jij, 3 = je bondgenoot in samen Endless) en eenheden als nummer, niet als keuze.
+  const bevelen = maakBevelen({ eenheden });
+  const rijkVan = (eigenaar) => (eigenaar === 3 && bond ? bond : { economie, bouwer, leger });
+  const naarXY = (vak) => ({ x: vak % kaart.breedte, y: Math.floor(vak / kaart.breedte) });
+  {
+    const R = bevelen.registreer;
+    // Alleen eigen soldaten: een bevel (ook van het net) kan nooit eenheden van een ander rijk sturen.
+    const W = (nrs, eigenaar = 1) => bevelen.wie(nrs).filter((e) => e.soldaat && (e.eigenaar || 1) === (eigenaar || 1));
+    R('bouw', (b) => (bouwwerken[b.werk] ? rijkVan(b.eigenaar).bouwer.plaats(bouwwerken[b.werk], b.vakken.map(naarXY)) : 0));
+    R('sloop', (b) => rijkVan(b.eigenaar).bouwer.sloop(b.x, b.y));
+    R('opleiden', (b) => rijkVan(b.eigenaar).leger.leidOp(b.sleutel, b.kazerne, b.opties || {}));
+    R('stuur', (b) => rijkVan(b.eigenaar).leger.stuur(b.x, b.y, !!b.opMuur, W(b.wie, b.eigenaar), b.formatie));
+    R('houd', (b) => rijkVan(b.eigenaar).leger.zetHoud(!!b.aan, W(b.wie, b.eigenaar)));
+    R('valAan', (b) => strijd.valAan(W(b.wie, b.eigenaar), eenheden.metNr(b.doel)));
+    R('valBouwAan', (b) => { const kregen = []; const n = strijd.valBouwAan(W(b.wie, b.eigenaar), b.vak, kregen); return { n, kregen }; });
+    R('ladder', (b) => { const kregen = []; const n = strijd.zetLadderBevel(W(b.wie, b.eigenaar), b.vak, kregen); return { n, kregen }; });
+    R('klim', (b) => strijd.klimBevel(W(b.wie, b.eigenaar), b.vak));
+    R('beman', (b) => strijd.bemanTrebuchet(W(b.wie, b.eigenaar), b.vak));
+    R('ballista', (b) => {
+      const r = rijkVan(b.eigenaar); const kosten = leger.soorten.ballista.kosten;
+      if (r.economie.tekort(kosten)) return 0;
+      const uit = strijd.bouwBallista(W(b.wie, b.eigenaar), b.vak, kosten);
+      if (uit > 0) r.economie.betaal(kosten);
+      return uit;
+    });
+    R('trebuchet', (b) => {
+      const r = rijkVan(b.eigenaar); const kosten = leger.soorten.trebuchet.kosten;
+      if (r.economie.tekort(kosten)) return 0;
+      const uit = strijd.bouwTrebuchet(W(b.wie, b.eigenaar), b.vak, kosten);
+      if (uit > 0) r.economie.betaal(kosten);
+      return uit;
+    });
+    R('ontkoppel', (b) => {
+      const uit = strijd.ontkoppel(W(b.wie, b.eigenaar));
+      if (uit.sloop) for (let i = 0; i < uit.sloop; i++) rijkVan(b.eigenaar).economie.geefTerug(leger.soorten.trebuchet.kosten);
+      return uit;
+    });
+    R('held', (b) => strijd.heldDaad(eenheden.metNr(b.held), b.doel));
+    R('poort', (b) => {
+      wegvinder.zetPoortDicht(b.vakken, !!b.dicht);
+      poortwacht.handmatig(b.vakken, !!b.dicht);
+      kaartGewijzigd(new Set(b.vakken));
+      return true;
+    });
+    R('belasting', (b) => rijkVan(b.eigenaar).economie.zetBelasting(b.stand));
+    R('verkoop', (b) => rijkVan(b.eigenaar).economie.verkoop(b.goed));
+    R('reserve', (b) => rijkVan(b.eigenaar).economie.zetReserve(b.beroep, b.n));
+    R('havenBestel', (b) => haven.bestel(b.vak, b.modus, b.goed, b.partij));
+    R('havenHerhaal', (b) => haven.zetHerhaal(b.vak, b.herhaal));
+  }
   naBouw = () => {
     strijd.kaartVeranderd();
     leger.kaartVeranderd();   // wie op een gesloopte muur stond, staat weer op de grond
@@ -588,9 +640,9 @@ async function start() {
     if (!bouw.sleutel || !staat.schim) return;
     if (bouwLes && bouwLes.actief() && !bouwLes.magBevestig(bouw)) { geluid.speel('ui_denied'); return; }
     if (heldenLes && heldenLes.actief() && !heldenLes.magBevestig(bouw)) { geluid.speel('ui_denied'); return; }   // bouwles: pas als het klopt
-    if (bouw.sleutel === SLOOP) geluid.speel(bouwer.sloop(bouw.begin.x, bouw.begin.y) ? 'build_demolish' : 'ui_denied');
+    if (bouw.sleutel === SLOOP) geluid.speel(bevelen.voer({ soort: 'sloop', x: bouw.begin.x, y: bouw.begin.y }) ? 'build_demolish' : 'ui_denied');
     else {
-      const gelukt = bouwer.plaats(bouwwerken[bouw.sleutel], staat.schim.tegels.filter((t) => t.ok));
+      const gelukt = bevelen.voer({ soort: 'bouw', werk: bouw.sleutel, vakken: staat.schim.tegels.filter((t) => t.ok).map((t) => t.y * kaart.breedte + t.x) });
       geluid.speel(gelukt ? 'build_place' : 'ui_denied');
       if (gelukt && bouwwerken[bouw.sleutel].uniek) { ui.toonMelding(`${bouwwerken[bouw.sleutel].naam} stands: ${bouwwerken[bouw.sleutel].wonder.kort}.`, { soort: 'economie', toon: true }); kiesBouw(null); return; }
     }
@@ -675,7 +727,7 @@ async function start() {
     if (bouw.sleutel && bouw.begin) toonBouw();
   };
   naVoorraad();
-  ui.opBelasting((stand) => economie.zetBelasting(stand));
+  ui.opBelasting((stand) => bevelen.voer({ soort: 'belasting', stand }));
 
   // --- Het leger --------------------------------------------------------------------
   // De kazerne: tik hem aan en leid soldaten op.
@@ -861,7 +913,7 @@ async function start() {
       return;
     }
     if (heldenLes && heldenLes.actief() && leger.soorten[sleutel] && leger.soorten[sleutel].held && sleutel !== 'rutger') { geluid.speel('ui_denied'); return; }   // heldenles: eerst Rutger
-    const reden = leger.leidOp(sleutel, kazerneVak, heldOpties(sleutel));
+    const reden = bevelen.voer({ soort: 'opleiden', sleutel, kazerne: kazerneVak, opties: heldOpties(sleutel) });
     if (reden) geluid.speel('ui_denied');
     else {
       const soort = leger.soorten[sleutel];
@@ -941,9 +993,9 @@ async function start() {
       else if (soort === 'goed') { havenGoed = waarde; handelBericht = ''; geluid.speel('ui_click'); }
       else if (sleutel === 'herhaal') {
         geluid.speel('ui_click');
-        if (info.herhaal) { haven.zetHerhaal(handelVak, null); havenHerhaal = false; handelBericht = 'Repeat off. The ship stays at the quay after this trip.'; }
+        if (info.herhaal) { bevelen.voer({ soort: 'havenHerhaal', vak: handelVak, herhaal: null }); havenHerhaal = false; handelBericht = 'Repeat off. The ship stays at the quay after this trip.'; }
         else if (o) {
-          haven.zetHerhaal(handelVak, { soort: o.soort, naam: o.naam, partijen: o.partijen || Math.max(1, Math.round(o.aantal / hr.per)) });
+          bevelen.voer({ soort: 'havenHerhaal', vak: handelVak, herhaal: { soort: o.soort, naam: o.naam, partijen: o.partijen || Math.max(1, Math.round(o.aantal / hr.per)) } });
           handelBericht = 'Repeat on. When the ship is back, it sails again with the same order.';
         } else {
           havenHerhaal = !havenHerhaal;
@@ -953,9 +1005,9 @@ async function start() {
       else if (sleutel === 'bevestig') {
         if (!havenGoed) { geluid.speel('ui_denied'); handelBericht = 'Choose goods first.'; }
         else {
-          const reden = haven.bestel(handelVak, havenModus, havenGoed, havenPartij);
+          const reden = bevelen.voer({ soort: 'havenBestel', vak: handelVak, modus: havenModus, goed: havenGoed, partij: havenPartij });
           if (reden) geluid.speel('ui_denied');
-          else if (havenHerhaal) { haven.zetHerhaal(handelVak, { soort: havenModus, naam: havenGoed, partijen: havenPartij }); havenHerhaal = false; }
+          else if (havenHerhaal) { bevelen.voer({ soort: 'havenHerhaal', vak: handelVak, herhaal: { soort: havenModus, naam: havenGoed, partijen: havenPartij } }); havenHerhaal = false; }
           handelBericht = reden ? `Not possible: ${reden}.` : '';
         }
       }
@@ -982,7 +1034,7 @@ async function start() {
         kan: economie.voorraad[n] >= h.per,
       })),
     }, (n) => {
-      const reden = economie.verkoop(n);
+      const reden = bevelen.voer({ soort: 'verkoop', goed: n });
       geluid.speel(reden ? 'ui_denied' : 'coins');
       handelBericht = reden ? `Not possible: ${reden}.` : `Sold: ${h.per} ${regels.grondstoffen[n].naam.toLowerCase()} for ${economie.verkoopPrijs(n)} gold.`;
       toonHandel();
@@ -1011,7 +1063,7 @@ async function start() {
       knoppen: ZAAG_GRENZEN.map((n) => ({ sleutel: String(n), naam: `Keep ${n}`, kost: n === grens ? 'now' : n === 0 ? 'saw all' : 'wood', kan: true })),
     }, (sleutel) => {
       const n = Number(sleutel);
-      economie.zetReserve('zager', n);
+      bevelen.voer({ soort: 'reserve', beroep: 'zager', n });
       geluid.speel('ui_click');
       zagerBericht = n === 0 ? 'Your sawyers now saw all wood into planks.' : `Your sawyers now keep ${n} wood for building.`;
       toonZagerij();
@@ -1045,9 +1097,8 @@ async function start() {
       ui.toonMelding(`A ballista costs ${economie.kostTekst(kosten)}: ${mist}.`, { soort: 'leger' });
       return;
     }
-    const uitkomst = strijd.bouwBallista(leger.gekozen(), y * kaart.breedte + x, kosten);
+    const uitkomst = bevelen.voer({ soort: 'ballista', wie: bevelen.nrs(leger.gekozen()), vak: y * kaart.breedte + x });
     if (uitkomst > 0) {
-      economie.betaal(kosten);
       staat.doel = { x, y, duur: 1400, tot: performance.now() + 1400 };
       geluid.speel('order_move');
       ui.toonMelding(`An engineer is on his way to build the ballista (${economie.kostTekst(kosten)}).`, { soort: 'leger' });
@@ -1076,9 +1127,8 @@ async function start() {
       ui.toonMelding(`A trebuchet costs ${economie.kostTekst(kosten)}: ${mist}.`, { soort: 'leger' });
       return;
     }
-    const uitkomst = strijd.bouwTrebuchet(leger.gekozen(), y * kaart.breedte + x, kosten);
+    const uitkomst = bevelen.voer({ soort: 'trebuchet', wie: bevelen.nrs(leger.gekozen()), vak: y * kaart.breedte + x });
     if (uitkomst > 0) {
-      economie.betaal(kosten);
       staat.doel = { x, y, duur: 1400, tot: performance.now() + 1400 };
       geluid.speel('order_move');
       ui.toonMelding(`Two engineers are on their way to build the trebuchet (${economie.kostTekst(kosten)}).`, { soort: 'leger' });
@@ -1128,7 +1178,7 @@ async function start() {
     if (proloog || (legerLes && legerLes.actief() && !legerLes.mag('houd'))) return;
     const t = leger.telling();
     const aan = !(t.houdbaar > 0 && t.houdt === t.houdbaar);
-    const n = leger.zetHoud(aan);
+    const n = bevelen.voer({ soort: 'houd', wie: bevelen.nrs(leger.gekozen()), aan });
     geluid.speel(n ? 'order_move' : 'ui_denied');
     if (n) ui.toonMelding(aan ? 'Hold: they stay where they are and only fight what comes close. Archers shoot what is in range.' : 'Hold is off: they fight freely again.', { soort: 'leger' });
     naLeger();
@@ -1170,7 +1220,7 @@ async function start() {
       ui.toonMelding('Now tap where the tunnel ends, at most 15 tiles away.', { soort: 'leger' });
       return;
     }
-    const reden = strijd.heldDaad(h, { begin: tunnelKeuze.begin, eind: vak });
+    const reden = bevelen.voer({ soort: 'held', held: h.nr, doel: { begin: tunnelKeuze.begin, eind: vak } });
     if (reden) { geluid.speel('ui_denied'); ui.toonMelding(`Not here: ${reden}.`, { soort: 'leger' }); return; }
     tunnelKeuze = null;
     staat.doel = { x, y, duur: 900, tot: performance.now() + 900 };
@@ -1192,7 +1242,7 @@ async function start() {
       ui.toonMelding('Tunnel: tap where it starts. Press the button again to stop.', { soort: 'leger' });
       return;
     }
-    const reden = strijd.heldDaad(h);
+    const reden = h ? bevelen.voer({ soort: 'held', held: h.nr }) : strijd.heldDaad(h);
     if (reden) {
       geluid.speel('ui_denied');
       ui.toonMelding(`Not now: ${reden}.`, { soort: 'leger' });
@@ -1205,8 +1255,7 @@ async function start() {
     naLeger();
   });
   ui.opOntkoppel(() => {
-    const { n, sloop } = strijd.ontkoppel(leger.gekozen());
-    if (sloop) for (let i = 0; i < sloop; i++) economie.geefTerug(leger.soorten.trebuchet.kosten);
+    const { n, sloop } = bevelen.voer({ soort: 'ontkoppel', wie: bevelen.nrs(leger.gekozen()) });
     geluid.speel(n || sloop ? 'order_move' : 'ui_denied');
     ui.toonMelding(sloop ? `The trebuchet is taken apart. You get part of the cost back.` : n ? 'The engineers are free again and the trebuchet stays silent. Press again to take it apart.' : 'This trebuchet has no engineers. Press again on a silent trebuchet to take it apart.', { soort: 'leger' });
     naLeger();
@@ -2321,7 +2370,7 @@ async function start() {
       if (soldaat && !erachter(soldaat) && leger.staatVast(soldaat.soldaat.sleutel) && !leger.gekozen().includes(soldaat)
           && leger.gekozen().some((e) => leger.soorten[e.soldaat.sleutel].bouwt)) {
         const gek = leger.gekozen().filter((e) => leger.soorten[e.soldaat.sleutel].bouwt);
-        const n = strijd.bemanTrebuchet(gek, Math.floor(soldaat.y) * kaart.breedte + Math.floor(soldaat.x));
+        const n = bevelen.voer({ soort: 'beman', wie: bevelen.nrs(gek), vak: Math.floor(soldaat.y) * kaart.breedte + Math.floor(soldaat.x) });
         if (n > 0) {
           staat.doel = { x: soldaat.x, y: soldaat.y, duur: 900, tot: performance.now() + 900 };
           geluid.speel('order_move');
@@ -2342,7 +2391,7 @@ async function start() {
       const vijand = strijd.vindVijand(wereld.x, wereld.y, 8 / camera.zoom);
       if (vijand && !erachter(vijand)) {
         if (leger.aantalGekozen()) {
-          strijd.valAan(leger.gekozen(), vijand);
+          bevelen.voer({ soort: 'valAan', wie: bevelen.nrs(leger.gekozen()), doel: vijand.nr });
           geluid.speel('order_attack');
           staat.doel = { x: Math.floor(vijand.x), y: Math.floor(vijand.y), duur: 900, tot: performance.now() + 900, aanval: true };
           // Staat die vijand op de muur van rood en heb je een ladderdrager
@@ -2404,7 +2453,7 @@ async function start() {
         const klimmers = groep.filter((e) => leger.soorten[e.soldaat.sleutel].klimMuur && !e.opMuur);
         if (klimmers.length) {
           const klimVak = strijd.isRodeMuur(vanRood.vak) ? vanRood.vak : strijd.dichtsteRodeMuur(vanRood.vak, 3);
-          if (klimVak >= 0 && strijd.klimBevel(klimmers, klimVak)) {
+          if (klimVak >= 0 && bevelen.voer({ soort: 'klim', wie: bevelen.nrs(klimmers), vak: klimVak })) {
             staat.doel = { x: klimVak % kaart.breedte, y: Math.floor(klimVak / kaart.breedte), duur: 900, tot: performance.now() + 900 };
             ui.toonMelding('Your assassin climbs the red wall.', { soort: 'leger' });
             if (klimmers.length === groep.length) return;
@@ -2419,8 +2468,8 @@ async function start() {
             ui.toonMelding('These walls are too high for ladders. Bring a siege tower.', { soort: 'leger' });
             return;
           }
-          const kregen = [];
-          if (strijd.zetLadderBevel(groep.filter(isDrager), muurVak, kregen)) {
+          const { n: gezet, kregen } = bevelen.voer({ soort: 'ladder', wie: bevelen.nrs(groep.filter(isDrager)), vak: muurVak });
+          if (gezet) {
             staat.doel = { x: muurVak % kaart.breedte, y: Math.floor(muurVak / kaart.breedte), duur: 900, tot: performance.now() + 900 };
             meldSiege(kregen, 'wall');
           } else {
@@ -2435,12 +2484,10 @@ async function start() {
         if (leger.heeftTrap(vanRood.x, vanRood.y) && groep.some((e) => !isRam(e) && !isDrager(e))) {
           const rammen = groep.filter(isRam);
           if (rammen.length) {
-            const kregen = [];
-            if (strijd.valBouwAan(rammen, vanRood.vak, kregen)) meldSiege(kregen, beschrijfTegel(kaart, vanRood.x, vanRood.y));
+            const { n: beukt, kregen } = bevelen.voer({ soort: 'valBouwAan', wie: bevelen.nrs(rammen), vak: vanRood.vak });
+            if (beukt) meldSiege(kregen, beschrijfTegel(kaart, vanRood.x, vanRood.y));
           }
-          leger.kies(groep.filter((e) => !isRam(e) && !isDrager(e)));
-          const opWeg = leger.stuur(vanRood.x, vanRood.y, true);
-          leger.kies(groep);
+          const opWeg = bevelen.voer({ soort: 'stuur', wie: bevelen.nrs(groep.filter((e) => !isRam(e) && !isDrager(e))), x: vanRood.x, y: vanRood.y, opMuur: true, formatie: leger.formatie() });
           if (opWeg) {
             geluid.speel('order_attack');
             geluid.speel('ladder_climb', { wacht: 300 });
@@ -2451,8 +2498,8 @@ async function start() {
       }
       // Een bouwwerk van rood aangetikt: je gekozen soldaten vallen het aan.
       if (vanRood && leger.aantalGekozen()) {
-        const kregen = [];
-        if (strijd.valBouwAan(leger.gekozen(), vanRood.vak, kregen)) {
+        const { n: beukt, kregen } = bevelen.voer({ soort: 'valBouwAan', wie: bevelen.nrs(leger.gekozen()), vak: vanRood.vak });
+        if (beukt) {
           staat.doel = { x: vanRood.x, y: vanRood.y, duur: 900, tot: performance.now() + 900, aanval: true };
           geluid.speel('order_attack');
           meldSiege(kregen, beschrijfTegel(kaart, vanRood.x, vanRood.y));
@@ -2496,7 +2543,7 @@ async function start() {
       const grondEerst = tekenaar.doorzicht() && !leger.isMuur(x, y);
       const muur = leger.aantalGekozen() && !grondEerst ? muurOnder(wereld.x, wereld.y) : null;
       if (muur) {
-        if (leger.stuur(muur.x, muur.y, true)) {
+        if (bevelen.voer({ soort: 'stuur', wie: bevelen.nrs(leger.gekozen()), x: muur.x, y: muur.y, opMuur: true, formatie: leger.formatie() })) {
           geluid.speel('order_move');
           geluid.speel('steps_stone', { wacht: 250 });
           staat.doel = { x: muur.x, y: muur.y, duur: 900, tot: performance.now() + 900, hoogte: hoogteOp(muur.y * kaart.breedte + muur.x) };
@@ -2510,7 +2557,7 @@ async function start() {
       // Zijn er soldaten gekozen, dan stuur je ze naar deze tegel.
       if (leger.aantalGekozen()) {
         if (!binnenKaart(kaart, x, y)) return;
-        if (leger.stuur(x, y)) { staat.doel = { x, y, duur: 900, tot: performance.now() + 900 }; geluid.speel('order_move'); geluid.speel('steps_grass', { wacht: 250 }); }
+        if (bevelen.voer({ soort: 'stuur', wie: bevelen.nrs(leger.gekozen()), x, y, formatie: leger.formatie() })) { staat.doel = { x, y, duur: 900, tot: performance.now() + 900 }; geluid.speel('order_move'); geluid.speel('steps_grass', { wacht: 250 }); }
         else ui.toonMelding(leger.gekozenHoog() ? 'The siege tower is taller than the gate and cannot pass through it.' : 'Your soldiers cannot get there.', { soort: 'leger' });
         return;
       }
@@ -2520,10 +2567,8 @@ async function start() {
       if (poort) {
         if (wegvinder.poortenOpen()) { ui.toonMelding('The gate is jammed open. It cannot be closed now.', { soort: 'leger' }); return; }
         const nuDicht = !wegvinder.isPoortDicht(poort[0]);
-        wegvinder.zetPoortDicht(poort, nuDicht);
-        poortwacht.handmatig(poort, nuDicht);
+        bevelen.voer({ soort: 'poort', vakken: [...poort], dicht: nuDicht });
         geluid.speel(nuDicht ? 'gate_close' : 'gate_open', { x: poort[0] % kaart.breedte + 0.5, y: Math.floor(poort[0] / kaart.breedte) + 0.5 });
-        kaartGewijzigd(new Set(poort));
         ui.toonMelding(nuDicht ? 'Gate closed. Nobody can pass, not even your own men.' : 'Gate open. Your men can pass, the enemy cannot.', { soort: 'leger' });
         return;
       }
@@ -2612,6 +2657,8 @@ async function start() {
       // Overdag leeft het dorp gewoon door; bij avond en nacht staat alles stil, ook het leger van Ottger.
       const leest = proloog && gids.kaartOpen();
       if (leest && proloog.fase() !== 'bouw') { stilzetten(); return; }
+      bevelen.voorStap();   // 0.178.0: bevelen die voor deze stap gepland staan (naspelen, later van het net)
+      bevelen.naStap();
       eenheden.stap(dt);
       economie.stap();
       leger.stap();
@@ -2699,7 +2746,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { bond, stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { bond, bevelen, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economie, bond.economie] : [economie] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
     tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm

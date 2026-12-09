@@ -396,12 +396,12 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvin
   // In Line en Block staat het voetvolk vooraan (aan de kant van de tik, gezien vanaf waar de
   // groep vandaan komt), de schutters erachter en de belegering achteraan.
   const FORMATIES = ['vrij', 'lijn', 'schild', 'blok', 'wijd'];
-  let formatie = 'vrij';
+  let formatieKeuze = 'vrij';   // de knop Formation (lokaal; een bevel neemt hem mee)
   const rangVan = (e) => { const g = groepVan(soorten[e.soldaat.sleutel]); return g === 'melee' ? 0 : g === 'afstand' ? 1 : 2; };
 
   // De plekken van een formatie rond (x, y). Geeft [[soldaat, vak], ...] terug; wie geen plek
   // vindt, staat er niet in (die krijgt daarna een gewone plek).
-  function formatiePlekken(groep, x, y) {
+  function formatiePlekken(groep, x, y, formatie) {
     const n = groep.length;
     // De richting: van het midden van de groep naar de tik. Staan ze er al bovenop, dan naar boven op het scherm.
     let mx = 0, my = 0;
@@ -473,15 +473,18 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvin
     return n;
   }
 
-  function stuur(x, y, opMuur = false) {
+  // 0.178.0 (bevelen): wie en welke formatie kunnen ook worden meegegeven; zonder: de gekozen soldaten en de formatie van nu.
+  function stuur(x, y, opMuur = false, wie = null, metFormatie = null) {
+    const formatie = FORMATIES.includes(metFormatie) ? metFormatie : formatieKeuze;
+    const lijst = wie ? wie.filter((e) => !e.dood && soldaten.includes(e)) : gekozen();
     // Een stormram kan de muur niet op.
-    let groep = (opMuur ? gekozen().filter((e) => magOpMuur(e.soldaat.sleutel)) : gekozen()).filter((e) => !staatVast(e.soldaat.sleutel));   // een trebuchet of ballista staat vast
+    let groep = (opMuur ? lijst.filter((e) => magOpMuur(e.soldaat.sleutel)) : lijst).filter((e) => !staatVast(e.soldaat.sleutel));   // een trebuchet of ballista staat vast
     if (!groep.length || x < 0 || y < 0 || x >= B || y >= H) return 0;
     for (const e of groep) delete e.post;   // een nieuw bevel: de vaste post (proloog, na Hold) vervalt; wie Hold heeft, krijgt hieronder een nieuwe
     const doel = y * B + x;
     // Een formatie op de grond (niet Free, minstens twee man)
     if (!opMuur && formatie !== 'vrij' && groep.length > 1) {
-      const plan = formatiePlekken(groep, x, y);
+      const plan = formatiePlekken(groep, x, y, formatie);
       let opWeg = 0;
       const gedaan = new Set();
       for (const [e, vak] of plan) {
@@ -774,9 +777,9 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvin
     kiesGeen: () => kies([]),
     // Formaties en Hold (0.121.0)
     formaties: FORMATIES,
-    formatie: () => formatie,
-    zetFormatie: (f) => { if (FORMATIES.includes(f)) formatie = f; },
-    volgendeFormatie: () => { formatie = FORMATIES[(FORMATIES.indexOf(formatie) + 1) % FORMATIES.length]; return formatie; },
+    formatie: () => formatieKeuze,
+    zetFormatie: (f) => { if (FORMATIES.includes(f)) formatieKeuze = f; },
+    volgendeFormatie: () => { formatieKeuze = FORMATIES[(FORMATIES.indexOf(formatieKeuze) + 1) % FORMATIES.length]; return formatieKeuze; },
     zetHoud,
     deel,
     zetKiesFilter: (f) => { kiesFilter = f || null; },

@@ -20,6 +20,8 @@ export function maakSpellus({ stappenPerSeconde, stap, teken, meld }) {
     tegoed += verstreken;
 
     let gedaan = 0;
+    // 0.178.0: tests die zelf stappen tellen (lockstep, bevelen) zetten dit aan: dan rekent alleen de test.
+    if (globalThis.alleenTestStappen) tegoed = 0;
     while (tegoed >= stapDuur && gedaan < 5) {
       const begin = performance.now();
       stap(stapDuur / 1000);

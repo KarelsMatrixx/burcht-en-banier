@@ -11,8 +11,15 @@ const ANGST_AFSTAND = 6;     // zo dichtbij een vijand rennen ze weg
 const KANS = 0.5;            // per aanvaller per keer, drie keer per seconde
 const PERIODE = 0.33;        // seconden tussen twee rondes
 
+import { maakToeval } from './toeval.js';
+// 0.178.0 (lockstep): geen echte klok en geen Math.random meer, want dit raakt de uitkomst (een boer minder).
+// De afkoeltijd telt in speltijd en het toeval komt uit een vaste reeks, zodat twee telefoons gelijk rekenen.
+const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
+
 export function maakSlachting({ strijd, economie, wegvinder, kaart, eenheden, leger, rood = null }) {
   let klok = 0;
+  let tijd = 0;                      // speltijd in seconden
+  const toeval = maakToeval(7177);
   let doden = 0;
   const bang = new Map();    // boer -> { snelheid }
   const afkoel = new WeakMap();
@@ -43,7 +50,7 @@ export function maakSlachting({ strijd, economie, wegvinder, kaart, eenheden, le
       let dicht = Infinity;
       let wie = null;
       for (const v of soldaten) {
-        const d = Math.hypot(v.x - b.x, v.y - b.y);
+        const d = vastHypot(v.x - b.x, v.y - b.y);
         if (d < dicht) { dicht = d; wie = v; }
       }
       if (dicht < ANGST_AFSTAND && !bangRood.has(b)) {
@@ -52,8 +59,8 @@ export function maakSlachting({ strijd, economie, wegvinder, kaart, eenheden, le
         const pad = wegvinder.zoekPad(Math.floor(b.x), Math.floor(b.y), m.x - 2, m.y - 2, 1);
         if (pad && pad.length) { b.pad = pad; b.stap = 0; }
       } else if (dicht > ANGST_AFSTAND + 4 && bangRood.has(b)) { b.snelheid = bangRood.get(b); bangRood.delete(b); }
-      if (dicht <= DOOD_AFSTAND && wie && (afkoel.get(wie) || 0) <= performance.now() && Math.random() < KANS) {
-        afkoel.set(wie, performance.now() + 900);
+      if (dicht <= DOOD_AFSTAND && wie && (afkoel.get(wie) || 0) <= tijd && toeval() < KANS) {
+        afkoel.set(wie, tijd + 0.9);
         wie.pose = 1;
         strijd.vermoord(b.x, b.y, '#8a6a5a');
         bangRood.delete(b);
@@ -66,6 +73,7 @@ export function maakSlachting({ strijd, economie, wegvinder, kaart, eenheden, le
   return {
     stap(dt) {
       klok += dt;
+      tijd += dt;
       if (klok < PERIODE) return;
       klok = 0;
       rodeBurgers();
@@ -80,13 +88,13 @@ export function maakSlachting({ strijd, economie, wegvinder, kaart, eenheden, le
         let dicht = Infinity;
         let wie = null;
         for (const v of vijand) {
-          const d = Math.hypot(v.x - b.x, v.y - b.y);
+          const d = vastHypot(v.x - b.x, v.y - b.y);
           if (d < dicht) { dicht = d; wie = v; }
         }
         if (dicht < ANGST_AFSTAND && !b.opMuur) ren(b);
         else if (bang.has(b) && dicht > ANGST_AFSTAND + 4) { b.snelheid = bang.get(b).snelheid; bang.delete(b); }
-        if (dicht <= DOOD_AFSTAND && wie && (afkoel.get(wie) || 0) <= performance.now() && Math.random() < KANS) {
-          afkoel.set(wie, performance.now() + 900);
+        if (dicht <= DOOD_AFSTAND && wie && (afkoel.get(wie) || 0) <= tijd && toeval() < KANS) {
+          afkoel.set(wie, tijd + 0.9);
           wie.pose = 1;
           strijd.vermoord(b.x, b.y, '#a58a5a');
           bang.delete(b);

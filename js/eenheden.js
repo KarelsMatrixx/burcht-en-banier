@@ -32,11 +32,13 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
   let aantalRidders = 0;
   let stapNummer = 0;
   const rusters = [];   // wie geen route vond en even wacht voor een nieuwe poging
+  let volgNr = 0;       // 0.178.0: elke eenheid een vast nummer (bevelen over het net noemen wie)
 
   function nieuw(vak, team, soort) {
     const x = (vak % B) + 0.5;
     const y = Math.floor(vak / B) + 0.5;
     return {
+      nr: ++volgNr,
       x, y, vorigeX: x, vorigeY: y,
       team, soort,
       hoogte: 0,
@@ -236,6 +238,8 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
     zetAantal,
     maakWerker,
     verwijder,
+    // 0.178.0: de eenheid met dit nummer (of null)
+    metNr: (nr) => lijst.find((e) => e.nr === nr) || null,
     staatOp,
     kaartVeranderd,
     hoogteOp,
