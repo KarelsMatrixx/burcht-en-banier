@@ -1053,9 +1053,20 @@ export function maakKaart(recept) {
   //     vast doel, aan de kant van zijn muur die van jou af ligt.
   {
     const m = start[1];
+    // 0.178.0: ook niet op of vlak naast een brug (level 9 en 10): de bruggen over de gracht van rood moeten vrij blijven.
+    const nabijBrug = (x, y) => {
+      if (!lift) return false;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= breedte || ny >= hoogte) continue;
+        if (lift[ny * breedte + nx] && grond[ny * breedte + nx] === GROND.AARDE) return true;
+      }
+      return false;
+    };
     const vrij = (x, y) =>
       x >= 1 && y >= 1 && x < breedte - 1 && y < hoogte - 1 &&
-      grond[y * breedte + x] !== GROND.WATER && object[y * breedte + x] === OBJECT.GEEN && !eigenaar[y * breedte + x];
+      grond[y * breedte + x] !== GROND.WATER && object[y * breedte + x] === OBJECT.GEEN && !eigenaar[y * breedte + x] && !nabijBrug(x, y);
     const gekozen = [];
     // Niet op de rechte lijn van jouw poort naar die van rood: daar komt zo
     // nodig het pad (5c), en een werk mag de weg niet versperren.

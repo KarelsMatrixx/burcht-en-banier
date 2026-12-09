@@ -173,7 +173,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   const aantalVan = (sleutel) => soldaten.reduce((n, e) => n + (e.soldaat.sleutel === sleutel ? 1 : 0), 0);
   function plekken() {
     let n = 0;
-    for (const e of soldaten) n += plekkenVan(soorten[e.soldaat.sleutel]);
+    for (const e of soldaten) if (!e.gast) n += plekkenVan(soorten[e.soldaat.sleutel]);   // gasten (level 10) nemen geen plek in
     return n;
   }
 

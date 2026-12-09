@@ -75,9 +75,19 @@ export function maakGroei({ kaart, strijd, eenheden, wegvinder, niveau = 3, conf
         if (x < 2 || y < 2 || x >= B - 2 || y >= kaart.hoogte - 2) continue;
         const i = y * B + x;
         if (kaart.object[i] !== OBJECT.GEEN || kaart.grond[i] === GROND.WATER || kaart.eigenaar[i] !== 0) continue;
-        // Rondom vrij (niet tegen een andere tegel met iets erop): hij moet bereikbaar blijven
+        // 0.178.0: niet op of vlak naast een brug over de gracht van rood (level 9 en 10): die moet begaanbaar blijven.
+        if (kaart.lift) {
+          let brug = false;
+          for (let by = -2; by <= 2 && !brug; by++) for (let bx = -2; bx <= 2; bx++) {
+            const j = (y + by) * B + x + bx;
+            if (j >= 0 && j < kaart.lift.length && kaart.lift[j] && kaart.grond[j] === GROND.AARDE) { brug = true; break; }
+          }
+          if (brug) continue;
+        }
+        // Rondom vrij (niet tegen een andere tegel met iets erop): hij moet bereikbaar blijven, ook schuin (anders vormt
+        // een diagonaal van gebouwen een muur waar niemand doorheen kan).
         let vrij = true;
-        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
           const j = (y + ay) * B + x + ax;
           if (kaart.object[j] !== OBJECT.GEEN && kaart.object[j] !== OBJECT.BOOM) vrij = false;
         }

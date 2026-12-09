@@ -2,28 +2,33 @@
 //
 // Je bouwt je burcht, je economie en je leger zoals in elk level. Op een vaste tijd trekt Ottger zijn hele
 // Zwarte Garde uit de Rouwburcht: veel te veel om met alleen je eigen leger te houden. De mannen komen uit het
-// garnizoen (het kasteel blijft daarna dunner bezet) en marcheren op jouw burcht af. Zodra ze dichtbij komen,
-// krijg je hulp van drie helden: Rutger (de Viking), Mechteld (de boogvrouw) en Aleid (de zwaardvrouw).
-// Heb je een van hen al gekocht in de heldenzaal, dan komt die niet nog eens: je krijgt de anderen.
-// Zij zijn gasthelden (leger.js, e.gast): ze tellen niet als jouw ene gekochte held en keren niet terug als ze sneuvelen.
+// garnizoen (het kasteel blijft daarna dunner bezet) en marcheren op jouw burcht af.
+//
+// 0.178.0: op ditzelfde moment komt de hulp, in een scène. Eerst kijkt de camera naar de poort van Mournkeep
+// (Bartholt waarschuwt, Ottger spreekt), dan naar de westrand: daar staan Rutger (de Viking), Mechteld
+// (de boogvrouw) en Aleid (de zwaardvrouw) met een groot leger. Je klikt zelf door de kaartjes (gids.kaart);
+// zolang een kaartje openstaat staat alles stil. Daarna marcheert de hulp naar je burcht.
+// Heb je een van de helden al gekocht in de heldenzaal, dan komt die niet nog eens: je krijgt de anderen.
+// Zij zijn gasthelden (leger.js, e.gast): ze tellen niet als jouw ene gekochte held, en keren niet terug als ze
+// sneuvelen. Het gastleger telt niet mee voor je legerplekken.
 //
 // In data/campagne.json bij het level:
 //   hulp: { eerste: seconden tot de aanval, aanval: { min, max, keer, extra } (aantal = soldaten van jou x keer + extra, tussen min en max),
-//           helden: [sleutels], max: (hoogstens zoveel helden, optioneel), rand: [x, y] (deel van de kaart waar ze binnenkomen),
-//           afstand: (tegels van je burcht waarop de voorste aanvaller de hulp roept), uiterlijk: (seconden na het begin van de aanval),
-//           teksten: { waarschuwing, ottger, melding, hulp, komst: { held: { naam, portret, tekst } } } }
+//           helden: [sleutels], leger: { soort: aantal } (het leger dat met de helden meekomt), max: (hoogstens zoveel helden, optioneel),
+//           rand: [x, y] (deel van de kaart waar ze binnenkomen),
+//           teksten: { waarschuwing, ottger, aankomst, melding, hulp, komst: { held: { naam, portret, tekst } } } }
 // De stand staat in localStorage, zodat herladen verder gaat. Start over begint alles opnieuw (wis).
 
 const SLEUTEL = 'burcht-banier.hulp.';
 
-export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMelding, geluid, kijkNaar }) {
+export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMelding, geluid, kijkNaar, toonKaart = null, verbergVerhaal = () => {} }) {
   const h = missie.hulp || {};
   const A = h.aanval || {};
   const T = h.teksten || {};
   const geheugen = SLEUTEL + missie.id;
   const B = kaart.breedte;
   const H = kaart.hoogte;
-  const nieuw = () => ({ tijd: 0, gestuurd: false, stuurTijd: -1, aantal: 0, geroepen: false, helden: [] });
+  const nieuw = () => ({ tijd: 0, gestuurd: false, stuurTijd: -1, aantal: 0, geroepen: false, helden: [], soldaten: 0 });
   let s = { ...nieuw(), ...(lees() || {}) };
   let loopt = false;
   let kijk = 0;
@@ -49,6 +54,20 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
     return Math.max(A.min || 70, Math.min(A.max || 140, n));
   }
 
+  // Een gesprek van kaartjes waar je zelf doorheen klikt. Elk kaartje kan de camera ergens heen sturen (kijk).
+  function gesprek(kaartjes, klaar) {
+    const lijst = kaartjes.filter(Boolean);
+    const toon = (i) => {
+      const k = lijst[i];
+      if (!k) { if (klaar) klaar(); return; }
+      if (k.kijk && kijkNaar) kijkNaar(k.kijk.x, k.kijk.y);
+      if (!toonKaart) { toonVerhaal(k); toon(i + 1); return; }
+      toonKaart({ naam: k.naam, portret: k.portret, tekst: k.tekst, knop: i < lijst.length - 1 ? '›' : 'Continue' }, () => toon(i + 1));
+    };
+    verbergVerhaal();
+    toon(0);
+  }
+
   function lanceer() {
     if (s.gestuurd) return 0;
     s.gestuurd = true;
@@ -57,10 +76,12 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
     s.aantal = uit.length;
     if (!uit.length) { s.geroepen = true; bewaar(); return 0; }   // het kasteel is al leeg gemaakt: geen aanval, geen hulp nodig
     if (geluid) { geluid.speel('church_bell'); geluid.speel('horn_attack', { wacht: 900 }); }
-    if (T.waarschuwing) toonVerhaal(T.waarschuwing);
     toonMelding((T.melding || 'Ottger sends the Black Guard against your keep! {n} soldiers are on the march.').replace('{n}', uit.length));
-    if (T.ottger) wacht(7, () => toonVerhaal(T.ottger));
     bewaar();
+    // Deel 1: de camera naar de poort van Mournkeep, waar de kolom uitmarcheert. Daarna komt de hulp.
+    const r = kaart.start[1];
+    const kijk = { x: r.x, y: r.y };
+    gesprek([T.waarschuwing && { ...T.waarschuwing, kijk }, T.ottger && { ...T.ottger, kijk }], roepHulp);
     return uit.length;
   }
 
@@ -72,10 +93,10 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
     return lijst;
   }
 
-  // Een held loopt naar het vak naast je burcht (of zo dicht mogelijk erbij).
-  function naarBurcht(e) {
+  // Een soldaat of held loopt naar een vak bij je burcht (of zo dicht mogelijk erbij). n spreidt ze een beetje uit.
+  function naarBurcht(e, n = 0) {
     const doel = jij();
-    for (let r = 2; r <= 12; r++) {
+    for (let r = 3 + (n % 6); r <= 14; r++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -86,39 +107,47 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
     return false;
   }
 
+  // De hulp: de drie helden en een groot leger komen tegelijk binnen aan de westrand, met een gesprek.
   function roepHulp() {
     if (s.geroepen) return [];
     s.geroepen = true;
     const komen = wieKomt();
     const rand = vak(h.rand || [0.02, 0.86]);
+    const randX = rand % B;
+    const randY = Math.floor(rand / B);
     const nu = [];
-    komen.forEach((sleutel, i) => {
+    const gasten = [];
+    komen.forEach((sleutel) => {
       const e = leger.geef(sleutel, rand, 16, true);   // true: gastheld
       if (!e) return;
       nu.push(sleutel);
       s.helden.push(sleutel);
-      naarBurcht(e);
-      const t = T.komst && T.komst[sleutel];
-      if (t) wacht(1.5 + i * 4.5, () => toonVerhaal(t));
+      gasten.push(e);
     });
-    if (nu.length) {
-      if (geluid) geluid.speel('horn_attack');
-      toonMelding(T.hulp || 'Help is coming for your keep!');
-      if (kijkNaar) { const p = jij(); kijkNaar(p.x, p.y); }
+    // Het leger dat meekomt: gastsoldaten, ze tellen niet mee voor je legerplekken.
+    let soldaten = 0;
+    for (const [sleutel, aantal] of Object.entries(h.leger || {})) {
+      for (let i = 0; i < aantal; i++) {
+        const e = leger.geef(sleutel, rand, 18, true);
+        if (!e) continue;
+        soldaten++;
+        gasten.push(e);
+      }
     }
+    s.soldaten = soldaten;
     bewaar();
+    if (!nu.length && !soldaten) return nu;
+    if (geluid) geluid.speel('horn_attack');
+    toonMelding(T.hulp || 'Help is coming for your keep!');
+    const kijk = { x: randX, y: randY };
+    // Deel 2: de camera naar de westrand. De helden praten, daarna marcheert iedereen naar je burcht.
+    const kaartjes = [T.aankomst && { ...T.aankomst, kijk }, ...nu.map((sleutel) => (T.komst && T.komst[sleutel] ? { ...T.komst[sleutel], kijk } : null))];
+    gesprek(kaartjes, () => {
+      gasten.forEach((e, i) => naarBurcht(e, i));
+      const p = jij();
+      if (kijkNaar) kijkNaar(p.x, p.y);
+    });
     return nu;
-  }
-
-  // Hoe ver is de voorste aanvaller nog van je burcht? (tegels)
-  function voorsteAfstand() {
-    const p = jij();
-    let min = Infinity;
-    for (const e of strijd.alleVijanden()) {
-      if (e.dood || !e.aanvalGestuurd) continue;
-      min = Math.min(min, Math.hypot(e.x - p.x, e.y - p.y));
-    }
-    return min;
   }
 
   return {
@@ -137,10 +166,8 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
         else if (Math.round(s.tijd) % 10 === 0) bewaar();
         return;
       }
-      if (!s.geroepen) {
-        const dichtbij = voorsteAfstand() <= (h.afstand || 50);
-        if (dichtbij || s.tijd - s.stuurTijd >= (h.uiterlijk || 70)) roepHulp();
-      }
+      // Na herladen midden in de aanval: de hulp alsnog laten komen.
+      if (!s.geroepen) roepHulp();
     },
     // Opnieuw beginnen: strijd.herstel en leger.herstel hebben alles al weggehaald.
     wis() {

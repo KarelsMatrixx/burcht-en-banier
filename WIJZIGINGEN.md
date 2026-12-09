@@ -1,3 +1,11 @@
+## 0.178.0 (9 december 2026): level 10 herzien, Otger doden, grote aanval met alle helden
+- Doel: Otger doden. Valt hij, dan legt de Zwarte Garde de wapens neer en komt Wessel uit de Raven Tower (slotkaartjes met camera). Het verhaal over de achterpoort is weg en die poort is dicht (drie poorten).
+- Wessel zit nu zichtbaar achter tralies in een hogere Raven Tower.
+- Beginvoorraad 2x: 80 hout, 20 planken, 40 steen, 40 voedsel, 40 goud.
+- Golven: de afteller klopte niet omdat het tegenstanderslimiet door het garnizoen al vol zat; golven komen nu buiten de buitenste ring. Eerste golf 7 man, alleen basistypen, daarna groeiend. Rood bouwt niet meer over de brug bij de gracht.
+- Grote aanval van Otger (40 tot 80 man): camera naar de poort, klikdialoog, dan komen Rutger, Mechteld en Aleid tegelijk met 56 man gastleger uit het westen, camera mee, dialoog per held. De wereld staat stil terwijl een kaart open staat.
+- Verdediging van Mournkeep ongeveer 220 man (was meer), muur 200%, legerMax 100. Alle getallen zijn schattingen, niet gespeeld.
+- Test: level10_76 (14), hulp10 (19), aanval178 (12), rivier177 (8).
 ## 0.175.0: Hugo's tunnel met begin en eind (6 december 2026)
 - Hugo's ability Tunnel: druk op de knop, tik het begin aan en daarna het eind, hoogstens 15 vakjes verder. Nog eens op de knop: stoppen.
 - De tunnel loopt recht onder alles door (muren, gebouwen, water) en is 1:30 open, alleen voor jouw soldaten. Hugo hoeft niet meer naast een muur te staan en graaft niet meer 15 seconden.

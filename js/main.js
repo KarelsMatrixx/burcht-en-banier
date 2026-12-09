@@ -2069,7 +2069,7 @@ async function start() {
   ui.opVolgende(() => kiesModus(`missie:${missie.id + 1}`));
   // Een missie die nog niet is begonnen opent met zijn intro.
   // De proloog: taken van Bartholt, de nacht en de scène.
-  const gids = missie && (missie.proloog || missie.havenLes || missie.visLes || missie.handelLes || missie.legerLes || missie.bouwLes || missie.heldenLes) ? maakGids({
+  const gids = missie && (missie.proloog || missie.hulp || missie.havenLes || missie.visLes || missie.handelLes || missie.legerLes || missie.bouwLes || missie.heldenLes) ? maakGids({
     // Waar staat een tegel op het scherm, en hoe groot is hij? Voor de gouden ruit op de bouwplek.
     // boven: de bovenkant van het bouwwerk op die plek (een muur), daar tikt de speler om er een soldaat op te zetten
     plekNaarScherm: (x, y, boven = false) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); const h = boven ? hoogteOp(y * kaart.breedte + x) : 0; const sc = camera.wereldNaarScherm(w.x, w.y - h); return { x: sc.x, y: sc.y, zoom: camera.zoom }; },
@@ -2141,14 +2141,15 @@ async function start() {
   // Tutorial: alleen de soldaat van de les (overdag) of niet de lijfwacht ('s nachts) is te kiezen
   if (proloog) leger.zetKiesFilter((e) => proloog.magKiezen(e));
   // Een level met een eigen doel (level 4: de hut van Gesina houden).
-  doel = missie && missie.doel ? (missie.doel.soort === 'loodsen' ? maakLoodsen : missie.doel.soort === 'bevrijden' ? maakBevrijding : missie.doel.soort === 'golven' ? maakGolven : maakDoel)({
+  doel = missie && missie.doel ? (missie.doel.soort === 'loodsen' ? maakLoodsen : (missie.doel.soort === 'bevrijden' || missie.doel.soort === 'koning') ? maakBevrijding : missie.doel.soort === 'golven' ? maakGolven : maakDoel)({
     missie, kaart, bouwer, strijd, wegvinder,
     toonVerhaal: (b) => ui.toonVerhaal(b),
     toonTaak: (t) => ui.toonTaak(t),
     toonAanvalKlok: (k) => ui.toonAanvalKlok(k),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     leger,
-    kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
+    kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.glijNaar(w.x, w.y, 900); },
+    toonKaart: (k, f) => gids.kaart(k, f),   // level 10: gesprek met kaartjes waar je zelf doorheen klikt
     kaartGewijzigd,
     opSlot: (aan) => tekenaar.zetZon(aan),
   }) : null;
@@ -2168,7 +2169,9 @@ async function start() {
     missie, kaart, strijd, leger, geluid,
     toonVerhaal: (b) => ui.toonVerhaal(b),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
-    kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
+    kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.glijNaar(w.x, w.y, 900); },
+    toonKaart: (k, f) => gids.kaart(k, f),
+    verbergVerhaal: () => ui.verbergVerhaal(),
   }) : null;
   if (missie && missie.geenEconomie) economie.bevries(true);   // level 10: geen volk dat honger krijgt of wegloopt
   if (missie && missie.geenEconomie) for (const id of ['knop-hamer', 'knop-buidel']) { const k = document.getElementById(id); if (k) k.hidden = true; }
@@ -2594,6 +2597,8 @@ async function start() {
       if (strijd.uitslag() || titelOpen || beeldOpen || !menuPaneel.hidden) { stilzetten(); return; }   // gewonnen of verloren, beginscherm of menu open: alles staat stil
       // Proloog: zolang er een kaartje openstaat (Bartholt of een gesprek) lopen de klokken van de tutorial niet.
       // Overdag leeft het dorp gewoon door; bij avond en nacht staat alles stil, ook het leger van Ottger.
+      // Level 10: zolang er een gesprek openstaat (de grote aanval, het slot) staat alles stil.
+      if (!proloog && gids && gids.kaartOpen()) { stilzetten(); return; }
       const leest = proloog && gids.kaartOpen();
       if (leest && proloog.fase() !== 'bouw') { stilzetten(); return; }
       eenheden.stap(dt);

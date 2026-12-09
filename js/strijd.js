@@ -3273,9 +3273,23 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     const nieuw = [];
     let aantal = 0;
     const eigenStart = rond !== kaart.start[VIJAND];
+    // 0.178.0: het garnizoen telt niet mee voor de grens. In level 10 stonden er 330 man in het kasteel en dus
+    // kwam er nooit een aanval bij (de grens was 130 in totaal).
+    let garnizoen = 0;
+    for (const e of vijanden) if (!e.dood && (e.garnizoen || e.torenPost || e.opMuur || e.lijfwacht || e.baas || e.koning)) garnizoen++;
+    const grens = maxVijanden() + garnizoen;
+    // En in level 10 is het kasteel zo vol (ringen vol garnizoen) dat er geen vrij vak voor een aanval is: die komt
+    // dan buiten de buitenste ring, aan de kant van jou, uit de poort.
+    if (!eigenStart && !uitval && garnizoen > 150 && kaart.omvang && Array.isArray(R.ringGarnizoen) && R.ringGarnizoen.length) {
+      const rood = kaart.start[VIJAND];
+      const jij = kaart.start[SPELER];
+      const d = Math.hypot(jij.x - rood.x, jij.y - rood.y) || 1;
+      rond = { x: Math.round(rood.x + ((jij.x - rood.x) / d) * (kaart.omvang + 5)), y: Math.round(rood.y + ((jij.y - rood.y) / d) * (kaart.omvang + 5)) };
+      straal = 6;
+    }
     for (const [sleutel, hoeveel] of Object.entries(inhoud)) {
       if (!soorten[sleutel]) continue;
-      for (let i = 0; i < hoeveel && vijanden.length < maxVijanden(); i++) {
+      for (let i = 0; i < hoeveel && vijanden.length < grens; i++) {
         let vak = -1;
         for (let poging = 0; poging < 6; poging++) {
           // Een toren is te hoog voor een poort: hij komt buiten de muren te staan, in het open veld.

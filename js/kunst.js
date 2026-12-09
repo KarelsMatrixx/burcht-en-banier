@@ -4265,13 +4265,13 @@ export function tekenArchieftoren(naam, def) {
 
 export function tekenRaaftoren(naam, def) {
   const b = TB + 8;
-  const h = TH + 184;
+  const h = TH + 214;
   const { doek, ctx } = nieuwDoek(b, h);
   const cx = b / 2;
   const voet = h - 1 - HH;
   const steen = def.kleur || '#4a4850';
   const r = 17;
-  const hoog = 146;
+  const hoog = 176;   // 0.178.0: een hoge toren, met de cel van Wessel bovenin
   ovaal(ctx, cx + 4, voet + 2, r + 8, 9, 'rgba(0,0,0,0.3)');
   // De ronde schacht: links donker, rechts licht
   ctx.fillStyle = steen;
@@ -4301,13 +4301,43 @@ export function tekenRaaftoren(naam, def) {
   // Rouwbanier op de punt
   lijn(ctx, cx, voet - hoog - 44, cx, voet - hoog - 60, '#222', 1.2);
   vlak(ctx, [[cx, voet - hoog - 60], [cx + 13, voet - hoog - 57], [cx + 10, voet - hoog - 54], [cx + 13, voet - hoog - 51], [cx, voet - hoog - 50]], '#141418');
-  // Het verlichte raam van Wessel, met een gloed
-  const gl = ctx.createRadialGradient(cx + 5, voet - 118, 0.5, cx + 5, voet - 118, 12);
-  gl.addColorStop(0, 'rgba(255,214,120,0.55)'); gl.addColorStop(1, 'rgba(255,214,120,0)');
+  // De cel van Wessel, hoog in de toren (0.178.0): een stenen balkon met een gloeiend raam met tralies, en daarachter
+  // een klein jongetje in het blauw dat zich aan de tralies vasthoudt. Een lantaarn hangt ernaast.
+  const cy = voet - hoog + 34;   // midden van het raam
+  const gl = ctx.createRadialGradient(cx + 3, cy, 1, cx + 3, cy, 22);
+  gl.addColorStop(0, 'rgba(255,214,120,0.6)'); gl.addColorStop(1, 'rgba(255,214,120,0)');
   ctx.fillStyle = gl;
-  ctx.beginPath(); ctx.arc(cx + 5, voet - 118, 12, 0, Math.PI * 2); ctx.fill();
-  vlak(ctx, [[cx + 2.5, voet - 114], [cx + 2.5, voet - 122], [cx + 5, voet - 125], [cx + 7.5, voet - 122], [cx + 7.5, voet - 114]], '#ffd27a');
-  lijn(ctx, cx + 5, voet - 124, cx + 5, voet - 114, '#5a4020', 0.7);
+  ctx.beginPath(); ctx.arc(cx + 3, cy, 22, 0, Math.PI * 2); ctx.fill();
+  // het balkon (draagstenen en een vloer), een lage borstwering
+  blok(ctx, cx - 7, cy + 11, 20, 4, tint(steen, 0.1));
+  for (const x of [cx - 5, cx + 1, cx + 7]) vlak(ctx, [[x, cy + 15], [x + 4, cy + 15], [x + 2, cy + 21]], tint(steen, -0.2));
+  lijn(ctx, cx - 7, cy + 8, cx + 13, cy + 8, '#2a2a30', 1.4);
+  for (const x of [cx - 6, cx + 1, cx + 8, cx + 12]) lijn(ctx, x, cy + 8, x, cy + 11, '#2a2a30', 1.4);
+  // het raam: gewelfd, warm verlicht
+  vlak(ctx, [[cx - 3, cy + 11], [cx - 3, cy - 7], [cx, cy - 12], [cx + 6, cy - 12], [cx + 9, cy - 7], [cx + 9, cy + 11]], '#ffd27a');
+  // Wessel: blond haar, een gezichtje, een blauwe tuniek, twee handjes aan de tralies
+  vlak(ctx, [[cx - 0.5, cy + 11], [cx - 0.5, cy + 1.5], [cx + 2, cy - 0.5], [cx + 4, cy - 0.5], [cx + 6.5, cy + 1.5], [cx + 6.5, cy + 11]], '#4a86e0');
+  ovaal(ctx, cx + 3, cy - 3.5, 2.8, 3.1, '#f1c9a0');
+  vlak(ctx, [[cx + 0.2, cy - 4], [cx + 1, cy - 7], [cx + 3, cy - 7.8], [cx + 5, cy - 7], [cx + 5.9, cy - 4], [cx + 4.6, cy - 5.4], [cx + 1.6, cy - 5.4]], '#e0b04a');
+  ovaal(ctx, cx + 1.1, cy + 1, 1, 0.9, '#f1c9a0');
+  ovaal(ctx, cx + 5, cy + 1, 1, 0.9, '#f1c9a0');
+  // de tralies, ijzer, over het raam
+  for (const x of [cx - 0.5, cx + 2.5, cx + 5.5]) lijn(ctx, x, cy - 11, x, cy + 11, 'rgba(27,27,32,0.8)', 0.8);
+  lijn(ctx, cx - 3, cy - 8, cx + 9, cy - 8, 'rgba(27,27,32,0.8)', 0.8);
+  // de omlijsting van het raam
+  lijn(ctx, cx - 3, cy + 11, cx - 3, cy - 7, tint(steen, -0.3), 1.2);
+  lijn(ctx, cx - 3, cy - 7, cx, cy - 12, tint(steen, -0.3), 1.2);
+  lijn(ctx, cx, cy - 12, cx + 6, cy - 12, tint(steen, -0.3), 1.2);
+  lijn(ctx, cx + 6, cy - 12, cx + 9, cy - 7, tint(steen, -0.3), 1.2);
+  lijn(ctx, cx + 9, cy - 7, cx + 9, cy + 11, tint(steen, -0.3), 1.2);
+  // een lantaarn aan een haak naast het raam
+  lijn(ctx, cx - 11, cy - 6, cx - 11, cy - 2, '#222', 0.9);
+  vlak(ctx, [[cx - 13, cy - 2], [cx - 9, cy - 2], [cx - 9, cy + 3], [cx - 13, cy + 3]], '#ffcc66');
+  lijn(ctx, cx - 13, cy - 2, cx - 9, cy - 2, '#222', 1);
+  lijn(ctx, cx - 13, cy + 3, cx - 9, cy + 3, '#222', 1);
+  // ijzeren banden om de schacht, op drie hoogtes, en schietgaten
+  for (const y of [hoog - 62, hoog - 100, hoog - 140]) lijn(ctx, cx - r, voet - y, cx + r, voet - y, 'rgba(20,20,24,0.55)', 1.6);
+  for (const y of [100, 140]) vlak(ctx, [[cx - 6, voet - y + 5], [cx - 6, voet - y - 3], [cx - 5, voet - y - 5], [cx - 4, voet - y - 3], [cx - 4, voet - y + 5]], '#101013');
   // Een donker raam lager
   vlak(ctx, [[cx - 7, voet - 70], [cx - 7, voet - 76], [cx - 5, voet - 78], [cx - 3, voet - 76], [cx - 3, voet - 70]], '#151518');
   // Zware deur met ijzeren banden
