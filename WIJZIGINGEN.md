@@ -1,3 +1,9 @@
+## 0.181.0 (9 december 2026): beloningen buiten de campagne pas na winst
+- In Standard, Endless en Battle kun je een eenheid of gebouw uit een levelbeloning pas gebruiken als je dat level in de campagne hebt gewonnen. Voorheen was buiten de campagne alles open, behalve het gilde, de vier wonderen van Otger en Wessel Young. Daardoor waren de Beul, de Ravenmagiër en Aleid (level 10) al te koop zonder level 10 te winnen.
+- Dit geldt nu voor elke beloning: de helden van level 8 en 10, de stal en ruiters, de haven, kruisboog, ram enzovoort. Wat in geen beloning staat (ridder, boogschutter, kazerne) heb je altijd. Zelfde regel als de Inventory in het profiel.
+- Uitzondering: de Hall of Heroes gaat ook open als je een held in de Store hebt gekocht, anders kun je die held niet oproepen.
+- De campagne zelf en het oude vrij spel zonder slagveld zijn niet veranderd.
+- Test: beloning181 (13).
 ## 0.180.0 (9 december 2026): gebouwen rond je burcht slopen
 - Met Demolish sloop je nu ook de gebouwtjes die bij het begin van een level al rond je burcht staan: huizen, hutten, tenten, hooibergen, putten, vaten (en in de proloog vlaggen). Voorheen kon alleen wat je zelf bouwde weg, omdat dit decor geen eigenaar had.
 - Alleen binnen je bouwgebied en dichter bij jouw burcht dan bij die van rood. Je burcht, je banier, bomen, rotsen, erts en de hut van Gesina blijven staan. Opruimen geeft niets terug.

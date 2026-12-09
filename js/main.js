@@ -58,7 +58,7 @@ import { beloonLevel, beloonStandard, heeft as inKist, gekozen as gekozenUit, ge
 import * as winkel from './winkel.js';
 import * as profielScherm from './profiel.js';
 import { standardGewonnen } from './schatkist.js';
-import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld } from './modus.js';
+import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld, verdiendBuiten } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
 async function laadLandschap(naam) {
@@ -189,7 +189,12 @@ async function start() {
   const magCampagne = ontgrendeld(missies.campagne, missie ? missie.id : null);
   // Wat level 10 geeft en nieuw is (gilde, Otgers vier wonderen, Wessel Young): in vrij spel en Standard pas open na winst van level 10.
   const NA_LEVEL10 = new Set(['gilde', 'valkenspits', 'heldenbanier', 'schildobelisk', 'genezingstempel', 'wesseljong']);
-  const mag = (sleutel) => (!missie && NA_LEVEL10.has(sleutel) ? voortgang().includes(10) : magCampagne(sleutel));
+  // 0.181.0: Standard, Endless en Battle (een slagveld): elke beloning pas na winst van het level dat hem geeft
+  // (de helden van level 8 en 10, de stal, de haven, enzovoort). Het oude vrij spel zonder slagveld houdt alles open.
+  const magBuiten = slagveld ? verdiendBuiten(missies.campagne, voortgang()) : null;
+  // De Hall of Heroes (beloning level 8) gaat ook open als je een held in de Store hebt gekocht: die moet je kunnen oproepen.
+  const winkelHeld = () => Object.values(regels.soldaten).some((d) => d.held && d.winkel && inKist(d.winkel));
+  const mag = (sleutel) => (missie ? magCampagne(sleutel) : magBuiten ? magBuiten(sleutel) || (sleutel === 'heldenzaal' && winkelHeld()) : NA_LEVEL10.has(sleutel) ? voortgang().includes(10) : true);
   // Het Architectengilde en de vier wonderen van Otger krijg je door level 10 te winnen; in vrij spel en Standard
   // gelden ze pas als je level 10 gewonnen hebt. De andere zes wonderen koop je in de Store (js/winkel.js).
   const gildeMag = (sleutel = 'gilde') => mag(sleutel);
