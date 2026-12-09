@@ -1,4 +1,4 @@
-## 0.178.0 (9 december 2026): level 10 herzien, Otger doden, grote aanval met alle helden
+## 0.179.0 (9 december 2026): level 10 herzien, Otger doden, grote aanval met alle helden
 - Doel: Otger doden. Valt hij, dan legt de Zwarte Garde de wapens neer en komt Wessel uit de Raven Tower (slotkaartjes met camera). Het verhaal over de achterpoort is weg en die poort is dicht (drie poorten).
 - Wessel zit nu zichtbaar achter tralies in een hogere Raven Tower.
 - Beginvoorraad 2x: 80 hout, 20 planken, 40 steen, 40 voedsel, 40 goud.
@@ -2090,3 +2090,12 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - kaart.js 5a4: meerdere takken; eerst al het water, dan de bruggen. De oude vorm (een rivier zonder takken) werkt nog.
 - Ligging, breedtes en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
 - Test: tests/rivier177.mjs (8), vervangt rivier176.
+
+## 0.178.0 (9 december 2026): Hugo graaft onder de grond, soldaten gaan door het gat
+- Hugo loopt na de twee tikken eerst naar het begin, gaat het gat in en graaft onder de grond naar het eind: 2 seconden per vakje (`ability.graaf` in economie.json). Een gouden pijl met een balkje boven hem laat zien waar hij zit en hoe ver hij is; achter hem een stippellijn van aarde, voor hem dunne gouden stippen. Onder de grond is hij niet te zien en niet te raken. Komt hij boven bij het eind, dan staat er "Through!" en is de tunnel 1:30 open. Een ander bevel tijdens het lopen naar het begin: dan graaft hij niet en is de ability meteen weer klaar.
+- Het tunnelgat is zo groot als een tegel: omgewoelde aarde, een hoop aarde en een houten stut. Over een open tunnel loopt een stippellijn van aarde van gat tot gat.
+- wegvinden.js: een tunnel is een derde laag (knoop 2N + vak). Je gaat alleen bij een gat naar beneden en komt alleen bij een gat boven; onder de grond loop je langs de tunnellijn. De vakken boven de tunnel blijven zoals ze waren: niemand loopt meer over of door een muur. eenheden.js zet `onderGrond` aan zolang de volgende knoop onder de grond ligt; een nieuw bevel onder de grond gaat via de tunnel naar het dichtstbijzijnde gat. Wie onder de grond is, vecht niet.
+- Gaat de tunnel dicht, dan komt wie erin zit boven bij het dichtstbijzijnde gat.
+- Na te lezen: de Engelse teksten ("Hugo goes down and digs, 2 seconds per tile. Follow the golden arrow.", "Through!", "Hugo cannot reach that spot", uitleg en tip van Hugo). Online (Battle) is de tunnel nog steeds niet gesynchroniseerd.
+- sw.js: de merge-tekens (<<<<<<< en >>>>>>>) rond VERSIE stonden sinds 0.176.0 in de code; de service worker liep daardoor vast. Opgeruimd.
+- Tests: tests/tunnel178.mjs (18, vervangt tunnel175), winkelhelden159 (Hugo-deel aangepast, 23).

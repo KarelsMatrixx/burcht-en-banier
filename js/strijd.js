@@ -788,7 +788,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const hoogBeeld = (e, beeld) => (e.krijg && e.krijg.def.hoog ? beeld + HOOG : beeld);
   function zoekPad(e, naar, beeld = e.team) {
     const van = vakVan(e);
-    return wegvinder.zoekPad(van % B, Math.floor(van / B), naar % B, Math.floor(naar / B), hoogBeeld(e, beeld));
+    return wegvinder.zoekPad(van % B, Math.floor(van / B), naar % B, Math.floor(naar / B), hoogBeeld(e, beeld), !!e.onderGrond);
   }
 
   function zetPad(e, pad) {
@@ -860,7 +860,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   // --- Wat je ziet: pijlen, gevallenen en de balkjes boven bouwwerken ------------------
   function effect(wat) {
-    if (effecten.length >= MAX_EFFECTEN) { const i = effecten.findIndex((f) => f.soort !== 'ruiter' && f.soort !== 'wervel'); effecten.splice(Math.max(0, i), 1); }
+    if (effecten.length >= MAX_EFFECTEN) { const i = effecten.findIndex((f) => f.soort !== 'ruiter' && f.soort !== 'wervel' && f.soort !== 'tunnel' && f.soort !== 'tunnellijn' && f.soort !== 'graaf'); effecten.splice(Math.max(0, i), 1); }
     wat.van = performance.now();
     effecten.push(wat);
   }
@@ -3026,6 +3026,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (k.doelwit) kijkNaar(e, k.doelwit.x, k.doelwit.y);
       return;
     }
+    // Hugo graaft (0.178.0): hij vecht niet en luistert alleen naar zijn tunnel. Wie onder de grond loopt, vecht niet.
+    if (e.graaf) { graafBeurt(e); return; }
+    if (e.onderGrond) { k.doelwit = null; return; }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
     e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1);
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
@@ -3699,13 +3702,14 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     e.heldKlaar = stapNr + stappen(a.wacht || 120);   // de wachttijd telt vanaf het einde van de vermomming
     geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
   }
-  // Hugo (0.175.0): de speler tikt een begin- en een eindpunt aan, hoogstens 15 vakjes uit elkaar.
-  // De tunnel loopt in een rechte lijn (alleen recht, geen schuine stappen) onder alles door:
-  // muren, gebouwen, water. Hij is anderhalve minuut open en alleen voor Hugo's team.
-  // Wie in de tunnel loopt onder iets dat je normaal niet begaat, is onder de grond: niet te zien en niet te raken.
+  // Hugo (0.175.0, 0.178.0): de speler tikt een begin- en een eindpunt aan, hoogstens 15 vakjes uit elkaar.
+  // Hugo loopt naar het begin, gaat het gat in en graaft onder de grond naar het eind: 2 seconden per vakje
+  // (a.graaf). Een gouden pijl laat zien waar hij is. Komt hij boven, dan is de tunnel anderhalve minuut open,
+  // alleen voor Hugo's team. Wie erdoor gaat, gaat bij het ene gat naar beneden en komt bij het andere boven;
+  // onder de grond is hij niet te zien en niet te raken (wegvinden.js: knoop 2N + vak).
   const tunnels = [];
-  const tunnelGrond = new Uint8Array(B * H);   // vakken van een open tunnel waar je normaal niet kunt lopen
   const vrijeGrond = (vak) => kaart.grond[vak] !== GROND.WATER && !(kaart.klif && kaart.klif[vak]) && (kaart.object[vak] === OBJECT.GEEN || kaart.object[vak] === OBJECT.BOOM);
+  const vakMidden = (v) => ({ x: (v % B) + 0.5, y: Math.floor(v / B) + 0.5 });
   function tunnelLijn(begin, eind) {
     let x = begin % B, y = Math.floor(begin / B);
     const ex = eind % B, ey = Math.floor(eind / B);
@@ -3730,41 +3734,143 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (lengte > (a.lengte || 15) + 0.01) return `a tunnel is at most ${a.lengte || 15} tiles long`;
     return '';
   }
-  function openTunnel(e, begin, eind, a) {
-    const vakken = tunnelLijn(begin, eind);
-    const t = { vakken, team: e.team, tot: stapNr + stappen(a.open), in: begin, uit: eind };
+  // Een gat in de grond: een effect dat blijft staan zolang het gat er is (tunnelStap houdt het in leven).
+  function maakGat(v, ms) {
+    const m = vakMidden(v);
+    const f = { soort: 'tunnel', x: m.x, y: m.y, duur: ms };
+    effect(f);
+    rook(m.x, m.y);
+    return f;
+  }
+  const houdGat = (f, ms) => { if (f) f.duur = performance.now() - f.van + ms; };
+  function openTunnel(e, begin, eind, a, gatIn = null, vakken = tunnelLijn(begin, eind)) {
+    const t = { vakken, team: e.team, tot: stapNr + stappen(a.open), in: begin, uit: eind, gaten: [] };
     tunnels.push(t);
-    for (const v of vakken) if (!vrijeGrond(v)) tunnelGrond[v] = 1;
     wegvinder.zetTunnel(vakken, t.team, true);
     wegvinder.herbereken();
-    const duur = a.open * 1000;
-    for (const v of [begin, eind]) {
-      effect({ soort: 'tunnel', x: (v % B) + 0.5, y: Math.floor(v / B) + 0.5, duur });
-      rook((v % B) + 0.5, Math.floor(v / B) + 0.5);
+    const ms = a.open * 1000;
+    t.gaten.push(gatIn || maakGat(begin, ms), maakGat(eind, ms));
+    houdGat(t.gaten[0], ms);
+    // een stippellijn van aarde over de tunnel, zodat je ziet waar hij loopt
+    t.lijn = { soort: 'tunnellijn', vakken, duur: ms };
+    effect(t.lijn);
+    geluid.speel('wall_collapse', { x: (eind % B) + 0.5, y: Math.floor(eind / B) + 0.5, volume: 0.6 });
+    return t;
+  }
+  // Hugo graaft. Fase 'loop': hij loopt naar het begin. Fase 'graaf': onder de grond, a.graaf seconden per vakje.
+  function begraaf(e, begin, eind, a) {
+    const vakken = tunnelLijn(begin, eind);
+    e.graaf = { begin, eind, vakken, a, fase: 'loop', deel: 0, gat: null, pijl: null, pogingen: 0 };
+    krijgVan(e).doelwit = null;
+    krijgVan(e).bevel = null;
+    if (e.soldaat) e.soldaat.doel = -1;
+    if (vakVan(e) !== begin) zetPad(e, zoekPad(e, begin));
+  }
+  function stopGraaf(e, terug) {
+    const g = e.graaf;
+    if (!g) return;
+    e.graaf = null;
+    if (g.pijl) g.pijl.duur = 0;
+    if (g.gat) g.gat.duur = 0;
+    if (terug) e.heldKlaar = stapNr;   // niet gegraven: de ability is meteen weer klaar
+  }
+  function graafBeurt(e) {
+    const g = e.graaf;
+    const k = krijgVan(e);
+    k.doelwit = null;
+    if (g.fase === 'loop') {
+      const hier = vakVan(e);
+      if (e.pad) {
+        // Een ander bevel van de speler (de route gaat ergens anders heen): dan graaft hij niet.
+        if (e.pad[e.pad.length - 1] !== g.begin) stopGraaf(e, true);
+        return;
+      }
+      if (hier !== g.begin || e.onderGrond) {
+        if (e.soldaat && e.soldaat.doel >= 0 && e.soldaat.doel !== g.begin) { stopGraaf(e, true); return; }
+        const pad = ++g.pogingen <= 3 ? zoekPad(e, g.begin) : null;
+        if (pad && pad.length) zetPad(e, pad);
+        else if (g.pogingen > 3) stopGraaf(e, true);
+        return;
+      }
+      // Hij staat bij het begin: het gat in.
+      g.fase = 'graaf';
+      g.deel = 0;
+      const m = vakMidden(g.begin);
+      e.x = m.x; e.y = m.y; e.vorigeX = e.x; e.vorigeY = e.y;
+      e.onderGrond = true;
+      g.gat = maakGat(g.begin, 60000);
+      g.pijl = { soort: 'graaf', e, vakken: g.vakken, g, duur: 60000 };
+      effect(g.pijl);
+      geluid.speel('stone_chisel', { x: e.x, y: e.y });
+      return;
     }
-    geluid.speel('wall_collapse', { x: (begin % B) + 0.5, y: Math.floor(begin / B) + 0.5, volume: 0.6 });
-    geluid.speel('stone_chisel', { x: e.x, y: e.y });
+    // Onder de grond: een vakje per a.graaf seconden.
+    if (e.pad) zetPad(e, null);
+    if (e.soldaat) e.soldaat.doel = -1;
+    e.onderGrond = true;
+    const laatste = g.vakken.length - 1;
+    g.deel = Math.min(laatste, g.deel + 1 / (perSeconde * (g.a.graaf || 2)));
+    const i = Math.min(laatste - 1, Math.floor(g.deel));
+    const u = g.deel - i;
+    const p = vakMidden(g.vakken[i]);
+    const q = vakMidden(g.vakken[Math.min(laatste, i + 1)]);
+    const nx = p.x + (q.x - p.x) * u;
+    const ny = p.y + (q.y - p.y) * u;
+    if (Math.abs((nx - e.x) - (ny - e.y)) > 0.001) e.kijkt = (nx - e.x) - (ny - e.y) > 0 ? 1 : -1;
+    e.x = nx; e.y = ny;
+    houdGat(g.gat, 60000);
+    houdGat(g.pijl, 60000);
+    if (stapNr % stappen(1) === 0) geluid.speel('stone_chisel', { x: e.x, y: e.y, volume: 0.5 });
+    if (g.deel < laatste) return;
+    // Erdoor: de tunnel gaat open en Hugo komt boven bij het eind.
+    const m = vakMidden(g.eind);
+    e.x = m.x; e.y = m.y; e.vorigeX = e.x; e.vorigeY = e.y;
+    e.onderGrond = false;
+    g.pijl.duur = 0;
+    openTunnel(e, g.begin, g.eind, g.a, g.gat, g.vakken);
+    e.graaf = null;
+    effect({ soort: 'heldtekst', e, h: 0, tekst: 'Through!', kleur: '#f3d37a', duur: 1600 });
   }
   function tunnelStap() {
     for (let i = tunnels.length - 1; i >= 0; i--) {
       const t = tunnels[i];
-      if (stapNr < t.tot) continue;
+      if (stapNr < t.tot) {
+        const ms = ((t.tot - stapNr) / perSeconde) * 1000;
+        for (const f of t.gaten) houdGat(f, ms);
+        houdGat(t.lijn, ms);
+        continue;
+      }
       tunnels.splice(i, 1);
+      for (const f of t.gaten) f.duur = 0;
+      if (t.lijn) t.lijn.duur = 0;
       wegvinder.zetTunnel(t.vakken, t.team, false);
-      for (const v of t.vakken) if (!tunnels.some((o) => o.vakken.includes(v))) tunnelGrond[v] = 0;
-      for (const o of tunnels) wegvinder.zetTunnel(o.vakken, o.team, true);   // een andere tunnel over dezelfde vakken blijft open
       wegvinder.herbereken();
-      // Wie nog in de tunnel zit, komt er aan het einde uit.
-      for (const m of lijstVan(t.team)) if (!m.dood && t.vakken.includes(vakVan(m)) && tunnelGrond[vakVan(m)] === 0 && !vrijeGrond(vakVan(m))) { m.x = (t.uit % B) + 0.5; m.y = Math.floor(t.uit / B) + 0.5; m.vorigeX = m.x; m.vorigeY = m.y; m.onderGrond = false; if (m.pad) zetPad(m, null); }
-      onderGrondStap();
+      // Wie nog in de tunnel zit, komt er bij het dichtstbijzijnde gat uit.
+      for (const m of lijstVan(t.team)) {
+        if (m.dood || !m.onderGrond || m.graaf) continue;
+        const hier = vakVan(m);
+        if (wegvinder.isTunnel(hier, t.team)) continue;   // een andere tunnel over dezelfde vakken is nog open
+        const k = t.vakken.indexOf(hier);
+        const uit = vakMidden(k >= 0 && k < (t.vakken.length - 1) / 2 ? t.in : t.uit);
+        m.x = uit.x; m.y = uit.y; m.vorigeX = m.x; m.vorigeY = m.y; m.onderGrond = false;
+        zetPad(m, null);
+        rook(m.x, m.y);
+      }
+      // Wie nog op weg was door deze tunnel, zoekt een nieuwe route.
+      for (const m of lijstVan(t.team)) if (!m.dood && m.pad && m.pad.some((n) => n >= 2 * B * H)) zetPad(m, null);
     }
   }
-  // Elke stap: wie op een tunnelvak onder een muur, gebouw of water staat, is onder de grond.
+  // Wie onder de grond stilstaat (zijn route viel weg), loopt naar het dichtstbijzijnde gat.
   function onderGrondStap() {
-    for (const lijst of [leger.lijst, vijanden]) for (const m of lijst) {
-      const v = m.dood ? -1 : vakVan(m);
-      const onder = v >= 0 && tunnelGrond[v] === 1 && !m.hoogte && tunnels.some((t) => t.team === m.team && t.vakken.includes(v));
-      if (onder !== !!m.onderGrond) { m.onderGrond = onder; if (onder) krijgVan(m).doelwit = null; }
+    for (const m of leger.lijst) {
+      if (m.dood || !m.onderGrond || m.pad || m.graaf) continue;
+      const hier = vakVan(m);
+      const t = tunnels.find((o) => o.team === m.team && o.vakken.includes(hier));
+      if (!t) { m.onderGrond = false; continue; }
+      const k = t.vakken.indexOf(hier);
+      const gat = k < (t.vakken.length - 1) / 2 ? t.in : t.uit;
+      const pad = gat === hier ? [hier] : zoekPad(m, gat);
+      if (pad && pad.length) zetPad(m, pad);
     }
   }
   // Amara (0.159.0): haar leeuw. Er is er een; sneuvelt hij, dan komt er na een minuut een nieuwe.
@@ -3899,11 +4005,13 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       e.heldKlaar = e.vermomdTot + stappen(a.wacht);   // nooit tijdens de vermomming; ontmasker() zet hem goed
       return '';
     } else if (a.soort === 'tunnel') {
-      // Begin en eind komen van de speler (twee tikken op de kaart, main.js).
+      // Begin en eind komen van de speler (twee tikken op de kaart, main.js). Hugo loopt naar het begin en graaft.
       if (!doel) return 'tap where the tunnel starts';
       const reden = tunnelKeur(e, doel.begin, doel.eind, a);
       if (reden) return reden;
-      openTunnel(e, doel.begin, doel.eind, a);
+      if (e.graaf) return 'Hugo is already digging';
+      if (vakVan(e) !== doel.begin && !e.onderGrond && !zoekPad(e, doel.begin)) return 'Hugo cannot reach that spot';
+      begraaf(e, doel.begin, doel.eind, a);
     } else if (a.soort === 'heiligdom') {
       // Odila (Store, 0.156.0): iedereen van jou binnen de straal geneest een deel van zijn leven.
       const maten = lijstVan(e.team).filter((m) => !m.dood && vastHypot(m.x - e.x, m.y - e.y) <= a.straal);
@@ -4033,7 +4141,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
     if (tunnels.length) tunnelStap();
-    if (tunnels.length) onderGrondStap();
+    if (tunnels.length || leger.lijst.some((m) => m.onderGrond)) onderGrondStap();
     jagerStap();
     if (stapNr % stappen(0.5) === 0 && vijanden.some((e) => e.reserveWacht)) reserveZicht();
     if (stapNr % stappen(0.5) === 0) zienerZicht();
@@ -4407,7 +4515,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak), ballistaPlekOk: (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), SPELER) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
     // Voor de tests: hoeveel harder deze soldaat slaat (vaandel van koning of banierdrager).
     sterkteVan: (e) => sterkteVan(e, krijgVan(e)),
-    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t })), tunnelKeur: (e, begin, eind) => tunnelKeur(e, begin, eind, krijgVan(e).def.ability), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
+    heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t, gaten: undefined, lijn: undefined })), graafBijnaKlaar: (e) => { if (e && e.graaf && e.graaf.fase === 'graaf') e.graaf.deel = e.graaf.vakken.length - 1.05; }, graafVan: (e) => (e && e.graaf ? { fase: e.graaf.fase, deel: e.graaf.deel, vakken: e.graaf.vakken.length } : null), tunnelKeur: (e, begin, eind) => tunnelKeur(e, begin, eind, krijgVan(e).def.ability), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
     bouwSchade: (vak) => { const s = schade.get(vak); return s ? { leven: s.leven, max: maxLeven(s.soort, s.van, vak) } : null; },
     bereikVan: (e) => bereikVan(e, krijgVan(e)),
     maakVijand,   // voor de tests (saboteur, 0.124.3)

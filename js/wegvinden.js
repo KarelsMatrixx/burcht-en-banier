@@ -45,8 +45,30 @@ export function maakWegvinder(kaart) {
   // Daar kan dat team de muur op en aan beide kanten weer af, en over het
   // stuk muur van de ander dat eraan vastzit lopen.
   const ladderVan = [new Uint8Array(N), new Uint8Array(N)];
-  // Tunnels (0.159.0, held Hugo): muurtegels waar dat team onderdoor kan lopen, zolang de tunnel open is.
-  const tunnelVan = [new Uint8Array(N), new Uint8Array(N)];
+  // Tunnels (0.178.0, held Hugo): een derde laag, onder de grond. Knoop 2N + vak is dat vak onder de grond.
+  // Je komt er alleen in en uit bij een gat (begin of eind van een tunnel) en loopt onder de grond
+  // alleen langs de tunnellijn. Wie boven over dezelfde vakken loopt, merkt er niets van.
+  const N2 = N * 2;
+  const tunnelLijnen = [[], []];                        // per team: lijsten vakken, van gat tot gat
+  const onderBuren = [new Map(), new Map()];             // vak -> buurvakken langs een tunnel
+  const gatVan = [new Uint8Array(N), new Uint8Array(N)]; // 1 = hier is een gat: van de grond naar beneden en terug
+  const gatLink = [new Map(), new Map()];                // gat -> de andere gaten van dezelfde tunnel (voor de stukken kaart)
+  function bouwTunnels(team) {
+    const buren = onderBuren[team];
+    buren.clear();
+    gatVan[team].fill(0);
+    gatLink[team].clear();
+    const voeg = (a, b) => { if (!buren.has(a)) buren.set(a, []); if (!buren.get(a).includes(b)) buren.get(a).push(b); };
+    for (const lijn of tunnelLijnen[team]) {
+      if (lijn.length === 1 && !buren.has(lijn[0])) buren.set(lijn[0], []);
+      for (let k = 1; k < lijn.length; k++) { voeg(lijn[k - 1], lijn[k]); voeg(lijn[k], lijn[k - 1]); }
+      const a = lijn[0];
+      const z = lijn[lijn.length - 1];
+      gatVan[team][a] = 1;
+      gatVan[team][z] = 1;
+      for (const [p, q] of [[a, z], [z, a]]) { if (!gatLink[team].has(p)) gatLink[team].set(p, []); gatLink[team].get(p).push(q); }
+    }
+  }
   let vrij = vrijVan[0];        // het beeld van het team waar we nu voor rekenen
   let gebied = gebiedVan[0];
   let grootsteGebied = 0;
@@ -58,10 +80,11 @@ export function maakWegvinder(kaart) {
 
   // Geheugen voor een zoektocht, steeds hergebruikt. Twee keer zo groot als
   // de kaart: vak + N is hetzelfde vak een verdieping hoger, op de muur.
-  const kosten = new Float32Array(N * 2);
-  const vorige = new Int32Array(N * 2);
-  const gezien = new Uint32Array(N * 2);   // in welke zoektocht is dit vak aangeraakt
-  const klaar = new Uint32Array(N * 2);    // in welke zoektocht is dit vak afgehandeld
+  // Drie keer: vak + 2N is datzelfde vak onder de grond, in een tunnel.
+  const kosten = new Float32Array(N * 3);
+  const vorige = new Int32Array(N * 3);
+  const gezien = new Uint32Array(N * 3);   // in welke zoektocht is dit vak aangeraakt
+  const klaar = new Uint32Array(N * 3);    // in welke zoektocht is dit vak afgehandeld
   let zoektocht = 0;
 
   // Een "hoop": geeft steeds snel het vak met de laagste verwachte kosten.
@@ -182,14 +205,14 @@ export function maakWegvinder(kaart) {
       const eigenPoort = !hoog && kaart.object[i] === OBJECT.POORT && !dicht.has(i) && (kaart.eigenaar[i] === team + 1 || (team === 1 && kaart.eigenaar[i] === 1));
       // Wat de speler heeft gebouwd, kan de vijand kapotmaken.
       const breekbaar = basis === BREEK && kaart.eigenaar[i] === 1 && !(hoog && kaart.object[i] === OBJECT.POORT);
-      const tunnel = !hoog && basis !== BREEK && tunnelVan[team][i] === 1;
-      // Een tunnel (0.175.0) gaat onder alles door: muren, gebouwen, water en kliffen.
-      vrij[i] = tunnel || (land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar)) ? 1 : 0;
+      vrij[i] = (land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar)) ? 1 : 0;
     }
     gebied.fill(0);
     const stapel = new Int32Array(N);
     let nummer = 0;
     let grootste = 0;
+    // Een tunnel (0.178.0) verbindt zijn gaten: wat aan de ene kant ligt, hoort bij hetzelfde stuk als de andere kant.
+    const links = !hoog && basis !== BREEK && gatLink[team].size ? gatLink[team] : null;
     for (let begin = 0; begin < N; begin++) {
       if (!vrij[begin] || gebied[begin]) continue;
       nummer++;
@@ -212,6 +235,7 @@ export function maakWegvinder(kaart) {
             stapel[top++] = buur;
           }
         }
+        if (links && links.has(vak)) for (const ander of links.get(vak)) if (vrij[ander] && !gebied[ander]) { gebied[ander] = nummer; stapel[top++] = ander; }
       }
       if (aantal > grootste) {
         grootste = aantal;
@@ -222,11 +246,16 @@ export function maakWegvinder(kaart) {
 
   // Geeft de route als lijst vakken (zonder het startvak, met het doel),
   // of null als er geen route bestaat.
-  function zoekPad(sx, sy, dx, dy, team = 0) {
+  // onder: hij staat nu onder de grond, in een tunnel (0.178.0). Een knoop 2N + vak in de route is onder de grond.
+  function zoekPad(sx, sy, dx, dy, team = 0, onder = false) {
     kiesTeam(team);
-    const start = sy * B + sx;
+    const tt = team === 0 || team === 1 ? team : -1;
+    const buren = tt >= 0 && onderBuren[tt].size ? onderBuren[tt] : null;
+    const gat = buren ? gatVan[tt] : null;
+    let start = sy * B + sx;
+    if (onder && buren && buren.has(start)) start += N2; else onder = false;
     const doel = dy * B + dx;
-    if (!vrij[start] || !vrij[doel] || gebied[start] !== gebied[doel]) return null;
+    if ((!onder && !vrij[start]) || !vrij[doel] || (!onder && gebied[start] !== gebied[doel])) return null;
     if (start === doel) return [];
 
     zoektocht++;
@@ -234,18 +263,36 @@ export function maakWegvinder(kaart) {
     kosten[start] = 0;
     gezien[start] = zoektocht;
     duw(start, schat(sx, sy, dx, dy));
+    const ga = (naar, nieuw, nx, ny, van) => {
+      if (klaar[naar] === zoektocht) return;
+      if (gezien[naar] !== zoektocht || nieuw < kosten[naar]) {
+        gezien[naar] = zoektocht;
+        kosten[naar] = nieuw;
+        vorige[naar] = van;
+        duw(naar, nieuw + schat(nx, ny, dx, dy));
+      }
+    };
+    let gevonden = false;
     // Level 9: rood kent zijn meer en blijft op de bruggen. Het ijs telt voor hem zwaar; alleen als er
     // echt geen andere weg is, gaat hij eroverheen.
     const ijsZwaar = kaart.ijs && team % HOOG !== 0 ? kaart.ijs : null;
 
     while (hoopAantal > 0) {
       const vak = pak();
-      if (vak === doel) break;
+      if (vak === doel) { gevonden = true; break; }
       if (klaar[vak] === zoektocht) continue;
       klaar[vak] = zoektocht;
+      const totHier = kosten[vak];
+      // Onder de grond: alleen langs de tunnel, en bij een gat weer naar boven.
+      if (vak >= N2) {
+        const v = vak - N2;
+        for (const b of buren.get(v) || []) ga(N2 + b, totHier + 1, b % B, Math.floor(b / B), vak);
+        if (gat[v] && vrij[v]) ga(v, totHier + 0.5, v % B, Math.floor(v / B), vak);
+        continue;
+      }
       const x = vak % B;
       const y = (vak - x) / B;
-      const totHier = kosten[vak];
+      if (gat && gat[vak]) ga(N2 + vak, totHier + 0.5, x, y, vak);   // het gat in
 
       for (let r = 0; r < 8; r++) {
         const nx = x + RX[r];
@@ -265,6 +312,7 @@ export function maakWegvinder(kaart) {
       }
     }
 
+    if (!gevonden) return null;
     const pad = [];
     for (let vak = doel; vak !== start; vak = vorige[vak]) pad.push(vak);
     pad.reverse();
@@ -284,18 +332,22 @@ export function maakWegvinder(kaart) {
     }
     const muur = muurVan[team];
     const opgang = opgangVan[team];
-    const kan = (knoop) => (knoop >= N ? muur[knoop - N] === 1 : vrij[knoop] === 1);
-    if (van < 0 || naar < 0 || van >= N * 2 || naar >= N * 2 || !kan(van) || !kan(naar)) return null;
+    const tt = team === 0 || team === 1 ? team : -1;
+    const buren = tt >= 0 && onderBuren[tt].size ? onderBuren[tt] : null;
+    const gat = buren ? gatVan[tt] : null;
+    const kan = (knoop) => (knoop >= N2 ? !!buren && buren.has(knoop - N2) : knoop >= N ? muur[knoop - N] === 1 : vrij[knoop] === 1);
+    if (van < 0 || naar < 0 || van >= N * 3 || naar >= N * 2 || !kan(van) || !kan(naar)) return null;
     if (van === naar) return [];
-    // Zonder een enkele trap is het de gewone zoektocht over de grond.
+    // Zonder een enkele trap is het de gewone zoektocht over de grond (of door een tunnel).
     if (!opgangen[team]) {
-      if (van >= N || naar >= N) return null;
-      return zoekPad(van % B, Math.floor(van / B), naar % B, Math.floor(naar / B), team);
+      if ((van >= N && van < N2) || naar >= N) return null;
+      const v = van % N;
+      return zoekPad(v % B, Math.floor(v / B), naar % B, Math.floor(naar / B), team, van >= N2);
     }
-    const doelVak = naar >= N ? naar - N : naar;
+    const doelVak = naar % N;
     const dx = doelVak % B;
     const dy = (doelVak - dx) / B;
-    const beginVak = van >= N ? van - N : van;
+    const beginVak = van % N;
 
     zoektocht++;
     hoopAantal = 0;
@@ -312,11 +364,40 @@ export function maakWegvinder(kaart) {
       }
       if (klaar[knoop] === zoektocht) continue;
       klaar[knoop] = zoektocht;
+      const totHier = kosten[knoop];
+      // Onder de grond (0.178.0): alleen langs de tunnel, en bij een gat weer naar boven.
+      if (knoop >= N2) {
+        const v = knoop - N2;
+        const extra = [];
+        for (const b of buren.get(v) || []) extra.push([N2 + b, 1]);
+        if (gat[v] && vrij[v]) extra.push([v, 0.5]);
+        for (const [naarKnoop, prijs] of extra) {
+          if (klaar[naarKnoop] === zoektocht) continue;
+          const nieuw = totHier + prijs;
+          if (gezien[naarKnoop] !== zoektocht || nieuw < kosten[naarKnoop]) {
+            gezien[naarKnoop] = zoektocht;
+            kosten[naarKnoop] = nieuw;
+            vorige[naarKnoop] = knoop;
+            const w = naarKnoop % N;
+            duw(naarKnoop, nieuw + schat(w % B, Math.floor(w / B), dx, dy));
+          }
+        }
+        continue;
+      }
       const boven = knoop >= N;
       const vak = boven ? knoop - N : knoop;
       const x = vak % B;
       const y = (vak - x) / B;
-      const totHier = kosten[knoop];
+      if (!boven && gat && gat[vak]) {
+        const naarKnoop = N2 + vak;
+        const nieuw = totHier + 0.5;
+        if (klaar[naarKnoop] !== zoektocht && (gezien[naarKnoop] !== zoektocht || nieuw < kosten[naarKnoop])) {
+          gezien[naarKnoop] = zoektocht;
+          kosten[naarKnoop] = nieuw;
+          vorige[naarKnoop] = knoop;
+          duw(naarKnoop, nieuw + schat(x, y, dx, dy));
+        }
+      }
 
       for (let r = 0; r < 8; r++) {
         const nx = x + RX[r];
@@ -406,9 +487,17 @@ export function maakWegvinder(kaart) {
     zetLadder: (vak, team, aan = true) => {
       if (vak >= 0 && vak < N) ladderVan[team][vak] = aan ? 1 : 0;
     },
-    // Een tunnel onder de muur door (of weer dicht). Daarna herbereken().
-    zetTunnel: (vakken, team, aan = true) => { for (const v of vakken) if (v >= 0 && v < N) tunnelVan[team][v] = aan ? 1 : 0; },
-    isTunnel: (vak, team = 0) => vak >= 0 && vak < N && tunnelVan[team][vak] === 1,
+    // Een tunnel van gat tot gat (of weer dicht). Daarna herbereken().
+    zetTunnel: (vakken, team, aan = true) => {
+      const lijnen = tunnelLijnen[team];
+      const zelfde = (l) => l.length === vakken.length && l.every((v, k) => v === vakken[k]);
+      const i = lijnen.findIndex(zelfde);
+      if (aan && i < 0) lijnen.push(vakken.filter((v) => v >= 0 && v < N));
+      if (!aan && i >= 0) lijnen.splice(i, 1);
+      bouwTunnels(team);
+    },
+    isTunnel: (vak, team = 0) => vak >= 0 && vak < N && onderBuren[team].has(vak),
+    isGat: (vak, team = 0) => vak >= 0 && vak < N && gatVan[team][vak] === 1,
     isLadder: (vak, team = 0) => vak >= 0 && vak < N && ladderVan[team][vak] === 1,
     ladders: (team = 0) => {
       const lijst = [];

@@ -841,24 +841,76 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         if (nu - f.van >= f.duur) continue;
         effecten[over++] = f;
         // Helden (0.133.0): wat op de grond ligt, onder de eenheden: de gouden ring, Rutgers rode gloed, de strik van Brandt
-        // Hugo (0.159.0): een tunnelgat met een hoop aarde. Bij het graven groeit de hoop.
+        // Hugo (0.159.0, groter in 0.178.0): een tunnelgat zo groot als een tegel, met een hoop aarde en een houten stut.
         if (f.soort === 'tunnel') {
           const t = Math.min(1, (nu - f.van) / f.duur);
           const wx0 = (f.x - f.y) * HALVE_BREEDTE;
           const wy0 = (f.x + f.y) * HALVE_HOOGTE;
-          const groei = f.graaf ? 0.35 + 0.65 * t : 1;
-          const a = f.graaf ? 1 : Math.min(1, (1 - t) * 8);
-          ctx.globalAlpha = a;
+          const groei = Math.min(1, (nu - f.van) / 500);   // het gat gaat open
+          ctx.globalAlpha = Math.min(1, (1 - t) * 8);
+          // losgewoelde aarde om het gat
+          ctx.fillStyle = 'rgba(92, 64, 36, 0.75)';
+          ctx.beginPath(); ctx.ellipse(wx0, wy0 + 1, 27 * groei, 13.5 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          // een hoop aarde aan de achterkant
           ctx.fillStyle = '#6b4a2a';
-          ctx.beginPath(); ctx.ellipse(wx0 - 7, wy0 + 1, 8 * groei, 4.5 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(wx0 - 15, wy0 - 5, 13 * groei, 7 * groei, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#8a6438';
-          ctx.beginPath(); ctx.ellipse(wx0 - 8, wy0 - 0.5, 5 * groei, 2.6 * groei, 0, 0, Math.PI * 2); ctx.fill();
-          if (!f.graaf || t > 0.6) {
-            ctx.fillStyle = '#1a120c';
-            ctx.beginPath(); ctx.ellipse(wx0 + 2, wy0 + 1, 7, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.moveTo(wx0 - 5, wy0 + 1); ctx.lineTo(wx0 - 4, wy0 - 6); ctx.lineTo(wx0 + 8, wy0 - 6); ctx.lineTo(wx0 + 9, wy0 + 1); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(wx0 - 17, wy0 - 7.5, 8 * groei, 3.8 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          // het gat zelf
+          ctx.fillStyle = '#3a2616';
+          ctx.beginPath(); ctx.ellipse(wx0 + 2, wy0 + 2, 19 * groei, 9.5 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0e0905';
+          ctx.beginPath(); ctx.ellipse(wx0 + 2, wy0 + 3, 16 * groei, 7.6 * groei, 0, 0, Math.PI * 2); ctx.fill();
+          if (groei >= 1) {
+            // een houten stut over het gat
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 4.6;
+            ctx.beginPath(); ctx.moveTo(wx0 - 12, wy0 + 3); ctx.lineTo(wx0 - 11, wy0 - 12); ctx.lineTo(wx0 + 15, wy0 - 12); ctx.lineTo(wx0 + 16, wy0 + 3); ctx.stroke();
+            ctx.strokeStyle = '#8a5e32'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(wx0 - 12, wy0 + 3); ctx.lineTo(wx0 - 11, wy0 - 12); ctx.lineTo(wx0 + 15, wy0 - 12); ctx.lineTo(wx0 + 16, wy0 + 3); ctx.stroke();
+            ctx.lineCap = 'butt';
           }
+          ctx.globalAlpha = 1;
+          continue;
+        }
+        // Een open tunnel: een stippellijn van omgewoelde aarde van gat tot gat (0.178.0).
+        // Hugo die graaft: wat hij al gegraven heeft donker, wat nog komt als dunne gouden stippen.
+        if (f.soort === 'tunnellijn' || f.soort === 'graaf') {
+          const t = Math.min(1, (nu - f.van) / f.duur);
+          const v = f.vakken;
+          const px = (k) => ((v[k] % kaart.breedte) - Math.floor(v[k] / kaart.breedte)) * HALVE_BREEDTE;
+          const py = (k) => ((v[k] % kaart.breedte) + Math.floor(v[k] / kaart.breedte) + 1) * HALVE_HOOGTE;
+          const tot = f.soort === 'graaf' ? Math.min(v.length - 1, Math.floor(f.g.deel)) : v.length - 1;
+          ctx.globalAlpha = Math.min(1, (1 - t) * 8);
+          ctx.setLineDash([5, 5]);
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(70, 46, 24, 0.7)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(px(0), py(0));
+          for (let k = 1; k <= tot; k++) ctx.lineTo(px(k), py(k));
+          if (f.soort === 'graaf') ctx.lineTo((f.e.x - f.e.y) * HALVE_BREEDTE, (f.e.x + f.e.y) * HALVE_HOOGTE);
+          ctx.stroke();
+          if (f.soort === 'graaf') {
+            ctx.strokeStyle = 'rgba(243, 211, 122, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([2, 6]);
+            ctx.beginPath();
+            ctx.moveTo((f.e.x - f.e.y) * HALVE_BREEDTE, (f.e.x + f.e.y) * HALVE_HOOGTE);
+            for (let k = tot + 1; k < v.length; k++) ctx.lineTo(px(k), py(k));
+            ctx.stroke();
+            // een bult aarde boven Hugo, die meeschuift
+            const hx = (f.e.x - f.e.y) * HALVE_BREEDTE;
+            const hy = (f.e.x + f.e.y) * HALVE_HOOGTE;
+            const w = Math.sin(nu / 90) * 1.2;
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#5e4024';
+            ctx.beginPath(); ctx.ellipse(hx, hy, 11 + w, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#8a6438';
+            ctx.beginPath(); ctx.ellipse(hx - 1, hy - 1.5, 6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.setLineDash([]);
+          ctx.lineCap = 'butt';
           ctx.globalAlpha = 1;
           continue;
         }
@@ -1814,6 +1866,34 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           const gr = f.groot ? 2.1 : 1.6;
           ctx.fillRect(px - gr / 2, py - gr / 2, gr, gr);
         }
+      }
+      // Hugo graaft (0.178.0): een gouden pijl wijst naar waar hij onder de grond zit, met een balkje voor hoe ver hij is.
+      for (let i = 0; i < effecten.length; i++) {
+        const f = effecten[i];
+        if (f.soort !== 'graaf' || nu - f.van >= f.duur || !f.e || f.e.dood) continue;
+        const wx = (f.e.x - f.e.y) * HALVE_BREEDTE;
+        const wy = (f.e.x + f.e.y) * HALVE_HOOGTE - 22 + Math.sin(nu / 180) * 3;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(wx, wy + 12);
+        ctx.lineTo(wx - 10, wy);
+        ctx.lineTo(wx - 4, wy);
+        ctx.lineTo(wx - 4, wy - 11);
+        ctx.lineTo(wx + 4, wy - 11);
+        ctx.lineTo(wx + 4, wy);
+        ctx.lineTo(wx + 10, wy);
+        ctx.closePath();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(30, 18, 6, 0.9)';
+        ctx.stroke();
+        ctx.fillStyle = '#f3d37a';
+        ctx.fill();
+        ctx.lineJoin = 'miter';
+        const deel = f.vakken.length > 1 ? Math.min(1, f.g.deel / (f.vakken.length - 1)) : 1;
+        ctx.fillStyle = 'rgba(20, 12, 6, 0.85)';
+        ctx.fillRect(wx - 15, wy - 19, 30, 5);
+        ctx.fillStyle = '#c8954a';
+        ctx.fillRect(wx - 14, wy - 18, 28 * deel, 3);
       }
       // Helden (0.133.0): de naam van de ability boven de held, en gouden vonken boven herstelde bouwwerken
       for (let i = 0; i < effecten.length; i++) {
