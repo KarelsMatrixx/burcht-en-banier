@@ -22,7 +22,7 @@ await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout
 await p.waitForTimeout(600);
 await p.evaluate(() => document.getElementById('titel-winkel').click());
 await p.waitForTimeout(300);
-await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="koning"]').click());
+await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="skins"]').click());
 await p.waitForTimeout(400);
 const kaarten = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.koning')].map((k) => ({ naam: k.querySelector('.winkel-naam').textContent, doek: !!k.querySelector('canvas'), knop: k.querySelector('.winkel-koop').textContent })));
 check('tien uitrustingen met voorbeeld', kaarten.length === 10 && kaarten.every((k) => k.doek), JSON.stringify(kaarten));
@@ -34,7 +34,7 @@ await p.screenshot({ path: `${UIT}/164-koning-rechts.png` });
 for (const [i, x] of [[0, 760], [1, 1180], [2, 1700]]) { await p.evaluate((x) => { document.querySelector('#winkel .winkel-inhoud').scrollLeft = x; }, x); await p.waitForTimeout(200); await p.screenshot({ path: `${UIT}/165-legendarisch-${i}.png` }); }
 await p.evaluate(() => { document.querySelector('#winkel .winkel-inhoud').scrollLeft = 0; });
 // Black Iron kopen (twee tikken)
-const knop = (i) => `#winkel .winkel-kaart.koning:nth-child(${i}) .winkel-koop`;
+const knop = (i) => `#winkel .winkel-kaart.koning[data-n="${i}"] .winkel-koop`;
 await p.evaluate((s) => document.querySelector(s).click(), knop(2));
 await p.evaluate((s) => document.querySelector(s).click(), knop(2));
 await p.waitForTimeout(300);

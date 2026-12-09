@@ -19,7 +19,7 @@ const geef = (g, d) => p.evaluate(([g, d]) => import('./js/schatkist.js').then((
 // --- Beloningen rekenen ---
 await p.goto(`http://localhost:${POORT}/?x=${Date.now()}`);
 await p.waitForFunction(() => window.spel && window.spel.strijd);
-await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('burcht-banier.geschenk.0.160', '1'); });   // 0.182.0: zonder testgeschenk
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd);
 const reken = await p.evaluate(() => import('./js/schatkist.js').then((m) => ({ p: m.berekenBeloning(0), l1: m.berekenBeloning(1), l9: m.berekenBeloning(9), l10: m.berekenBeloning(10) })));
@@ -69,15 +69,15 @@ await p.waitForTimeout(200);
 await p.screenshot({ path: `${UIT}/winkel150_helden_rechts.png` });
 
 // Andere tabs
-await p.tap('#winkel .winkel-tab[data-tab="koning"]');
+await p.tap('#winkel .winkel-tab[data-tab="skins"]');
 await p.waitForTimeout(200);
-check('King: binnenkort, niet te koop', (await p.$$('#winkel .winkel-kaart.binnenkort')).length === 4 && (await p.$$('#winkel .winkel-kaart.binnenkort button')).length === 0);
+check('Skins: King, Army en Castle onder kopjes', (await p.$$eval('#winkel .winkel-kopje', (k) => k.map((x) => x.textContent).join())) === 'King,Army,Castle');   // 0.182.0: samen in Skins
 await p.screenshot({ path: `${UIT}/winkel150_koning.png` });
 await p.tap('#winkel .winkel-tab[data-tab="schatkamer"]');
 await p.waitForTimeout(200);
-const pakketten = await p.$$('#winkel .winkel-kaart.pakket');
-check('Treasury: zes pakketten', pakketten.length === 6);
-await p.tap('#winkel .winkel-kaart.pakket .winkel-koop');
+const pakketten = await p.$$('#winkel .winkel-kaart.pakket:not(.wissel)');
+check('Treasury: zes pakketten voor echt geld', pakketten.length === 6);
+await p.tap('#winkel .winkel-kaart.pakket:not(.wissel) .winkel-koop');
 await p.waitForTimeout(200);
 const s2 = await schat();
 check('Treasury doet niets met geld', s2.goud === 300 && s2.diamanten === 70 && /not open yet/.test(await p.textContent('#winkel .winkel-melding')));

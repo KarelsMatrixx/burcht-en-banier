@@ -119,10 +119,8 @@ const TABS = [
   { sleutel: 'helden', naam: 'Heroes' },
   { sleutel: 'troepen', naam: 'Units' },
   { sleutel: 'wonders', naam: 'Wonders' },
-  { sleutel: 'koning', naam: 'King' },
+  { sleutel: 'skins', naam: 'Skins' },
   { sleutel: 'banieren', naam: 'Banners' },
-  { sleutel: 'leger', naam: 'Army' },
-  { sleutel: 'burcht', naam: 'Castle' },
   { sleutel: 'schatkamer', naam: 'Treasury' },
 ];
 
@@ -172,35 +170,76 @@ function melding(tekst) {
 }
 
 function tekenHelden(inhoud) {
-  const { diamanten } = schatkist.stand();
+  if (!spelData) {
+    inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));
+    laadSpelData().then(() => { if (scherm && !scherm.hidden && tab === 'helden') teken(); });
+    return;
+  }
   for (const h of WINKELHELDEN) {
-    const kaart = maak('div', 'winkel-kaart held');
     const heeft = schatkist.heeft(h.sleutel);
-    if (heeft) kaart.classList.add('bezit');
-    kaart.append(heldBeeld(h));
     const tekst = maak('div', 'winkel-tekst');
-    const naam = maak('strong', 'winkel-naam', h.naam);
-    tekst.append(naam, maak('small', 'winkel-bij', `${h.bij} · ${h.rol}`));
+    tekst.append(maak('strong', 'winkel-naam', h.naam), maak('small', 'winkel-bij', `${h.bij} · ${h.rol}`));
     tekst.append(maak('p', 'winkel-passief', h.passief));
     const ab = maak('p', 'winkel-ability'); ab.append(maak('b', '', `${h.ability}: `), document.createTextNode(h.abilityTekst));
     tekst.append(ab);
-    kaart.append(tekst);
+    const voor = [heldBeeld(h), tekst];
+    if (heeft) voor.push(maak('div', 'winkel-later', h.speelbaar ? 'Ready in your Hall of Heroes.' : 'Joins your Hall of Heroes in a coming update.'));
+    // Achterkant (0.182.0): de held zoals in het spel, met de stats uit data/economie.json.
+    const sl = h.sleutel.slice(5);
+    const d = spelData.soldaten[sl] || {};
+    const stats = maak('div', 'winkel-stats');
+    stats.append(statRij('Life', String(d.leven || '-')), statRij('Damage', d.schade ? `${d.schade} every ${d.slagTijd} s` : '-'));
+    stats.append(statRij('Range', String(d.bereik || '-')), statRij('Speed', String(d.snelheid || '-')));
+    if (d.ability) stats.append(statRij(d.ability.naam || h.ability, `every ${d.ability.wacht} s`));
+    if (d.kosten && d.kosten.goud) stats.append(statRij('Call in battle', `${d.kosten.goud} gold`));
+    const achter = [heldFiguur(sl, h.kleur), maak('strong', 'winkel-naam', h.naam), stats];
+    const kaart = draaiKaart(h.sleutel, voor, achter, 'held');
+    if (heeft) kaart.classList.add('bezit');
     const knop = maak('button', 'winkel-koop');
     knop.type = 'button';
     if (heeft) {
       knop.textContent = 'Owned';
       knop.disabled = true;
-      kaart.append(maak('div', 'winkel-later', h.speelbaar ? 'Ready in your Hall of Heroes.' : 'Joins your Hall of Heroes in a coming update.'));
     } else {
-      const wacht = bevestig && bevestig.sleutel === h.sleutel && bevestig.tot > performance.now();
-      if (wacht) { knop.classList.add('bevestig'); knop.append(document.createTextNode('Confirm '), bedrag('diamant', h.diamanten)); }
-      else knop.append(bedrag('diamant', h.diamanten));
-      if (diamanten < h.diamanten) knop.classList.add('te-weinig');
+      prijsKnop(knop, h.sleutel, 'diamant', h.diamanten);
       knop.addEventListener('click', () => koopHeld(h));
     }
     kaart.append(knop);
     inhoud.append(kaart);
   }
+}
+
+// De held zoals in het spel (js/heren.js): staand en in de slag, in blauw.
+const heldFiguren = new Map();
+function heldFiguur(sl, kleur) {
+  const vak = maak('div', 'winkel-beeld troep-beeld groot held-figuur');
+  vak.style.setProperty('--heldkleur', kleur);
+  try {
+    if (!heldFiguren.has(sl)) {
+      const a = (spelData.assets[`eenheid.${sl}_blauw`] || {});
+      const figuur = a.figuur || sl;
+      heldFiguren.set(sl, ['lopen', 'slag'].map((hd) => maakHeer(figuur, hd, 0, false, { kleur: a.kleur || '#2f5fc4', accent: a.accent || '#2f5fc4' }).doek));
+    }
+    heldFiguren.get(sl).forEach((doek, i) => {
+      const c = document.createElement('canvas');
+      c.width = doek.width; c.height = doek.height;
+      c.getContext('2d').drawImage(doek, 0, 0);
+      c.className = `troep-doek troep-doek-${i}`;
+      vak.append(c);
+    });
+  } catch { /* geen figuur */ }
+  return vak;
+}
+
+// Gegevens uit het spel voor de achterkant van de kaarten: soldaten, gebouwen, plaatjes. Eenmalig gelezen.
+let spelData = null;
+async function laadSpelData() {
+  if (spelData) return spelData;
+  try {
+    const [e, b, a] = await Promise.all(['economie', 'bouwwerken', 'assets'].map((n) => fetch(`data/${n}.json`).then((r) => r.json())));
+    spelData = { soldaten: e.soldaten || {}, bouwwerken: b.bouwwerken || {}, assets: a.assets || {} };
+  } catch { spelData = { soldaten: {}, bouwwerken: {}, assets: {} }; }
+  return spelData;
 }
 
 // WONDERS (0.156.0): de zes wonderen van het Architectengilde die je koopt met Store-goud.
@@ -216,6 +255,9 @@ async function laadWonderData() {
   return wonderData;
 }
 
+// Wonderkaarten (0.182.0): de voorkant krijgt een plaatje van Karel (Gemini, beelden/winkel/wonder_<sleutel>.webp).
+// Zet de sleutel hier in zodra het bestand er staat; zonder plaatje staat er een lege lijst met de naam.
+const WONDER_BEELD = new Set([]);
 function tekenWonderen(inhoud) {
   if (!wonderData) {
     inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));
@@ -225,22 +267,34 @@ function tekenWonderen(inhoud) {
   for (const { sleutel, w, def } of wonderData) {
     const sl = `wonder:${sleutel}`;
     const heeft = schatkist.heeft(sl);
-    const kaart = maak('div', 'winkel-kaart wonder');
-    if (heeft) kaart.classList.add('bezit');
-    const beeld = maak('div', 'winkel-beeld');
-    beeld.style.setProperty('--heldkleur', (def && def.kleur) || '#d4a83a');
-    try { if (def) { const t = tekenWonder(sleutel, def).beeld; t.className = 'winkel-wonder-beeld'; beeld.append(t); } } catch { /* zonder plaatje blijft het medaillon */ }
-    kaart.append(beeld);
+    const voorBeeld = maak('div', 'winkel-beeld wonder-kunst');
+    voorBeeld.style.setProperty('--heldkleur', (def && def.kleur) || '#d4a83a');
+    if (WONDER_BEELD.has(sleutel)) {
+      const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = `beelden/winkel/wonder_${sleutel}.webp`;
+      voorBeeld.append(img);
+    } else voorBeeld.append(maak('span', 'winkel-letter', w.naam[0]));
     const tekst = maak('div', 'winkel-tekst');
     tekst.append(maak('strong', 'winkel-naam', w.naam), maak('small', 'winkel-bij', `Wonder · ${w.wonder.rol}`));
     tekst.append(maak('p', 'winkel-passief', w.wonder.kort));
-    kaart.append(tekst);
+    const voor = [voorBeeld, tekst];
+    if (heeft) voor.push(maak('div', 'winkel-later', 'Build it at your Architect Guild.'));
+    // achterkant: zo staat het in je dorp
+    const spelBeeld = maak('div', 'winkel-beeld wonder-spel');
+    spelBeeld.style.setProperty('--heldkleur', (def && def.kleur) || '#d4a83a');
+    try { if (def) { const t = tekenWonder(sleutel, def).beeld; t.className = 'winkel-wonder-beeld'; spelBeeld.append(t); } } catch { /* zonder plaatje */ }
+    const stats = maak('div', 'winkel-stats');
+    stats.append(statRij('Effect', w.wonder.kort));
+    stats.append(statRij('Reach', w.wonder.straal ? `${w.wonder.straal} tiles` : 'whole map'));
+    stats.append(statRij('Build cost', kostTekst(w.kosten)));
+    stats.append(statRij('Needs', 'Architect Guild'));
+    const achter = [spelBeeld, maak('strong', 'winkel-naam', w.naam), stats];
+    const kaart = draaiKaart(sl, voor, achter, 'wonder');
+    if (heeft) kaart.classList.add('bezit');
     const knop = maak('button', 'winkel-koop');
     knop.type = 'button';
     if (heeft) {
       knop.textContent = 'Owned';
       knop.disabled = true;
-      kaart.append(maak('div', 'winkel-later', 'Build it at your Architect Guild.'));
     } else {
       prijsKnop(knop, sl, 'goud', w.wonder.winkel);
       knop.addEventListener('click', () => koopWonder(sl, w));
@@ -362,7 +416,7 @@ function troepFiguur(t, groot) {
   } catch { /* geen figuur */ }
   return vak;
 }
-const kostTekst = (k) => Object.entries(k || {}).map(([n, v]) => `${v} ${n === 'goud' ? 'gold' : n === 'planken' ? 'planks' : n === 'steen' ? 'stone' : n === 'koper' ? 'copper' : n === 'hout' ? 'wood' : n === 'brood' ? 'bread' : n === 'tarwe' ? 'wheat' : n}`).join(', ') || 'free';
+const kostTekst = (k) => Object.entries(k || {}).map(([n, v]) => `${v} ${n === 'goud' ? 'gold' : n === 'planken' ? 'planks' : n === 'steen' ? 'stone' : n === 'koper' ? 'copper' : n === 'hout' ? 'wood' : n === 'brood' ? 'bread' : n === 'tarwe' ? 'wheat' : n === 'voedsel' ? 'food' : n}`).join(', ') || 'free';
 function tekenTroepen(inhoud) {
   if (!troepData) {
     inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));
@@ -420,25 +474,7 @@ function koopDiamanten(sl, prijs, naam, naKoop) {
 }
 
 function koopHeld(h) {
-  const { diamanten } = schatkist.stand();
-  if (diamanten < h.diamanten) {
-    geluid.speel('ui_denied');
-    melding(`You need ${h.diamanten - diamanten} more diamonds for ${h.naam}. Win battles to earn them.`);
-    return;
-  }
-  if (!bevestig || bevestig.sleutel !== h.sleutel || bevestig.tot < performance.now()) {
-    geluid.speel('ui_click');
-    bevestig = { sleutel: h.sleutel, tot: performance.now() + 3500 };
-    teken();
-    setTimeout(() => { if (bevestig && bevestig.sleutel === h.sleutel && bevestig.tot <= performance.now() + 50) { bevestig = null; if (scherm && !scherm.hidden) teken(); } }, 3600);
-    return;
-  }
-  bevestig = null;
-  if (schatkist.koop(h.sleutel, { diamanten: h.diamanten })) {
-    geluid.speel('unit_unlocked');
-    melding(`${h.naam} ${h.bij} joins your cause.`);
-  }
-  teken();
+  koopDiamanten(h.sleutel, h.diamanten, h.naam, () => melding(`${h.naam} ${h.bij} joins your cause.`));
 }
 
 function koningVoorbeeld(naam) {
@@ -461,6 +497,7 @@ function tekenKoning(inhoud) {
     const heeft = !sl || schatkist.heeft(sl);
     const draagt = (u.naam || null) === (nu || null);
     const kaart = maak('div', 'winkel-kaart held koning');
+    kaart.dataset.n = String(KONING.indexOf(u) + 1);   // 0.182.0: voor de tests (Skins heeft kopjes ertussen)
     if (draagt) kaart.classList.add('bezit');
     kaart.append(koningVoorbeeld(u.naam));
     const tekst = maak('div', 'winkel-tekst');
@@ -515,6 +552,7 @@ function tekenLeger(inhoud) {
     const heeft = !sl || schatkist.heeft(sl);
     const draagt = (u.naam || null) === (nu || null);
     const kaart = maak('div', 'winkel-kaart held leger');
+    kaart.dataset.n = String(LEGER.indexOf(u) + 1);   // 0.182.0: voor de tests (Skins heeft kopjes ertussen)
     if (draagt) kaart.classList.add('bezit');
     kaart.append(legerVoorbeeld(u));
     const tekst = maak('div', 'winkel-tekst');
@@ -567,6 +605,7 @@ function tekenBurchtTab(inhoud) {
     const heeft = !sl || schatkist.heeft(sl);
     const draagt = (u.naam || null) === (nu || null);
     const kaart = maak('div', 'winkel-kaart held burcht');
+    kaart.dataset.n = String(BURCHT.indexOf(u) + 1);   // 0.182.0: voor de tests (Skins heeft kopjes ertussen)
     if (draagt) kaart.classList.add('bezit');
     kaart.append(burchtVoorbeeld(u));
     const tekst = maak('div', 'winkel-tekst');
@@ -617,17 +656,69 @@ function koopUitrusting(u, sl, munt, prijs, soort) {
   teken();
 }
 
-// 0.168.0: banieren koop en kies je in de banierontwerper (js/profiel.js).
+// 0.182.0: Skins: de uitrusting van je koning, de kleuren van je leger en de steen van je kasteel, elk onder een kopje.
+function skinKop(inhoud, tekst) { inhoud.append(maak('div', 'winkel-kopje', tekst)); }
+function tekenSkins(inhoud) {
+  skinKop(inhoud, 'King');
+  tekenKoning(inhoud);
+  skinKop(inhoud, 'Army');
+  tekenLeger(inhoud);
+  skinKop(inhoud, 'Castle');
+  tekenBurchtTab(inhoud);
+}
+
+// Banieren (0.168.0 in de banierontwerper; 0.182.0 ook hier te koop). Eerst de ontwerper, dan elk onderdeel
+// dat geld kost, met een voorbeeld: jouw banier met dat onderdeel erop. Gekocht: knop Use (zet het op je banier).
+let profielMod = null;
 function tekenBanieren(inhoud) {
+  if (!profielMod) {
+    inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));
+    import('./profiel.js').then((m) => { profielMod = m; if (scherm && !scherm.hidden && tab === 'banieren') teken(); });
+    return;
+  }
+  const P = profielMod;
   const kaart = maak('div', 'winkel-kaart klein');
   const vak = maak('div', 'winkel-banier');
-  import('./profiel.js').then((p) => { vak.append(p.banierSvg(undefined, { maat: 120 })); });
-  kaart.append(vak, maak('strong', 'winkel-naam', 'Your banner'), maak('p', 'winkel-passief', 'New shapes, colours and signs for Crowns. Living effects for diamonds.'));
+  vak.append(P.banierSvg(undefined, { maat: 120 }));
+  kaart.append(vak, maak('strong', 'winkel-naam', 'Your banner'), maak('p', 'winkel-passief', 'Mix everything you own in the designer.'));
   const knop = maak('button', 'winkel-koop', 'Design banner');
   knop.type = 'button';
-  knop.addEventListener('click', () => { geluid.speel('ui_click'); import('./profiel.js').then((p) => p.open('banier', () => { if (scherm && !scherm.hidden) teken(); })); });
+  knop.addEventListener('click', () => { geluid.speel('ui_click'); P.open('banier', () => { if (scherm && !scherm.hidden) teken(); }); });
   kaart.append(knop);
   inhoud.append(kaart);
+  const nu = P.profiel().banier || P.STANDAARD_BANIER;
+  const gezien = new Set();
+  for (const deel of P.DELEN) {
+    for (const item of deel.lijst) {
+      if (!item.goud && !item.diamanten) continue;
+      const sl = P.koopSleutel(deel, item);
+      if (gezien.has(sl)) continue;   // een kleur staat er maar een keer (je kunt hem overal gebruiken)
+      gezien.add(sl);
+      const heeft = schatkist.heeft(sl);
+      const k = maak('div', 'winkel-kaart klein banier-deel');
+      if (heeft) k.classList.add('bezit');
+      const v = maak('div', 'winkel-banier');
+      v.append(P.banierSvg({ ...nu, [deel.sleutel]: item.id }, { maat: 96 }));
+      k.append(v, maak('strong', 'winkel-naam', item.naam), maak('small', 'winkel-bij', deel.kleur ? 'Colour' : deel.naam));
+      const kn = maak('button', 'winkel-koop');
+      kn.type = 'button';
+      if (heeft) {
+        const draagt = nu[deel.sleutel] === item.id;
+        kn.textContent = draagt ? 'On your banner' : 'Use';
+        kn.disabled = draagt;
+        if (!draagt) kn.addEventListener('click', () => { P.zetDeel(deel.sleutel, item.id); geluid.speel('ui_click'); melding(`${item.naam} is on your banner.`); teken(); });
+      } else {
+        const munt = item.diamanten ? 'diamant' : 'goud', prijs = item.diamanten || item.goud;
+        prijsKnop(kn, sl, munt, prijs);
+        kn.addEventListener('click', () => {
+          const klaar = () => { P.zetDeel(deel.sleutel, item.id); melding(`${item.naam} is yours and on your banner.`); };
+          if (munt === 'goud') koopKronen(sl, prijs, item.naam, klaar); else koopDiamanten(sl, prijs, item.naam, klaar);
+        });
+      }
+      k.append(kn);
+      inhoud.append(k);
+    }
+  }
 }
 
 function tekenBinnenkort(inhoud, lijst) {
@@ -695,6 +786,7 @@ function teken() {
   else if (tab === 'wonders') tekenWonderen(inhoud);
   else if (tab === 'troepen') tekenTroepen(inhoud);
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
+  else if (tab === 'skins') tekenSkins(inhoud);
   else if (tab === 'koning') tekenKoning(inhoud);
   else if (tab === 'leger') tekenLeger(inhoud);
   else if (tab === 'burcht') tekenBurchtTab(inhoud);
@@ -702,11 +794,12 @@ function teken() {
   else tekenBinnenkort(inhoud, BINNENKORT[tab]);
   inhoud.scrollLeft = scroll;
   const uitleg = {
-    helden: 'New heroes for diamonds. Once bought, they are yours for good.',
+    helden: 'New heroes for diamonds. Tap a card to see the hero in battle.',
     troepen: 'New soldiers for your barracks. Tap a card to see him in battle.',
-    wonders: 'Wonders for your Architect Guild, bought with Crowns.',
+    wonders: 'Wonders for your Architect Guild. Tap a card to see it in your town.',
+    skins: 'Looks for your king, your army and your castle.',
     koning: 'Armour for your king. Only his figure in battle changes.',
-    banieren: 'Shapes, colours, signs and effects for your own banner.',
+    banieren: 'Shapes, colours, signs and effects for your banner. Tap Use to put it on.',
     leger: 'Colours for your whole army, your king included.',
     burcht: 'Stone for your walls, towers, gate and keep.',
     schatkamer: 'Trade diamonds for Crowns. Real money comes later.',
@@ -742,7 +835,7 @@ function bouwScherm() {
 let naSluiten = null;
 export function open(tabNaam = 'helden', opSluit = null) {
   if (!scherm) bouwScherm();
-  tab = tabNaam;
+  tab = ['koning', 'leger', 'burcht'].includes(tabNaam) ? 'skins' : tabNaam;   // 0.182.0: samen in Skins
   bevestig = null;
   naSluiten = opSluit;
   scherm.hidden = false;

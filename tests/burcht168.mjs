@@ -21,13 +21,13 @@ await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('burcht-banie
 await p.reload(); await klaar();
 await p.evaluate(() => document.getElementById('titel-winkel').click());
 await p.waitForTimeout(300);
-await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="burcht"]').click());
+await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="skins"]').click());
 await p.waitForTimeout(600);
 const kaarten = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.burcht')].map((k) => ({ naam: k.querySelector('.winkel-naam').textContent, doeken: k.querySelectorAll('canvas').length, knop: k.querySelector('.winkel-koop').textContent })));
 check('elf stenen met drie stukken', kaarten.length === 11 && kaarten.every((k) => k.doeken === 3), JSON.stringify(kaarten));
 check('Old Stone gebouwd', kaarten[0].knop === 'Built');
 await p.screenshot({ path: `${UIT}/168-burcht.png` });
-const knop = (i) => `#winkel .winkel-kaart.burcht:nth-child(${i}) .winkel-koop`;
+const knop = (i) => `#winkel .winkel-kaart.burcht[data-n="${i}"] .winkel-koop`;
 await p.evaluate((s) => document.querySelector(s).click(), knop(3));
 await p.evaluate((s) => document.querySelector(s).click(), knop(3));
 await p.waitForTimeout(300);
