@@ -142,6 +142,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
       e.vorigeX = e.x;
       e.vorigeY = e.y;
       e.loopt = false;
+      if (e.pad && e.graaf && e.graaf.fase === 'graaf') e.pad = null;   // Hugo graaft onder de grond: strijd.js zet hem verder (0.178.0)
       if (!e.pad) {
         if (e.klimt) land(e);   // zijn route viel weg terwijl hij op de trap was
         continue;
@@ -150,11 +151,28 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
       let rest = e.snelheid * dt * (e.loopKeer || 1);   // 0.156.0: trager door Morwen, sneller door Dirk
       while (rest > 0 && e.stap < e.pad.length) {
         let vak = e.pad[e.stap];
+        // Hugo's tunnel (0.178.0): knoop 2N + vak is onder de grond. Wie erheen loopt, is in het gat verdwenen.
+        const onder = vak >= N * 2;
+        // Zat hij onder de grond en wil de nieuwe route over de grond, dan komt hij er alleen bij een gat uit:
+        // anders zoekt hij de weg door de tunnel (een bevel van de speler terwijl hij erin zit).
+        if (e.onderGrond && !onder) {
+          const hier = Math.floor(e.y) * B + Math.floor(e.x);
+          if (wegvinder.isTunnel(hier, e.team) && !wegvinder.isGat(hier, e.team)) {
+            const eind = e.pad[e.pad.length - 1];
+            const nieuw = e.lagen ? wegvinder.zoekPadLagen(N * 2 + hier, eind, e.team)
+              : eind < N ? wegvinder.zoekPad(hier % B, Math.floor(hier / B), eind % B, Math.floor(eind / B), e.team, true) : null;
+            e.stap = 0;
+            if (nieuw && nieuw.length && nieuw[0] >= N * 2) { e.pad = nieuw; continue; }
+            e.pad = null; rest = 0; break;
+          }
+        }
+        e.onderGrond = onder;
+        if (onder) vak -= N * 2;
         // Een route die op een dak of muurtop eindigt (vak + N) is niets voor wie de muur niet op kan, zoals een
         // ruiter van rood op weg naar je koning op het dak van je burcht: hij liep anders de kaart af, de leegte in.
-        if (vak >= N && !e.lagen) { e.pad = null; e.stap = 0; rest = 0; break; }
+        if (!onder && vak >= N && !e.lagen) { e.pad = null; e.stap = 0; rest = 0; break; }
         // Voor wie de muur op kan: vak + N is boven op de muur.
-        const boven = e.lagen && vak >= N;
+        const boven = !onder && e.lagen && vak >= N;
         if (boven) vak -= N;
         if (e.lagen) e.klimt = boven !== e.opMuur;
         const doelX = (vak % B) + 0.5;
@@ -186,6 +204,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
 
       // Nooit van de kaart af (een vangnet: niemand hoort buiten de rand te staan).
       if (e.x < 0.01 || e.y < 0.01 || e.x > B - 0.01 || e.y > N / B - 0.01) { e.x = Math.max(0.01, Math.min(B - 0.01, e.x)); e.y = Math.max(0.01, Math.min(N / B - 0.01, e.y)); }
+      if (!e.pad) continue;
       if (e.pad && e.stap >= e.pad.length) {
         if (e.ronde) {
           e.ronde.reverse();   // wachter: omkeren en teruglopen
@@ -223,7 +242,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
       const e = lijst[i];
       if (e.ronde || !e.pad) continue;
       for (let k = e.stap; k < e.pad.length; k++) {
-        const vak = e.pad[k] >= N ? e.pad[k] - N : e.pad[k];
+        const vak = e.pad[k] % N;
         if (vakken.has(vak)) {
           vraagRoute(e);
           break;

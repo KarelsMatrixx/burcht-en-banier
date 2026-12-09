@@ -706,6 +706,173 @@
     "oeverStenen": 0.2,
     "ijs": false,
     "stijl": "rouw"
+   },
+   "rivier": {
+    "_uitleg": "Rivier langs jouw burcht (0.176.0, takken 0.177.0). Per tak: punten = middellijn [dx, dy] vanaf je burcht, breedte, bruggen = [dx, dy] op de middellijn. De hoofdstroom loopt uit in de gracht van Otger.",
+    "brugBreed": 3,
+    "brugHoogte": 5,
+    "takken": [
+     {
+      "naam": "hoofdstroom",
+      "breedte": 5,
+      "punten": [
+       [
+        16,
+        30
+       ],
+       [
+        16,
+        -4
+       ],
+       [
+        24,
+        -12
+       ],
+       [
+        34,
+        -12
+       ],
+       [
+        42,
+        -20
+       ],
+       [
+        42,
+        -36
+       ],
+       [
+        50,
+        -44
+       ],
+       [
+        60,
+        -44
+       ],
+       [
+        60,
+        -56
+       ],
+       [
+        62,
+        -59
+       ]
+      ],
+      "bruggen": [
+       [
+        16,
+        14
+       ],
+       [
+        16,
+        2
+       ],
+       [
+        29,
+        -12
+       ],
+       [
+        42,
+        -28
+       ],
+       [
+        60,
+        -50
+       ]
+      ]
+     },
+     {
+      "naam": "west",
+      "breedte": 3,
+      "punten": [
+       [
+        16,
+        -4
+       ],
+       [
+        10,
+        -14
+       ],
+       [
+        -8,
+        -14
+       ],
+       [
+        -12,
+        -18
+       ],
+       [
+        -40,
+        -18
+       ]
+      ],
+      "bruggen": [
+       [
+        -2,
+        -14
+       ]
+      ]
+     },
+     {
+      "naam": "noord",
+      "breedte": 3,
+      "punten": [
+       [
+        42,
+        -36
+       ],
+       [
+        36,
+        -44
+       ],
+       [
+        36,
+        -70
+       ],
+       [
+        30,
+        -76
+       ],
+       [
+        30,
+        -110
+       ]
+      ],
+      "bruggen": [
+       [
+        36,
+        -56
+       ]
+      ]
+     },
+     {
+      "naam": "oost",
+      "breedte": 3,
+      "punten": [
+       [
+        34,
+        -12
+       ],
+       [
+        60,
+        -12
+       ],
+       [
+        66,
+        -6
+       ],
+       [
+        110,
+        -6
+       ]
+      ],
+      "bruggen": [
+       [
+        50,
+        -12
+       ]
+      ]
+     }
+    ]
    }
   }
  }

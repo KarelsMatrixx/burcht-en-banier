@@ -1790,10 +1790,11 @@
     "y": 25.3
    },
    "speelbaar": true,
-   "intro": "Three rings of black stone, and the Raven Tower at the back, where Wessel is kept. Build your keep and raise an army, and do not grow comfortable: Ottger is saving his Black Guard for the day you look strong. Then reach the tower and bring your son home.",
+   "begin": {"hout": 80, "planken": 20, "steen": 40, "voedsel": 40, "goud": 40},
+   "intro": "Three rings of black stone, and the Raven Tower high above them, where Wessel is kept. Build your keep and raise an army. Ottger is saving his Black Guard for the day you look strong, and then his keep will stand thin. Break through his rings and end Duke Ottger, and the boy is free.",
    "beeld": "beelden/verhaal/level10.webp",
    "verhaal": "Three rings of stone, and the Raven Tower in the east. One window is lit, and a boy sits behind it. Karel builds his last camp on the dark plain, and waits for the Black Guard.",
-   "uit": "Wessel walks onto the wall and orders the fighting to stop. \"I want to go home, but I want Grandpa to stay too.\" Ottger lowers the Mourning Banner, and two banners hang side by side. Reinout goes back to his land, Mechteld and Hademar swear the new peace, Gesina stays with Wessel. Karel and Ottger become his guardians together, and the black band leaves Karel's arm.",
+   "uit": "Duke Ottger falls in the great hall of Mournkeep, and the Black Guard lays down its arms. Wessel comes down from the Raven Tower and runs into his father's arms. The Mourning Banner is taken down. Reinout goes back to his land, Mechteld and Hademar swear the new peace, and Gesina stays with Wessel. The black band leaves Karel's arm.",
    "wessel": "",
    "beloning": [
     "beul",
@@ -1807,39 +1808,45 @@
     "wesseljong"
    ],
    "rood": {
-    "legerMax": 80,
-    "sterkte": 150,
+    "legerMax": 100,
+    "sterkte": 100,
     "tempo": 110,
     "leger": {
-     "ridder": {
-      "aandeel": 2
-     },
-     "bijlridder": {
-      "aandeel": 2
-     },
-     "boogschutter": {
-      "aandeel": 2
-     },
-     "kruisboog": {
-      "aandeel": 2
-     },
-     "zwaardvechter": {
-      "aandeel": 1
-     },
-     "sluipmoordenaar": {
-      "aandeel": 1
-     },
-     "vlammenwever": {
-      "aandeel": 1
-     },
-     "windzanger": {
-      "aandeel": 0.5
-     },
-     "heler": {
-      "aandeel": 0.5
-     }
+    "ridder": {
+     "aandeel": 2
     },
-    "koning": {
+    "boogschutter": {
+     "aandeel": 2
+    },
+    "zwaardvechter": {
+     "aandeel": 1
+    },
+    "bijlridder": {
+     "aandeel": 2,
+     "vanaf": 2
+    },
+    "kruisboog": {
+     "aandeel": 2,
+     "vanaf": 2
+    },
+    "sluipmoordenaar": {
+     "aandeel": 1,
+     "vanaf": 3
+    },
+    "vlammenwever": {
+     "aandeel": 1,
+     "vanaf": 4
+    },
+    "heler": {
+     "aandeel": 0.5,
+     "vanaf": 4
+    },
+    "windzanger": {
+     "aandeel": 0.5,
+     "vanaf": 5
+    }
+   },
+   "koning": {
      "leven": 100,
      "uiterlijk": {
       "figuur": "ottger",
@@ -1850,7 +1857,7 @@
       "baard": "#f0f0f0"
      }
     },
-    "muur": 240,
+    "muur": 200,
     "aanval": {
      "niveau": 5
     },
@@ -1881,7 +1888,10 @@
       "max": 3
      }
     },
-    "eersteAanval": 200,
+    "eersteAanval": 240,
+    "doelBegin": 0.5,
+    "doelPerAanval": 2.5,
+    "doelMax": 30,
     "lijfwacht": {
      "soort": "zwaardvechter",
      "aantal": 6
@@ -1892,37 +1902,37 @@
       "van": 11,
       "tot": 15,
       "leger": {
-       "ridder": 18,
-       "zwaardvechter": 20,
-       "bijlridder": 14,
-       "hellebaardier": 6,
-       "boogschutter": 8,
-       "kruisboog": 12,
-       "heler": 4,
-       "banierdrager": 2
+       "ridder": 11,
+       "zwaardvechter": 12,
+       "bijlridder": 8,
+       "hellebaardier": 4,
+       "boogschutter": 5,
+       "kruisboog": 7,
+       "heler": 2,
+       "banierdrager": 1
       }
      },
      {
       "van": 6,
       "tot": 9,
       "leger": {
-       "ridder": 8,
-       "zwaardvechter": 8,
-       "bijlridder": 16,
-       "kruisboog": 13,
-       "vlammenwever": 5,
-       "heler": 3,
-       "banierdrager": 2
+       "ridder": 5,
+       "zwaardvechter": 5,
+       "bijlridder": 10,
+       "kruisboog": 8,
+       "vlammenwever": 3,
+       "heler": 2,
+       "banierdrager": 1
       }
      },
      {
       "van": 2,
       "tot": 4,
       "leger": {
-       "zwaardvechter": 16,
-       "ridder": 2,
-       "kruisboog": 10,
-       "vlammenwever": 3
+       "zwaardvechter": 10,
+       "ridder": 1,
+       "kruisboog": 6,
+       "vlammenwever": 2
       }
      },
      {
@@ -1930,8 +1940,8 @@
       "tot": 3,
       "bij": "raaftoren",
       "leger": {
-       "ridder": 6,
-       "zwaardvechter": 5
+       "ridder": 4,
+       "zwaardvechter": 3
       }
      }
     ],
@@ -1939,24 +1949,24 @@
      {
       "ring": 16,
       "leger": {
-       "boogschutter": 24,
-       "kruisboog": 16,
-       "ridder": 4
+       "boogschutter": 14,
+       "kruisboog": 10,
+       "ridder": 2
       }
      },
      {
       "ring": 10,
       "leger": {
-       "boogschutter": 20,
-       "kruisboog": 20,
-       "windzanger": 4
+       "boogschutter": 12,
+       "kruisboog": 12,
+       "windzanger": 2
       }
      },
      {
       "ring": 5,
       "leger": {
-       "kruisboog": 12,
-       "boogschutter": 8
+       "kruisboog": 7,
+       "boogschutter": 5
       }
      }
     ],
@@ -1988,10 +1998,10 @@
    "hulp": {
     "eerste": 600,
     "aanval": {
-     "min": 70,
-     "max": 140,
-     "keer": 2.2,
-     "extra": 40
+     "min": 40,
+     "max": 80,
+     "keer": 1.4,
+     "extra": 20
     },
     "helden": [
      "rutger",
@@ -2002,8 +2012,13 @@
      0.02,
      0.86
     ],
-    "afstand": 50,
-    "uiterlijk": 70,
+    "leger": {
+     "ridder": 14,
+     "zwaardvechter": 12,
+     "bijlridder": 8,
+     "boogschutter": 14,
+     "kruisboog": 8
+    },
     "teksten": {
      "waarschuwing": {
       "naam": "Steward Bartholt",
@@ -2014,6 +2029,11 @@
       "naam": "Duke Ottger",
       "portret": "ottger_boos",
       "tekst": "Everything I have, Karel. Everything. Bring me my grandson, or bring me your keep in ashes."
+     },
+     "aankomst": {
+      "naam": "Steward Bartholt",
+      "portret": "bartholt",
+      "tekst": "Sire, look to the west! Banners on the road, and a whole army behind them. The old friends heard the bell!"
      },
      "melding": "Ottger sends the Black Guard against your keep! {n} soldiers are on the march.",
      "hulp": "Help is coming for your keep!",
@@ -2037,30 +2057,35 @@
     }
    },
    "doel": {
-    "soort": "bevrijden",
-    "seconden": 15,
-    "straal": 1.7,
-    "slotSeconden": 6,
+    "soort": "koning",
     "teksten": {
      "begin": "",
-     "taak": "Bring a soldier to the door of the Raven Tower",
-     "houd": "Hold at the door of the Raven Tower: {s} s"
+     "taak": "Break through the rings and defeat Duke Ottger"
     },
     "slot": [
      {
-      "naam": "Wessel",
-      "portret": "wessel_blij",
-      "tekst": "Stop! Everybody stop fighting! Father, I am here. I am not hurt."
-     },
-     {
-      "naam": "Wessel",
-      "portret": "wessel",
-      "tekst": "I want to go home. But I want Grandpa to stay too. He is old, and he is alone."
+      "naam": "Duke Ottger",
+      "portret": "ottger_verdriet",
+      "tekst": "Enough. Enough, Karel. Nine winters I held him close, and not once did I ask him what he wanted.",
+      "kijk": "koning"
      },
      {
       "naam": "Duke Ottger",
       "portret": "ottger_verdriet",
-      "tekst": "Lower the Mourning Banner. Let the blue one hang beside it. The boy has decided."
+      "tekst": "Let the Black Guard lay down its arms. Take the boy home. And tell him his grandfather did not hate his father. I was only afraid of being alone.",
+      "kijk": "koning"
+     },
+     {
+      "naam": "Steward Bartholt",
+      "portret": "bartholt",
+      "tekst": "Sire! Ottger has fallen and the Black Guard is laying down its arms. The door of the Raven Tower stands open.",
+      "kijk": "toren"
+     },
+     {
+      "naam": "Wessel",
+      "portret": "wessel_blij",
+      "tekst": "Father! I saw it all from my window. You came for me!",
+      "kijk": "toren"
      }
     ]
    },
@@ -2069,7 +2094,7 @@
      "bij": "tijd",
      "waarde": 10,
      "wie": "bartholt",
-     "tekst": "Sire, take the tower, not the keep. The Raven Tower stands at the back, between the outer and the middle ring. Ottger will not fight."
+     "tekst": "Sire, Mournkeep has three rings and more than a hundred men on its walls. Raise an army first. When Ottger sends out the Black Guard his keep will stand thin. Strike then, and end him."
     },
     {
      "bij": "aanval",
@@ -2089,7 +2114,7 @@
      "waarde": 2,
      "wie": "heer",
      "bubbel": true,
-     "tekst": "Black Guard, hold the rings. Nobody reaches the Raven Tower."
+     "tekst": "Black Guard, hold the rings. Nobody reaches me."
     },
     {
      "bij": "aanval",

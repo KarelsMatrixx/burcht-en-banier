@@ -23,8 +23,8 @@ const a = await p.evaluate(() => { const s = window.spel; const L = s.leger.lijs
 check('kaart van 128 x 128', a.B === 128, a.B);
 check('je begint met alleen je koning: geen startleger', a.jij <= 2, a.jij);
 check('gewoon bouwlevel: het bouwmenu is er', a.hamer === false);
-check('ongeveer 300 verdedigers', a.rood >= 290 && a.rood <= 345, a.rood);
-check('meer dan 100 man op de muren', a.muur >= 100, a.muur);
+check('ongeveer 220 verdedigers (0.178.0: lichter dan 300)', a.rood >= 200 && a.rood <= 260, a.rood);
+check('zestig man of meer op de muren', a.muur >= 55, a.muur);
 check('het kasteel is wakker (geen slaapstand)', a.slaapt === false);
 const n = await p.evaluate(() => { const t = {}; for (const e of window.spel.strijd.alleVijanden()) if (!e.dood) t[e.vijand] = (t[e.vijand] || 0) + 1; return t; });
 check('Beul en Ravenmagiër alleen als held: elk precies één bij rood', n.beul === 1 && n.ravenmagier === 1, JSON.stringify(n));
@@ -58,14 +58,14 @@ const w1 = await p.evaluate(() => window.spel.hulp.wieKomt());
 check('zonder gekochte held komen alle drie: Rutger, Mechteld en Aleid', w1.join() === 'rutger,mechteld,aleid', w1.join());
 const g = await p.evaluate(() => { const s = window.spel; const voor = s.strijd.garnizoen().length; const n = s.hulp.lanceer(); const na = s.strijd.garnizoen().length;
   const uit = s.strijd.alleVijanden().filter((e) => e.aanvalGestuurd && !e.dood).length; return { voor, na, n, uit, stand: s.hulp.stand() }; });
-check('de grote aanval: 70 tot 140 man uit het garnizoen, het kasteel wordt dunner', g.n >= 70 && g.n <= 140 && g.uit === g.n && g.voor - g.na === g.n && g.stand.gestuurd, JSON.stringify(g));
+check('de grote aanval: 40 tot 80 man uit het garnizoen, het kasteel wordt dunner', g.n >= 40 && g.n <= 80 && g.uit === g.n && g.voor - g.na === g.n && g.stand.gestuurd, JSON.stringify(g));
 // Je hebt Rutger al gekocht (heldenzaal): dan komen alleen Mechteld en Aleid. Rutger blijft jouw held.
 const k = await p.evaluate(() => { const s = window.spel; const st = s.kaart.start[0]; const plek = st.y * s.kaart.breedte + st.x;
   s.leger.geef('rutger', plek, 6);   // geeft hij als gekochte held (zoals de heldenzaal)
   const komt = s.hulp.wieKomt();
   const nu = s.hulp.roepHulp();
   const L = s.leger.lijst.filter((e) => !e.dood);
-  const gasten = L.filter((e) => e.gast).map((e) => e.soldaat.sleutel).sort();
+  const gasten = L.filter((e) => e.gast && s.leger.soorten[e.soldaat.sleutel].held).map((e) => e.soldaat.sleutel).sort();
   const eigen = s.leger.heldenStand().map((x) => x.sleutel).find((x) => x === 'rutger');
   const held = !!s.leger.held() && !s.leger.held().gast;   // (in deze test lopen er ook nog een Beul en Ravenmagiër van de vorige checks rond)
   return { komt, nu, gasten, eigen, held, rutgers: L.filter((e) => e.soldaat.sleutel === 'rutger').length }; });

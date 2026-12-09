@@ -826,7 +826,7 @@ export function maakKaart(recept) {
   //      een bevroren meer, met stenen bruggen naar de poorten van de buitenste ring. Binnen het plateau
   //      lopen terrassen omhoog: de hoogte (lift, in wereldpixels) is alleen beeld; muren en poorten
   //      bepalen waar je kunt lopen. nest.terrassen: [[tot, lift], ...] met tot = afstand (in ringmaat).
-  const lift = r.nest ? new Uint8Array(aantal) : null;
+  const lift = r.nest || r.rivier ? new Uint8Array(aantal) : null;
   const kampvuren = [];
   let trap = null;
   let klif = null;
@@ -977,15 +977,96 @@ export function maakKaart(recept) {
     }
   }
 
+  // 5a4. Een rivier langs jouw burcht (r.rivier, level 10). rivier.punten: de middellijn als [dx, dy]
+  //      vanaf jouw burcht (begin en eind buiten de kaart, zodat hij van rand tot rand loopt).
+  //      rivier.breedte in tegels. rivier.bruggen: [dx, dy] op de middellijn; elke brug is
+  //      rivier.brugBreed tegels breed, van hout, iets boven het water (lift) en begaanbaar.
+  //      Op een brug bouw je niet (kaart.brug, js/bouwen.js). Rood krijgt geen rivier.
+  const brug = r.rivier ? new Uint8Array(aantal) : null;
+  if (r.rivier) {
+    // rivier.takken (0.177.0): meerdere stromen, elk met eigen punten, breedte en bruggen.
+    // Zonder takken is de rivier zelf de enige tak.
+    const rv = r.rivier;
+    const takken = (rv.takken || [rv]).map((t) => {
+      const half = (t.breedte || rv.breedte || 3) / 2;
+      const brugHalf = ((t.brugBreed || rv.brugBreed || 3) - 1) / 2 + 0.5;
+      const pt = t.punten.map(([dx, dy]) => ({ x: eigen.x + dx + 0.5, y: eigen.y + dy + 0.5 }));
+      // Afstand tot de middellijn en de plek langs de tak (s, in tegels vanaf het begin).
+      const meet = (x, y) => {
+        let beste = { d: Infinity, s: 0, langsX: false };
+        let totNu = 0;
+        for (let k = 0; k < pt.length - 1; k++) {
+          const a = pt[k];
+          const b = pt[k + 1];
+          const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const t = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (L * L)));
+          const d = Math.hypot(x - (a.x + (b.x - a.x) * t), y - (a.y + (b.y - a.y) * t));
+          if (d < beste.d) beste = { d, s: totNu + t * L, langsX: Math.abs(b.x - a.x) > Math.abs(b.y - a.y) };
+          totNu += L;
+        }
+        return beste;
+      };
+      const brugS = (t.bruggen || []).map(([dx, dy]) => meet(eigen.x + dx + 0.5, eigen.y + dy + 0.5).s);
+      return { half, brugHalf, meet, brugS, hoog: t.brugHoogte || rv.brugHoogte || 5 };
+    });
+    const rivierWater = new Uint8Array(aantal);
+    // Eerst het water van alle takken, dan de bruggen, zodat geen tak een brug van een andere wegspoelt.
+    for (const fase of ['water', 'brug']) {
+      for (const tak of takken) {
+        const { half, brugHalf, meet, brugS } = tak;
+        for (let y = 0; y < hoogte; y++) {
+          for (let x = 0; x < breedte; x++) {
+            const i = y * breedte + x;
+            if (eigenaar[i] || (lift[i] && !brug[i])) continue;
+            const { d, s, langsX } = meet(x + 0.5, y + 0.5);
+            if (d > half + 4) continue;
+            const opBrug = brugS.some((b) => Math.abs(s - b) <= brugHalf);
+            const naBrug = brugS.some((b) => Math.abs(s - b) <= brugHalf + 1.5);
+            if (fase === 'water') {
+              const rafel = (fijn(x, y) - 0.5) * 0.6;
+              if (d <= half + rafel) {
+                grond[i] = GROND.WATER;
+                object[i] = OBJECT.GEEN;
+                rivierWater[i] = 1;
+              } else if (d <= half + 1.4 && !rivierWater[i] && grond[i] !== GROND.WATER && object[i] === OBJECT.GEEN && fijn(x, y) > 0.55) {
+                grond[i] = GROND.ZAND;   // hier en daar een zandige oever
+              }
+            } else if (opBrug && d <= half + 0.6) {
+              grond[i] = GROND.AARDE;
+              object[i] = OBJECT.GEEN;
+              lift[i] = tak.hoog;
+              brug[i] = langsX ? 2 : 1;   // 1: je steekt over langs x, 2: langs y
+            } else if (naBrug && d <= half + 3 && !brug[i]) {
+              // Bij de bruggen: geen bomen of rotsen, zodat de weg vrij is.
+              if (object[i] === OBJECT.BOOM || object[i] === OBJECT.STEEN) object[i] = OBJECT.GEEN;
+              if (grond[i] === GROND.WATER && !rivierWater[i]) grond[i] = GROND.GRAS;
+            }
+          }
+        }
+      }
+    }
+  }
+
   // 5b. De werken van de rode heer, buiten zijn ringmuur: een houthakkershut,
   //     een steengroeve en een boomgaard. Ze geven hem inkomen (js/rood.js) en
   //     je kunt ze vernielen. Plek: de dichtstbijzijnde vrije tegel bij een
   //     vast doel, aan de kant van zijn muur die van jou af ligt.
   {
     const m = start[1];
+    // 0.178.0: ook niet op of vlak naast een brug (level 9 en 10): de bruggen over de gracht van rood moeten vrij blijven.
+    const nabijBrug = (x, y) => {
+      if (!lift) return false;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= breedte || ny >= hoogte) continue;
+        if (lift[ny * breedte + nx] && grond[ny * breedte + nx] === GROND.AARDE) return true;
+      }
+      return false;
+    };
     const vrij = (x, y) =>
       x >= 1 && y >= 1 && x < breedte - 1 && y < hoogte - 1 &&
-      grond[y * breedte + x] !== GROND.WATER && object[y * breedte + x] === OBJECT.GEEN && !eigenaar[y * breedte + x];
+      grond[y * breedte + x] !== GROND.WATER && object[y * breedte + x] === OBJECT.GEEN && !eigenaar[y * breedte + x] && !nabijBrug(x, y);
     const gekozen = [];
     // Niet op de rechte lijn van jouw poort naar die van rood: daar komt zo
     // nodig het pad (5c), en een werk mag de weg niet versperren.
@@ -1755,7 +1836,7 @@ export function maakKaart(recept) {
       if (Math.hypot(x - m.x, y - m.y) <= grens) ijs[i] = 1;
     }
   }
-  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, terrasStijl: (r.nest && r.nest.stijl) || null, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
+  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, terrasStijl: (r.nest && r.nest.stijl) || null, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, brug, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
 }
 
 export function binnenKaart(kaart, x, y) {

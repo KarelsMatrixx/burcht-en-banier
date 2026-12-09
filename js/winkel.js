@@ -26,7 +26,7 @@ export const WINKELHELDEN = [
   { sleutel: 'held:lysbet', speelbaar: true, naam: 'Lysbet', bij: 'the Grey', rol: 'Spy', diamanten: 150, beeld: true, kleur: '#8a8f96',
     passief: 'Her first strike after a disguise deals triple damage.', ability: 'Disguise', abilityTekst: 'Looks like an enemy soldier for 60 seconds.' },
   { sleutel: 'held:hugo', speelbaar: true, naam: 'Master Hugo', bij: 'Delver', rol: 'Tunnel digger', diamanten: 150, beeld: true, kleur: '#9a6a2c',
-    passief: 'Strong against gates and walls.', ability: 'Tunnel', abilityTekst: 'A tunnel of up to 15 tiles, open for 1:30, under walls, buildings and water.' },
+    passief: 'Strong against gates and walls.', ability: 'Tunnel', abilityTekst: 'Digs a tunnel of up to 15 tiles (2 seconds per tile), then open for 1:30, under walls, buildings and water.' },
 ];
 
 // Wat later komt: alleen te zien, nog niet te koop.

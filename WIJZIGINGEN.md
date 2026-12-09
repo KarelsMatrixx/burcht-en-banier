@@ -1,4 +1,4 @@
-## 0.178.0: live 1v1 en samen Endless, stap B: de bevelenlaag (9 december 2026)
+## 0.182.0: live 1v1 en samen Endless, stap B: de bevelenlaag (9 december 2026)
 - Nieuw `js/bevelen.js`: alles wat een speler aan het potje verandert loopt via `bevelen.voer({ soort, eigenaar, ... })`. Een bevel is plat JSON (eenheden als nummer, niet als keuze) en komt met de stap in een logboek. Zonder net voert voer() meteen uit en geeft de uitkomst terug: voor de speler verandert niets. `plan(bevel, stap)` en `voorStap()` (begin van elke rekenstap in main.js) zijn er voor naspelen en straks het net. `vingerafdruk()` voor de desync-controle.
 - Soorten: bouw, sloop, opleiden, stuur (met formatie), houd, valAan, valBouwAan, ladder, klim, beman, ballista, trebuchet, ontkoppel, held, poort, belasting, verkoop, reserve, havenBestel, havenHerhaal. Handlers in main.js, met `rijkVan(eigenaar)`: eigenaar 3 = de bondgenoot. Een bevel stuurt alleen soldaten van zijn eigen rijk.
 - eenheden.js: elke eenheid een vast nummer (`nr`), `metNr(nr)`. leger.stuur(x, y, opMuur, wie, formatie): wie en formatie kunnen worden meegegeven.
@@ -8,6 +8,19 @@
 - tests/endless161.mjs: voor golf 11 eerst een rekenstap (opruimen); de controle "Attack! Wave 11" hing af van toevallige timing van de echte spellus.
 - Test: tests/bevelen178.mjs: pagina A speelt Standard en samen Endless met bevelen voor beide rijken, pagina B speelt alleen het logboek na. Elk tussenpunt gelijk (3 rondes, 39/0).
 
+## 0.180.0 (9 december 2026): gebouwen rond je burcht slopen
+- Met Demolish sloop je nu ook de gebouwtjes die bij het begin van een level al rond je burcht staan: huizen, hutten, tenten, hooibergen, putten, vaten (en in de proloog vlaggen). Voorheen kon alleen wat je zelf bouwde weg, omdat dit decor geen eigenaar had.
+- Alleen binnen je bouwgebied en dichter bij jouw burcht dan bij die van rood. Je burcht, je banier, bomen, rotsen, erts en de hut van Gesina blijven staan. Opruimen geeft niets terug.
+- Wat je zo sloopt blijft weg na herladen; bij Start over komt het terug. Teksten in de bouwbalk en in de bouwles aangepast.
+- Test: sloopdecor180 (18).
+## 0.179.0 (9 december 2026): level 10 herzien, Otger doden, grote aanval met alle helden
+- Doel: Otger doden. Valt hij, dan legt de Zwarte Garde de wapens neer en komt Wessel uit de Raven Tower (slotkaartjes met camera). Het verhaal over de achterpoort is weg en die poort is dicht (drie poorten).
+- Wessel zit nu zichtbaar achter tralies in een hogere Raven Tower.
+- Beginvoorraad 2x: 80 hout, 20 planken, 40 steen, 40 voedsel, 40 goud.
+- Golven: de afteller klopte niet omdat het tegenstanderslimiet door het garnizoen al vol zat; golven komen nu buiten de buitenste ring. Eerste golf 7 man, alleen basistypen, daarna groeiend. Rood bouwt niet meer over de brug bij de gracht.
+- Grote aanval van Otger (40 tot 80 man): camera naar de poort, klikdialoog, dan komen Rutger, Mechteld en Aleid tegelijk met 56 man gastleger uit het westen, camera mee, dialoog per held. De wereld staat stil terwijl een kaart open staat.
+- Verdediging van Mournkeep ongeveer 220 man (was meer), muur 200%, legerMax 100. Alle getallen zijn schattingen, niet gespeeld.
+- Test: level10_76 (14), hulp10 (19), aanval178 (12), rivier177 (8).
 ## 0.177.0: samen Endless, stap A3: een tweede rijk op de kaart (6 december 2026)
 - Nog niet te kiezen in het menu (alleen modus { endless, samen } in tests); wie het tweede rijk bestuurt, komt met de bevelen over het net.
 - Kaartvlag bondgenoot: de plek van rood wordt de burcht van je bondgenoot (eigenaar 3) met zijn dorp, zonder muren.
@@ -2094,3 +2107,26 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.166.0 (5 december 2026): vijf legendarische uitrustingen voor de koning
 - Dragonscale 250 (drakenschedelhelm, schubben, cape als drakenvleugel, vlammende kling), Wraith King 250 (kap zonder gezicht met groene ogen, half doorzichtig, gerafelde cape, opstijgende flarden), Sun Emperor 250 (zonneschijf met stralen achter het hoofd, wit en goud), Molten King 300 (zwart gesteente met gloeiende barsten, rook en sintels), Starforged 350 diamanten (sterrenhemel-cape, sterrenbeelden op het harnas, kroon van zwevende sterren).
 - heren.js: nieuwe helmen (kap, draak, lava, zon, sterrenkroon), capes (vleugel, rafels, sterren, lava), versiering (schubben, barsten, sterrenbeeld), deeltjes (vuur, schim, stralen, rook, sterren), doorzichtig. Voorbeeld op de winkelkaart iets kleiner zodat kronen en horens erop passen.
+
+## 0.176.0 (9 december 2026): rivier langs je burcht in level 10
+- kaarten.json rouwburcht `rivier`: een rivier van 3 tegels breed van de zuidrand, om je burcht heen (oost en noord) naar de westrand, ongeveer 13 tegels van je burcht, dus binnen je bouwstraal (havens op de oever). In het noordwesten buigt hij iets verder weg, om de steenvindplaats heel te laten.
+- Drie houten bruggen (3 tegels breed, planken met leuning, palen eronder): in het zuidoosten, ten oosten van je burcht (voor je poort) en in het noorden. Soldaten lopen erover; bouwen op een brug kan niet (kaart.brug, bouwen.js). Bij de bruggen geen bomen of rotsen.
+- kaart.js stap 5a4 (r.rivier), tekenaar.js tekent de houten brug in tekenTerras. Rood krijgt geen rivier; zijn leger moet over een brug.
+- Ligging, breedte en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
+- Test: tests/rivier176.mjs (8).
+
+## 0.177.0 (9 december 2026): grotere rivier met takken, tot in de gracht van Otger
+- kaarten.json rouwburcht `rivier.takken`: een hoofdstroom van 5 tegels breed van de zuidrand langs je burcht naar het noordoosten, die uitmondt in de gracht rond Otgers burcht; drie zijtakken van 3 breed: west (naar de westrand), noord (naar de noordrand) en oost (naar de oostrand).
+- Acht houten bruggen: vijf over de hoofdstroom (twee bij je burcht, twee onderweg, een vlak voor de gracht) en een over elke zijtak.
+- kaart.js 5a4: meerdere takken; eerst al het water, dan de bruggen. De oude vorm (een rivier zonder takken) werkt nog.
+- Ligging, breedtes en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
+- Test: tests/rivier177.mjs (8), vervangt rivier176.
+
+## 0.178.0 (9 december 2026): Hugo graaft onder de grond, soldaten gaan door het gat
+- Hugo loopt na de twee tikken eerst naar het begin, gaat het gat in en graaft onder de grond naar het eind: 2 seconden per vakje (`ability.graaf` in economie.json). Een gouden pijl met een balkje boven hem laat zien waar hij zit en hoe ver hij is; achter hem een stippellijn van aarde, voor hem dunne gouden stippen. Onder de grond is hij niet te zien en niet te raken. Komt hij boven bij het eind, dan staat er "Through!" en is de tunnel 1:30 open. Een ander bevel tijdens het lopen naar het begin: dan graaft hij niet en is de ability meteen weer klaar.
+- Het tunnelgat is zo groot als een tegel: omgewoelde aarde, een hoop aarde en een houten stut. Over een open tunnel loopt een stippellijn van aarde van gat tot gat.
+- wegvinden.js: een tunnel is een derde laag (knoop 2N + vak). Je gaat alleen bij een gat naar beneden en komt alleen bij een gat boven; onder de grond loop je langs de tunnellijn. De vakken boven de tunnel blijven zoals ze waren: niemand loopt meer over of door een muur. eenheden.js zet `onderGrond` aan zolang de volgende knoop onder de grond ligt; een nieuw bevel onder de grond gaat via de tunnel naar het dichtstbijzijnde gat. Wie onder de grond is, vecht niet.
+- Gaat de tunnel dicht, dan komt wie erin zit boven bij het dichtstbijzijnde gat.
+- Na te lezen: de Engelse teksten ("Hugo goes down and digs, 2 seconds per tile. Follow the golden arrow.", "Through!", "Hugo cannot reach that spot", uitleg en tip van Hugo). Online (Battle) is de tunnel nog steeds niet gesynchroniseerd.
+- sw.js: de merge-tekens (<<<<<<< en >>>>>>>) rond VERSIE stonden sinds 0.176.0 in de code; de service worker liep daardoor vast. Opgeruimd.
+- Tests: tests/tunnel178.mjs (18, vervangt tunnel175), winkelhelden159 (Hugo-deel aangepast, 23).
