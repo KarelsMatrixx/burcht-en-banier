@@ -1,3 +1,13 @@
+## 0.182.0 stap E: online duel, 1 tegen 1 met een echte tegenstander (9 december 2026, branch koninkrijken)
+- Menu Online: Create a duel en Join a duel (kamercode van 5 tekens). De gast speelt de plek van rood: eigenaar 2 op team 1, zonder bot (geen rood.js, geen veldheer, geen golven). Beide begin je met een burcht zonder muren.
+- leger.js en economie.js: team per rijk (`team`, standaard 0). strijd.js: `zetTegenspeler(leger)`, `roden()` = bots plus het leger van je tegenspeler, `isBot(e)` scheidt botgedrag van een echte speler op team 1. De koning van team 1 is in een duel de koning uit het leger van de gast; wie zijn koning verliest, verliest.
+- Hersteld tijdens het bouwen: gevallen soldaten van de gast werden niet opgeruimd en vochten door (ruimOp).
+- Gast: tikken op vijanden en op bouwwerken van de host werkt (vindVijand en isVanTegen per team). Eindscherm Victory of Defeat vanuit je eigen kant.
+- Poorten: een poortbevel werkt alleen op je eigen poorten. In een duel is een open poort van de gast ook een doorgang voor de host, net als andersom.
+- Verschillende soort kamer (duel tegen samen Endless): melding Different game.
+- Tests: tests/duel184.mjs (10/0: beide telefoons gelijk, echte gevechten, een koning valt), tests/online183.mjs (13/0, ook het duelmenu). Regressie 35 tests groen.
+- Nog niet: belegering door de gast (ladders, klimmen, trebuchet en ballista gaan nog uit van muren van rood), meldingen in het logboek per kant, kleur en banier van de gast, eerlijkheid bewijzen met een spiegeltest, matchmaking.
+
 ## 0.182.0: live 1v1 en samen Endless, stap B: de bevelenlaag (9 december 2026)
 - Nieuw `js/bevelen.js`: alles wat een speler aan het potje verandert loopt via `bevelen.voer({ soort, eigenaar, ... })`. Een bevel is plat JSON (eenheden als nummer, niet als keuze) en komt met de stap in een logboek. Zonder net voert voer() meteen uit en geeft de uitkomst terug: voor de speler verandert niets. `plan(bevel, stap)` en `voorStap()` (begin van elke rekenstap in main.js) zijn er voor naspelen en straks het net. `vingerafdruk()` voor de desync-controle.
 - Soorten: bouw, sloop, opleiden, stuur (met formatie), houd, valAan, valBouwAan, ladder, klim, beman, ballista, trebuchet, ontkoppel, held, poort, belasting, verkoop, reserve, havenBestel, havenHerhaal. Handlers in main.js, met `rijkVan(eigenaar)`: eigenaar 3 = de bondgenoot. Een bevel stuurt alleen soldaten van zijn eigen rijk.

@@ -99,9 +99,10 @@ export function maakKanaal({ url, sleutel, kamer, opBericht, opStatus = () => {}
 //   opDesync(stap, mijn, zijn)
 //   versie      versie van het spel; verschilt die van de ander, dan opVersie(zijnVersie) en geen potje
 //   opKlaar()   de ander is er en het potje mag beginnen
-export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now() }) {
-  const ik = rol === 'host' ? 1 : 3;
-  const hij = rol === 'host' ? 3 : 1;
+export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now(), gastEigenaar = 3 }) {
+  // E2: in een duel is de gast eigenaar 2 (de kant van rood), in samen Endless eigenaar 3 (de bondgenoot).
+  const ik = rol === 'host' ? 1 : gastEigenaar;
+  const hij = rol === 'host' ? gastEigenaar : 1;
   const beurten = new Map();      // stap -> { 1: [...], 3: [...] }
   const verstuurd = new Map();    // stap -> mijn bevelen (voor opnieuw sturen)
   const hashes = new Map();       // stap -> { ik, hij }
@@ -193,7 +194,7 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
       if (wacht) { wacht = false; opWachten(false); }
       // Mijn beurtbericht voor s + vertraging: wat er sinds het vorige is gekozen.
       if (open === s + vertraging) { zendBeurt(open, wachtend.map((x) => ({ ...x, eigenaar: ik }))); wachtend = []; open++; }
-      const bevelen = [...(b[1] || []), ...(b[3] || [])];
+      const bevelen = [...(b[1] || []), ...(b[gastEigenaar] || [])];
       beurten.delete(s - 50);
       verstuurd.delete(s - 400);   // lang genoeg bewaard om nog opnieuw te kunnen sturen
       return { ok: true, bevelen };

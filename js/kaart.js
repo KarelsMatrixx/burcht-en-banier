@@ -1252,13 +1252,15 @@ export function maakKaart(recept) {
   }
   // 0.177.0 (samen Endless): de plek van rood wordt de burcht van je bondgenoot (eigenaar 3). Zijn burcht blijft,
   // zijn muren, torens, werken en garnizoensplekken gaan weg: de bondgenoot begint net als jij zonder muren.
-  if (r.bondgenoot) {
+  // E2 (duel): net zo, maar de burcht blijft van eigenaar 2: daar begint je tegenspeler, zonder muren.
+  if (r.bondgenoot || r.tegenspeler) {
     for (let i = 0; i < aantal; i++) {
       if (eigenaar[i] !== 2) continue;
       const x = i % breedte;
       const y = (i - x) / breedte;
       const kern = Math.max(Math.abs(x - start[1].x), Math.abs(y - start[1].y)) <= 1;
       if (kern && (object[i] === OBJECT.BURCHT || object[i] === OBJECT.BANIER_ROOD)) {
+        if (r.tegenspeler) continue;
         eigenaar[i] = 3;
         if (object[i] === OBJECT.BANIER_ROOD) object[i] = OBJECT.BANIER_BLAUW;
       } else {

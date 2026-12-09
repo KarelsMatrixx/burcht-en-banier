@@ -203,7 +203,7 @@ export function maakWegvinder(kaart) {
       // de soldaten van rood er gewoon doorheen. Een poort die dicht is (dicht) is een muur, voor iedereen.
       // De poorten van rood zelf zijn voor jou geen doorgang.
       // (poortenOpen: in de proloog staat jouw poort vast open voor rood.)
-      const eigenPoort = !hoog && kaart.object[i] === OBJECT.POORT && !dicht.has(i) && (kaart.eigenaar[i] === team + 1 || (team === 1 && kaart.eigenaar[i] === 1));
+      const eigenPoort = !hoog && kaart.object[i] === OBJECT.POORT && !dicht.has(i) && (kaart.eigenaar[i] === team + 1 || (team === 1 && kaart.eigenaar[i] === 1) || (kaart.duel && team === 0 && kaart.eigenaar[i] === 2));   // E3: in een duel geldt dat ook voor de open poort van de gast
       // Wat de speler heeft gebouwd, kan de vijand kapotmaken.
       const breekbaar = basis === BREEK && kaart.eigenaar[i] === 1 && !(hoog && kaart.object[i] === OBJECT.POORT);
       vrij[i] = (land && !(kaart.klif && kaart.klif[i]) && (kaart.object[i] === OBJECT.GEEN || kaart.object[i] === OBJECT.BOOM || eigenPoort || breekbaar)) ? 1 : 0;

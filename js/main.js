@@ -93,11 +93,12 @@ async function start() {
   // 0.158.0: tegen wie je speelt in Standard (data/tegenstanders.json).
   // 0.161.0: Endless: hetzelfde slagveld, maar zonder kasteel en koning van rood; golven vanaf de rand (js/endless.js).
   const endless = !!(slagveld && modus.endless);
-  const samen = !!(endless && modus.samen);   // 0.177.0: samen Endless, met een bondgenoot op de plek van rood (nog alleen lokaal en in tests)
+  const samen = !!(endless && modus.samen);
+  const duel = !!(slagveld && modus.duel && !endless && !modus.battle);   // E2: online 1 tegen 1, de gast speelt rood (eigenaar 2, team 1)   // 0.177.0: samen Endless, met een bondgenoot op de plek van rood (nog alleen lokaal en in tests)
   // 0.174.0: Battle (asynchroon, js/battle.js): je eigen kasteel bouwen ('bouw') of dat van een ander aanvallen ('aanval').
   const battle = slagveld && modus.battle ? modus.battle : null;
   const battleOntwerp = battle === 'aanval' ? battleMod.ontwerpVan(modus.doel, null) : null;
-  const tegenstander = slagveld && !endless && !battle ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
+  const tegenstander = slagveld && !endless && !battle && !duel ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
   const tegenKoning = tegenstander && tegenstander.koning != null ? ((missies.campagne.find((c) => c.id === tegenstander.koning) || {}).rood || {}).koning || null : null;
 
   // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
@@ -199,7 +200,8 @@ async function start() {
   const wonderDicht = (w) => (w.wonder.winkel ? (inKist(`wonder:${w.sleutel}`) ? '' : 'buy it in the Store first') : gildeMag(w.sleutel) ? '' : 'win level 10 first');
   const kaarten = await laadKaarten();
   const kaartNaam = (missie && missie.kaart) || (slagveld && kaarten[slagveld.kaart] ? slagveld.kaart : 'standaard');
-  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (samen ? { bondgenoot: true } : endless || battle === 'bouw' ? { zonderRood: true } : battle ? {} : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  const kaart = maakKaart({ ...(kaarten[kaartNaam] || CONFIG.kaart), ...(slagveld && slagveld.zaad ? { zaad: slagveld.zaad } : {}), ...((slagveld && slagveld.aanpassing) || {}), ...(slagveld ? (samen ? { bondgenoot: true } : duel ? { tegenspeler: true } : endless || battle === 'bouw' ? { zonderRood: true } : battle ? {} : { roodBouwt: true }) : {}), ...(ontwerp ? { kasteel: ontwerp } : {}) });
+  if (duel) kaart.duel = true;   // E3: wegvinden.js: open poorten werken voor beide kanten gelijk
   let titelOpen = false;   // staat het beginscherm of de levelkaart open? Dan staat het spel stil.
   const camera = maakCamera(kaartGrenzen(kaart.breedte, kaart.hoogte));
   // Geluid (stap 46): klinkt zachter naarmate het verder buiten beeld is.
@@ -261,7 +263,7 @@ async function start() {
   const regels = await laadEconomie();
   // Vrij spel of een missie: de regels van die modus over de gewone regels heen.
   // 0.157.0: in Standard is rood een bot met een lijfwacht rond zijn koning (zonder muren is hij anders in het begin te makkelijk).
-  const botCfg = slagveld && !endless && !battle ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
+  const botCfg = slagveld && !endless && !battle && !duel ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
   // De tegenstander (0.158.0) legt zijn eigen stijl over het slagveld heen: sterkte en tempo vermenigvuldigen.
   const standaardRood = () => {
     const v = slagveld.rood || {}, t = (tegenstander && tegenstander.rood) || {};
@@ -275,11 +277,12 @@ async function start() {
       ...(tegenstander && tegenstander.held ? { helden: [tegenstander.held], ringGarnizoen: [] } : {}),
     };
   };
-  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (endless || battle === 'bouw' ? { geenKoning: true, zonderKasteel: true } : battle ? { lijfwacht: { soort: 'ridder', aantal: missies.battle.lijfwacht || 4 } } : standaardRood()) : null);
+  pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (duel ? {} : endless || battle === 'bouw' ? { geenKoning: true, zonderKasteel: true } : battle ? { lijfwacht: { soort: 'ridder', aantal: missies.battle.lijfwacht || 4 } } : standaardRood()) : null);
   if (battle === 'bouw') pasProfielToe(regels, { begin: missies.battle.bouwBegin || {} });   // 0.174.0: een oorlogskas om je kasteel te bouwen
   if (battle) regels.strijd.golven = [];
   if (battle === 'aanval') regels.strijd.geenVrede = true;   // geen golven van rood, maar zijn koning verslaan wint wel
   if (battleOntwerp) regels.strijd.ontwerpGarnizoen = battleMod.garnizoen({ ...battleOntwerp, leger: battleOntwerp.leger.filter(([k]) => regels.soldaten[k] && !regels.soldaten[k].held) }, kaart);
+  if (duel) { regels.strijd.golven = []; regels.strijd.duel = true; }
   if (endless) regels.strijd.golven = [];   // Endless: de golven komen uit js/endless.js, niet uit de strijd zelf   // 0.156.0: latere slagvelden hebben een sterker rood
   if (!missie && tegenstander) regels.strijd.roodHelden = true;   // 0.165.0: in Standard gebruiken de helden van rood hun aura en ability (campagne blijft zoals het was)
   if (missie && missie.begin) pasProfielToe(regels, { begin: missie.begin });   // eigen beginvoorraad van dit level (White Dike: hout voor de haven en voor de rest)
@@ -336,7 +339,7 @@ async function start() {
   // staan 'kijklagen' economie, bouwer en leger: dat is het rijk dat DEZE telefoon bestuurt (host: S, gast: het rijk van eigenaar 3).
   // Alles wat meerekent (strijd, rood, veldheer, de stap) gebruikt altijd de S-rijken en bond, op elke telefoon hetzelfde.
   // Meldingen en cijfers in beeld horen bij het eigen rijk: daarom wisselen de beeld-haken (opVoorraad, opMelding, opLeger) per rol.
-  const gastKant = !!(modus.online && modus.online.rol === 'gast' && samen);
+  const gastKant = !!(modus.online && modus.online.rol === 'gast' && (samen || duel));
   const economieS = maakEconomie({
     regels, kaart, wegvinder, eenheden,
     opKaart: kaartGewijzigd,
@@ -373,20 +376,23 @@ async function start() {
   economieS.zetEters(() => legerS.soldaten().length);   // soldaten eten ook
   // 0.177.0: samen Endless: het rijk van je bondgenoot (eigenaar 3, op kaart.start[1]) met een eigen economie, bouwer en leger.
   // Wie het bestuurt, komt later (bevelen over het net); nu alleen de spelkern. Wordt (nog) niet bewaard.
-  const bond = samen ? (() => {
-    const e2 = maakEconomie({ eigenaar: 3, startNr: 1, regels, kaart, wegvinder, eenheden, opKaart: kaartGewijzigd, opVoorraad: () => { if (gastKant) naVoorraad(); }, opVerandering: () => {},
+  // E2: in een duel is dit het rijk van je tegenspeler: eigenaar 2 (de plek van rood) op team 1.
+  const bond = samen || duel ? (() => {
+    const E2 = duel ? 2 : 3, T2 = duel ? 1 : 0;
+    const e2 = maakEconomie({ eigenaar: E2, team: T2, startNr: 1, regels, kaart, wegvinder, eenheden, opKaart: kaartGewijzigd, opVoorraad: () => { if (gastKant) naVoorraad(); }, opVerandering: () => {},
       opMelding: (tekst) => { if (gastKant) ui.toonMelding(tekst, { soort: 'economie', toon: /food has run out|unhappy/.test(tekst) }); }, opGeveld: (vak, kant) => naGeveld(vak, kant) });
-    const b2 = maakBouwer({ eigenaar: 3, startNr: 1, kaart, wegvinder, tekenaar, eenheden, economie: e2, bouwwerken, beschikbaar: (werk) => (werk.wonder ? 'not in this mode' : ''), opVerandering: () => {} });
-    const l2 = maakLeger({ eigenaar: 3, regels, kaart, wegvinder, eenheden, economie: e2, opVerandering: () => {}, opLeger: () => { if (gastKant) naLeger(); } });
+    const b2 = maakBouwer({ eigenaar: E2, startNr: 1, kaart, wegvinder, tekenaar, eenheden, economie: e2, bouwwerken, beschikbaar: (werk) => (werk.wonder ? 'not in this mode' : ''), opVerandering: () => {} });
+    const l2 = maakLeger({ eigenaar: E2, team: T2, regels, kaart, wegvinder, eenheden, economie: e2, opVerandering: () => {}, opLeger: () => { if (gastKant) naLeger(); } });
     e2.zetEters(() => l2.soldaten().length);
-    return { economie: e2, bouwer: b2, leger: l2 };
+    return { eigenaar: E2, economie: e2, bouwer: b2, leger: l2 };
   })() : null;
   // De kijklagen: het rijk dat deze telefoon bestuurt. Zonder online en op de host zijn het de S-rijken zelf.
   const kijk = (naam, S) => new Proxy({}, { get: (_, sleutel) => (gastKant && bond ? bond[naam] : S)[sleutel] });
   const economie = kijk('economie', economieS);
   const bouwer = kijk('bouwer', bouwerS);
   const leger = kijk('leger', legerS);
-  const mijnEigenaar = gastKant ? 3 : 1;
+  const mijnEigenaar = gastKant ? bond.eigenaar : 1;
+  const mijnTeam = gastKant && duel ? 1 : 0;   // E4: de gast in een duel speelt team 1
   const mijnStart = kaart.start[gastKant ? 1 : 0];
   // Het gevecht: de aanvallen van de rode heer, winnen en verliezen.
   let naStrijd = () => {};     // de cijfers in beeld bijwerken
@@ -412,7 +418,7 @@ async function start() {
     strijd.effecten.push({ soort: 'boomval', x: vak % kaart.breedte, y: Math.floor(vak / kaart.breedte), kant: kant < 0 ? -1 : 1, van: performance.now(), duur: 1250 });
   };
   // De veldheer: hoe rood zijn aanvallen aanpakt (timing, doelkeuze, tegenzetten, terugtrekken).
-  const veld = missie && missie.proloog ? null : maakVeldheer({
+  const veld = (missie && missie.proloog) || duel ? null : maakVeldheer({
     regels, kaart, leger: legerS, strijd,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
@@ -420,7 +426,7 @@ async function start() {
   if (veld) strijd.koppelVeld(veld);
   // De rode heer: eigen voorraad, eigen werken, beslist zelf wanneer hij aanvalt.
   // In de proloog is er nog geen rode heer met een eigen economie.
-  const rood = (missie && missie.proloog) || endless || battle ? null : maakRood({
+  const rood = (missie && missie.proloog) || endless || battle || duel ? null : maakRood({
     regels, kaart, bouwwerken, leger: legerS, strijd, eenheden, veld, wegvinder,
     niveau: missie ? missie.id : 3,
     groeiConfig: missie && missie.rood && missie.rood.groei ? missie.rood.groei : null,
@@ -437,7 +443,7 @@ async function start() {
   // 0.178.0: de bevelenlaag (js/bevelen.js). Alles wat een speler aan het potje verandert, gaat via bevelen.voer,
   // met de eigenaar erbij (1 = jij, 3 = je bondgenoot in samen Endless) en eenheden als nummer, niet als keuze.
   const bevelen = maakBevelen({ eenheden });
-  const rijkVan = (eigenaar) => (eigenaar === 3 && bond ? bond : { economie: economieS, bouwer: bouwerS, leger: legerS });
+  const rijkVan = (eigenaar) => (bond && eigenaar === bond.eigenaar ? bond : { economie: economieS, bouwer: bouwerS, leger: legerS });
   const naarXY = (vak) => ({ x: vak % kaart.breedte, y: Math.floor(vak / kaart.breedte) });
   {
     const R = bevelen.registreer;
@@ -474,6 +480,8 @@ async function start() {
     });
     R('held', (b) => strijd.heldDaad(eenheden.metNr(b.held), b.doel));
     R('poort', (b) => {
+      b = { ...b, vakken: (b.vakken || []).filter((v) => kaart.eigenaar[v] === (b.eigenaar || 1)) };   // E3: alleen je eigen poorten
+      if (!b.vakken.length) return false;
       wegvinder.zetPoortDicht(b.vakken, !!b.dicht);
       poortwacht.handmatig(b.vakken, !!b.dicht);
       kaartGewijzigd(new Set(b.vakken));
@@ -530,7 +538,7 @@ async function start() {
   legerS.zetKoningThuis(koningVak);
   if (!strijd.uitslag()) legerS.zetKoning(koningVak);
   if (bond) {   // 0.177.0: de koning van de bondgenoot, en zijn leger vecht mee aan jouw kant
-    strijd.zetBondgenoot(bond.leger);
+    if (duel) strijd.zetTegenspeler(bond.leger); else strijd.zetBondgenoot(bond.leger);
     const k2 = (kaart.start[1].y - 2) * kaart.breedte + kaart.start[1].x - 2;
     bond.leger.zetKoningThuis(k2);
     if (!strijd.uitslag()) bond.leger.zetKoning(k2);
@@ -542,7 +550,7 @@ async function start() {
   // De host opent een kamer en deelt de code, de gast vult die in. Het spel rekent pas als beiden er zijn (zie maakOnline).
   // Het paneel staat over het spel heen tot het zover is, en bij een fout (andere versie, uit de pas gelopen).
   let netwerk = null;
-  if (modus.online && samen) {
+  if (modus.online && (samen || duel)) {
     const paneel = document.getElementById('online-paneel');
     const q = (id) => document.getElementById(id);
     const toon = ({ titel, sub = '', code = '', tekst = '', deel = false }) => {
@@ -560,19 +568,20 @@ async function start() {
       if (ernst) { toon({ titel: ernst.titel, tekst: ernst.tekst }); return; }
       if (netwerk && netwerk.sessie && netwerk.sessie.isKlaar()) { paneel.hidden = true; return; }
       const zonderNet = kanaalStatus !== 'open' && Date.now() - sluitTot > 10000;
-      if (isHost) toon({ titel: 'Room open', sub: 'Endless, together', code: kamer, deel: true, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Send this code to your ally. The battle starts when they join.' });
-      else toon({ titel: 'Joining room', sub: 'Endless, together', code: kamer, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Waiting for the host. If nothing happens, ask them for a new code.' });
+      const soortTekst = duel ? 'Duel, one against one' : 'Endless, together';
+      if (isHost) toon({ titel: 'Room open', sub: soortTekst, code: kamer, deel: true, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : `Send this code to your ${duel ? 'rival' : 'ally'}. The battle starts when they join.` });
+      else toon({ titel: 'Joining room', sub: soortTekst, code: kamer, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Waiting for the host. If nothing happens, ask them for a new code.' });
     };
     const kanaal = maakKanaal({ url: (() => { try { return window.localStorage.getItem('burcht-banier.onlineUrl') || CONFIG.online.url; } catch (fout) { return CONFIG.online.url; } })(), sleutel: CONFIG.online.sleutel, kamer,
       opBericht: (e, p) => { if (netwerk && netwerk.sessie) netwerk.sessie.opBericht(e, p); },
       opStatus: (t) => { kanaalStatus = t; if (t !== 'open' && !sluitTot) sluitTot = Date.now(); if (t === 'open') sluitTot = 0; ververs(); } });
     let laatsteWacht = 0;
-    const sessie = maakOnline({ kanaal, rol: modus.online.rol, versie: CONFIG.versie, vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
+    const sessie = maakOnline({ kanaal, rol: modus.online.rol, gastEigenaar: bond.eigenaar, versie: CONFIG.versie + (duel ? ' duel' : ' together'), vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
       hash: () => vingerafdruk({ eenheden, kaart, economieen: [economieS, bond.economie] }),
       opKlaar: () => { ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
       opWachten: (w) => { if (w && Date.now() - laatsteWacht > 5000) { laatsteWacht = Date.now(); ui.toonMelding('Waiting for your ally...', { soort: 'uitleg', toon: true }); } },
       opDesync: (st) => { ernst = { titel: 'Out of sync', tekst: `The two games drifted apart at step ${st} and the match was stopped. This should not happen.` }; ververs(); },
-      opVersie: (v) => { ernst = { titel: 'Different versions', tekst: `Your ally plays version ${v || 'unknown'} and you play ${CONFIG.versie}. Both of you need the newest version: close the app and open it again.` }; ververs(); } });
+      opVersie: (v) => { const zelfde = String(v || '').split(' ')[0] === CONFIG.versie; ernst = zelfde ? { titel: 'Different game', tekst: 'This code belongs to a different kind of game (a duel or Endless together). Ask for the right code, or pick the matching card under Online.' } : { titel: 'Different versions', tekst: `The other player has version ${String(v || 'unknown').split(' ')[0]} and you have ${CONFIG.versie}. Both of you need the newest version: close the app and open it again.` }; ververs(); } });
     netwerk = { kanaal, sessie, kamer, fout: () => ernst, paneelOpen: () => !paneel.hidden };
     zetOnline(sessie);
     q('online-weg').addEventListener('click', () => {
@@ -582,7 +591,7 @@ async function start() {
       window.location.reload();
     });
     q('online-deel').addEventListener('click', () => {
-      const tekst = `Join my game in Aldervale! Open Modes, then Online, then Join a room, and enter the code: ${kamer}`;
+      const tekst = duel ? `I challenge you to a duel in Aldervale! Open Modes, then Online, then Join a duel, and enter the code: ${kamer}` : `Join my game in Aldervale! Open Modes, then Online, then Join a room, and enter the code: ${kamer}`;
       if (navigator.share) navigator.share({ text: tekst }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(() => ui.toonMelding('Copied. Paste it in a message to your ally.', { soort: 'uitleg', toon: true })).catch(() => {});
     });
@@ -1489,7 +1498,7 @@ async function start() {
       const y = Math.floor(r.y);
       if (!binnenKaart(kaart, x, y)) continue;
       const vak = y * kaart.breedte + x;
-      if (!strijd.isVanRood(vak)) continue;
+      if (!strijd.isVanTegen(vak, mijnTeam)) continue;   // E4: op de telefoon van de gast (duel) is 'de vijand' eigenaar 1
       const L = liftOp(vak);
       if (h < L - 6 || h > L + hoogteOp(vak) + 6) continue;
       // Liggen er meer onder je vinger, dan telt de voorste.
@@ -1690,6 +1699,14 @@ async function start() {
       e.vorigeY = e.y;
     }
     const s = strijd.stand();
+    if (duel) {   // E6: de uitslag van de strijd is vanuit team 0 (de host); voor de gast is het omgekeerd
+      const ik = mijnTeam === 0 ? wat : wat === 'gewonnen' ? 'verloren' : 'gewonnen';
+      ui.verbergVerhaal();
+      ui.toonEinde(ik === 'gewonnen'
+        ? { open: true, titel: 'Victory!', tekst: 'The enemy king has fallen and yours still lives. Your rival will want a rematch.' }
+        : { open: true, titel: 'Defeat', tekst: 'Your king has fallen. Your rival takes the field this time.' });
+      return;
+    }
     if (wat === 'gewonnen') {
       if (doel && doel.klaar) doel.klaar();   // de klok van dit level begint de volgende keer opnieuw
       const na = s.golf ? ` You withstood ${s.golf} ${s.golf === 1 ? 'attack' : 'attacks'}.` : '';
@@ -1866,7 +1883,15 @@ async function start() {
   // Online (0.182.0): samen Endless met een vriend. Een kamer maken geeft een code van 5 tekens; de ander vult hem in.
   // Duel en een tegenstander zoeken (matchmaking) komen hierna: dat is de bedoeling van Online.
   const ONLINE_VELD = () => missies.slagvelden[0].id;
-  const startOnline = (rol, kamer) => kiesModus({ soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), endless: true, samen: true, online: { kamer, rol, t: Date.now() } }, { nieuwStandard: true });
+  const startOnline = (rol, kamer, alsDuel = false) => kiesModus(alsDuel
+    ? { soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), duel: true, online: { kamer, rol, t: Date.now() } }
+    : { soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), endless: true, samen: true, online: { kamer, rol, t: Date.now() } }, { nieuwStandard: true });
+  const vraagCode = (alsDuel) => {
+    const c = (window.prompt('Enter the 5 letter room code:') || '').trim().toUpperCase();
+    if (!c) return;
+    if (!kamerCodeOk(c)) { geluid.speel('ui_denied'); ui.toonTitelMelding('That is not a room code: it has 5 letters and numbers.'); return; }
+    startOnline('gast', c, alsDuel);
+  };
   const toonOnlineKeuze = () => {
     titelOpen = true;
     keuzeTerugNaar = toonModes;
@@ -1876,21 +1901,18 @@ async function start() {
       kaarten: [
         { id: 'maak', naam: 'Create a room', sub: 'Endless together. You get a code to send to your ally.', beeld: 'beelden/modes/endless.webp', stand: '' },
         { id: 'doe', naam: 'Join a room', sub: 'Enter the code of a friend who made a room.', beeld: 'beelden/modes/standard.webp', stand: '' },
-        { id: 'duel', naam: 'Duel', sub: 'One against one, castle against castle. Coming soon.', beeld: 'beelden/modes/standard.webp', slot: true },
+        { id: 'duel', naam: 'Create a duel', sub: 'One against one, castle against castle. You get a code for your rival.', beeld: 'beelden/modes/standard.webp', stand: '' },
+        { id: 'duelDoe', naam: 'Join a duel', sub: 'Enter the code of a rival who made a duel.', beeld: 'beelden/modes/endless.webp', stand: '' },
         { id: 'zoek', naam: 'Find an opponent', sub: 'Matchmaking against players near your level. Coming soon.', beeld: 'beelden/modes/endless.webp', slot: true },
       ],
       tekst: 'Both of you need the same version of the game.',
       opKies: (id) => {
         if (id === 'maak') { startOnline('host', maakKamerCode()); return; }
-        if (id === 'doe') {
-          const c = (window.prompt('Enter the 5 letter room code:') || '').trim().toUpperCase();
-          if (!c) return;
-          if (!kamerCodeOk(c)) { geluid.speel('ui_denied'); ui.toonTitelMelding('That is not a room code: it has 5 letters and numbers.'); return; }
-          startOnline('gast', c);
-          return;
-        }
+        if (id === 'doe') { vraagCode(false); return; }
+        if (id === 'duel') { startOnline('host', maakKamerCode(), true); return; }
+        if (id === 'duelDoe') { vraagCode(true); return; }
         geluid.speel('ui_denied');
-        ui.toonTitelMelding('Duel and matchmaking are coming.');
+        ui.toonTitelMelding('Matchmaking is coming.');
       },
     });
   };
@@ -2499,7 +2521,7 @@ async function start() {
         return;
       }
       // Een vijand aangetikt: je gekozen soldaten vallen hem aan.
-      const vijand = strijd.vindVijand(wereld.x, wereld.y, 8 / camera.zoom);
+      const vijand = strijd.vindVijand(wereld.x, wereld.y, 8 / camera.zoom, mijnTeam);
       if (vijand && !erachter(vijand)) {
         if (leger.aantalGekozen()) {
           bevelen.voer({ soort: 'valAan', wie: bevelen.nrs(leger.gekozen()), doel: vijand.nr });
@@ -2514,7 +2536,7 @@ async function start() {
           if (!vanRood) vanRood = { x: Math.floor(vijand.x), y: Math.floor(vijand.y), vak: vijandVak };
         } else {
           staat.gekozen = null;
-          ui.toonTegel(`Enemy: ${leger.soorten[vijand.vijand].naam.toLowerCase()}, health ${Math.max(0, Math.ceil(vijand.leven))} of ${vijand.levenMax}`);
+          ui.toonTegel(`Enemy: ${leger.soorten[vijand.vijand || vijand.soldaat.sleutel].naam.toLowerCase()}, health ${Math.max(0, Math.ceil(vijand.leven))} of ${vijand.levenMax}`);
           return;
         }
       }
