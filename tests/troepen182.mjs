@@ -31,7 +31,7 @@ await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="tro
 await p.waitForFunction(() => document.querySelectorAll('#winkel .winkel-kaart.troep').length >= 5, null, { timeout: 8000 });
 await p.waitForTimeout(300);
 const namen = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.troep .draai-voor .winkel-naam')].map((n) => n.textContent));
-check('Units: vijf troepen', ['Pavise Bearer', 'Longbowman', 'Drummer', 'Sellsword', 'Slinger'].every((n) => namen.includes(n)), namen.join(', '));
+check('Units: alle troepen', ['Pavise Bearer', 'Longbowman', 'Drummer', 'Sellsword', 'Slinger', 'Horse Archer', 'Javelineer', 'Houndmaster', 'Frost Maiden', 'Duelist'].every((n) => namen.includes(n)) && !namen.includes('War Hound'), namen.join(', '));
 const figuren = await p.evaluate(() => document.querySelectorAll('#winkel .winkel-kaart.troep .draai-voor canvas.troep-doek').length);
 check('Units: elke kaart een figuur', figuren >= 5, String(figuren));
 await p.screenshot({ path: `${UIT}/182-units.png` });
@@ -76,7 +76,7 @@ s = await schat();
 check('Treasury: 10 diamanten worden 250 Crowns', s.goud === 250 && s.diamanten === 40, JSON.stringify(s));
 
 // --- In het spel ---
-await zetSchat({ goud: 0, diamanten: 0, bezit: ['troep:pavese', 'troep:langboog', 'troep:trommelaar', 'troep:huurling', 'troep:slinger'] });
+await zetSchat({ goud: 0, diamanten: 0, bezit: ['troep:pavese', 'troep:langboog', 'troep:trommelaar', 'troep:huurling', 'troep:slinger', 'troep:boogruiter', 'troep:speerwerper', 'troep:hondenmeester', 'troep:ijsmaagd', 'troep:duelist'] });
 await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1'));
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
@@ -91,7 +91,7 @@ await p.evaluate(async () => {
   const B = kaart.breedte, s0 = kaart.start[0];
   let x0 = -1, y0 = -1;
   for (let d = 4; d < 16 && x0 < 0; d++) for (let dx = -d; dx <= d && x0 < 0; dx++) { const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d; if ([0, 1, 2, 3, 4].every((k) => wegvinder.isVrij(x + k, y, 0) && wegvinder.isVrij(x + k, y + 1, 0))) { x0 = x; y0 = y; } }
-  ['pavese', 'langboog', 'trommelaar', 'huurling', 'slinger'].forEach((sl, i) => { leger.zetOp(sl, y0 * B + x0 + i); leger.zetOp(sl, (y0 + 1) * B + x0 + i); });
+  ['pavese', 'langboog', 'trommelaar', 'huurling', 'slinger'].forEach((sl, i) => { leger.zetOp(sl, y0 * B + x0 + i); }); ['boogruiter', 'speerwerper', 'hondenmeester', 'ijsmaagd', 'duelist'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 1) * B + x0 + i); });
   const iso = await import('/js/iso.js');
   const w = iso.rasterNaarWereld(x0 + 2.5, y0 + 1);
   camera.zetZoom(2.4); camera.kijkNaar(w.x, w.y);
@@ -128,8 +128,74 @@ check('Drummer: ridder loopt 25% sneller', Math.abs((uit.snel || 0) - 1.25) < 1e
 check('Pavise beschermt de ridder ernaast', uit.pavese === true);
 check('Sellsword vertrekt na 3 minuten', !uit.huurDood0 && uit.huurWeg === true);
 check('maximum 4 per leger', /at most 4/.test(uit.maxReden || ''), uit.maxReden);
+// --- Ronde 2: Horse Archer, Javelineer, Houndmaster (+ honden), Frost Maiden, Duelist ---
+await p.reload();
+await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
+await p.waitForTimeout(800);
+const r2 = await p.evaluate(() => {
+  const { strijd, leger, kaart, wegvinder, eenheden } = window.spel;
+  const B = kaart.breedte;
+  const s0 = kaart.start[0];
+  let vak = -1;
+  for (let d = 4; d < 16 && vak < 0; d++) for (let dx = -d; dx <= d && vak < 0; dx++) {
+    const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d;
+    let ok = true;
+    for (let k = -4; k <= 6 && ok; k++) for (let j = -3; j <= 3 && ok; j++) ok = wegvinder.isVrij(x + k, y + j, 0);
+    if (ok) vak = y * B + x;
+  }
+  if (vak < 0) return { fout: 'geen plek' };
+  const stap = (n) => { for (let i = 0; i < n; i++) { eenheden.stap(0.05); strijd.stap(); } };
+  const r = {};
+  // Houndmaster krijgt twee honden
+  const hm = leger.zetOp('hondenmeester', vak - 3 * B);
+  stap(30);
+  r.honden = leger.lijst.filter((e) => !e.dood && e.soldaat.sleutel === 'hond').length;
+  r.plekken = leger.lijst.filter((e) => !e.dood && e.soldaat.sleutel === 'hond').every((h) => h.baasHeld === hm);
+  // Frost Maiden vertraagt
+  const ij = leger.zetOp('ijsmaagd', vak);
+  const doel = strijd.maakHeld('ridder', vak + 5);
+  for (let i = 0; i < 200 && !(doel.traagTot > 0); i++) stap(1);
+  r.traag = doel.traagKeer;
+  doel.leven = 0; doel.dood = true; ij.leven = 0; ij.dood = true;
+  stap(5);
+  // Javelineer: na 3 speren melee
+  const sp = leger.zetOp('speerwerper', vak + 2 * B);
+  const d2 = strijd.maakHeld('steenwachter', vak + 2 * B + 3);
+  stap(20 * 12);
+  r.speerBereik = sp.krijg && sp.krijg.def.bereik;
+  r.worpen = sp.krijg && sp.krijg.worpen;
+  d2.leven = 0; d2.dood = true; sp.leven = 0; sp.dood = true;
+  stap(5);
+  // Horse Archer wijkt voor een ridder
+  const br = leger.zetOp('boogruiter', vak + 1);
+  const d3 = strijd.maakHeld('ridder', vak + 3);
+  const a0 = Math.hypot(br.x - d3.x, br.y - d3.y);
+  let amax = a0;
+  for (let i = 0; i < 40; i++) { stap(1); amax = Math.max(amax, Math.hypot(br.x - d3.x, br.y - d3.y)); }
+  r.wijk = { a0, amax, tot: br.wijkTot || 0 };
+  d3.leven = 0; d3.dood = true; br.leven = 0; br.dood = true;
+  stap(5);
+  // Duelist ontwijkt klappen
+  const du = leger.zetOp('duelist', vak - B);
+  du.leven = 5000; du.levenMax = 5000;
+  const d4 = strijd.maakHeld('ridder', vak - B + 1);
+  d4.leven = 5000;
+  const n0 = strijd.effecten.length;
+  let dodge = 0;
+  const gezien = new Set();
+  for (let i = 0; i < 20 * 40; i++) { stap(1); for (const f of strijd.effecten) if (f.tekst === 'Dodge' && !gezien.has(f)) { gezien.add(f); dodge++; } }
+  r.dodge = dodge;
+  r.duVerlies = 5000 - du.leven;
+  return r;
+});
+console.log(JSON.stringify(r2));
+check('Houndmaster heeft twee honden', r2.honden === 2 && r2.plekken, JSON.stringify(r2));
+check('Frost Maiden vertraagt (40%)', Math.abs((r2.traag || 0) - 0.6) < 1e-6, String(r2.traag));
+check('Javelineer vecht na 3 speren van dichtbij', r2.speerBereik === 1.5 && r2.worpen >= 3, JSON.stringify([r2.speerBereik, r2.worpen]));
+check('Horse Archer wijkt uit', r2.wijk && r2.wijk.tot > 0 && r2.wijk.amax > r2.wijk.a0 + 1, JSON.stringify(r2.wijk));
+check('Duelist ontwijkt klappen', r2.dodge >= 3, String(r2.dodge));
 // figuren in het spel
-const figuren2 = await p.evaluate(() => { const t = window.spel.tekenaar; const S = { PAVESE: 61, LANGBOOG: 62, TROMMEL: 63, HUURLING: 64, SLINGER: 65 }; try { return Object.values(S).map((n) => !!t.figuurVan(n)).every(Boolean); } catch (e) { return e.message; } });
+const figuren2 = await p.evaluate(() => { const t = window.spel.tekenaar; const S = { PAVESE: 61, LANGBOOG: 62, TROMMEL: 63, HUURLING: 64, SLINGER: 65, BOOGRUITER: 66, SPEERWERPER: 67, HONDENMEESTER: 68, HOND: 69, IJSMAAGD: 70, DUELIST: 71 }; try { return Object.values(S).map((n) => !!t.figuurVan(n)).every(Boolean); } catch (e) { return e.message; } });
 check('figuren in het spel', figuren2 === true, String(figuren2));
 check('geen scriptfouten', fouten.length === 0, fouten.join(' | '));
 console.log(`${goed} goed, ${fout} fout`);

@@ -54,6 +54,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const herstelNa = stappen(R.herstelNa);
   const herstelElke = stappen(R.herstelElke);
   const toeval = maakToeval(kaart.zaad + 77);
+  const ontwijkToeval = maakToeval(kaart.zaad + 313);   // 0.182.0: de Duelist, los van het andere toeval
 
   for (const [nummer, golfje] of golven.entries()) {
     for (const sleutel of Object.keys(golfje)) {
@@ -1023,6 +1024,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (doel.vermomdTot > stapNr && hoeveel > 0) ontmasker(doel, false);
     // Morwen (Store, 0.156.0): Moonveil, schutters van de tegenstander kunnen niemand onder de sluier raken.
     if (doel.sluierTot > stapNr && door && hoeveel > 0 && isSchutter(krijgVan(door))) return;
+    // Duelist (Store, 0.182.0): ontwijkt een deel van de klappen van dichtbij (niet van pijlen of gebiedsaanvallen zonder dader).
+    const ow = doel.soldaat && soorten[doel.soldaat.sleutel] && soorten[doel.soldaat.sleutel].ontwijk;
+    if (ow && door && hoeveel > 0 && !isSchutter(krijgVan(door)) && ontwijkToeval() < ow) {
+      effect({ soort: 'heldtekst', e: doel, h: doel.hoogte || 0, tekst: 'Dodge', kleur: '#e8ecf0', duur: 700 });
+      return;
+    }
     if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
     else if (doel.auraTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.auraMinder || 0.2))));
     doel.leven -= hoeveel;
@@ -1253,6 +1260,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   function vecht(e, k) {
     const doel = k.doelwit;
+    // Horse Archer (Store, 0.182.0): komt een vechter van dichtbij te dicht, dan rijdt hij eerst 3 tegels terug.
+    if (k.def.wijk && !e.opMuur && !(e.wijkTot > stapNr) && wijkUit(e, k)) return;
     if (vastHypot(doel.x - e.x, doel.y - e.y) > bereikVan(e, k) || !kanRaken(e, k, doel)) {
       zetHouding(e, null);   // nog onderweg
       return;
@@ -1306,6 +1315,20 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       raak(doel, schade, e);
       return;
     }
+    if (k.def.ijs) {
+      // Frost Maiden (Store, 0.182.0): een ijsschicht. Het doel en wie vlak bij hem staat lopen even trager.
+      const ij = k.def.ijs;
+      effect({ soort: 'pijl', wind: true, x1: e.x, y1: e.y, h1: 24 + (e.hoogte || 0), x2: doel.x, y2: doel.y, h2: 14 + (doel.hoogte || 0), duur: 200 + 35 * vastHypot(doel.x - e.x, doel.y - e.y) });
+      if (doel.opMuur) schade = Math.max(1, Math.round(schade * R.muurDekking));
+      raak(doel, schade, e);
+      for (const a of lijstVan(doel.team)) {
+        if (a.dood || vastHypot(a.x - doel.x, a.y - doel.y) > ij.straal) continue;
+        a.traagTot = stapNr + stappen(ij.duur);
+        a.traagKeer = Math.min(a.traagTot > stapNr ? (a.traagKeer || 1) : 1, ij.keer);
+        effect({ soort: 'heel', x: a.x, y: a.y, h: a.hoogte || 0, duur: 500 });
+      }
+      return;
+    }
     if (k.def.keten) {
       // De ravenmagiër (level 10): bliksem uit zijn staf, die overspringt op wie vlak bij het doelwit staat.
       // Elke sprong doet minder schade (keten.deel). Kantelen helpen niet tegen bliksem.
@@ -1352,6 +1375,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (!k.def.doorboort) schade = Math.max(1, Math.round(schade * dekkingVan(doel)));
     }
     raak(doel, schade, e);
+    // Javelineer (Store, 0.182.0): na zijn laatste speer vecht hij van dichtbij.
+    if (k.def.speren) {
+      k.worpen = (k.worpen || 0) + 1;
+      if (k.worpen >= k.def.speren.aantal) {
+        const sp = k.def.speren;
+        k.def = { ...k.def, bereik: sp.bereik, schade: sp.schade, slagTijd: sp.slagTijd, speren: null };
+        zetHouding(e, null);
+      }
+    }
     // Een zwaaiende bijl raakt ook iemand die vlak naast het doelwit staat.
     if (k.def.zwaai > 0) {
       const naast = lijstVan(doel.team).filter((a) => a !== doel && !a.dood && !!a.opMuur === !!doel.opMuur && vastHypot(a.x - doel.x, a.y - doel.y) <= 1.3);
@@ -3651,6 +3683,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           if (!(a.huurTot > 0)) a.huurTot = stapNr + stappen(def.huur);
           else if (stapNr >= a.huurTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
         }
+        if (def.honden && lijst === leger.lijst) hondenBeurt(a, def.honden);
         const t = def.trom, p = def.pavese;
         if (!t && !p) continue;
         for (const m of lijst) {
@@ -3900,6 +3933,49 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
   }
   // Amara (0.159.0): haar leeuw. Er is er een; sneuvelt hij, dan komt er na een minuut een nieuwe.
+  function wijkUit(e, k) {
+    let dichtst = null, min = k.def.wijk;
+    for (const v of vijandenBinnen(e.x, e.y, k.def.wijk, e.team)) {
+      if (v.dood || isSchutter(krijgVan(v)) || vreedzaam(krijgVan(v))) continue;
+      const d = vastHypot(v.x - e.x, v.y - e.y);
+      if (d <= min) { min = d; dichtst = v; }
+    }
+    if (!dichtst) return false;
+    const dx = e.x - dichtst.x, dy = e.y - dichtst.y, l = vastHypot(dx, dy) || 1;
+    for (const ver of [3.5, 2.5, 1.5]) {
+      const tx = Math.floor(e.x + (dx / l) * ver), ty = Math.floor(e.y + (dy / l) * ver);
+      if (tx < 0 || ty < 0 || tx >= B || ty >= H || !vrijVoor(ty * B + tx, e.team)) continue;
+      const pad = zoekPad(e, ty * B + tx);
+      if (!pad) continue;
+      zetPad(e, pad);
+      zetHouding(e, null);
+      e.wijkTot = stapNr + stappen(1.5);
+      return true;
+    }
+    return false;
+  }
+  // Houndmaster (Store, 0.182.0): zijn honden. Zolang hij leeft komt een gevallen hond na info.terug seconden terug.
+  // Ze vallen aan wat hij aanvalt; anders blijven ze bij hem.
+  function hondenBeurt(m, info) {
+    if (!m.honden) m.honden = leger.lijst.filter((h) => !h.dood && h.soldaat && h.soldaat.sleutel === info.sleutel && !h.baasHeld).slice(0, info.aantal);   // na herladen
+    m.honden = m.honden.filter((h) => !h.dood);
+    if (m.honden.length < info.aantal) {
+      if (!m.hondTerug) m.hondTerug = m.hondenEerst ? stapNr + stappen(info.terug || 45) : stapNr;
+      if (stapNr >= m.hondTerug) {
+        const h = leger.geef(info.sleutel, vakVan(m), 3, true);
+        if (h) { m.honden.push(h); rook(h.x, h.y); }
+        m.hondTerug = 0;
+        if (m.honden.length >= info.aantal) m.hondenEerst = true;
+      }
+    }
+    const km = krijgVan(m);
+    for (const h of m.honden) {
+      h.baasHeld = m;
+      const kh = krijgVan(h);
+      if (km.doelwit && !km.doelwit.dood) { kh.bevel = km.doelwit; continue; }
+      if (!kh.doelwit && !h.pad && vastHypot(h.x - m.x, h.y - m.y) > 2.5) zetPad(h, zoekPad(h, vakVan(m)));
+    }
+  }
   function leeuwBeurt(held, info) {
     let l = held.leeuw;
     if (!l) l = leger.lijst.find((m) => !m.dood && m.soldaat && m.soldaat.sleutel === info.sleutel && (!m.baasHeld || m.baasHeld === held));   // na herladen

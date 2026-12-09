@@ -874,7 +874,7 @@ function ruiter(def, zonder = false) {
 }
 // 0.156.0: dezelfde tekening voor held Dirk Stormhoof (Store): appelgrauw paard, blootshoofds met koperrood haar, lans.
 export function tekenRuiterHeld(ctx, houding, beeld, kleur) { ruiterTeken(kleur, { held: true })(ctx, houding, beeld); }
-function ruiterTeken(K, { zonder = false, held = false } = {}) {
+function ruiterTeken(K, { zonder = false, held = false, boog = false } = {}) {
   const VACHT = held ? '#9aa0a6' : '#7a4e2c', VD = held ? '#6f747a' : '#4e3018', MAAN = held ? '#d8dade' : '#2a1a10', HOEF = '#1c130b';
   return (ctx, houding, beeld) => {
     const vecht = houding !== 'lopen';
@@ -942,6 +942,31 @@ function ruiterTeken(K, { zonder = false, held = false } = {}) {
       vlak(ctx, [[lx + ux * 7, ly + uy * 7], [lx + ux * 10, ly + uy * 10], [lx + ux * 8.5 - uy * 2.6, ly + uy * 8.5 + ux * 2.6]], '#8a9098');
       lijn(ctx, mx + 2.6, 12.6 + wip, lx, ly, STAALD, 2);
       hand(ctx, lx, ly, '#8a9098', 1.3);
+      return;
+    }
+    if (boog) {
+      // 0.182.0 Horse Archer: leren jak, kap in teamkleur, korte gebogen boog.
+      const LEERJ = '#7a5a36';
+      lijn(ctx, mx - 0.6, 19 + wip, mx + 2.4, 26 + wip, '#5a4630', 2.3);
+      ovaal(ctx, mx + 2.8, 26.6 + wip, 1.5, 0.9, '#3a2a1a');
+      lichtBlok(ctx, mx - 3.4, 10.6 + wip, 6.8, 9.6, LEERJ, 0.25);
+      blok(ctx, mx - 3.4, 17.6 + wip, 6.8, 1.2, '#3a2a1a');
+      lichtBlok(ctx, mx - 6.4, 11 + wip, 2.4, 8, '#5b4228', 0.25);
+      for (const dx of [0.3, 1.2]) vlak(ctx, [[mx - 6.4 + dx, 11 + wip], [mx - 5.6 + dx, 11 + wip], [mx - 6 + dx, 8.4 + wip]], '#ecead8');
+      const hx = mx + 0.4, hy = 7 + wip;
+      ovaal(ctx, hx, hy, 2.9, 3.2, HUID);
+      ovaal(ctx, hx + 1.2, hy - 0.2, 0.45, 0.45, '#2a1b12');
+      vlak(ctx, [[hx - 3.4, hy + 2], [hx - 3.6, hy - 2.6], [hx, hy - 4.8], [hx + 3.2, hy - 3.2], [hx + 3.4, hy - 1], [hx - 1.6, hy - 1.4], [hx - 2, hy + 2.6]], K);
+      vlak(ctx, [[hx - 3.6, hy - 2.6], [hx - 7, hy - 1], [hx - 3.4, hy]], tint(K, -0.2));
+      const bx = mx + (vecht ? 8.6 : 6), by = vecht ? 11 : 12 + wip, trek = houding === 'aan' ? 4 : 0;
+      ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bx, by - 7); ctx.quadraticCurveTo(bx + 4.4, by - 3, bx + 2, by); ctx.quadraticCurveTo(bx + 4.4, by + 3, bx, by + 7); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.strokeStyle = 'rgba(240,235,220,0.85)'; ctx.lineWidth = 0.4;
+      ctx.beginPath(); ctx.moveTo(bx, by - 7); ctx.lineTo(bx - trek, by); ctx.lineTo(bx, by + 7); ctx.stroke();
+      if (houding === 'aan') { lijn(ctx, bx - trek, by, bx + 9, by - 0.4, '#d8c9a4', 0.5); vlak(ctx, [[bx + 10.4, by - 0.4], [bx + 8.6, by - 1.2], [bx + 8.6, by + 0.4]], '#cfd4da'); }
+      if (houding === 'los') lijn(ctx, bx + 6, by - 0.6, bx + 16, by - 1.2, 'rgba(235,230,215,0.8)', 0.5);
+      lijn(ctx, mx + 2.4, 12.6 + wip, bx + 1.2, by, LEERJ, 2);
+      hand(ctx, bx + 1.2, by, HUID, 1.2);
       return;
     }
     lijn(ctx, mx - 0.6, 19 + wip, mx + 2.4, 26 + wip, STAAL, 2.3);
@@ -1584,11 +1609,188 @@ function slinger(def) {
   return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
 }
 
+
+// ----------------------------------------------------------- boogruiter (0.182.0, Store)
+// Een lichte ruiter in leer met een kap in teamkleur en een korte boog, op hetzelfde paard als de ruiter.
+function boogruiter(def) {
+  return pakket(ruiterTeken(def.kleur, { boog: true }), { schiet: [['aan', 0], ['los', 0]] });
+}
+
+// ---------------------------------------------------------- speerwerper (0.182.0, Store)
+// Lichte krijger met ronde lederen helm, een bundel speren op de rug en een speer in de hand.
+function speerwerper(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const gooi = houding === 'aan' || houding === 'los';
+    const los = houding === 'los';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 1.8 : LOOP[beeld];
+    const mx = 12.5;
+    // speren op de rug
+    for (const dx of [-0.8, 0.4, 1.6]) { lijn(ctx, mx - 6 + dx, 27 + wip, mx - 3 + dx, 6 + wip, HOUT, 0.8); vlak(ctx, [[mx - 3 + dx, 5 + wip], [mx - 2.3 + dx, 7.4 + wip], [mx - 3.6 + dx, 7.2 + wip]], '#dfe3e8'); }
+    benen(ctx, mx, wip, pas, { top: 27, b: 3, sp: 2.2, been: ['#6a5034', '#5a4228'], laars: '#2f2418', laarsH: 3.6 });
+    romp(ctx, mx, wip, 9, 17, 10.4, '#8a6a40', '#2e2216');
+    vlak(ctx, [[mx - 4.5, 17 + wip], [mx + 4.5, 17 + wip], [mx + 4.5, 21 + wip], [mx, 23.4 + wip], [mx - 4.5, 21 + wip]], K);
+    ovaal(ctx, mx - 4.6, 18.4 + wip, 2.1, 2, HUID);
+    gezichtje(ctx, mx + 0.6, 12.2 + wip, { haar: '#4a2e18' });
+    ovaal(ctx, mx + 0.2, 9.4 + wip, 4, 2.8, '#6b4a2a');
+    blok(ctx, mx - 3.8, 9.6 + wip, 7.6, 1, tint(K, -0.1));
+    const speer = (x1, y1, x2, y2) => {
+      const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+      lijn(ctx, x1, y1, x2, y2, HOUT, 1);
+      vlak(ctx, [[x2 + ux * 2.6, y2 + uy * 2.6], [x2 - uy * 0.9, y2 + ux * 0.9], [x2 + uy * 0.9, y2 - ux * 0.9]], '#dfe3e8');
+    };
+    if (!vecht) { speer(mx + 6, 30 + wip, mx + 7.4, 6 + wip); hand(ctx, mx + 6.4, 20 + wip, HUID, 1.4); }
+    else if (gooi && !los) { speer(mx - 4, 10, mx + 10, 6); lijn(ctx, mx + 3, 18, mx + 1, 9.6, '#8a6a40', 2); hand(ctx, mx + 1, 9.4, HUID, 1.4); }
+    else if (los) { lijn(ctx, mx + 3, 18, mx + 9, 14, '#8a6a40', 2); hand(ctx, mx + 9.2, 14, HUID, 1.4); speer(mx + 14, 10, mx + 22, 8); }
+    else if (houding === 'hoog') { speer(mx + 2, 22, mx + 8, 4); hand(ctx, mx + 4.6, 15, HUID, 1.4); }
+    else { speer(mx - 2, 21, mx + 15, 21); hand(ctx, mx + 5.6, 21, HUID, 1.4); }
+  };
+  return pakket(teken, { schiet: [['aan', 0], ['los', 0]], sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// -------------------------------------------------------- hondenmeester (0.182.0, Store)
+// Stevige man in een bontvest met een zweep en een hoorn; halsband-teamkleur op zijn mouw.
+function hondenmeester(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const hoog = houding === 'hoog';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 1.8 : LOOP[beeld];
+    const mx = 13;
+    benen(ctx, mx, wip, pas, { top: 27, b: 3.3, sp: 2.3, been: ['#4c4034', '#3c3226'], laars: '#2b2218', laarsH: 3.6 });
+    romp(ctx, mx, wip, 10, 17, 10.4, '#5f4a34', '#22160c');
+    // bontvest
+    vlak(ctx, [[mx - 5.2, 16.6 + wip], [mx - 1.4, 16.6 + wip], [mx - 2, 27 + wip], [mx - 5.4, 27 + wip]], '#9a7a56');
+    vlak(ctx, [[mx + 5.2, 16.6 + wip], [mx + 1.4, 16.6 + wip], [mx + 2, 27 + wip], [mx + 5.4, 27 + wip]], '#8a6a46');
+    ovaal(ctx, mx, 17 + wip, 5.6, 1.6, '#b8996e');
+    blok(ctx, mx - 1.4, 17.6 + wip, 2.8, 9.4, K);
+    gezichtje(ctx, mx + 0.5, 12.2 + wip, { baard: '#6a4424', haar: '#6a4424' });
+    ovaal(ctx, mx + 0.2, 9.2 + wip, 3.6, 2.2, '#6a4424');
+    // hoorn aan de riem
+    vlak(ctx, [[mx - 5, 24 + wip], [mx - 8.6, 22.6 + wip], [mx - 8.4, 25.4 + wip]], '#e6dcc0');
+    // zweep / knuppel
+    if (!vecht) { lijn(ctx, mx + 6, 21 + wip, mx + 7, 29 + wip, '#3a2a1a', 1.4); hand(ctx, mx + 5.8, 21 + wip, HUID, 1.5); }
+    else if (hoog) { lijn(ctx, mx + 5, 17, mx + 9, 8, '#3a2a1a', 1.6); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(mx + 9, 8); ctx.quadraticCurveTo(mx + 14, 4, mx + 16, 10); ctx.stroke(); hand(ctx, mx + 5, 17.2, HUID, 1.5); }
+    else { lijn(ctx, mx + 6, 20, mx + 14, 22, '#3a2a1a', 1.6); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(mx + 14, 22); ctx.quadraticCurveTo(mx + 19, 22, mx + 20, 27); ctx.stroke(); hand(ctx, mx + 6, 20, HUID, 1.5); }
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// ------------------------------------------------------------------ hond (0.182.0, Store)
+// Een grote grijsbruine jachthond met een halsband in teamkleur. Kleiner dan een man, op vier poten.
+function hond(def) {
+  const K = def.kleur;
+  const VACHT = '#7a6650', DONKER = '#5a4836';
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const bijt = houding === 'slag';
+    const pas = vecht ? 0 : LOOP[beeld];
+    const wip = !vecht && beeld % 2 ? -0.8 : 0;
+    const mx = 12;
+    const poot = (x0, x1, kleur) => { lijn(ctx, x0, 27.6 + wip, x1, 33.4, kleur, 1.6); ovaal(ctx, x1 + 0.4, 33.6, 1, 0.5, '#2a1f16'); };
+    // staart
+    ctx.strokeStyle = VACHT; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(mx - 6.4, 25 + wip); ctx.quadraticCurveTo(mx - 10, 22 - pas * 0.6, mx - 9.6, 19 + wip); ctx.stroke(); ctx.lineCap = 'butt';
+    poot(mx + 4, mx + 4 + pas * 1.4, DONKER);
+    poot(mx - 4.6, mx - 4.6 - pas * 1.4, DONKER);
+    ovaal(ctx, mx, 25.8 + wip, 7, 3.4, VACHT);
+    ovaal(ctx, mx + 0.4, 24.2 + wip, 5.6, 1.3, tint(VACHT, 0.18));
+    poot(mx + 5.6, mx + 5.6 - pas * 1.4, VACHT);
+    poot(mx - 3, mx - 3 + pas * 1.4, VACHT);
+    // nek en kop
+    const kx = mx + 8 + (bijt ? 2 : 0), ky = 20.6 + wip + (bijt ? 2 : 0);
+    vlak(ctx, [[mx + 4, 23 + wip], [kx - 1, ky - 1.6], [kx + 1.4, ky + 1.6], [mx + 5.4, 27 + wip]], VACHT);
+    ovaal(ctx, kx, ky, 2.8, 2.3, VACHT);
+    vlak(ctx, [[kx + 1.4, ky - 0.6], [kx + 5, ky + 0.6], [kx + 4.6, ky + 2], [kx + 1.2, ky + 1.8]], tint(VACHT, 0.1));
+    ovaal(ctx, kx + 5, ky + 0.8, 0.7, 0.6, '#1a120c');
+    vlak(ctx, [[kx - 1.6, ky - 1.4], [kx - 0.6, ky - 4.2], [kx + 0.4, ky - 1.6]], DONKER);
+    ovaal(ctx, kx + 0.8, ky - 0.4, 0.45, 0.45, '#1a120c');
+    if (bijt) { vlak(ctx, [[kx + 1.4, ky + 1.8], [kx + 4.6, ky + 2], [kx + 4, ky + 3.6], [kx + 1.6, ky + 2.8]], '#8a2a22'); blok(ctx, kx + 2.6, ky + 1.8, 0.5, 0.6, '#f4f0e6'); }
+    // halsband in teamkleur
+    lijn(ctx, kx - 2.2, ky + 0.6, kx - 0.2, ky + 2.8, K, 1.4);
+    ovaal(ctx, kx - 0.4, ky + 3, 0.6, 0.6, '#d8b24a');
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// ------------------------------------------------------------- ijsmaagd (0.182.0, Store)
+// Jonge vrouw in een lange ijsblauwe mantel met witte bontrand, kap in teamkleur, een staf met een ijskristal.
+function ijsmaagd(def) {
+  const K = def.kleur;
+  const IJS = '#bfe4f6';
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const los = houding === 'los';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 0 : LOOP[beeld] * 0.5;
+    const mx = 12.5;
+    // koude gloed
+    const g = ctx.createRadialGradient(mx, 33, 0.5, mx, 33, 9);
+    g.addColorStop(0, 'rgba(170,220,255,0.45)'); g.addColorStop(1, 'rgba(170,220,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(mx, 33, 9, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    // mantel tot de grond
+    vlak(ctx, [[mx - 4, 16 + wip], [mx + 4, 16 + wip], [mx + 6 + pas, 33], [mx - 6 - pas, 33]], '#7fb6d8');
+    vlak(ctx, [[mx - 4, 16 + wip], [mx - 1, 16 + wip], [mx - 2, 33], [mx - 6 - pas, 33]], 'rgba(0,0,0,0.12)');
+    blok(ctx, mx - 6 - pas, 31.6, 12 + pas * 2, 1.6, '#f2f6fa');
+    vlak(ctx, [[mx - 0.8, 16 + wip], [mx + 0.8, 16 + wip], [mx + 1.4, 33], [mx - 1.4, 33]], '#f2f6fa');
+    ovaal(ctx, mx, 16.6 + wip, 4.8, 1.6, '#f2f6fa');
+    gezichtje(ctx, mx + 0.5, 12 + wip, { huid: '#ead4c4', haar: '#e8eef4' });
+    // haar en kap in teamkleur
+    vlak(ctx, [[mx - 3.6, 15 + wip], [mx - 3.8, 9 + wip], [mx + 0.4, 6.4 + wip], [mx + 3.8, 8.6 + wip], [mx + 3.6, 11 + wip], [mx + 1.8, 9.2 + wip], [mx - 1.8, 10 + wip], [mx - 2.4, 15.6 + wip]], K);
+    lijn(ctx, mx - 2.8, 11 + wip, mx - 3.4, 17 + wip, '#e8eef4', 1.1);
+    // staf met kristal
+    const sx = mx + 6, top = vecht ? 4 : 6 + wip;
+    lijn(ctx, sx, 32, sx + (vecht ? 1.6 : 0), top + 3, '#d0dce6', 1.1);
+    vlak(ctx, [[sx + (vecht ? 1.6 : 0), top - 2], [sx + 1.8 + (vecht ? 1.6 : 0), top + 1.4], [sx + (vecht ? 1.6 : 0), top + 4], [sx - 1.8 + (vecht ? 1.6 : 0), top + 1.4]], IJS);
+    vlak(ctx, [[sx + (vecht ? 1.6 : 0), top - 2], [sx + 1.8 + (vecht ? 1.6 : 0), top + 1.4], [sx + (vecht ? 1.6 : 0), top + 1.4]], '#ffffff');
+    hand(ctx, sx + (vecht ? 1 : 0), 20 + wip, '#ead4c4', 1.3);
+    if (los) {
+      ovaal(ctx, sx + 1.6, top + 1, 4, 4, 'rgba(200,240,255,0.45)');
+      for (let i = 0; i < 4; i++) { const h = (i / 4) * Math.PI * 2; lijn(ctx, sx + 1.6, top + 1, sx + 1.6 + Math.cos(h) * 4.4, top + 1 + Math.sin(h) * 4.4, '#ffffff', 0.5); }
+    }
+  };
+  return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
+}
+
+// -------------------------------------------------------------- duelist (0.182.0, Store)
+// Slank, zonder harnas: wambuis in teamkleur met pofmouwen, brede hoed met veer, een lange smalle degen.
+function duelist(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const uitval = houding === 'slag';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? (uitval ? 3 : 1.4) : LOOP[beeld];
+    const mx = 12.5 + (uitval ? 1 : 0);
+    benen(ctx, mx, wip, pas, { top: 26, b: 2.6, sp: 2, been: ['#2a2a34', '#22222a'], laars: '#1e1610', laarsH: 5 });
+    romp(ctx, mx, wip, 8, 16.5, 10, K);
+    for (let i = 0; i < 3; i++) blok(ctx, mx - 2.6 + i * 2.2, 17 + wip, 0.7, 8.6, tint(K, -0.28));
+    ovaal(ctx, mx - 4.6, 18 + wip, 2.4, 2.4, tint(K, 0.15));
+    ovaal(ctx, mx + 4.6, 18 + wip, 2.4, 2.4, tint(K, 0.05));
+    ovaal(ctx, mx, 16.6 + wip, 3.6, 1.1, '#f2ecdc');   // kraag
+    gezichtje(ctx, mx + 0.6, 12.2 + wip, { haar: '#2a1a10' });
+    lijn(ctx, mx - 0.4, 14.4 + wip, mx + 1.8, 14.4 + wip, '#2a1a10', 0.5);   // snor
+    // brede hoed met veer
+    ovaal(ctx, mx + 0.4, 9.2 + wip, 6.4, 1.4, '#2a2228');
+    ovaal(ctx, mx + 0.4, 7.8 + wip, 3.6, 2.2, '#2a2228');
+    ctx.strokeStyle = '#f2f0e8'; ctx.lineWidth = 1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(mx - 2, 7.4 + wip); ctx.quadraticCurveTo(mx - 7, 4 + wip, mx - 8, 8 + wip); ctx.stroke(); ctx.lineCap = 'butt';
+    // degen
+    if (!vecht) { lijn(ctx, mx + 5, 22 + wip, mx + 9, 32 + wip, '#e8ecf0', 0.7); ovaal(ctx, mx + 5, 21.8 + wip, 1.3, 1.1, '#d8b24a'); hand(ctx, mx + 5, 21.6 + wip, HUID, 1.3); }
+    else if (uitval) { lijn(ctx, mx + 6, 18, mx + 22, 18.6, '#e8ecf0', 0.7); ovaal(ctx, mx + 6.4, 18, 1.3, 1.2, '#d8b24a'); hand(ctx, mx + 6, 18, HUID, 1.3); hand(ctx, mx - 6, 15, HUID, 1.2); }
+    else { lijn(ctx, mx + 5, 17, mx + 12, 6, '#e8ecf0', 0.7); ovaal(ctx, mx + 5.2, 17, 1.3, 1.2, '#d8b24a'); hand(ctx, mx + 5, 17, HUID, 1.3); }
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
 // ------------------------------------------------------------------ export
 export const SOLDATEN = {
   ridder, bijlridder, berserker, beul, ravenmagier, boogschutter, kruisboogschutter, sluipmoordenaar, vlammenwever, ladderdrager,
   hellebaardier, vuurboogschutter, zwaardvechter, banierdrager, heler, steenwachter, ingenieur, windzanger, saboteur, ziener, ruiter, paard: (def) => ruiter(def, true),
-  pavese, langboog, trommelaar, huurling, slinger,
+  pavese, langboog, trommelaar, huurling, slinger, boogruiter, speerwerper, hondenmeester, hond, ijsmaagd, duelist,
 };
 
 export const heeftSoldaat = (vorm) => vorm === 'werker' || Object.prototype.hasOwnProperty.call(SOLDATEN, vorm);
