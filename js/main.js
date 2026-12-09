@@ -407,7 +407,7 @@ async function start() {
     opVerwoest: (werk, van) => naVerwoest(werk, van),
     opKaart: (vakken) => kaartGewijzigd(vakken),
     opEinde: (wat) => naEinde(wat),
-    opTerug: (kosten) => economieS.geefAllesTerug(kosten),
+    opTerug: (kosten, team = 0) => (team === 1 && duel && bond ? bond.economie : economieS).geefAllesTerug(kosten),   // E5: duel: de gast krijgt zijn eigen kosten terug
   });
   naGeveld = (vak, kant) => {
     const gx = (vak % kaart.breedte) + 0.5;
@@ -1166,7 +1166,7 @@ async function start() {
   let ballistaPlek = null;     // het voorbeeld voor de ballista (zelfde vorm als trebuchetPlek)
   const BOUWMELDING_MUUR = 'A ballista goes on a piece of your wall or on a tower. Tap one.';
   const zetBallistaPlek = (x, y) => {
-    const ok = strijd.ballistaPlekOk(y * kaart.breedte + x);
+    const ok = strijd.ballistaPlekOk(y * kaart.breedte + x, mijnTeam);
     ballistaPlek = { x, y, ok, doelen: [], bereik: strijd.ballistaBereik(), min: 0 };
     geluid.speel('ui_click');
     if (!ok) ui.toonMelding('There is already a ballista here. Pick another piece of wall.', { soort: 'leger' });
@@ -1195,8 +1195,8 @@ async function start() {
     }
   }
   const zetTrebuchetPlek = (x, y) => {
-    const ok = strijd.trebuchetPlekOk(y * kaart.breedte + x);
-    trebuchetPlek = { x, y, ok, doelen: ok ? strijd.trebuchetDoelen(x, y) : [], bereik: leger.soorten.trebuchet.bereik - 1, min: leger.soorten.trebuchet.minBereik };
+    const ok = strijd.trebuchetPlekOk(y * kaart.breedte + x, mijnTeam);
+    trebuchetPlek = { x, y, ok, doelen: ok ? strijd.trebuchetDoelen(x, y, mijnTeam) : [], bereik: leger.soorten.trebuchet.bereik - 1, min: leger.soorten.trebuchet.minBereik };
     staat.trebPlek = trebuchetPlek;
     geluid.speel('ui_click');
     if (!ok) ui.toonMelding('A trebuchet needs a free, open spot on the ground.', { soort: 'leger' });
@@ -1220,7 +1220,7 @@ async function start() {
       naLeger();
     } else {
       geluid.speel('ui_denied');
-      ui.toonMelding(uitkomst === -2 ? 'A trebuchet takes two siege engineers. Train another engineer first.' : uitkomst < 0 ? `You can have at most ${strijd.trebuchetStand().max} trebuchets at a time.` : 'A trebuchet needs a free, open spot on the ground.', { soort: 'leger' });
+      ui.toonMelding(uitkomst === -2 ? 'A trebuchet takes two siege engineers. Train another engineer first.' : uitkomst < 0 ? `You can have at most ${strijd.trebuchetStand(mijnTeam).max} trebuchets at a time.` : 'A trebuchet needs a free, open spot on the ground.', { soort: 'leger' });
     }
   }
   ui.opBouw(() => {
@@ -2532,7 +2532,7 @@ async function start() {
           // de anderen vallen de vijand aan.
           const vijandVak = Math.floor(vijand.y) * kaart.breedte + Math.floor(vijand.x);
           const metDrager = leger.gekozen().some((e) => leger.soorten[e.soldaat.sleutel].ladder);
-          if (!(metDrager && (vanRood || strijd.isVanRood(vijandVak)))) return;
+          if (!(metDrager && (vanRood || strijd.isVanTegen(vijandVak, mijnTeam)))) return;
           if (!vanRood) vanRood = { x: Math.floor(vijand.x), y: Math.floor(vijand.y), vak: vijandVak };
         } else {
           staat.gekozen = null;
@@ -2585,7 +2585,7 @@ async function start() {
         // een toren of de poort, dan kiezen ze het dichtstbijzijnde stuk muur.
         const klimmers = groep.filter((e) => leger.soorten[e.soldaat.sleutel].klimMuur && !e.opMuur);
         if (klimmers.length) {
-          const klimVak = strijd.isRodeMuur(vanRood.vak) ? vanRood.vak : strijd.dichtsteRodeMuur(vanRood.vak, 3);
+          const klimVak = strijd.isRodeMuur(vanRood.vak, mijnTeam) ? vanRood.vak : strijd.dichtsteRodeMuur(vanRood.vak, 3, mijnTeam);
           if (klimVak >= 0 && bevelen.voer({ soort: 'klim', wie: bevelen.nrs(klimmers), vak: klimVak })) {
             staat.doel = { x: klimVak % kaart.breedte, y: Math.floor(klimVak / kaart.breedte), duur: 900, tot: performance.now() + 900 };
             ui.toonMelding('Your assassin climbs the red wall.', { soort: 'leger' });
@@ -2595,9 +2595,9 @@ async function start() {
         const draagt = groep.some(isDrager);
         // Tik je op een toren of de poort, dan zoekt de drager zelf het
         // dichtstbijzijnde gewone stuk muur.
-        const muurVak = !draagt ? -1 : strijd.isRodeMuurZonderLadder(vanRood.vak) ? vanRood.vak : strijd.dichtsteRodeMuur(vanRood.vak, 3);
+        const muurVak = !draagt ? -1 : strijd.isRodeMuurZonderLadder(vanRood.vak, mijnTeam) ? vanRood.vak : strijd.dichtsteRodeMuur(vanRood.vak, 3, mijnTeam);
         if (draagt && muurVak >= 0) {
-          if (strijd.muurTeHoog() && !groep.some((e) => isDrager(e) && leger.soorten[e.soldaat.sleutel].vast)) {
+          if (strijd.muurTeHoog(mijnTeam) && !groep.some((e) => isDrager(e) && leger.soorten[e.soldaat.sleutel].vast)) {
             ui.toonMelding('These walls are too high for ladders. Bring a siege tower.', { soort: 'leger' });
             return;
           }
@@ -2611,7 +2611,7 @@ async function start() {
           return;
         }
         if (draagt && !groep.some((e) => !isDrager(e))) {
-          ui.toonMelding(strijd.isVanRood(vanRood.vak) && !strijd.isRodeMuurZonderLadder(vanRood.vak) ? 'Tap a plain piece of wall without a ladder: the tower or ladder fits there.' : 'There is already a ladder there.', { soort: 'leger' });
+          ui.toonMelding(strijd.isVanTegen(vanRood.vak, mijnTeam) && !strijd.isRodeMuurZonderLadder(vanRood.vak, mijnTeam) ? 'Tap a plain piece of wall without a ladder: the tower or ladder fits there.' : 'There is already a ladder there.', { soort: 'leger' });
           return;
         }
         if (leger.heeftTrap(vanRood.x, vanRood.y) && groep.some((e) => !isRam(e) && !isDrager(e))) {

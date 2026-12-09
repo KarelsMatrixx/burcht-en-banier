@@ -1,3 +1,10 @@
+## 0.182.0 stap E5: belegering door de gast in een duel (9 december 2026, branch koninkrijken)
+- Ladder, klimmen (sluipmoordenaar), ram, trebuchet, ballista en bemannen werken nu ook voor de gast (team 1) tegen de muren van de host. Het team komt uit de gekozen soldaten; de knoppen geven mijnTeam mee (isRodeMuur, dichtsteRodeMuur, isRodeMuurZonderLadder, trebuchetPlekOk, ballistaPlekOk, trebuchetDoelen, trebuchetStand).
+- Een mislukte trebuchet of ballista geeft de kosten terug aan de speler die bouwde (opTerug met team).
+- Eerlijkheid: tests/duel_eerlijk185.mjs zet twee gelijke legers gespiegeld neer en draait de plekken om. De winnaar volgt de plek, niet host of gast: geen voordeel in de code.
+- Tests: tests/duel_beleg186.mjs (7/0: ladder, op de muur, ram, trebuchet, beide telefoons gelijk). Regressie 25 tests groen.
+- Nog niet: meldingen per kant (een melding over team 1 verschijnt nu soms als 'red' op beide telefoons), kleur en banier van de gast, matchmaking.
+
 ## 0.182.0 stap E: online duel, 1 tegen 1 met een echte tegenstander (9 december 2026, branch koninkrijken)
 - Menu Online: Create a duel en Join a duel (kamercode van 5 tekens). De gast speelt de plek van rood: eigenaar 2 op team 1, zonder bot (geen rood.js, geen veldheer, geen golven). Beide begin je met een burcht zonder muren.
 - leger.js en economie.js: team per rijk (`team`, standaard 0). strijd.js: `zetTegenspeler(leger)`, `roden()` = bots plus het leger van je tegenspeler, `isBot(e)` scheidt botgedrag van een echte speler op team 1. De koning van team 1 is in een duel de koning uit het leger van de gast; wie zijn koning verliest, verliest.

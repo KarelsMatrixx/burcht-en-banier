@@ -1780,7 +1780,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   // Deze sluipmoordenaars klimmen op de muur van rood op dat vak.
   function klimBevel(lijst, vak) {
-    if (!isMuurVan(vak, VIJAND)) return 0;
+    const T = lijst.length && lijst[0] ? lijst[0].team : SPELER;   // E5: ook de gast in een duel (team 1)
+    if (!isMuurVan(vak, 1 - T)) return 0;
     let aantal = 0;
     for (const e of lijst) {
       const k = krijgVan(e);
@@ -1823,12 +1824,13 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Deze ladderdragers zetten een ladder tegen de muur van rood op dat vak.
   // Geeft terug hoeveel er gaan. uit (mag ontbreken): hier komen de eenheden in die het bevel kregen.
   function zetLadderBevel(lijst, vak, uit = null) {
-    if (!isMuurVan(vak, VIJAND) || wegvinder.isLadder(vak, SPELER)) return 0;
+    const T = lijst.length && lijst[0] ? lijst[0].team : SPELER;   // E5: ook de gast in een duel (team 1)
+    if (!isMuurVan(vak, 1 - T) || wegvinder.isLadder(vak, T)) return 0;
     let aantal = 0;
     for (const e of lijst) {
       const k = krijgVan(e);
       if (!k.def.ladder || e.opMuur || e.klimt) continue;
-      if (R.roodMuurHoog && !k.def.vast) continue;   // te hoog voor een ladder: alleen de belegeringstoren
+      if (R.roodMuurHoog && T === SPELER && !k.def.vast) continue;   // te hoog voor een ladder: alleen de belegeringstoren
       if (plekRond(e, vak, 1) < 0) continue;
       e.soldaat.doel = -1;
       if (e.pad) e.pad.length = Math.min(e.pad.length, e.stap + 1);
@@ -2443,7 +2445,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Een ballista (geschut) staat op een stuk muur of toren van de speler, en schiet op soldaten en belegeringsmachines.
   const geschutVan = (a) => !a.dood && a.krijg && a.krijg.def.geschut;
   const aantalGeschut = (team) => (team === SPELER ? spelers() : roden()).filter(geschutVan).length;
-  const geschutOp = (vak) => spelers().some((a) => geschutVan(a) && vakVan(a) === vak);
+  const geschutOp = (vak) => [...spelers(), ...roden()].some((a) => geschutVan(a) && vakVan(a) === vak);
   const GESCHUT_MAX = () => R.ballistaMax || 4;
   const binnenBereik = (e, k, b) => {
     const was = k.bouw;
@@ -2592,9 +2594,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         if (!l.dood) zetHouding(l, null);
       }
     }
-    if (p.team === SPELER) {
-      opTerug(p.kosten);
-      if (melding) opMelding(`The ${p.soort === 'ballista' ? 'ballista' : 'trebuchet'} could not be built. Your wood and stone are returned.`);
+    if (p.team === SPELER || (tegenLeger && p.team === VIJAND && p.kosten)) {   // E5: in een duel krijgt de gast zijn kosten ook terug
+      opTerug(p.kosten, p.team);
+      if (melding && p.team === SPELER) opMelding(`The ${p.soort === 'ballista' ? 'ballista' : 'trebuchet'} could not be built. Your wood and stone are returned.`);
     }
   }
   function projectenStap() {
@@ -2616,7 +2618,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const l of leden) {
       const kl = krijgVan(l);
       // Op de muur bouwt hij op zijn eigen plek. Op de grond staan de ingenieurs achter de trebuchet: van de vijand af.
-      const vijandVak = team === SPELER ? rood.vak : burcht.vak;
+      const vijandVak = burchten[1 - team].vak;
       const sta = muur ? vak : plekRond(l, vak, 1, false, gebruikt, false, { x: (vijandVak % B) + 0.5, y: Math.floor(vijandVak / B) + 0.5 });
       if (sta < 0) return null;
       gebruikt.push(sta);
@@ -2779,17 +2781,18 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // 0: kan niet op dit vak, -1: maximum bereikt, -2: er zijn geen twee vrije ingenieurs.
   // Door de speler gekozen ingenieurs op een eigen trebuchet zetten (tik op de trebuchet). Max 2 bedieners per trebuchet.
   function bemanTrebuchet(lijst, vak) {
-    const t = spelers().find((a) => staandVan(a) && vakVan(a) === vak);
-    if (!t || t.team !== SPELER || t.dood || (t.krijg && t.krijg.stil)) return -1;
+    const T = lijst.length && lijst[0] ? lijst[0].team : SPELER;   // E5: ook de gast in een duel (team 1)
+    const t = lijstVan(T).find((a) => staandVan(a) && vakVan(a) === vak);
+    if (!t || t.team !== T || t.dood || (t.krijg && t.krijg.stil)) return -1;
     let vrij = 2 - bedienerAantal(t);
     if (vrij <= 0) return -2;
     let n = 0;
     for (const e of lijst) {
       if (vrij <= 0) break;
       const k = e.krijg;
-      if (!k || !k.def || !k.def.bouwt || e.team !== SPELER || e.dood || e.opMuur || e.klimt) continue;
+      if (!k || !k.def || !k.def.bouwt || e.team !== T || e.dood || e.opMuur || e.klimt) continue;
       if (k.ing && k.ing.treb === t) continue;
-      const vijandVak = rood.vak;
+      const vijandVak = burchten[1 - T].vak;
       const sta = plekRond(e, vakVan(t), 1, false, [], false, { x: (vijandVak % B) + 0.5, y: Math.floor(vijandVak / B) + 0.5 });
       if (sta < 0) continue;
       k.ing = { treb: t, vak: vakVan(t), sta, fase: 'loop', muur: false, wachtTot: 0, bemanning: true };
@@ -2802,29 +2805,31 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
 
   function bouwTrebuchet(lijst, vak, kosten = null) {
+    const T = lijst.length && lijst[0] ? lijst[0].team : SPELER;
     const gekozen = lijst.filter(vrijeIngenieur);
-    if (vak < 0 || vak >= N || !vrijVoor(vak, SPELER) || staandOp(vak)) return gekozen.length ? 0 : -2;
-    if (aantalStaand(SPELER) + projecten.filter((p) => p.team === SPELER && !p.klaar && !p.gestopt).length >= STAAND_MAX()) return -1;   // het maximum is bereikt
+    if (vak < 0 || vak >= N || !vrijVoor(vak, T) || staandOp(vak)) return gekozen.length ? 0 : -2;
+    if (aantalStaand(T) + projecten.filter((p) => p.team === T && !p.klaar && !p.gestopt).length >= STAAND_MAX()) return -1;   // het maximum is bereikt
     gekozen.sort((p, q) => verVan(p, vak) - verVan(q, vak));
     const leden = gekozen.slice(0, 2);
     if (leden.length < 2) {
-      const rest = spelers().filter((e) => !leden.includes(e) && vrijeIngenieur(e)).sort((p, q) => verVan(p, vak) - verVan(q, vak));
+      const rest = lijstVan(T).filter((e) => !leden.includes(e) && vrijeIngenieur(e) && (e.eigenaar || 1) === (leden[0] ? leden[0].eigenaar || 1 : 1)).sort((p, q) => verVan(p, vak) - verVan(q, vak));
       leden.push(...rest.slice(0, 2 - leden.length));
     }
     if (leden.length < 2) return -2;
-    return nieuwProject(SPELER, vak, leden, kosten) ? 1 : 0;
+    return nieuwProject(T, vak, leden, kosten) ? 1 : 0;
   }
   // Een ballista bouwt een ingenieur alleen, op een stuk muur of toren van jou. Staat hij daar nog niet, dan loopt hij erheen
   // (hij klimt via een open poort of trap, net als je soldaten). Ook weer: 1 gelukt, 0 kan hier niet, -1 maximum bereikt,
   // -2 geen vrije ingenieur, -3 hij kan er niet komen.
   function bouwBallista(lijst, vak, kosten = null) {
-    if (vak < 0 || vak >= N || !wegvinder.isMuur(vak % B, Math.floor(vak / B), SPELER) || geschutOp(vak)) return 0;
+    const T = lijst.length && lijst[0] ? lijst[0].team : SPELER;
+    if (vak < 0 || vak >= N || !wegvinder.isMuur(vak % B, Math.floor(vak / B), T) || geschutOp(vak)) return 0;
     const vrij = lijst.filter(vrijeIngenieur);
     if (!vrij.length) return -2;
-    if (aantalGeschut(SPELER) + projecten.filter((p) => p.team === SPELER && p.muur && !p.klaar && !p.gestopt).length >= GESCHUT_MAX()) return -1;
+    if (aantalGeschut(T) + projecten.filter((p) => p.team === T && p.muur && !p.klaar && !p.gestopt).length >= GESCHUT_MAX()) return -1;
     vrij.sort((p, q) => (q.opMuur && vakVan(q) === vak) - (p.opMuur && vakVan(p) === vak) || verVan(p, vak) - verVan(q, vak));
     const e = vrij[0];
-    const p = nieuwProject(SPELER, vak, [e], kosten, 'ballista', true);
+    const p = nieuwProject(T, vak, [e], kosten, 'ballista', true);
     if (!p) return 0;
     const er = e.opMuur && vakVan(e) === vak;
     if (!er && !legerVan(e).naarMuur(e, vak)) {
@@ -2851,7 +2856,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         sloop++;
         continue;
       }
-      for (const a of spelers()) {
+      for (const a of lijstVan(t.team)) {
         const ka = a.krijg;
         if (a.dood || !ka || !ka.ing || ka.ing.treb !== t) continue;
         ka.ing = null;
@@ -2863,7 +2868,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     return { n, sloop };
   }
   // Voor de bereikring bij het plaatsen: welke bouwwerken van rood kan een trebuchet op dit vak raken?
-  function trebuchetDoelen(px, py) {
+  function trebuchetDoelen(px, py, team = SPELER) {   // E5: team = wie bouwt (duel: de gast is team 1)
+    const zijn = burchten[1 - team];
     const def = soorten.trebuchet;
     const min = def.minBereik || 0;
     const max = def.bereik - 1;
@@ -2882,12 +2888,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         const ny = py + dy;
         if (nx < 0 || ny < 0 || nx >= B || ny >= H) continue;
         const vak = ny * B + nx;
-        if (kaart.eigenaar[vak] !== ROOD || inBurcht(vak, rood)) continue;
+        if (kaart.eigenaar[vak] !== (team === SPELER ? ROOD : SPELER + 1) || inBurcht(vak, zijn)) continue;
         const soort = kaart.object[vak];
         if (SPERWERK.has(soort) || ANDERWERK.has(soort)) probeer(bouwDoel(vak));
       }
     }
-    if (rood.leven > 0) probeer(rood.doel);
+    if (zijn.leven > 0) probeer(zijn.doel);
     return uit;
   }
   const trebuchetStand = (team = SPELER) => ({ n: aantalStaand(team), max: STAAND_MAX() });
@@ -4532,7 +4538,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     reserve: () => vijanden.filter((e) => e.reserveWacht && !e.dood),
     koningBeschermd: () => koningBeschermd,
     stap, stand, effecten, balken, kaartVeranderd, bloed, vermoord, rook, ruiter, laatOpmarsLos, opmarsDirect, opmarsStand, hinderlaag, duikOp,
-    projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, isVanTegen, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak), ballistaPlekOk: (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), SPELER) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
+    projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, isVanTegen, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak, team = SPELER) => vak >= 0 && vak < N && vrijVoor(vak, team) && !staandOp(vak), ballistaPlekOk: (vak, team = SPELER) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), team) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
     // Voor de tests: hoeveel harder deze soldaat slaat (vaandel van koning of banierdrager).
     sterkteVan: (e) => sterkteVan(e, krijgVan(e)),
     heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t, gaten: undefined, lijn: undefined })), graafBijnaKlaar: (e) => { if (e && e.graaf && e.graaf.fase === 'graaf') e.graaf.deel = e.graaf.vakken.length - 1.05; }, graafVan: (e) => (e && e.graaf ? { fase: e.graaf.fase, deel: e.graaf.deel, vakken: e.graaf.vakken.length } : null), tunnelKeur: (e, begin, eind) => tunnelKeur(e, begin, eind, krijgVan(e).def.ability), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n) => raakBouw(bouwDoel(vak), n),   // beschadig: voor de tests
@@ -4542,11 +4548,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     zetLadderBevel, ladders,
     zetLadderVoor: (vak, team, dx = 1, dy = 0, vast = false) => zetLadder(vak, team, [dx, dy], vast),
     klimBevel,
-    isRodeMuur: (vak) => isMuurVan(vak, VIJAND),
-    muurTeHoog: () => !!R.roodMuurHoog,
-    isRodeMuurZonderLadder: (vak) => isMuurVan(vak, VIJAND) && !wegvinder.isLadder(vak, SPELER),
+    isRodeMuur: (vak, team = SPELER) => isMuurVan(vak, 1 - team),   // E5: team = wie kijkt (duel: de gast is team 1)
+    muurTeHoog: (team = SPELER) => team === SPELER && !!R.roodMuurHoog,
+    isRodeMuurZonderLadder: (vak, team = SPELER) => isMuurVan(vak, 1 - team) && !wegvinder.isLadder(vak, team),
     // Het dichtstbijzijnde stuk gewone muur van rood zonder ladder, binnen r tegels.
-    dichtsteRodeMuur(vak, r = 3) {
+    dichtsteRodeMuur(vak, r = 3, team = SPELER) {
       const x = vak % B;
       const y = Math.floor(vak / B);
       let beste = -1;
@@ -4557,7 +4563,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           const ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= B || ny >= H) continue;
           const v = ny * B + nx;
-          if (!isMuurVan(v, VIJAND) || wegvinder.isLadder(v, SPELER)) continue;
+          if (!isMuurVan(v, 1 - team) || wegvinder.isLadder(v, team)) continue;
           const d = dx * dx + dy * dy;
           if (d < min) { min = d; beste = v; }
         }
