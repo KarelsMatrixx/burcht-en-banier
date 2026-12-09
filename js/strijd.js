@@ -726,6 +726,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const dekkingVan = (doel) => {
     const d = doel.krijg && doel.krijg.def.pijlDekking;
     let f = d > 0 && d < 1 ? d : 1;
+    // Pavise Bearer (Store, 0.182.0): wie vlak bij hem staat, krijgt maar een deel van een pijl. Stapelt niet met een eigen schild.
+    if (doel.paveseTot > stapNr) f = Math.min(f, doel.paveseDeel || 0.5);
     const t = doel.team === VIJAND && doel.krijg && doel.krijg.tak;
     if (schildDeel < 1 && t && (t.mars || t.verzamel >= 0 || t.rem)) f *= schildDeel;
     return f;
@@ -3030,7 +3032,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.graaf) { graafBeurt(e); return; }
     if (e.onderGrond) { k.doelwit = null; return; }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
-    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1);
+    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1) * (e.tromTot > stapNr ? (e.tromKeer || 1) : 1);   // 0.182.0: de Drummer
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
     if (k.def.charge) {
       const afstand = vastHypot(e.x - (k.lx === undefined ? e.x : k.lx), e.y - (k.ly === undefined ? e.y : k.ly));
@@ -3607,6 +3609,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
     // 0.165.0: ook de helden van rood: hun aura werkt voor hun eigen mannen en de bot zet zijn ability in.
     if (R.roodHelden) for (const held of vijanden) if (!held.dood && !held.verslagen && krijgVan(held).def.held) { heldBeurt(held); roodAbility(held); }
+    steunStap();
     if (gilde) {
       for (const e of leger.lijst) {
         if (e.dood) continue;
@@ -3632,6 +3635,29 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           e.gildeHerstel = (e.gildeHerstel || 0) + max * deel * 0.5;
           const erbij = Math.floor(e.gildeHerstel);
           if (erbij > 0) { e.gildeHerstel -= erbij; e.leven = Math.min(max, e.leven + erbij); }
+        }
+      }
+    }
+  }
+  // Store-troepen (0.182.0), elke halve seconde, voor beide kanten. Drummer: eigen soldaten in de buurt lopen sneller
+  // (de sterkste trom telt, ze stapelen niet). Pavise Bearer: eigen soldaten in de buurt krijgen minder van een pijl.
+  // Sellsword: vertrekt na def.huur seconden (de klok begint bij de eerste beurt na het opleiden).
+  function steunStap() {
+    for (const lijst of [leger.lijst, vijanden]) {
+      for (const a of lijst) {
+        if (a.dood) continue;
+        const def = krijgVan(a).def;
+        if (def.huur) {
+          if (!(a.huurTot > 0)) a.huurTot = stapNr + stappen(def.huur);
+          else if (stapNr >= a.huurTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
+        }
+        const t = def.trom, p = def.pavese;
+        if (!t && !p) continue;
+        for (const m of lijst) {
+          if (m.dood || m === a) continue;
+          const d = vastHypot(m.x - a.x, m.y - a.y);
+          if (t && d <= t.bereik && (!(m.tromTot > stapNr) || t.keer >= (m.tromKeer || 1))) { m.tromTot = stapNr + stappen(1); m.tromKeer = t.keer; }
+          if (p && d <= p.bereik && !!m.opMuur === !!a.opMuur) { m.paveseTot = stapNr + stappen(1); m.paveseDeel = p.deel; }
         }
       }
     }

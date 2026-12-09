@@ -87,6 +87,37 @@ export function koop(sleutel, prijs) {
   return true;
 }
 
+// Crowns kopen met diamanten (0.182.0, Karel 9 december). Alleen diamanten naar Crowns, nooit andersom.
+// De koers ligt bewust onder de Treasury (ongeveer 34 Crowns per diamant): omwisselen is nooit voordeliger dan direct Crowns kopen.
+export const KROONKOERS = 25;
+export const WISSEL = [
+  { diamanten: 10, goud: 250 },
+  { diamanten: 40, goud: 1100 },    // +10%
+  { diamanten: 100, goud: 3000 },   // +20%
+];
+// Zoveel diamanten kost een tekort aan Crowns, naar boven afgerond.
+export const aanvulling = (tekort) => (tekort > 0 ? Math.ceil(tekort / KROONKOERS) : 0);
+export function wissel(diamanten, goud) {
+  const v = lees();
+  if (!(diamanten > 0) || !(goud > 0) || v.diamanten < diamanten) return false;
+  v.diamanten -= diamanten;
+  v.goud += goud;
+  schrijf(v);
+  return true;
+}
+// Kopen voor Crowns; is er te weinig, dan gaat de rest van de diamanten (tegen KROONKOERS). Alles of niets.
+export function koopAangevuld(sleutel, goudPrijs) {
+  const v = lees();
+  if (v.bezit.includes(sleutel)) return false;
+  const d = aanvulling(goudPrijs - v.goud);
+  if (v.diamanten < d) return false;
+  v.diamanten -= d;
+  v.goud = v.goud + d * KROONKOERS - goudPrijs;
+  v.bezit.push(sleutel);
+  schrijf(v);
+  return true;
+}
+
 // Voor tests en later de Treasury: munten erbij (of eraf, met een negatief getal).
 export function geef({ goud = 0, diamanten = 0 }) {
   const v = lees();

@@ -1383,10 +1383,212 @@ function ravenmagier(def) {
   return pakket(ravenmagierTeken(def.kleur), { schiet: [['aan', 0], ['los', 0]] });
 }
 
+
+// ================================================================ STORE-TROEPEN (0.182.0)
+// Vijf klassieke soldaten uit de Store (ronde 1): eigen ontwerp, zelfde stijl en schaal als de rest.
+
+// ---------------------------------------------------------------- pavese
+// Een man achter een groot staand schild (pavese) in teamkleur, ketelhoed, kort zwaard.
+function pavese(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const hoog = houding === 'hoog';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 1.6 : LOOP[beeld] * 0.8;
+    const mx = 13;
+    // zwaard achter het schild
+    if (vecht) {
+      if (hoog) { lijn(ctx, mx + 4, 16, mx + 8.5, 7, '#e2e6ec', 1.3); hand(ctx, mx + 4, 16.4, HUID, 1.4); }
+      else { lijn(ctx, mx + 5, 20, mx + 13, 22, '#e2e6ec', 1.3); hand(ctx, mx + 5, 20, HUID, 1.4); }
+    }
+    benen(ctx, mx, wip, pas, { top: 27, b: 3.2, sp: 2.2, been: ['#55504a', '#45403a'], laars: '#2b2620', laarsH: 3 });
+    romp(ctx, mx, wip, 9.6, 17, 10.4, '#7a6a52');
+    blok(ctx, mx - 4.8, 17 + wip, 9.6, 2.2, tint(K, -0.15));
+    ovaal(ctx, mx + 4.6, 18.4 + wip, 2.3, 2.1, tint(STAAL, -0.1));
+    // ketelhoed met brede rand
+    gezichtje(ctx, mx + 0.8, 12.4 + wip, { rx: 2.8, ry: 3.1, baard: '#5a3a22' });
+    ovaal(ctx, mx + 0.3, 9.4 + wip, 3.8, 2.9, STAAL);
+    ovaal(ctx, mx + 0.3, 10.6 + wip, 6, 1.3, tint(STAAL, -0.15));
+    ovaal(ctx, mx + 1.4, 8.4 + wip, 1.2, 0.8, 'rgba(255,255,255,0.5)');
+    // de pavese: hoog, bovenaan afgerond, teamkleur met een witte streep en houten rand
+    const px = mx - 9.5, py = 11 + wip, pb = 9, ph = 22;
+    vlak(ctx, [[px, py + 2], [px + pb / 2, py - 1], [px + pb, py + 2], [px + pb, py + ph], [px, py + ph]], '#6b4a2a');
+    vlak(ctx, [[px + 0.9, py + 2.4], [px + pb / 2, py + 0.1], [px + pb - 0.9, py + 2.4], [px + pb - 0.9, py + ph - 0.9], [px + 0.9, py + ph - 0.9]], K);
+    blok(ctx, px + pb / 2 - 0.9, py + 0.6, 1.8, ph - 1.6, '#efe6c8');
+    blok(ctx, px + 0.9, py + 2.4, 2, ph - 3.3, 'rgba(0,0,0,0.2)');
+    blok(ctx, px + pb - 2.6, py + 2.4, 1.7, ph - 3.3, 'rgba(255,255,255,0.15)');
+    ovaal(ctx, px + pb / 2, py + 9, 1.6, 1.6, '#d8b24a');
+    // stut onderaan (het schild kan staan)
+    lijn(ctx, px + pb, py + ph - 1, px + pb + 2, py + ph + 1.2, HOUT, 0.9);
+    if (!vecht) hand(ctx, px + pb + 0.6, 21 + wip, HUID, 1.4);
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// -------------------------------------------------------------- langboog
+// Lang en mager, groene kap met een veer en teamkleurige band, een boog zo groot als hijzelf.
+function langboog(def) {
+  const K = def.kleur;
+  const GROEN = '#3e5a32';
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const geschoten = houding === 'los';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 1.4 : LOOP[beeld];
+    const mx = 12.5;
+    // koker op de rug, lange veren
+    lichtBlok(ctx, mx - 7, 13 + wip, 2.6, 11, '#5b4228', 0.25);
+    for (const dx of [0.3, 1.3, 2.2]) vlak(ctx, [[mx - 7 + dx, 13 + wip], [mx - 6.2 + dx, 13 + wip], [mx - 6.6 + dx, 9.6 + wip]], '#ecead8');
+    benen(ctx, mx, wip, pas, { top: 26, b: 2.7, sp: 2, been: ['#4c5a3a', '#3c4a2c'], laars: '#2f2418', laarsH: 4 });
+    romp(ctx, mx, wip, 8.2, 16, 10.4, GROEN, '#2e2216');
+    blok(ctx, mx - 4.1, 21.5 + wip, 8.2, 1.6, K);
+    blok(ctx, mx - 4.1, 25.6 + wip, 8.2, 1.4, tint(GROEN, -0.2));
+    gezichtje(ctx, mx + 0.6, 11 + wip, { rx: 2.6, ry: 3.1 });
+    // kap met lange punt naar achteren, band in teamkleur, veer
+    vlak(ctx, [[mx - 4, 12.4 + wip], [mx - 4.2, 7.4 + wip], [mx - 0.6, 4.4 + wip], [mx + 3.2, 5.8 + wip], [mx + 3.8, 9 + wip], [mx + 1.8, 8.8 + wip], [mx - 2.2, 8.8 + wip], [mx - 2.6, 12.4 + wip]], GROEN);
+    vlak(ctx, [[mx - 0.6, 4.4 + wip], [mx - 6.4, 6.4 + wip], [mx - 4.2, 7.4 + wip]], tint(GROEN, -0.2));
+    blok(ctx, mx - 4.2, 7.6 + wip, 8, 1.1, K);
+    lijn(ctx, mx + 2.4, 6.2 + wip, mx + 5.6, 1.6 + wip, '#e8e0c4', 0.9);
+    // de lange boog
+    const boog = (bx, by, trek) => {
+      ctx.strokeStyle = '#8a6438'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bx + 1, by - 15); ctx.quadraticCurveTo(bx + 7.5, by, bx + 1, by + 15); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.strokeStyle = 'rgba(240,235,220,0.85)'; ctx.lineWidth = 0.4;
+      ctx.beginPath(); ctx.moveTo(bx + 1, by - 15); ctx.lineTo(bx - trek, by); ctx.lineTo(bx + 1, by + 15); ctx.stroke();
+    };
+    if (!vecht) {
+      boog(mx + 5.5, 18 + wip, 0);
+      hand(ctx, mx + 6.8, 19 + wip, HUID, 1.4);
+    } else if (!geschoten) {
+      boog(mx + 7.5, 17, 6);
+      lijn(ctx, mx + 1.4, 17, mx + 18, 17, '#d8c9a4', 0.6);
+      vlak(ctx, [[mx + 19.6, 17], [mx + 17.6, 16.1], [mx + 17.6, 17.9]], '#cfd4da');
+      lijn(ctx, mx + 3, 17.2, mx + 8.6, 17, GROEN, 2.1);
+      hand(ctx, mx + 8.9, 17, HUID, 1.4);
+      hand(ctx, mx + 1.4, 17, HUID, 1.3);
+    } else {
+      boog(mx + 7.5, 17, 0);
+      lijn(ctx, mx + 3, 17.2, mx + 8.6, 17, GROEN, 2.1);
+      hand(ctx, mx + 8.9, 17, HUID, 1.4);
+      lijn(ctx, mx + 12, 17, mx + 23, 16.6, 'rgba(235,230,215,0.8)', 0.5);
+      hand(ctx, mx - 1.6, 17.4, HUID, 1.3);
+    }
+  };
+  return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
+}
+
+// ------------------------------------------------------------- trommelaar
+// Jonge man in een tabbaard in teamkleur, met een trom op de heup en twee stokken die op en neer gaan.
+function trommelaar(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const wip = houding === 'lopen' && beeld % 2 ? -1 : 0;
+    const pas = houding === 'lopen' ? LOOP[beeld] : 0;
+    const slag = beeld % 2;   // de stokken wisselen
+    const mx = 12.5;
+    benen(ctx, mx, wip, pas, { top: 27, b: 3, sp: 2.1, been: ['#e8e0cc', '#d4ccb6'], laars: '#2b2218', laarsH: 3 });
+    romp(ctx, mx, wip, 9, 16.5, 11, K);
+    vlak(ctx, [[mx - 4.5, 16.5 + wip], [mx + 4.5, 16.5 + wip], [mx + 0.6, 23 + wip], [mx - 0.6, 23 + wip]], tint(K, 0.18));
+    lijn(ctx, mx - 4, 16.6 + wip, mx + 4.6, 26 + wip, '#efe6c8', 1);   // draagband van de trom
+    gezichtje(ctx, mx + 0.4, 11.6 + wip, { haar: '#8a5a2a' });
+    // baret met veer
+    ovaal(ctx, mx - 0.2, 8.4 + wip, 4.6, 1.9, tint(K, -0.25));
+    ovaal(ctx, mx + 0.8, 7.6 + wip, 3.2, 1.5, tint(K, -0.1));
+    lijn(ctx, mx - 2.5, 7.6 + wip, mx - 6, 4 + wip, '#f2f0e8', 1);
+    // de trom
+    const tx = mx + 4.6, ty = 25 + wip;
+    lichtBlok(ctx, tx - 4.4, ty - 3, 8.8, 6, '#b5452e', 0.25);
+    for (let i = 0; i < 4; i++) lijn(ctx, tx - 4 + i * 2.6, ty - 3, tx - 2.7 + i * 2.6, ty + 3, '#efe6c8', 0.5);
+    ovaal(ctx, tx, ty - 3, 4.4, 1.5, '#efe3c4');
+    ovaal(ctx, tx, ty - 3, 4.4, 1.5, 'rgba(0,0,0,0.08)');
+    blok(ctx, tx - 4.4, ty + 2.4, 8.8, 0.8, '#7a5530');
+    // de stokken
+    const st = (hx, hy, top) => { lijn(ctx, hx, hy, hx + 1.4, top, '#d8c09a', 0.9); ovaal(ctx, hx + 1.4, top, 0.8, 0.8, '#f0e6d0'); hand(ctx, hx, hy, HUID, 1.3); };
+    st(mx + 1, 21 + wip - (slag ? 2 : 0), 20.2 + wip - (slag ? 6 : 0));
+    st(mx + 6.4, 21 + wip - (slag ? 0 : 2), 20.4 + wip - (slag ? 0 : 6));
+  };
+  return pakket(teken, { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
+// --------------------------------------------------------------- huurling
+// Een ruwe huurling: geen harnas, leren wambuis, hoofddoek in teamkleur, baard, kromzwaard.
+function huurling(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const hoog = houding === 'hoog';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 2 : LOOP[beeld];
+    const mx = 13;
+    benen(ctx, mx, wip, pas, { top: 27, b: 3.1, sp: 2.2, been: ['#4a3a2c', '#3a2c20'], laars: '#22180f', laarsH: 3.4 });
+    romp(ctx, mx, wip, 9.6, 17, 10.4, '#6a4c30', '#22160c');
+    for (let i = 0; i < 3; i++) lijn(ctx, mx - 3.6, 18.6 + i * 2.4 + wip, mx + 3.6, 18.6 + i * 2.4 + wip, 'rgba(0,0,0,0.25)', 0.5);
+    lijn(ctx, mx - 4.6, 17.6 + wip, mx + 4.6, 24.4 + wip, '#3a2a1a', 1.2);   // schuine riem
+    ovaal(ctx, mx - 4.6, 18.6 + wip, 2.1, 2, HUID);
+    ovaal(ctx, mx + 4.6, 18.6 + wip, 2.1, 2, tint(HUID, -0.05));
+    gezichtje(ctx, mx + 0.5, 12.2 + wip, { baard: '#2e2016', haar: '#2e2016' });
+    lijn(ctx, mx + 1.6, 10.6 + wip, mx + 2.6, 12.8 + wip, '#a0503e', 0.5);   // litteken
+    // hoofddoek in teamkleur met losse punten
+    vlak(ctx, [[mx - 3.4, 10.6 + wip], [mx - 3, 7.4 + wip], [mx + 0.4, 6.4 + wip], [mx + 3.6, 7.6 + wip], [mx + 3.6, 9.6 + wip]], K);
+    vlak(ctx, [[mx - 3.2, 9 + wip], [mx - 6.6, 10.6 + wip - (beeld % 2)], [mx - 6, 12.2 + wip], [mx - 3.2, 10.4 + wip]], tint(K, -0.2));
+    // kromzwaard
+    const kromzwaard = (x1, y1, x2, y2) => {
+      ctx.strokeStyle = '#dfe3e8'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + 2, (y1 + y2) / 2 - 2, x2, y2); ctx.stroke(); ctx.lineCap = 'butt';
+    };
+    if (!vecht) { kromzwaard(mx + 6, 22 + wip, mx + 8.4, 31 + wip); hand(ctx, mx + 5.8, 21.6 + wip, HUID, 1.5); }
+    else if (hoog) { kromzwaard(mx + 5, 16.6, mx + 10, 6); hand(ctx, mx + 5, 17, HUID, 1.5); }
+    else { kromzwaard(mx + 6, 20.4, mx + 16.4, 24); hand(ctx, mx + 5.6, 20.6, HUID, 1.5); }
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
+// ---------------------------------------------------------------- slinger
+// Een boerenjongen met een slinger: grove kiel, sjerp in teamkleur, buidel met stenen.
+function slinger(def) {
+  const K = def.kleur;
+  const teken = (ctx, houding, beeld) => {
+    const vecht = houding !== 'lopen';
+    const los = houding === 'los';
+    const wip = !vecht && beeld % 2 ? -1 : 0;
+    const pas = vecht ? 1.4 : LOOP[beeld];
+    const mx = 12.5;
+    benen(ctx, mx, wip, pas, { top: 27, b: 2.9, sp: 2.1, been: ['#7a6a52', '#6a5a44'], laars: '#3a2a1a', laarsH: 2.4 });
+    romp(ctx, mx, wip, 8.6, 17, 10.4, '#a89a78', '#4a3a26');
+    lijn(ctx, mx + 4, 17.4 + wip, mx - 4, 25 + wip, K, 1.8);   // sjerp
+    ovaal(ctx, mx - 4.4, 26 + wip, 2, 1.8, '#6b4a2a');   // buidel met stenen
+    ovaal(ctx, mx - 4.6, 24.6 + wip, 0.7, 0.6, '#9a958c');
+    gezichtje(ctx, mx + 0.5, 12 + wip, { haar: '#6a4020' });
+    vlak(ctx, [[mx - 3.4, 11 + wip], [mx - 3, 7.6 + wip], [mx + 0.6, 6.6 + wip], [mx + 3.4, 8 + wip], [mx + 3.2, 9.6 + wip], [mx - 1.6, 9 + wip], [mx - 2.2, 11 + wip]], '#6a4020');
+    if (!vecht) {
+      lijn(ctx, mx + 5.2, 21 + wip, mx + 6, 27 + wip, '#8a6a44', 0.6);
+      ovaal(ctx, mx + 6, 27.4 + wip, 1, 0.8, '#6b4a2a');
+      hand(ctx, mx + 5.2, 21 + wip, HUID, 1.3);
+    } else if (!los) {
+      // de slinger draait boven zijn hoofd
+      ctx.strokeStyle = 'rgba(200,190,160,0.5)'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.ellipse(mx + 5, 5, 6, 2, 0, 0, Math.PI * 2); ctx.stroke();
+      lijn(ctx, mx + 4.2, 13, mx + 5, 5, '#8a6a44', 0.6);
+      lijn(ctx, mx + 5, 5, mx + 10.6, 5.4, '#8a6a44', 0.6);
+      ovaal(ctx, mx + 10.8, 5.4, 1.1, 0.9, '#6b4a2a');
+      lijn(ctx, mx + 2.6, 17.4, mx + 4.2, 13, '#a89a78', 2);
+      hand(ctx, mx + 4.2, 13, HUID, 1.3);
+    } else {
+      lijn(ctx, mx + 3, 18, mx + 10, 16, '#a89a78', 2);
+      hand(ctx, mx + 10.2, 16, HUID, 1.3);
+      lijn(ctx, mx + 10.2, 16, mx + 13, 21, '#8a6a44', 0.6);
+      ovaal(ctx, mx + 18, 14, 1, 1, '#9a958c');
+    }
+  };
+  return pakket(teken, { schiet: [['aan', 0], ['los', 0]] });
+}
+
 // ------------------------------------------------------------------ export
 export const SOLDATEN = {
   ridder, bijlridder, berserker, beul, ravenmagier, boogschutter, kruisboogschutter, sluipmoordenaar, vlammenwever, ladderdrager,
   hellebaardier, vuurboogschutter, zwaardvechter, banierdrager, heler, steenwachter, ingenieur, windzanger, saboteur, ziener, ruiter, paard: (def) => ruiter(def, true),
+  pavese, langboog, trommelaar, huurling, slinger,
 };
 
 export const heeftSoldaat = (vorm) => vorm === 'werker' || Object.prototype.hasOwnProperty.call(SOLDATEN, vorm);

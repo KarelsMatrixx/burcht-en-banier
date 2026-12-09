@@ -1,3 +1,15 @@
+## 0.182.0 (9 december 2026): Store-troepen ronde 1, tab Units en Crowns voor diamanten
+- Vijf nieuwe soldaten voor de kazerne, te koop in de Store (tab Units), zijwaarts en hoogstens 4 per soort in je leger. Ontwerp: knowledge/claude/store-troepen-voorstel.md (akkoord Karel 9 december).
+  - Pavise Bearer (2.000 Crowns): eigen soldaten binnen 2 tegels krijgen de helft van een pijl. Stapelt niet met een eigen schild.
+  - Longbowman (2.000 Crowns): bereik 9, trager schot.
+  - Drummer (2.500 Crowns): vecht niet, eigen soldaten binnen 4 tegels lopen 25% sneller. Twee trommen stapelen niet.
+  - Sellsword (2.500 Crowns): kost alleen goud (18), geen boer, veel schade, weinig leven, vertrekt na 3 minuten.
+  - Slinger (1.500 Crowns): betaalt met steen (4 goud, 4 steen), bereik 5, dubbele schade aan poorten en houten gebouwen.
+- Gekocht = open in elk level en elke modus. Rood gebruikt ze (nog) niet. De Inventory in het profiel toont ze als "In the Store" tot je ze hebt.
+- Store-kaarten in Units draaien om bij een tik (animatie): voorkant figuur en uitleg, achterkant twee houdingen uit het spel en de stats.
+- Crowns voor diamanten: 1 diamant = 25 Crowns. Pakketten in de Treasury (10 = 250, 40 = 1.100, 100 = 3.000). Heb je te weinig Crowns voor iets, dan vraagt de knop of de rest van je diamanten mag. Nooit andersom.
+- Alle prijzen, getallen en Engelse teksten zijn voorstellen van Claude, na te lezen.
+- Test: troepen182 (15).
 ## 0.181.0 (9 december 2026): beloningen buiten de campagne pas na winst
 - In Standard, Endless en Battle kun je een eenheid of gebouw uit een levelbeloning pas gebruiken als je dat level in de campagne hebt gewonnen. Voorheen was buiten de campagne alles open, behalve het gilde, de vier wonderen van Otger en Wessel Young. Daardoor waren de Beul, de Ravenmagiër en Aleid (level 10) al te koop zonder level 10 te winnen.
 - Dit geldt nu voor elke beloning: de helden van level 8 en 10, de stal en ruiters, de haven, kruisboog, ram enzovoort. Wat in geen beloning staat (ridder, boogschutter, kazerne) heb je altijd. Zelfde regel als de Inventory in het profiel.

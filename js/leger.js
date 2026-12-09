@@ -157,7 +157,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   // --- Opleiden ---------------------------------------------------------------------
   // Een held (0.125.0) neemt geen plek in het leger in en kost geen boer.
   const plekkenVan = (def) => (def.held || def.metgezel ? 0 : def.legerPlekken || 1);   // 0.159.0: de leeuw van Amara neemt geen plek in
-  const boerenVan = (def) => (def.held ? 0 : def.boeren || 1);
+  const boerenVan = (def) => (def.held ? 0 : def.boeren === 0 ? 0 : def.boeren || 1);   // 0.182.0: de Sellsword kost geen boer (boeren: 0)
   // De eerste levende gekochte held van de speler, of null. Gasthelden (level 10) tellen hier niet mee.
   const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast) || null;
   const helden = () => soldaten.filter((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast);
@@ -221,6 +221,8 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
       const levend = soldaten.filter((e) => e.soldaat.sleutel === sleutel).length;
       if (levend >= def.perStal * Math.min(stallen, boeren)) return `every stable place is taken (${def.perStal} horses per stable): build another stable`;
     }
+    // Store-troepen (0.182.0): hoogstens maxPerLeger van deze soort tegelijk.
+    if (def.maxPerLeger && aantalVan(sleutel) >= def.maxPerLeger) return `you can have at most ${def.maxPerLeger} ${def.meervoud || def.naam} at once`;
     const grens = legerMax();
     if (!def.held && plekken() + plekkenVan(def) > grens) {
       // Staat de grens lager dan die van het level, dan helpt een kazerne erbij.

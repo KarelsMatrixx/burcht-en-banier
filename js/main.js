@@ -2045,7 +2045,7 @@ async function start() {
     };
     profielScherm.koppel({
       inventaris: () => [
-        { kop: 'Soldiers', items: soldaten.filter(([, d]) => KAZERNES.has(d.kazerne)).map(([sl, d]) => ({ naam: d.naam, figuur: figuurSoort(d), heeft: verdiend(sl), waarom: waarom(sl) })) },
+        { kop: 'Soldiers', items: soldaten.filter(([, d]) => KAZERNES.has(d.kazerne)).map(([sl, d]) => ({ naam: d.naam, figuur: figuurSoort(d), heeft: d.winkel ? inKist(d.winkel) : verdiend(sl), waarom: d.winkel ? 'In the Store' : waarom(sl) })) },   // 0.182.0: Store-troepen
         { kop: 'Heroes', items: soldaten.filter(([, d]) => d.held).map(([sl, d]) => ({ naam: d.naam, portret: `beelden/portretten/${d.portret || sl}.jpg`,
           heeft: d.winkel ? inKist(d.winkel) : verdiend(sl), waarom: d.winkel ? 'In the Store' : waarom(sl) })) },
         { kop: 'Castle', items: werken.filter(([, w]) => w.groep === 'kasteel').map(werkItem) },
