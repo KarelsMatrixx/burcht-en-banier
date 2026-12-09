@@ -25,7 +25,6 @@ import { metLidwoord } from './taal.js';
 // 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
 const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
-const TEAM = 0;   // de speler
 
 export async function laadEconomie() {
   const antwoord = await fetch('data/economie.json');
@@ -46,7 +45,7 @@ export async function laadEconomie() {
 // opKaart(vakken): de kaart is veranderd (er is een boom om).
 // opVoorraad(): de voorraad is veranderd. opVerandering(): tijd om te bewaren.
 // opMelding(tekst): iets dat de speler moet weten.
-export function maakEconomie({ eigenaar = 1, startNr = 0, regels, kaart, wegvinder, eenheden, opKaart, opVoorraad, opVerandering, opMelding, opGeveld = () => {} }) {
+export function maakEconomie({ eigenaar = 1, team: TEAM = 0, startNr = 0, regels, kaart, wegvinder, eenheden, opKaart, opVoorraad, opVerandering, opMelding, opGeveld = () => {} }) {
   const B = kaart.breedte;
   const H = kaart.hoogte;
   const stappenPerSeconde = CONFIG.spel.stappenPerSeconde;

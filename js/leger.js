@@ -17,11 +17,10 @@ import { HOOG } from './wegvinden.js';
 // 0.171.0: afstand met sqrt in plaats van Math.hypot: sqrt is in elke browser exact gelijk, hypot niet (lockstep online).
 const vastHypot = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
-const TEAM = 0;   // de speler
 
 // opVerandering(): tijd om te bewaren. opLeger(): het leger of de keuze is
 // veranderd, de knoppen in beeld moeten mee.
-export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvinder, eenheden, economie, opVerandering, opLeger }) {
+export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, team: TEAM = 0, regels, kaart, wegvinder, eenheden, economie, opVerandering, opLeger }) {
   const B = kaart.breedte;
   const H = kaart.hoogte;
   const N = B * H;
@@ -594,7 +593,7 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvin
     for (let k = erf.length - 1; k >= 0; k--) {
       const p = erf[k];
       const vak = Math.floor(p.y) * B + Math.floor(p.x);
-      if (k >= doel || !keepers.some((e) => Math.abs(e.werk.plaats % B - Math.floor(p.x)) <= 4 && Math.abs(Math.floor(e.werk.plaats / B) - Math.floor(p.y)) <= 4) || !wegvinder.isVrij(vak % B, Math.floor(vak / B), 0)) {
+      if (k >= doel || !keepers.some((e) => Math.abs(e.werk.plaats % B - Math.floor(p.x)) <= 4 && Math.abs(Math.floor(e.werk.plaats / B) - Math.floor(p.y)) <= 4) || !wegvinder.isVrij(vak % B, Math.floor(vak / B), TEAM)) {
         eenheden.verwijder(p);
         erf.splice(k, 1);
       }
@@ -610,10 +609,10 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, regels, kaart, wegvin
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
           const x = sx + dx;
           const y = sy + dy;
-          if (x < 0 || y < 0 || x >= B || y >= H || !wegvinder.isVrij(x, y, 0)) continue;
+          if (x < 0 || y < 0 || x >= B || y >= H || !wegvinder.isVrij(x, y, TEAM)) continue;
           if (erf.some((p) => Math.floor(p.x) === x && Math.floor(p.y) === y)) continue;
           if (eenheden.lijst.some((o) => o !== null && o.zelf && !o.paard && Math.floor(o.x) === x && Math.floor(o.y) === y)) continue;
-          const p = eenheden.maakWerker(y * B + x, 0, SOORT.PAARD, 0);
+          const p = eenheden.maakWerker(y * B + x, TEAM, SOORT.PAARD, 0);
           p.paard = true;
           p.kijkt = (x + y) % 2 ? 1 : -1;
           erf.push(p);
