@@ -841,7 +841,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         if (nu - f.van >= f.duur) continue;
         effecten[over++] = f;
         // Helden (0.133.0): wat op de grond ligt, onder de eenheden: de gouden ring, Rutgers rode gloed, de strik van Brandt
-        // Hugo (0.159.0, groter in 0.177.0): een tunnelgat zo groot als een tegel, met een hoop aarde en een houten stut.
+        // Hugo (0.159.0, groter in 0.178.0): een tunnelgat zo groot als een tegel, met een hoop aarde en een houten stut.
         if (f.soort === 'tunnel') {
           const t = Math.min(1, (nu - f.van) / f.duur);
           const wx0 = (f.x - f.y) * HALVE_BREEDTE;
@@ -873,7 +873,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.globalAlpha = 1;
           continue;
         }
-        // Een open tunnel: een stippellijn van omgewoelde aarde van gat tot gat (0.177.0).
+        // Een open tunnel: een stippellijn van omgewoelde aarde van gat tot gat (0.178.0).
         // Hugo die graaft: wat hij al gegraven heeft donker, wat nog komt als dunne gouden stippen.
         if (f.soort === 'tunnellijn' || f.soort === 'graaf') {
           const t = Math.min(1, (nu - f.van) / f.duur);
@@ -1867,7 +1867,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.fillRect(px - gr / 2, py - gr / 2, gr, gr);
         }
       }
-      // Hugo graaft (0.177.0): een gouden pijl wijst naar waar hij onder de grond zit, met een balkje voor hoe ver hij is.
+      // Hugo graaft (0.178.0): een gouden pijl wijst naar waar hij onder de grond zit, met een balkje voor hoe ver hij is.
       for (let i = 0; i < effecten.length; i++) {
         const f = effecten[i];
         if (f.soort !== 'graaf' || nu - f.van >= f.duur || !f.e || f.e.dood) continue;

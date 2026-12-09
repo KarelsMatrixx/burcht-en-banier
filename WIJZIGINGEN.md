@@ -2076,10 +2076,18 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Ligging, breedte en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
 - Test: tests/rivier176.mjs (8).
 
-## 0.177.0 (9 december 2026): Hugo graaft onder de grond, soldaten gaan door het gat
+## 0.177.0 (9 december 2026): grotere rivier met takken, tot in de gracht van Otger
+- kaarten.json rouwburcht `rivier.takken`: een hoofdstroom van 5 tegels breed van de zuidrand langs je burcht naar het noordoosten, die uitmondt in de gracht rond Otgers burcht; drie zijtakken van 3 breed: west (naar de westrand), noord (naar de noordrand) en oost (naar de oostrand).
+- Acht houten bruggen: vijf over de hoofdstroom (twee bij je burcht, twee onderweg, een vlak voor de gracht) en een over elke zijtak.
+- kaart.js 5a4: meerdere takken; eerst al het water, dan de bruggen. De oude vorm (een rivier zonder takken) werkt nog.
+- Ligging, breedtes en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
+- Test: tests/rivier177.mjs (8), vervangt rivier176.
+
+## 0.178.0 (9 december 2026): Hugo graaft onder de grond, soldaten gaan door het gat
 - Hugo loopt na de twee tikken eerst naar het begin, gaat het gat in en graaft onder de grond naar het eind: 2 seconden per vakje (`ability.graaf` in economie.json). Een gouden pijl met een balkje boven hem laat zien waar hij zit en hoe ver hij is; achter hem een stippellijn van aarde, voor hem dunne gouden stippen. Onder de grond is hij niet te zien en niet te raken. Komt hij boven bij het eind, dan staat er "Through!" en is de tunnel 1:30 open. Een ander bevel tijdens het lopen naar het begin: dan graaft hij niet en is de ability meteen weer klaar.
 - Het tunnelgat is zo groot als een tegel: omgewoelde aarde, een hoop aarde en een houten stut. Over een open tunnel loopt een stippellijn van aarde van gat tot gat.
 - wegvinden.js: een tunnel is een derde laag (knoop 2N + vak). Je gaat alleen bij een gat naar beneden en komt alleen bij een gat boven; onder de grond loop je langs de tunnellijn. De vakken boven de tunnel blijven zoals ze waren: niemand loopt meer over of door een muur. eenheden.js zet `onderGrond` aan zolang de volgende knoop onder de grond ligt; een nieuw bevel onder de grond gaat via de tunnel naar het dichtstbijzijnde gat. Wie onder de grond is, vecht niet.
 - Gaat de tunnel dicht, dan komt wie erin zit boven bij het dichtstbijzijnde gat.
 - Na te lezen: de Engelse teksten ("Hugo goes down and digs, 2 seconds per tile. Follow the golden arrow.", "Through!", "Hugo cannot reach that spot", uitleg en tip van Hugo). Online (Battle) is de tunnel nog steeds niet gesynchroniseerd.
-- Tests: tests/tunnel177.mjs (18, vervangt tunnel175), winkelhelden159 (Hugo-deel aangepast, 23).
+- sw.js: de merge-tekens (<<<<<<< en >>>>>>>) rond VERSIE stonden sinds 0.176.0 in de code; de service worker liep daardoor vast. Opgeruimd.
+- Tests: tests/tunnel178.mjs (18, vervangt tunnel175), winkelhelden159 (Hugo-deel aangepast, 23).

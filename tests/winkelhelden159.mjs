@@ -133,7 +133,7 @@ check('drie tellen geen klap', lys.tijdensStil === lys.vl0, JSON.stringify(lys))
 check('daarna de Backstab (driedubbel)', lys.vl0 - lys.naStil >= lys.schade * 3 - 2, JSON.stringify(lys));
 await p.screenshot({ path: `${UIT}/159-lysbet.png` });
 
-// --- Hugo (0.175.0, 0.177.0): tunnel van begin naar eind, hoogstens 15 vakjes, onder een rode muur door; eerst graven ---
+// --- Hugo (0.175.0, 0.178.0): tunnel van begin naar eind, hoogstens 15 vakjes, onder een rode muur door; eerst graven ---
 const hugo = await p.evaluate(async (vak) => {
   const { leger, strijd, economie, kaart, wegvinder } = window.spel;
   for (const m of leger.lijst) if (leger.soorten[m.soldaat.sleutel].held) m.dood = true;

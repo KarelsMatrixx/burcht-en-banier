@@ -140,7 +140,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
       e.vorigeX = e.x;
       e.vorigeY = e.y;
       e.loopt = false;
-      if (e.pad && e.graaf && e.graaf.fase === 'graaf') e.pad = null;   // Hugo graaft onder de grond: strijd.js zet hem verder (0.177.0)
+      if (e.pad && e.graaf && e.graaf.fase === 'graaf') e.pad = null;   // Hugo graaft onder de grond: strijd.js zet hem verder (0.178.0)
       if (!e.pad) {
         if (e.klimt) land(e);   // zijn route viel weg terwijl hij op de trap was
         continue;
@@ -149,7 +149,7 @@ export function maakEenheden(kaart, wegvinder, muurHoogte, hoogteOp = () => muur
       let rest = e.snelheid * dt * (e.loopKeer || 1);   // 0.156.0: trager door Morwen, sneller door Dirk
       while (rest > 0 && e.stap < e.pad.length) {
         let vak = e.pad[e.stap];
-        // Hugo's tunnel (0.177.0): knoop 2N + vak is onder de grond. Wie erheen loopt, is in het gat verdwenen.
+        // Hugo's tunnel (0.178.0): knoop 2N + vak is onder de grond. Wie erheen loopt, is in het gat verdwenen.
         const onder = vak >= N * 2;
         // Zat hij onder de grond en wil de nieuwe route over de grond, dan komt hij er alleen bij een gat uit:
         // anders zoekt hij de weg door de tunnel (een bevel van de speler terwijl hij erin zit).

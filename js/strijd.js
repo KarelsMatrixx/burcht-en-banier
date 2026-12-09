@@ -3026,7 +3026,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (k.doelwit) kijkNaar(e, k.doelwit.x, k.doelwit.y);
       return;
     }
-    // Hugo graaft (0.177.0): hij vecht niet en luistert alleen naar zijn tunnel. Wie onder de grond loopt, vecht niet.
+    // Hugo graaft (0.178.0): hij vecht niet en luistert alleen naar zijn tunnel. Wie onder de grond loopt, vecht niet.
     if (e.graaf) { graafBeurt(e); return; }
     if (e.onderGrond) { k.doelwit = null; return; }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
@@ -3688,7 +3688,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     e.heldKlaar = stapNr + stappen(a.wacht || 120);   // de wachttijd telt vanaf het einde van de vermomming
     geluid.speel('unit_ready_shout', { x: e.x, y: e.y });
   }
-  // Hugo (0.175.0, 0.177.0): de speler tikt een begin- en een eindpunt aan, hoogstens 15 vakjes uit elkaar.
+  // Hugo (0.175.0, 0.178.0): de speler tikt een begin- en een eindpunt aan, hoogstens 15 vakjes uit elkaar.
   // Hugo loopt naar het begin, gaat het gat in en graaft onder de grond naar het eind: 2 seconden per vakje
   // (a.graaf). Een gouden pijl laat zien waar hij is. Komt hij boven, dan is de tunnel anderhalve minuut open,
   // alleen voor Hugo's team. Wie erdoor gaat, gaat bij het ene gat naar beneden en komt bij het andere boven;

@@ -46,7 +46,7 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   }
 
   const vakVan = (e) => Math.floor(e.y) * B + Math.floor(e.x);
-  const knoopVan = (e) => vakVan(e) + (e.onderGrond ? 2 * N : e.opMuur ? N : 0);   // onder de grond: in Hugo's tunnel (0.177.0)
+  const knoopVan = (e) => vakVan(e) + (e.onderGrond ? 2 * N : e.opMuur ? N : 0);   // onder de grond: in Hugo's tunnel (0.178.0)
   const isVrij = (vak) => vak >= 0 && vak < N && wegvinder.isVrij(vak % B, Math.floor(vak / B), TEAM);
   const isMuur = (vak) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), TEAM);
   // Kan een soldaat op deze knoop staan?

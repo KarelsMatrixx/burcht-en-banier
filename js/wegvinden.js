@@ -45,7 +45,7 @@ export function maakWegvinder(kaart) {
   // Daar kan dat team de muur op en aan beide kanten weer af, en over het
   // stuk muur van de ander dat eraan vastzit lopen.
   const ladderVan = [new Uint8Array(N), new Uint8Array(N)];
-  // Tunnels (0.177.0, held Hugo): een derde laag, onder de grond. Knoop 2N + vak is dat vak onder de grond.
+  // Tunnels (0.178.0, held Hugo): een derde laag, onder de grond. Knoop 2N + vak is dat vak onder de grond.
   // Je komt er alleen in en uit bij een gat (begin of eind van een tunnel) en loopt onder de grond
   // alleen langs de tunnellijn. Wie boven over dezelfde vakken loopt, merkt er niets van.
   const N2 = N * 2;
@@ -211,7 +211,7 @@ export function maakWegvinder(kaart) {
     const stapel = new Int32Array(N);
     let nummer = 0;
     let grootste = 0;
-    // Een tunnel (0.177.0) verbindt zijn gaten: wat aan de ene kant ligt, hoort bij hetzelfde stuk als de andere kant.
+    // Een tunnel (0.178.0) verbindt zijn gaten: wat aan de ene kant ligt, hoort bij hetzelfde stuk als de andere kant.
     const links = !hoog && basis !== BREEK && gatLink[team].size ? gatLink[team] : null;
     for (let begin = 0; begin < N; begin++) {
       if (!vrij[begin] || gebied[begin]) continue;
@@ -246,7 +246,7 @@ export function maakWegvinder(kaart) {
 
   // Geeft de route als lijst vakken (zonder het startvak, met het doel),
   // of null als er geen route bestaat.
-  // onder: hij staat nu onder de grond, in een tunnel (0.177.0). Een knoop 2N + vak in de route is onder de grond.
+  // onder: hij staat nu onder de grond, in een tunnel (0.178.0). Een knoop 2N + vak in de route is onder de grond.
   function zoekPad(sx, sy, dx, dy, team = 0, onder = false) {
     kiesTeam(team);
     const tt = team === 0 || team === 1 ? team : -1;
@@ -365,7 +365,7 @@ export function maakWegvinder(kaart) {
       if (klaar[knoop] === zoektocht) continue;
       klaar[knoop] = zoektocht;
       const totHier = kosten[knoop];
-      // Onder de grond (0.177.0): alleen langs de tunnel, en bij een gat weer naar boven.
+      // Onder de grond (0.178.0): alleen langs de tunnel, en bij een gat weer naar boven.
       if (knoop >= N2) {
         const v = knoop - N2;
         const extra = [];

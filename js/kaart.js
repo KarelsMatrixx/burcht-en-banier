@@ -984,49 +984,64 @@ export function maakKaart(recept) {
   //      Op een brug bouw je niet (kaart.brug, js/bouwen.js). Rood krijgt geen rivier.
   const brug = r.rivier ? new Uint8Array(aantal) : null;
   if (r.rivier) {
+    // rivier.takken (0.177.0): meerdere stromen, elk met eigen punten, breedte en bruggen.
+    // Zonder takken is de rivier zelf de enige tak.
     const rv = r.rivier;
-    const half = (rv.breedte || 3) / 2;
-    const brugHalf = ((rv.brugBreed || 3) - 1) / 2 + 0.5;
-    const pt = rv.punten.map(([dx, dy]) => ({ x: eigen.x + dx + 0.5, y: eigen.y + dy + 0.5 }));
-    // Afstand tot de middellijn en de plek langs de rivier (s, in tegels vanaf het begin).
-    const meet = (x, y) => {
-      let beste = { d: Infinity, s: 0 };
-      let totNu = 0;
-      for (let k = 0; k < pt.length - 1; k++) {
-        const a = pt[k];
-        const b = pt[k + 1];
-        const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-        const t = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (L * L)));
-        const d = Math.hypot(x - (a.x + (b.x - a.x) * t), y - (a.y + (b.y - a.y) * t));
-        if (d < beste.d) beste = { d, s: totNu + t * L, langsX: Math.abs(b.x - a.x) > Math.abs(b.y - a.y) };
-        totNu += L;
-      }
-      return beste;
-    };
-    const brugS = (rv.bruggen || []).map(([dx, dy]) => meet(eigen.x + dx + 0.5, eigen.y + dy + 0.5).s);
-    const opBrug = (s) => brugS.some((b) => Math.abs(s - b) <= brugHalf);
-    const naBrug = (s) => brugS.some((b) => Math.abs(s - b) <= brugHalf + 1.5);
-    for (let y = 0; y < hoogte; y++) {
-      for (let x = 0; x < breedte; x++) {
-        const i = y * breedte + x;
-        if (eigenaar[i] || lift[i]) continue;
-        const { d, s, langsX } = meet(x + 0.5, y + 0.5);
-        if (d > half + 4) continue;
-        const rafel = (fijn(x, y) - 0.5) * 0.6;
-        if (opBrug(s) && d <= half + 0.6) {
-          grond[i] = GROND.AARDE;
-          object[i] = OBJECT.GEEN;
-          lift[i] = rv.brugHoogte || 5;
-          brug[i] = langsX ? 2 : 1;   // 1: je steekt over langs x, 2: langs y
-        } else if (d <= half + rafel) {
-          grond[i] = GROND.WATER;
-          object[i] = OBJECT.GEEN;
-        } else if (naBrug(s) && d <= half + 3) {
-          // Bij de bruggen: geen bomen of rotsen, zodat de weg vrij is.
-          if (object[i] === OBJECT.BOOM || object[i] === OBJECT.STEEN) object[i] = OBJECT.GEEN;
-          if (grond[i] === GROND.WATER) grond[i] = GROND.GRAS;
-        } else if (d <= half + 1.4 && grond[i] !== GROND.WATER && object[i] === OBJECT.GEEN && fijn(x, y) > 0.55) {
-          grond[i] = GROND.ZAND;   // hier en daar een zandige oever
+    const takken = (rv.takken || [rv]).map((t) => {
+      const half = (t.breedte || rv.breedte || 3) / 2;
+      const brugHalf = ((t.brugBreed || rv.brugBreed || 3) - 1) / 2 + 0.5;
+      const pt = t.punten.map(([dx, dy]) => ({ x: eigen.x + dx + 0.5, y: eigen.y + dy + 0.5 }));
+      // Afstand tot de middellijn en de plek langs de tak (s, in tegels vanaf het begin).
+      const meet = (x, y) => {
+        let beste = { d: Infinity, s: 0, langsX: false };
+        let totNu = 0;
+        for (let k = 0; k < pt.length - 1; k++) {
+          const a = pt[k];
+          const b = pt[k + 1];
+          const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const t = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (L * L)));
+          const d = Math.hypot(x - (a.x + (b.x - a.x) * t), y - (a.y + (b.y - a.y) * t));
+          if (d < beste.d) beste = { d, s: totNu + t * L, langsX: Math.abs(b.x - a.x) > Math.abs(b.y - a.y) };
+          totNu += L;
+        }
+        return beste;
+      };
+      const brugS = (t.bruggen || []).map(([dx, dy]) => meet(eigen.x + dx + 0.5, eigen.y + dy + 0.5).s);
+      return { half, brugHalf, meet, brugS, hoog: t.brugHoogte || rv.brugHoogte || 5 };
+    });
+    const rivierWater = new Uint8Array(aantal);
+    // Eerst het water van alle takken, dan de bruggen, zodat geen tak een brug van een andere wegspoelt.
+    for (const fase of ['water', 'brug']) {
+      for (const tak of takken) {
+        const { half, brugHalf, meet, brugS } = tak;
+        for (let y = 0; y < hoogte; y++) {
+          for (let x = 0; x < breedte; x++) {
+            const i = y * breedte + x;
+            if (eigenaar[i] || (lift[i] && !brug[i])) continue;
+            const { d, s, langsX } = meet(x + 0.5, y + 0.5);
+            if (d > half + 4) continue;
+            const opBrug = brugS.some((b) => Math.abs(s - b) <= brugHalf);
+            const naBrug = brugS.some((b) => Math.abs(s - b) <= brugHalf + 1.5);
+            if (fase === 'water') {
+              const rafel = (fijn(x, y) - 0.5) * 0.6;
+              if (d <= half + rafel) {
+                grond[i] = GROND.WATER;
+                object[i] = OBJECT.GEEN;
+                rivierWater[i] = 1;
+              } else if (d <= half + 1.4 && !rivierWater[i] && grond[i] !== GROND.WATER && object[i] === OBJECT.GEEN && fijn(x, y) > 0.55) {
+                grond[i] = GROND.ZAND;   // hier en daar een zandige oever
+              }
+            } else if (opBrug && d <= half + 0.6) {
+              grond[i] = GROND.AARDE;
+              object[i] = OBJECT.GEEN;
+              lift[i] = tak.hoog;
+              brug[i] = langsX ? 2 : 1;   // 1: je steekt over langs x, 2: langs y
+            } else if (naBrug && d <= half + 3 && !brug[i]) {
+              // Bij de bruggen: geen bomen of rotsen, zodat de weg vrij is.
+              if (object[i] === OBJECT.BOOM || object[i] === OBJECT.STEEN) object[i] = OBJECT.GEEN;
+              if (grond[i] === GROND.WATER && !rivierWater[i]) grond[i] = GROND.GRAS;
+            }
+          }
         }
       }
     }
