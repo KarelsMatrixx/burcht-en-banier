@@ -62,6 +62,7 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
       if (y < voorY || Math.abs(x - thuis.x) > 24) return 'this is too far from your keep (break the next wall to build further)';
     } else if (bouwStraal > 0 && Math.max(Math.abs(x - thuis.x), Math.abs(y - thuis.y)) > bouwStraal) return 'this is too far from your keep';
     if (kaart.grond[i] === GROND.WATER) return 'this is water';
+    if (kaart.brug && kaart.brug[i]) return 'you cannot build on a bridge';
     const staat = kaart.object[i];
 
     if (werk && werk.inMuur) {

@@ -1367,6 +1367,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       const onderL = y + 1 < kaart.hoogte ? kaart.lift[i + B] : 0;   // buur linksvoor
       const onderR = x + 1 < B ? kaart.lift[i + 1] : 0;              // buur rechtsvoor
       const brug = kaart.grond[i] === GROND.AARDE && L <= 8;
+      const hout = !!(kaart.brug && kaart.brug[i]);   // houten brug over de rivier (level 10)
       const trapHier = !!(kaart.trap && kaart.trap[i]);
       const toe = tegelToeval(x, y, 11);
       const HB = HALVE_BREEDTE;
@@ -1383,8 +1384,17 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         ctx.lineTo(wx + bx, wy + by - Lb);
         ctx.lineTo(wx + ax, wy + ay - Lb);
         ctx.closePath();
-        ctx.fillStyle = brug ? pat.brugWand : pat.rots;
+        ctx.fillStyle = hout ? '#5a3f26' : brug ? pat.brugWand : pat.rots;
         ctx.fill();
+        if (hout) {
+          // Houten palen onder de brug.
+          ctx.fillStyle = '#3a2716';
+          for (const f of [0.2, 0.8]) {
+            const px = wx + ax + (bx - ax) * f;
+            const py = wy + ay + (by - ay) * f;
+            ctx.fillRect(px - 1, py - L, 2, L);
+          }
+        }
         if (trapHier) {
           // Een trap: treden van licht steen, elk een stukje lager.
           const n = Math.max(2, Math.round((L - Lb) / 5));
@@ -1448,16 +1458,44 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       ctx.lineTo(wx, wy + 2 * HH - L);
       ctx.lineTo(wx - HB, wy + HH - L);
       ctx.closePath();
-      ctx.fillStyle = brug ? pat.keien : g === GROND.AARDE ? pat.pad : pat.sneeuw;
+      ctx.fillStyle = hout ? '#8a6238' : brug ? pat.keien : g === GROND.AARDE ? pat.pad : pat.sneeuw;
       // Het patroon schuift mee met de hoogte, zodat de stenen op het vlak blijven liggen.
       ctx.save();
       ctx.translate(0, -L);
       ctx.fill();
       ctx.restore();
+      if (hout) {
+        // Planken dwars over de brug: de richting volgt de brug (buren die ook brug zijn).
+        const langsX = kaart.brug[i] === 1;   // je steekt over langs x: planken langs y
+        ctx.strokeStyle = 'rgba(52, 34, 18, 0.75)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let k = 1; k < 4; k++) {
+          const f = k / 4;
+          if (langsX) {
+            ctx.moveTo(wx + HB * f, wy + HH * f - L);
+            ctx.lineTo(wx - HB + HB * f, wy + HH + HH * f - L);
+          } else {
+            ctx.moveTo(wx - HB * f, wy + HH * f - L);
+            ctx.lineTo(wx + HB - HB * f, wy + HH + HH * f - L);
+          }
+        }
+        ctx.stroke();
+      }
       // Een brug: lage borstwering aan de kant waar geen brug of land meer is.
       if (brug) {
         const naast = (nx, ny) => nx >= 0 && ny >= 0 && nx < B && ny < kaart.hoogte && (kaart.lift[ny * B + nx] > 0 || kaart.grond[ny * B + nx] !== GROND.WATER);
         const rand = (px, py, qx, qy) => {
+          if (hout) {
+            // Een houten leuning met palen.
+            ctx.strokeStyle = '#4a321c';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(px, py - L - 6); ctx.lineTo(qx, qy - L - 6);
+            for (const f of [0, 0.5, 1]) { ctx.moveTo(px + (qx - px) * f, py + (qy - py) * f - L); ctx.lineTo(px + (qx - px) * f, py + (qy - py) * f - L - 6.5); }
+            ctx.stroke();
+            return;
+          }
           ctx.fillStyle = '#6f6962';
           ctx.beginPath(); ctx.moveTo(px, py - L); ctx.lineTo(qx, qy - L); ctx.lineTo(qx, qy - L - 5); ctx.lineTo(px, py - L - 5); ctx.fill();
           ctx.fillStyle = '#e9eef3';

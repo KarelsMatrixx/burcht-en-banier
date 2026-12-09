@@ -2068,3 +2068,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 ## 0.166.0 (5 december 2026): vijf legendarische uitrustingen voor de koning
 - Dragonscale 250 (drakenschedelhelm, schubben, cape als drakenvleugel, vlammende kling), Wraith King 250 (kap zonder gezicht met groene ogen, half doorzichtig, gerafelde cape, opstijgende flarden), Sun Emperor 250 (zonneschijf met stralen achter het hoofd, wit en goud), Molten King 300 (zwart gesteente met gloeiende barsten, rook en sintels), Starforged 350 diamanten (sterrenhemel-cape, sterrenbeelden op het harnas, kroon van zwevende sterren).
 - heren.js: nieuwe helmen (kap, draak, lava, zon, sterrenkroon), capes (vleugel, rafels, sterren, lava), versiering (schubben, barsten, sterrenbeeld), deeltjes (vuur, schim, stralen, rook, sterren), doorzichtig. Voorbeeld op de winkelkaart iets kleiner zodat kronen en horens erop passen.
+
+## 0.176.0 (9 december 2026): rivier langs je burcht in level 10
+- kaarten.json rouwburcht `rivier`: een rivier van 3 tegels breed van de zuidrand, om je burcht heen (oost en noord) naar de westrand, ongeveer 13 tegels van je burcht, dus binnen je bouwstraal (havens op de oever). In het noordwesten buigt hij iets verder weg, om de steenvindplaats heel te laten.
+- Drie houten bruggen (3 tegels breed, planken met leuning, palen eronder): in het zuidoosten, ten oosten van je burcht (voor je poort) en in het noorden. Soldaten lopen erover; bouwen op een brug kan niet (kaart.brug, bouwen.js). Bij de bruggen geen bomen of rotsen.
+- kaart.js stap 5a4 (r.rivier), tekenaar.js tekent de houten brug in tekenTerras. Rood krijgt geen rivier; zijn leger moet over een brug.
+- Ligging, breedte en bruggen zijn schattingen van Claude, na te lezen; de balans is niet gespeeld.
+- Test: tests/rivier176.mjs (8).

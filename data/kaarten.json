@@ -706,6 +706,52 @@
     "oeverStenen": 0.2,
     "ijs": false,
     "stijl": "rouw"
+   },
+   "rivier": {
+    "_uitleg": "Rivier langs jouw burcht (0.176.0). punten: middellijn [dx, dy] vanaf je burcht; bruggen: [dx, dy] op de middellijn.",
+    "punten": [
+     [
+      13,
+      40
+     ],
+     [
+      13,
+      -8
+     ],
+     [
+      8,
+      -13
+     ],
+     [
+      -8,
+      -13
+     ],
+     [
+      -12,
+      -17
+     ],
+     [
+      -40,
+      -17
+     ]
+    ],
+    "breedte": 3,
+    "brugBreed": 3,
+    "brugHoogte": 5,
+    "bruggen": [
+     [
+      13,
+      12
+     ],
+     [
+      13,
+      0
+     ],
+     [
+      -2,
+      -13
+     ]
+    ]
    }
   }
  }
