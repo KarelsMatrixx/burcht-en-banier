@@ -10,6 +10,7 @@ import { geluid } from './geluid.js';
 import { tekenWonder, tekenToren, tekenPoort } from './kunst.js';
 import { maakHeer } from './heren.js';
 import { teken as tekenSoldaat } from './soldaten.js';
+import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpDoek } from './legereffect.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
@@ -395,15 +396,16 @@ async function laadTroepData() {
   return troepData;
 }
 const KAZERNE_NAAM = { klassiek: 'Barracks', mystiek: 'Mystic Lodge', belegering: 'Siege Workshop', stal: 'Stable' };
-const ROL = (d) => (d.steun ? 'Support' : d.bereik > 2 ? 'Ranged' : d.alleenBouw || d.ladder || d.bouwt ? 'Siege' : 'Melee');
+const ROL = (d) => (d.belegering || d.geschut || d.alleenBouw || d.ladder || d.bouwt ? 'Siege' : d.steun ? 'Support' : d.bereik > 2 ? 'Ranged' : 'Melee');
+const WAAR = (d) => d.winkelNoot || KAZERNE_NAAM[d.kazerne] || 'Barracks';
 const troepBeelden = new Map();
 function troepFiguur(t, groot) {
   const vak = maak('div', `winkel-beeld troep-beeld${groot ? ' groot' : ''}`);
   try {
     const sl = `${t.vorm}:${groot ? 'g' : 'k'}`;
     if (!troepBeelden.has(sl)) {
-      const p = tekenSoldaat(t.vorm, { kleur: '#2f5fc4' });
-      const h = p.houdingen && (p.houdingen.sla || p.houdingen.schiet);
+      const p = MACHINES[t.vorm] ? MACHINES[t.vorm](t.vorm, { kleur: '#2f5fc4' }) : tekenSoldaat(t.vorm, { kleur: '#2f5fc4' });
+      const h = p.houdingen && (p.houdingen.schiet || p.houdingen.sla);
       troepBeelden.set(sl, groot ? [p.rechts[0], h ? h.rechts[h.rechts.length - 1] : p.rechts[2]] : [p.rechts[0]]);
     }
     troepBeelden.get(sl).forEach((doek, i) => {
@@ -429,15 +431,15 @@ function tekenTroepen(inhoud) {
     const heeft = schatkist.heeft(sl);
     const voor = [troepFiguur(t, false)];
     const tekst = maak('div', 'winkel-tekst');
-    tekst.append(maak('strong', 'winkel-naam', d.naam), maak('small', 'winkel-bij', `${ROL(d)} · ${KAZERNE_NAAM[d.kazerne] || 'Barracks'}`), maak('p', 'winkel-passief', d.tip || ''));
+    tekst.append(maak('strong', 'winkel-naam', d.naam), maak('small', 'winkel-bij', `${ROL(d)} · ${WAAR(d)}`), maak('p', 'winkel-passief', d.tip || ''));
     voor.push(tekst);
     const stats = maak('div', 'winkel-stats');
     stats.append(statRij('Life', String(d.leven)));
     if (d.schade > 0) stats.append(statRij('Damage', `${d.schade} every ${d.slagTijd} s`));
     else stats.append(statRij('Damage', 'does not fight'));
-    stats.append(statRij('Range', String(d.bereik)), statRij('Speed', String(d.snelheid)));
+    stats.append(statRij('Range', String(d.bereik)), statRij('Speed', d.geschut ? 'stands fast' : String(d.snelheid)));
     stats.append(statRij('Cost in battle', kostTekst(d.kosten)));
-    const boeren = d.boeren === 0 ? 0 : d.boeren || 1;
+    const boeren = d.boeren === 0 || d.winkelNoot ? 0 : d.boeren || 1;
     stats.append(statRij('Peasants', String(boeren)), statRij('Max in army', String(d.maxPerLeger || '-')));
     const achter = [troepFiguur(t, true), maak('strong', 'winkel-naam', d.naam), stats];
     const kaart = draaiKaart(sl, voor, achter, 'troep');
@@ -451,7 +453,7 @@ function tekenTroepen(inhoud) {
       const munt = d.winkelPrijs.diamanten ? 'diamant' : 'goud', prijs = d.winkelPrijs.diamanten || d.winkelPrijs.goud;
       prijsKnop(knop, sl, munt, prijs);
       knop.addEventListener('click', () => {
-        const klaar = () => melding(`${d.naam} is yours. Train him at your ${KAZERNE_NAAM[d.kazerne] || 'Barracks'}.`);
+        const klaar = () => melding(d.winkelNoot ? `${d.naam} is yours. Your Siege Engineers can now build it: select one and press Build.` : d.belegering ? `${d.naam} is yours. Build it at your ${WAAR(d)}.` : `${d.naam} is yours. Train him at your ${WAAR(d)}.`);
         if (munt === 'goud') koopKronen(sl, prijs, d.naam, klaar);
         else koopDiamanten(sl, prijs, d.naam, klaar);
       });

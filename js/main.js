@@ -1019,6 +1019,40 @@ async function start() {
   let bouwMenu = false;        // het menu van wat een ingenieur kan bouwen staat open
   let ballistaModus = false;   // de speler kiest een stuk muur of toren voor een ballista
   let ballistaPlek = null;     // het voorbeeld voor de ballista (zelfde vorm als trebuchetPlek)
+  let mortierModus = false;    // Mortar (Store, 0.182.0): de speler kiest een plek op de grond
+  let mortierPlek = null;
+  const magMortier = () => !!(leger.soorten.mortier && inKist('troep:mortier'));
+  const MORTIERMELDING = 'A mortar needs a free, open spot on the ground. Tap one.';
+  const zetMortierPlek = (x, y) => {
+    const ok = strijd.mortierPlekOk(y * kaart.breedte + x);
+    mortierPlek = { x, y, ok, doelen: [], bereik: strijd.mortierBereik(), min: leger.soorten.mortier.minBereik || 0 };
+    geluid.speel('ui_click');
+    if (!ok) ui.toonMelding(MORTIERMELDING, { soort: 'leger' });
+    naLeger();
+  };
+  function bouwMortierHier() {
+    const { x, y } = mortierPlek;
+    const kosten = leger.soorten.mortier.kosten;
+    const mist = economie.tekort(kosten);
+    if (mist) {
+      geluid.speel('ui_denied');
+      ui.toonMelding(`A mortar costs ${economie.kostTekst(kosten)}: ${mist}.`, { soort: 'leger' });
+      return;
+    }
+    const uitkomst = strijd.bouwMortier(leger.gekozen(), y * kaart.breedte + x, kosten);
+    if (uitkomst > 0) {
+      economie.betaal(kosten);
+      staat.doel = { x, y, duur: 1400, tot: performance.now() + 1400 };
+      geluid.speel('order_move');
+      ui.toonMelding(`An engineer is on his way to build the mortar (${economie.kostTekst(kosten)}).`, { soort: 'leger' });
+      mortierModus = false;
+      bouwMenu = false;
+      naLeger();
+    } else {
+      geluid.speel('ui_denied');
+      ui.toonMelding(uitkomst === -2 ? 'No free engineer selected. Pick an engineer who is not busy.' : uitkomst === -1 ? `You can have at most ${leger.soorten.mortier.maxPerLeger || 2} mortars at a time.` : MORTIERMELDING, { soort: 'leger' });
+    }
+  }
   const BOUWMELDING_MUUR = 'A ballista goes on a piece of your wall or on a tower. Tap one.';
   const zetBallistaPlek = (x, y) => {
     const ok = strijd.ballistaPlekOk(y * kaart.breedte + x);
@@ -1082,21 +1116,28 @@ async function start() {
   }
   ui.opBouw(() => {
     // Build opent of sluit het menu; een bouwmodus die aan staat gaat weer uit.
-    bouwMenu = !bouwMenu && !(trebuchetModus || ballistaModus);
+    bouwMenu = !bouwMenu && !(trebuchetModus || ballistaModus || mortierModus);
     trebuchetModus = false;
     ballistaModus = false;
+    mortierModus = false;
+    naLeger();
+  });
+  ui.opMortier(() => {
+    if (mortierModus && mortierPlek) { if (mortierPlek.ok) bouwMortierHier(); else { geluid.speel('ui_denied'); ui.toonMelding(MORTIERMELDING, { soort: 'leger' }); } return; }
+    mortierModus = !mortierModus;
+    if (mortierModus) { trebuchetModus = false; ballistaModus = false; }
     naLeger();
   });
   ui.opBallista(() => {
     if (ballistaModus && ballistaPlek) { if (ballistaPlek.ok) bouwBallistaHier(); else { geluid.speel('ui_denied'); ui.toonMelding(BOUWMELDING_MUUR, { soort: 'leger' }); } return; }
     ballistaModus = !ballistaModus;
-    if (ballistaModus) trebuchetModus = false;
+    if (ballistaModus) { trebuchetModus = false; mortierModus = false; }
     naLeger();
   });
   ui.opTrebuchet(() => {
     if (trebuchetModus && trebuchetPlek) { if (trebuchetPlek.ok) bouwTrebuchetHier(); else { geluid.speel('ui_denied'); ui.toonMelding('A trebuchet needs a free, open spot on the ground.', { soort: 'leger' }); } return; }
     trebuchetModus = !trebuchetModus;
-    if (trebuchetModus) ballistaModus = false;
+    if (trebuchetModus) { ballistaModus = false; mortierModus = false; }
     naLeger();
   });
   // Formaties en Hold (0.121.0)
@@ -1207,32 +1248,35 @@ async function start() {
     if (bouwt) kaderAan = false;
     const gekozen = leger.aantalGekozen();
     const ingenieur = !bouwt && leger.gekozen().some((e) => leger.soorten[e.soldaat.sleutel].bouwt);
-    if (!ingenieur) { trebuchetModus = false; ballistaModus = false; bouwMenu = false; }
+    if (!ingenieur) { trebuchetModus = false; ballistaModus = false; mortierModus = false; bouwMenu = false; }
     if (!trebuchetModus) trebuchetPlek = null;
     if (!ballistaModus) ballistaPlek = null;
-    staat.trebPlek = trebuchetModus ? trebuchetPlek : ballistaModus ? ballistaPlek : null;
+    if (!mortierModus) mortierPlek = null;
+    staat.trebPlek = trebuchetModus ? trebuchetPlek : ballistaModus ? ballistaPlek : mortierModus ? mortierPlek : null;
     const staandGekozen = !bouwt && leger.gekozen().some((e) => leger.staatVast(e.soldaat.sleutel));
     let hint = '';
     if (trebuchetModus && trebuchetPlek) hint = trebuchetPlek.ok ? `The rings show how far it shoots: ${trebuchetPlek.doelen.length} enemy ${trebuchetPlek.doelen.length === 1 ? 'target' : 'targets'} in range. Tap the same spot again or press Build here.` : 'Not here. Tap a free spot on the ground.';
     else if (trebuchetModus) hint = 'Tap a free spot on the ground. Two engineers walk there and build the trebuchet together.';
     else if (ballistaModus && ballistaPlek) hint = ballistaPlek.ok ? 'The ring shows how far the ballista shoots. Tap the same spot again or press Build here. The engineer climbs up and builds it.' : 'Not here. Tap a free piece of your wall or a tower.';
     else if (ballistaModus) hint = 'Tap a piece of your wall or a tower. One engineer climbs up and builds the ballista there.';
-    else if (bouwMenu) hint = 'Choose what the engineers build. A trebuchet needs two engineers on open ground, a ballista one engineer on your wall.';
+    else if (mortierModus && mortierPlek) hint = mortierPlek.ok ? 'The ring shows how far the mortar throws, over walls too. Tap the same spot again or press Build here.' : 'Not here. Tap a free spot on the ground.';
+    else if (mortierModus) hint = 'Tap a free spot on the ground. One engineer walks there and builds the mortar.';
+    else if (bouwMenu) hint = magMortier() ? 'Choose what the engineers build. A trebuchet needs two engineers on open ground, a ballista one engineer on your wall, a mortar one engineer on the ground.' : 'Choose what the engineers build. A trebuchet needs two engineers on open ground, a ballista one engineer on your wall.';
     else if (!bouwt && kaderAan) hint = 'Drag a box around your soldiers with one finger.';
     else if (!bouwt && gekozen === 1) hint = '1 soldier selected. Tap where he should go.';
     else if (!bouwt && gekozen > 1) hint = `${gekozen} soldiers selected. Tap where they should go.`;
     // Zijn er vijanden, dan kun je die ook aantikken. Heb je een toren,
     // wachttoren of poort, dan kunnen ze de muur op.
-    if (trebuchetModus || ballistaModus || bouwMenu) { /* eigen uitleg, geen extra zin */ }
+    if (trebuchetModus || ballistaModus || mortierModus || bouwMenu) { /* eigen uitleg, geen extra zin */ }
     else if (hint && gekozen && !kaderAan && strijd.aantalVijanden()) hint = hint.replace(/\.$/, ', or tap an enemy.');
     else if (hint && gekozen && !kaderAan && wegvinder.aantalOpgangen(0)) hint = hint.replace(/\.$/, ', also on top of your wall.');
     // Formatie en Hold (0.121.0): alleen bij een gewoon bevel (niet tijdens bouwen of een bouwmenu van de ingenieur)
     const telG = leger.telling();
-    const gewoon = !bouwt && !trebuchetModus && !ballistaModus && !bouwMenu && !proloog;   // de proloog heeft zijn eigen Hold
+    const gewoon = !bouwt && !trebuchetModus && !ballistaModus && !mortierModus && !bouwMenu && !proloog;   // de proloog heeft zijn eigen Hold
     const formatie = gewoon && telG.houdbaar > 1 ? FORMATIE_NAAM[leger.formatie()] : null;
     const houd = gewoon && telG.houdbaar > 0 ? { aan: telG.houdt === telG.houdbaar } : null;
     if (gewoon && telG.houdbaar > 0 && telG.houdt === telG.houdbaar && hint) hint = hint.replace(' selected.', ' selected (Hold).');
-    ui.toonLeger({ held: !bouwt && !proloog ? abilityStand() : null, formatie, houd, zichtbaar: !bouwt && leger.aantal() > 0, hint, kader: kaderAan, gekozen: gekozen > 0, bouw: ingenieur ? { menu: bouwMenu, trebuchet: { actief: trebuchetModus, tekst: trebuchetModus ? (trebuchetPlek && trebuchetPlek.ok ? 'Build here' : 'Cancel') : 'Trebuchet' }, ballista: { actief: ballistaModus, tekst: ballistaModus ? (ballistaPlek && ballistaPlek.ok ? 'Build here' : 'Cancel') : 'Ballista' } } : null, ontkoppel: staandGekozen });
+    ui.toonLeger({ held: !bouwt && !proloog ? abilityStand() : null, formatie, houd, zichtbaar: !bouwt && leger.aantal() > 0, hint, kader: kaderAan, gekozen: gekozen > 0, bouw: ingenieur ? { menu: bouwMenu, trebuchet: { actief: trebuchetModus, tekst: trebuchetModus ? (trebuchetPlek && trebuchetPlek.ok ? 'Build here' : 'Cancel') : 'Trebuchet' }, ballista: { actief: ballistaModus, tekst: ballistaModus ? (ballistaPlek && ballistaPlek.ok ? 'Build here' : 'Cancel') : 'Ballista' }, mortier: magMortier() ? { actief: mortierModus, tekst: mortierModus ? (mortierPlek && mortierPlek.ok ? 'Build here' : 'Cancel') : 'Mortar' } : null } : null, ontkoppel: staandGekozen });
     // Groepen (dichtbij, afstand, belegering) en losse soorten kiezen.
     if (!bouwt && leger.aantal() > 0) {
       const t = leger.telling();
@@ -2471,6 +2515,17 @@ async function start() {
           return;
         }
         zetBallistaPlek(m.x, m.y);
+        return;
+      }
+      // Mortar (0.182.0): de tik is de plek op de grond.
+      if (mortierModus && leger.aantalGekozen()) {
+        if (!binnenKaart(kaart, x, y)) return;
+        if (mortierPlek && mortierPlek.x === x && mortierPlek.y === y) {
+          if (mortierPlek.ok) bouwMortierHier();
+          else { geluid.speel('ui_denied'); ui.toonMelding(MORTIERMELDING, { soort: 'leger' }); }
+          return;
+        }
+        zetMortierPlek(x, y);
         return;
       }
       // Een ingenieur gekozen en de knop Trebuchet aan: de tik is de plek voor de trebuchet.

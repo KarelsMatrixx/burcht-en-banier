@@ -294,12 +294,12 @@ export function maakLeger({ regels, kaart, wegvinder, eenheden, economie, opVera
   // Steun (banierdrager, heler) staat bij Afstand: die blijven achter de linie.
   // Te hoog voor een poort (de belegeringstoren): hij kan er niet door.
   const isHoog = (e) => !!(soorten[e.soldaat.sleutel] && soorten[e.soldaat.sleutel].hoog);
-  const isBelegering = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].alleenBouw || soorten[sleutel].ladder));
+  const isBelegering = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].alleenBouw || soorten[sleutel].ladder || soorten[sleutel].belegering));
   // Wat een ingenieur bouwt staat vast: een trebuchet of een ballista loopt niet.
   const staatVast = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].staand || soorten[sleutel].geschut));
   // Een ingenieur is een belegeringseenheid, maar hij mag wel de muur op (daar bouwt hij een ballista).
   const magOpMuur = (sleutel) => !isBelegering(sleutel) || !!(soorten[sleutel] && soorten[sleutel].bouwt);
-  const groepVan = (def) => (def.alleenBouw || def.ladder || def.bouwt ? 'belegering' : def.bereik > 2 || def.steun ? 'afstand' : 'melee');
+  const groepVan = (def) => (def.alleenBouw || def.ladder || def.bouwt || def.belegering ? 'belegering' : def.bereik > 2 || def.steun ? 'afstand' : 'melee');
   // De koning valt buiten de groepen en buiten Alle: die stuur je bewust, met zijn eigen knop of een tik.
   const isKoning = (e) => !!soorten[e.soldaat.sleutel].koning;
   const kiesGroep = (groep) => kies((deel() || soldaten).filter((e) => !isKoning(e) && groepVan(soorten[e.soldaat.sleutel]) === groep), false, true);

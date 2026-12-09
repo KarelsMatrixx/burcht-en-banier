@@ -706,7 +706,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const isSchutter = (k) => k.def.bereik > 2;
   // Hoe ver iemand raakt: een schutter op de muur komt verder.
   // Een ballista op een rode toren reikt korter dan die van jou (R.torens.bereik, schatting van Claude, na te lezen): anders bestrijken 15 ballista's heel de omgeving van het kasteel.
-  const bereikVan = (e, k) => (e.bereikKeer && isSchutter(k) ? e.bereikKeer : 1) * (e.torenPost && k.def.geschut && R.torens && Number.isFinite(R.torens.bereik) ? Math.min(k.def.bereik, R.torens.bereik) : k.def.bereik) + ((e.opMuur || e.hinderlaag) && isSchutter(k) ? R.muurBereik : 0);   // hoog in de rotsen schiet ook verder
+  // Smoke Wagon (Store, 0.182.0): wie in de rook staat, schiet niet verder dan hij ziet.
+  const bereikVan = (e, k) => (e.rookTot > stapNr && isSchutter(k) ? Math.min(e.rookZicht || 2, bereikVan0(e, k)) : bereikVan0(e, k));
+  const bereikVan0 = (e, k) => (e.bereikKeer && isSchutter(k) ? e.bereikKeer : 1) * (e.torenPost && k.def.geschut && R.torens && Number.isFinite(R.torens.bereik) ? Math.min(k.def.bereik, R.torens.bereik) : k.def.bereik) + ((e.opMuur || e.hinderlaag) && isSchutter(k) ? R.muurBereik : 0);   // hoog in de rotsen schiet ook verder
   // Een ridder kan alleen iemand raken die op dezelfde hoogte staat.
   const kanRaken = (e, k, a) => isSchutter(k) || !!a.opMuur === !!e.opMuur;
   // Een soldaat van de speler op de grond mag een vijand op het dak van zijn hoofdkasteel als doel houden: hij klimt erheen.
@@ -1180,13 +1182,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.vermomdTot > stapNr) return null;   // vermomd valt Lysbet alleen aan wat jij haar opdraagt
     // De verborgen reserve verraadt zich niet: hij vecht alleen met wie vlak bij hem komt.
     const ver0 = e.reserveWacht ? Math.min(2.5, bereik + 1) : blijft ? bereik : k.def.zicht;
-    const ver = slaapZicht > 0 && e.team === VIJAND && !k.wraak ? Math.min(ver0, slaapZicht) : ver0;   // level 10: het kasteel slaapt nog
+    let ver = slaapZicht > 0 && e.team === VIJAND && !k.wraak ? Math.min(ver0, slaapZicht) : ver0;   // level 10: het kasteel slaapt nog
+    if (e.rookTot > stapNr) ver = Math.min(ver, e.rookZicht || 2);   // in de rook van een Smoke Wagon
     let beste = null;
     let min = ver + 0.001;
     for (let i = 0; i < anderen.length; i++) {
       const a = anderen[i];
       if (a.dood || a.klimt || (a === k.negeer && stapNr < k.negeerTot) || wachtBuiten(a)) continue;
       if (k.def.geschut && a.krijg && a.krijg.def.staand) continue;   // een ballista reikt niet tot een trebuchet
+      if (k.def.mortier && vastHypot(a.x - e.x, a.y - e.y) < (k.def.minBereik || 0)) continue;   // te dichtbij voor een mortier
       if (!kanRaken(e, k, a) && !klimtNaar(e, k, a)) continue;
       const d = vastHypot(a.x - e.x, a.y - e.y);
       // De windzanger kiest het liefst iemand boven op een muur of toren (die blaast ze eraf).
@@ -1375,6 +1379,36 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         raak(a, Math.max(1, Math.round(k.def.schade * k.def.gebied)), e);
         steekAan(a, k.def);
       }
+      return;
+    }
+    if (k.def.mortier) {
+      // Mortar (Store, 0.182.0): een kei in een hoge boog, over de muur heen. Raakt wie er vlak bij staat.
+      const m = k.def.mortier;
+      const ms = 500 + 70 * vastHypot(doel.x - e.x, doel.y - e.y);
+      effect({ soort: 'pijl', steen: true, x1: e.x, y1: e.y, h1: 26, x2: doel.x, y2: doel.y, h2: 6 + (doel.hoogte || 0), duur: ms });
+      effect({ soort: 'klap', x: doel.x, y: doel.y, h: doel.hoogte || 0, duur: 320, wacht: ms });
+      geluid.speel('catapult_launch', { x: e.x, y: e.y });
+      raak(doel, doel.opMuur ? Math.max(1, Math.round(schade * R.muurDekking)) : schade, e);
+      const rest = Math.max(1, Math.round(schade * m.deel));
+      for (const a of lijstVan(doel.team)) {
+        if (a === doel || a.dood || a.klimt || vastHypot(a.x - doel.x, a.y - doel.y) > m.straal) continue;
+        raak(a, a.opMuur ? Math.max(1, Math.round(rest * R.muurDekking)) : rest, e);
+      }
+      return;
+    }
+    if (k.def.waaier) {
+      // Bolt Wagon (Store, 0.182.0): een waaier van schichten op het doel en wie er vlak bij staat.
+      const w = k.def.waaier;
+      const naast = lijstVan(doel.team).filter((a) => a !== doel && !a.dood && !a.klimt && !a.onderGrond && vastHypot(a.x - doel.x, a.y - doel.y) <= w.straal)
+        .sort((p, q) => vastHypot(p.x - doel.x, p.y - doel.y) - vastHypot(q.x - doel.x, q.y - doel.y));
+      for (const a of [doel, ...naast.slice(0, w.aantal - 1)]) {
+        pijl(e.x, e.y, 18 + (e.hoogte || 0), a.x, a.y, 16 + (a.hoogte || 0));
+        let sa = schade;
+        if (a.opMuur) sa = Math.max(1, Math.round(sa * R.muurDekking));
+        sa = Math.max(1, Math.round(sa * dekkingVan(a)));
+        raak(a, sa, e);
+      }
+      inslagGeluid(doel, 'arrow_hit_flesh', e.x, e.y);
       return;
     }
     // Venom Doll (0.182.0): zo klein dat een deel van de pijlen mist.
@@ -2495,7 +2529,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const staandOp = (vak) => [...leger.lijst, ...vijanden].some((a) => staandVan(a) && vakVan(a) === vak);
   // Een ballista (geschut) staat op een stuk muur of toren van de speler, en schiet op soldaten en belegeringsmachines.
   const geschutVan = (a) => !a.dood && a.krijg && a.krijg.def.geschut;
-  const aantalGeschut = (team) => (team === SPELER ? leger.lijst : vijanden).filter(geschutVan).length;
+  const aantalGeschut = (team) => (team === SPELER ? leger.lijst : vijanden).filter((a) => geschutVan(a) && !a.krijg.def.mortier).length;
+  // Mortar (Store, 0.182.0): ook geschut, maar op de grond en met een eigen maximum.
+  const aantalMortier = (team) => (team === SPELER ? leger.lijst : vijanden).filter((a) => geschutVan(a) && a.krijg.def.mortier).length;
+  const MORTIER_MAX = () => (soorten.mortier && soorten.mortier.maxPerLeger) || 2;
+  const geschutOpGrond = (vak) => leger.lijst.some((a) => geschutVan(a) && !a.opMuur && vakVan(a) === vak);
   const geschutOp = (vak) => leger.lijst.some((a) => geschutVan(a) && vakVan(a) === vak);
   const GESCHUT_MAX = () => R.ballistaMax || 4;
   const binnenBereik = (e, k, b) => {
@@ -2647,7 +2685,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (p.team === SPELER) {
       opTerug(p.kosten);
-      if (melding) opMelding(`The ${p.soort === 'ballista' ? 'ballista' : 'trebuchet'} could not be built. Your wood and stone are returned.`);
+      if (melding) opMelding(`The ${((soorten[p.soort] && soorten[p.soort].naam) || 'trebuchet').toLowerCase()} could not be built. Your wood and stone are returned.`);
     }
   }
   function projectenStap() {
@@ -2783,13 +2821,14 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       zetHouding(e, null);
       if (!p.treb) {
         if (p.klaar) return true;
-        if (p.muur ? (geschutOp(ing.vak) || aantalGeschut(e.team) >= GESCHUT_MAX()) : (!vrijVoor(ing.vak, e.team) || staandOp(ing.vak) || aantalStaand(e.team) >= STAAND_MAX())) {
+        const mortier = p.soort === 'mortier';
+        if (p.muur ? (geschutOp(ing.vak) || aantalGeschut(e.team) >= GESCHUT_MAX()) : mortier ? (!vrijVoor(ing.vak, e.team) || staandOp(ing.vak) || geschutOpGrond(ing.vak) || aantalMortier(e.team) >= MORTIER_MAX()) : (!vrijVoor(ing.vak, e.team) || staandOp(ing.vak) || aantalStaand(e.team) >= STAAND_MAX())) {
           stopProject(p);
           return false;
         }
         p.treb = p.muur ? leger.zetOp(p.soort, ing.vak, true) : e.team === SPELER ? leger.zetOp(p.soort, ing.vak) : maakVijand(p.soort, ing.vak);
         p.klaar = true;
-        opMelding(p.muur ? 'Your ballista is ready. It fires giant bolts at soldiers and siege machines, as long as its engineer stays with it.' : e.team === SPELER ? 'Your trebuchet is ready. It stands fast and hits walls and towers from far away.' : 'The duke\'s engineers have raised a trebuchet! Kill both engineers and it falls silent.');
+        opMelding(mortier ? 'Your mortar is ready. It lobs stones over walls onto the soldiers behind them, as long as its engineer stays with it.' : p.muur ? 'Your ballista is ready. It fires giant bolts at soldiers and siege machines, as long as its engineer stays with it.' : e.team === SPELER ? 'Your trebuchet is ready. It stands fast and hits walls and towers from far away.' : 'The duke\'s engineers have raised a trebuchet! Kill both engineers and it falls silent.');
       }
       ing.treb = p.treb;
       // Allebei blijven ze bij de trebuchet en bedienen hem samen.
@@ -2866,6 +2905,17 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (leden.length < 2) return -2;
     return nieuwProject(SPELER, vak, leden, kosten) ? 1 : 0;
+  }
+  // Mortar (Store, 0.182.0): een ingenieur bouwt hem alleen, op een vrij vak op de grond. 1 gelukt, 0 kan hier niet,
+  // -1 maximum bereikt, -2 geen vrije ingenieur.
+  const mortierPlekOk = (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak) && !geschutOpGrond(vak);
+  function bouwMortier(lijst, vak, kosten = null) {
+    if (!mortierPlekOk(vak)) return 0;
+    const vrij = lijst.filter(vrijeIngenieur);
+    if (!vrij.length) return -2;
+    if (aantalMortier(SPELER) + projecten.filter((p) => p.team === SPELER && p.soort === 'mortier' && !p.klaar && !p.gestopt).length >= MORTIER_MAX()) return -1;
+    vrij.sort((p, q) => verVan(p, vak) - verVan(q, vak));
+    return nieuwProject(SPELER, vak, [vrij[0]], kosten, 'mortier', false) ? 1 : 0;
   }
   // Een ballista bouwt een ingenieur alleen, op een stuk muur of toren van jou. Staat hij daar nog niet, dan loopt hij erheen
   // (hij klimt via een open poort of trap, net als je soldaten). Ook weer: 1 gelukt, 0 kan hier niet, -1 maximum bereikt,
@@ -3730,6 +3780,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // (de sterkste trom telt, ze stapelen niet). Pavise Bearer: eigen soldaten in de buurt krijgen minder van een pijl.
   // Sellsword: vertrekt na def.huur seconden (de klok begint bij de eerste beurt na het opleiden).
   function steunStap() {
+    const opgebruikt = [];
+    if (wolken.length) wolkenStap();
     for (const lijst of [leger.lijst, vijanden]) {
       for (const a of lijst) {
         if (a.dood) continue;
@@ -3743,6 +3795,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         if (def.schijn && lijst === leger.lijst) schijnBeurt(a, def.schijn);
         if (def.ward) wardBeurt(a, def.ward, lijst);
         if (def.doorn && lijst === leger.lijst) doornBeurt(a, def.doorn);
+        if (def.brug && lijst === leger.lijst && brugBeurt(a, def.brug)) { opgebruikt.push(a); continue; }
+        if (def.rook) rookBeurt(a, def.rook);
+        if (def.smidse) smidseBeurt(a, def.smidse, lijst);
         const t = def.trom, p = def.pavese;
         if (!t && !p) continue;
         for (const m of lijst) {
@@ -3752,6 +3807,86 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           if (p && d <= p.bereik && !!m.opMuur === !!a.opMuur) { m.paveseTot = stapNr + stappen(1); m.paveseDeel = p.deel; }
         }
       }
+    }
+    for (const a of opgebruikt) leger.sneuvel(a);
+    if (opgebruikt.length) { opVerandering(); opStand(); }
+  }
+  // Bridge Cart (Store, 0.182.0): staat hij stil aan het water, dan legt hij een houten brug van info.lengte tegels
+  // (de kortste oversteek gaat voor) en is hij op. Een brug is een vak aarde met een laag houten dek (kaart.brug, kaart.lift).
+  const bruggen = [];   // [vak, richting]: voor bewaren en terugzetten
+  function zetBrugVak(vak, richting) {
+    if (!kaart.brug) kaart.brug = new Uint8Array(N);
+    if (!kaart.lift) kaart.lift = new Uint8Array(N);
+    kaart.grond[vak] = GROND.AARDE;
+    kaart.object[vak] = OBJECT.GEEN;
+    kaart.lift[vak] = 3;
+    kaart.brug[vak] = richting;
+    kaart.liftNiveaus = null;
+  }
+  const isOpenWater = (x, y) => x >= 0 && y >= 0 && x < B && y < H && kaart.grond[y * B + x] === GROND.WATER && !(kaart.ijs && kaart.ijs[y * B + x]) && !(kaart.brug && kaart.brug[y * B + x]);
+  function brugBeurt(a, info) {
+    if (a.pad || a.opMuur || a.klimt) return false;
+    const x0 = Math.floor(a.x), y0 = Math.floor(a.y);
+    let beste = null;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      if (!isOpenWater(x0 + dx, y0 + dy)) continue;
+      let n = 0;
+      while (n < info.lengte && isOpenWater(x0 + dx * (n + 1), y0 + dy * (n + 1))) n++;
+      const ex = x0 + dx * (n + 1), ey = y0 + dy * (n + 1);
+      const over = ex >= 0 && ey >= 0 && ex < B && ey < H && !isOpenWater(ex, ey);
+      const score = over ? 100 - n : n;
+      if (!beste || score > beste.score) beste = { dx, dy, n, score };
+    }
+    if (!beste) return false;
+    const vakken = new Set();
+    for (let i = 1; i <= beste.n; i++) {
+      const vak = (y0 + beste.dy * i) * B + x0 + beste.dx * i;
+      const richting = beste.dx ? 1 : 2;   // 1: je steekt over langs x, 2: langs y
+      zetBrugVak(vak, richting);
+      bruggen.push([vak, richting]);
+      vakken.add(vak);
+    }
+    rook(a.x, a.y);
+    geluid.speel('build_place', { x: a.x, y: a.y });
+    opKaart(vakken);
+    opMelding('Your bridge cart has laid a bridge.');
+    return true;
+  }
+  // Smoke Wagon (Store, 0.182.0): een rookwolk op de dichtstbijzijnde vijandelijke schutters. Wie erin staat, ziet en schiet niet ver.
+  const wolken = [];   // { x, y, straal, tot, team, zicht }
+  function rookBeurt(a, info) {
+    if (a.rookKlaar > stapNr) return;
+    let doel = null, min = info.bereik + 0.001;
+    for (const v of vijandenBinnen(a.x, a.y, info.bereik, a.team)) {
+      const kv = krijgVan(v);
+      if (!isSchutter(kv) || kv.def.staand) continue;
+      const d = vastHypot(v.x - a.x, v.y - a.y);
+      if (d < min) { min = d; doel = v; }
+    }
+    if (!doel) return;
+    wolken.push({ x: doel.x, y: doel.y, straal: info.straal, tot: stapNr + stappen(info.duur), team: a.team, zicht: info.zicht });
+    effect({ soort: 'rookwolk', x: doel.x, y: doel.y, straal: info.straal, duur: info.duur * 1000 });
+    a.rookKlaar = stapNr + stappen(info.elke);
+  }
+  function wolkenStap() {
+    for (let i = wolken.length - 1; i >= 0; i--) {
+      const w = wolken[i];
+      if (stapNr >= w.tot) { wolken.splice(i, 1); continue; }
+      for (const v of vijandenBinnen(w.x, w.y, w.straal, w.team)) { v.rookTot = stapNr + stappen(0.6); v.rookZicht = w.zicht; }
+    }
+  }
+  // Field Forge (Store, 0.182.0): herstelt eigen belegeringstuig in de buurt, info.per van het leven per seconde.
+  const isTuig = (d) => !!(d && (d.alleenBouw || d.ladder || d.staand || d.geschut || d.belegering));
+  function smidseBeurt(a, info, lijst) {
+    for (const m of lijst) {
+      if (m.dood || m === a) continue;
+      const dm = krijgVan(m).def;
+      if (!isTuig(dm) || vastHypot(m.x - a.x, m.y - a.y) > info.bereik) continue;
+      const max = m.levenMax || dm.leven;
+      if (!(m.leven < max)) continue;
+      m.smidseRest = (m.smidseRest || 0) + max * info.per * 0.5;
+      const erbij = Math.floor(m.smidseRest);
+      if (erbij > 0) { m.smidseRest -= erbij; m.leven = Math.min(max, m.leven + erbij); effect({ soort: 'heel', kleur: '255, 190, 110', x: m.x, y: m.y, h: m.hoogte || 0, duur: 500 }); }
     }
   }
   function heldBeurt(held) {
@@ -4555,6 +4690,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     },
     // Jouw ladders tegen de muur van rood: [vak, dx, dy].
     // De ladders tegen een muur: [vak, dx, dy, team] (team 1 = van rood, tegen jouw muur).
+    bruggen: bruggen.map(([vak, r]) => [vak, r]),
     ladders: [SPELER, VIJAND].flatMap((team) => wegvinder.ladders(team).map((vak) => [vak, ...(ladderKant.get(vak) || [1, 0]), team, vasteLadders.has(vak) ? 1 : 0])),
   });
 
@@ -4563,6 +4699,18 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   function zetStand(s) {
     if (!s || typeof s !== 'object') return;
     if (Number.isInteger(s.golf)) golf = klem(s.golf, 0, 9999);
+    // Bruggen van de Bridge Cart (0.182.0)
+    if (Array.isArray(s.bruggen)) {
+      const vakken = new Set();
+      for (const b of s.bruggen) {
+        if (!Array.isArray(b) || !Number.isInteger(b[0]) || b[0] < 0 || b[0] >= N || kaart.grond[b[0]] !== GROND.WATER) continue;
+        const r = b[1] === 2 ? 2 : 1;
+        zetBrugVak(b[0], r);
+        bruggen.push([b[0], r]);
+        vakken.add(b[0]);
+      }
+      if (vakken.size) opKaart(vakken);
+    }
     // Eerst het kasteel van rood: wat vernield was is weer weg.
     const r = s.rood && typeof s.rood === 'object' ? s.rood : null;
     if (r) {
@@ -4787,6 +4935,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       return beste;
     },
     bewaarStand, zetStand, herstel,
+    bouwMortier, mortierPlekOk,
+    mortierBereik: () => (soorten.mortier ? soorten.mortier.bereik - 1 : 11),
     uitslag: () => uitslag,
     aantalVijanden: aantalAanvallers,
     vijanden: aanvallers,

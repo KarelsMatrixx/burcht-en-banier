@@ -20,6 +20,7 @@ await p.goto(`http://localhost:${POORT}/`);
 await p.waitForFunction(() => window.spel);
 await p.evaluate(() => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 3 })); localStorage.setItem('burcht-banier.geschenk.0.160', '1'); localStorage.setItem('tipGesloten', '1'); });
 await zetSchat({ goud: 1800, diamanten: 30 });
+await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('burcht-banier.kasteel')).forEach((k) => localStorage.removeItem(k)));
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(800);
@@ -31,10 +32,15 @@ await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="tro
 await p.waitForFunction(() => document.querySelectorAll('#winkel .winkel-kaart.troep').length >= 5, null, { timeout: 8000 });
 await p.waitForTimeout(300);
 const namen = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.troep .draai-voor .winkel-naam')].map((n) => n.textContent));
-check('Units: alle troepen', ['Pavise Bearer', 'Longbowman', 'Drummer', 'Sellsword', 'Slinger', 'Horse Archer', 'Javelineer', 'Houndmaster', 'Frost Maiden', 'Duelist', 'Venom Doll', 'Illusionist', 'Thorn Witch', 'Wardweaver', 'Spirit Caller'].every((n) => namen.includes(n)) && !namen.includes('War Hound'), namen.join(', '));
+check('Units: alle troepen', ['Pavise Bearer', 'Longbowman', 'Drummer', 'Sellsword', 'Slinger', 'Horse Archer', 'Javelineer', 'Houndmaster', 'Frost Maiden', 'Duelist', 'Venom Doll', 'Illusionist', 'Thorn Witch', 'Wardweaver', 'Spirit Caller', 'Mortar', 'Bridge Cart', 'Smoke Wagon', 'Bolt Wagon', 'Field Forge'].every((n) => namen.includes(n)) && !namen.includes('War Hound'), namen.join(', '));
 const figuren = await p.evaluate(() => document.querySelectorAll('#winkel .winkel-kaart.troep .draai-voor canvas.troep-doek').length);
 check('Units: elke kaart een figuur', figuren >= 5, String(figuren));
 await p.screenshot({ path: `${UIT}/182-units.png` });
+await p.evaluate(() => { const k = [...document.querySelectorAll('#winkel .winkel-kaart.troep')]; k[k.length - 5].scrollIntoView({ block: 'start', inline: 'start' }); });
+await p.waitForTimeout(400);
+await p.screenshot({ path: `${UIT}/182-units-siege.png` });
+await p.evaluate(() => { const k = document.querySelector('#winkel .winkel-kaart.troep'); k.scrollIntoView({ block: 'start', inline: 'start' }); });
+await p.waitForTimeout(300);
 // omdraaien
 await p.evaluate(() => document.querySelector('#winkel .winkel-kaart.troep .draai-binnen').click());
 await p.waitForTimeout(700);
@@ -78,6 +84,7 @@ check('Treasury: 10 diamanten worden 250 Crowns', s.goud === 250 && s.diamanten 
 // --- In het spel ---
 await zetSchat({ goud: 0, diamanten: 0, bezit: ['troep:pavese', 'troep:langboog', 'troep:trommelaar', 'troep:huurling', 'troep:slinger', 'troep:boogruiter', 'troep:speerwerper', 'troep:hondenmeester', 'troep:ijsmaagd', 'troep:duelist'] });
 await p.evaluate(() => sessionStorage.setItem('burcht-banier.geenTitel', '1'));
+await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('burcht-banier.kasteel')).forEach((k) => localStorage.removeItem(k)));
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(800);
@@ -90,11 +97,12 @@ await p.evaluate(async () => {
   const { leger, kaart, wegvinder, camera } = window.spel;
   const B = kaart.breedte, s0 = kaart.start[0];
   let x0 = -1, y0 = -1;
-  for (let d = 4; d < 16 && x0 < 0; d++) for (let dx = -d; dx <= d && x0 < 0; dx++) { const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d; if ([0, 1, 2, 3, 4].every((k) => wegvinder.isVrij(x + k, y, 0) && wegvinder.isVrij(x + k, y + 1, 0) && wegvinder.isVrij(x + k, y + 2, 0))) { x0 = x; y0 = y; } }
-  ['pavese', 'langboog', 'trommelaar', 'huurling', 'slinger'].forEach((sl, i) => { leger.zetOp(sl, y0 * B + x0 + i); }); ['boogruiter', 'speerwerper', 'hondenmeester', 'ijsmaagd', 'duelist'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 1) * B + x0 + i); }); ['gifpop', 'illusionist', 'doornheks', 'schildweefster', 'geestroeper'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 2) * B + x0 + i); });
+  for (let d = 4; d < 16 && x0 < 0; d++) for (let dx = -d; dx <= d && x0 < 0; dx++) { const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d; if ([0, 1, 2, 3, 4].every((k) => wegvinder.isVrij(x + k, y, 0) && wegvinder.isVrij(x + k, y + 1, 0) && wegvinder.isVrij(x + k, y + 2, 0) && wegvinder.isVrij(x + k, y + 4, 0) && wegvinder.isVrij(x + k, y + 6, 0))) { x0 = x; y0 = y; } }
+  ['pavese', 'langboog', 'trommelaar', 'huurling', 'slinger'].forEach((sl, i) => { leger.zetOp(sl, y0 * B + x0 + i); }); ['boogruiter', 'speerwerper', 'hondenmeester', 'ijsmaagd', 'duelist'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 1) * B + x0 + i); }); ['gifpop', 'illusionist', 'doornheks', 'schildweefster', 'geestroeper'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 2) * B + x0 + i); }); ['brugwagen', 'rookwagen', 'schichtwagen'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 4) * B + x0 + i * 2); }); ['veldsmidse', 'mortier'].forEach((sl, i) => { leger.zetOp(sl, (y0 + 6) * B + x0 + 1 + i * 2); });
   const iso = await import('/js/iso.js');
-  const w = iso.rasterNaarWereld(x0 + 2.5, y0 + 1);
-  camera.zetZoom(2.4); camera.kijkNaar(w.x, w.y);
+  const w = iso.rasterNaarWereld(x0 + 2.5, y0 + 3);
+  for (const id of ['gids-kaart', 'gids-zin', 'gids-ring', 'gids-plek']) { const g = document.getElementById(id); if (g) g.style.display = 'none'; }
+  camera.zetZoom(2.0); camera.kijkNaar(w.x, w.y);
 });
 await p.waitForTimeout(800);
 await p.screenshot({ path: `${UIT}/182-spel.png` });
@@ -129,6 +137,7 @@ check('Pavise beschermt de ridder ernaast', uit.pavese === true);
 check('Sellsword vertrekt na 3 minuten', !uit.huurDood0 && uit.huurWeg === true);
 check('maximum 4 per leger', /at most 4/.test(uit.maxReden || ''), uit.maxReden);
 // --- Ronde 2: Horse Archer, Javelineer, Houndmaster (+ honden), Frost Maiden, Duelist ---
+await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('burcht-banier.kasteel')).forEach((k) => localStorage.removeItem(k)));
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(800);
@@ -195,6 +204,7 @@ check('Javelineer vecht na 3 speren van dichtbij', r2.speerBereik === 1.5 && r2.
 check('Horse Archer wijkt uit', r2.wijk && r2.wijk.tot > 0 && r2.wijk.amax >= r2.wijk.a0 + 1, JSON.stringify(r2.wijk));
 check('Duelist ontwijkt klappen', r2.dodge >= 3, String(r2.dodge));
 // --- Ronde 3: Venom Doll, Illusionist, Thorn Witch, Wardweaver, Spirit Caller ---
+await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('burcht-banier.kasteel')).forEach((k) => localStorage.removeItem(k)));
 await p.reload();
 await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
 await p.waitForTimeout(800);
@@ -260,8 +270,103 @@ check('Wardweaver geeft een schild', r3.ward > 0, String(r3.ward));
 check('Illusionist maakt spiegelbeelden', r3.schijn >= 2, String(r3.schijn));
 check('Spirit Caller: gevallene staat op als geest', r3.geest >= 1, String(r3.geest));
 check('Thorn Witch: doornhaag vertraagt', r3.doorn > 0, String(r3.doorn));
+// --- Ronde 4: Mortar, Bridge Cart, Smoke Wagon, Bolt Wagon, Field Forge ---
+await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('burcht-banier.kasteel')).forEach((k) => localStorage.removeItem(k)));
+await p.reload();
+await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
+await p.waitForTimeout(800);
+const r4 = await p.evaluate(() => {
+  const { strijd, leger, kaart, wegvinder, eenheden } = window.spel;
+  const B = kaart.breedte, H = kaart.hoogte;
+  const s0 = kaart.start[0];
+  let vak = -1;
+  for (let d = 4; d < 16 && vak < 0; d++) for (let dx = -d; dx <= d && vak < 0; dx++) {
+    const x = Math.floor(s0.x) + dx, y = Math.floor(s0.y) + d;
+    let ok = true;
+    for (let k = -4; k <= 9 && ok; k++) for (let j = -3; j <= 3 && ok; j++) ok = wegvinder.isVrij(x + k, y + j, 0);
+    if (ok) vak = y * B + x;
+  }
+  if (vak < 0) return { fout: 'geen plek' };
+  for (const a of leger.lijst) if (a.soldaat && a.soldaat.sleutel === 'koning') { a.leven = a.levenMax = 1e6; }   // de koning mag niet vallen in deze proef
+  const stap = (n) => { for (let i = 0; i < n; i++) { eenheden.stap(0.05); strijd.stap(); } };
+  const weg = (...l) => { for (const a of l) { a.leven = 0; a.dood = true; } stap(10); };
+  const r = {};
+  // Bolt Wagon: een waaier raakt meerdere vijanden tegelijk
+  const bw = leger.zetOp('schichtwagen', vak);
+  const doelen = [0, 1, 2, 3].map((i) => { const d = strijd.maakHeld('steenwachter', vak + 6 + (i % 2) + (i > 1 ? B : 0)); d.leven = d.levenMax = 5000; return d; });
+  let geraakt = 0;
+  for (let i = 0; i < 20 * 8 && geraakt < 3; i++) { stap(1); geraakt = doelen.filter((d) => d.leven < 5000).length; }
+  r.waaier = geraakt;
+  r.uitNaWaaier = strijd.uitslag ? strijd.uitslag() : '?';
+  weg(bw, ...doelen);
+  // Field Forge: een beschadigde ram wordt hersteld
+  const ram = leger.zetOp('ram', vak + B);
+  const max = ram.levenMax || leger.soorten.ram.leven;
+  ram.leven = Math.round(max / 2);
+  const vs = leger.zetOp('veldsmidse', vak + B + 1);
+  stap(20 * 10);
+  r.smidse = [Math.round(max / 2), ram.leven, max];
+  r.uitNaSmidse = strijd.uitslag ? strijd.uitslag() : '?';
+  weg(ram, vs);
+  // Smoke Wagon: rook op een vijandelijke schutter
+  const rw = leger.zetOp('rookwagen', vak - B);
+  const bs = strijd.maakHeld('boogschutter', vak - B + 5);
+  bs.leven = bs.levenMax = 5000;
+  let rook = 0;
+  for (let i = 0; i < 20 * 5 && !rook; i++) { stap(1); if (bs.rookTot > 0) rook = bs.rookZicht; }
+  r.rook = rook;
+  weg(rw, bs);
+  // Mortar: een ingenieur bouwt hem op de grond, daarna gooit hij over afstand op een groep
+  localStorage.setItem('burcht-banier.schatkist', JSON.stringify({ goud: 0, diamanten: 0, eerste: [], bezit: ['troep:mortier'], standard: [] }));
+  const ing = leger.zetOp('ingenieur', vak - 2 * B);
+  stap(5);
+  r.bouw = strijd.bouwMortier([ing], vak - 2 * B + 2, { hout: 40, steen: 30 });
+  let mo = null;
+  for (let i = 0; i < 20 * 40 && !mo; i++) { stap(1); mo = leger.lijst.find((a) => !a.dood && a.soldaat.sleutel === 'mortier'); }
+  r.mortier = !!mo;
+  if (mo) {
+    const groep = [0, 1, 2].map((i) => { const d = strijd.maakHeld('steenwachter', vak - 2 * B + 9 + (i === 2 ? B : i)); d.leven = d.levenMax = 5000; return d; });
+    let n = 0;
+    for (let i = 0; i < 20 * 14 && n < 2; i++) { stap(1); n = groep.filter((d) => d.leven < 5000).length; }
+    r.mortierRaak = n;
+    weg(...groep);
+  }
+  // Bridge Cart: aan het water legt hij een brug
+  let plek = -1, nb = -1;
+  for (let y = 2; y < H - 2 && plek < 0; y++) for (let x = 2; x < B - 2 && plek < 0; x++) {
+    const i = y * B + x;
+    if (!wegvinder.isVrij(x, y, 0) || kaart.grond[i] === 3) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const j = (y + dy) * B + x + dx;
+      if (kaart.grond[j] !== 3 || (kaart.brug && kaart.brug[j]) || (kaart.ijs && kaart.ijs[j])) continue;
+      const k2 = (y + 2 * dy) * B + x + 2 * dx;
+      if (kaart.grond[k2] === 3 || wegvinder.isVrij(x + 2 * dx, y + 2 * dy, 0)) { plek = i; nb = j; break; }
+    }
+  }
+  r.waterPlek = plek >= 0;
+  if (plek >= 0) {
+    const bc = leger.zetOp('brugwagen', plek);
+    stap(20 * 2);
+    r.brug = { grond: kaart.grond[nb], brug: kaart.brug ? kaart.brug[nb] : 0, vrij: wegvinder.isVrij(nb % B, Math.floor(nb / B), 0), op: bc.dood || !leger.lijst.includes(bc) };
+    r.bewaard = (strijd.bewaarStand().bruggen || []).length;
+    r.brugXY = [nb % B, Math.floor(nb / B)];
+  }
+  return r;
+});
+console.log(JSON.stringify(r4));
+if (r4.brugXY) {
+  await p.evaluate(async ([x, y]) => { const iso = await import('/js/iso.js'); const w = iso.rasterNaarWereld(x + 0.5, y + 0.5); window.spel.camera.zetZoom(2.2); window.spel.camera.kijkNaar(w.x, w.y); for (const id of ['gids-kaart', 'gids-zin', 'gids-ring', 'gids-plek', 'titelscherm']) { const g = document.getElementById(id); if (g) g.style.display = 'none'; } }, r4.brugXY);
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: `${UIT}/182-brug.png` });
+}
+check('Bolt Wagon raakt een waaier (3+ doelen)', r4.waaier >= 3, JSON.stringify(r4));
+check('Field Forge herstelt een ram', r4.smidse && r4.smidse[1] > r4.smidse[0], JSON.stringify(r4.smidse));
+check('Smoke Wagon: schutter ziet maar 2 tegels', r4.rook === 2, String(r4.rook));
+check('Mortar: ingenieur bouwt hem', r4.bouw === 1 && r4.mortier, JSON.stringify([r4.bouw, r4.mortier]));
+check('Mortar raakt meerdere soldaten', r4.mortierRaak >= 2, String(r4.mortierRaak));
+check('Bridge Cart legt een begaanbare brug', !r4.waterPlek || (r4.brug && r4.brug.brug > 0 && r4.brug.vrij && r4.brug.op && r4.bewaard > 0), JSON.stringify(r4.brug));
 // figuren in het spel
-const figuren2 = await p.evaluate(() => { const t = window.spel.tekenaar; const S = { PAVESE: 61, LANGBOOG: 62, TROMMEL: 63, HUURLING: 64, SLINGER: 65, BOOGRUITER: 66, SPEERWERPER: 67, HONDENMEESTER: 68, HOND: 69, IJSMAAGD: 70, DUELIST: 71, GIFPOP: 72, ILLUSIONIST: 73, DOORNHEKS: 74, WARD: 75, GEESTROEPER: 76 }; try { return Object.values(S).map((n) => !!t.figuurVan(n)).every(Boolean); } catch (e) { return e.message; } });
+const figuren2 = await p.evaluate(() => { const t = window.spel.tekenaar; const S = { PAVESE: 61, LANGBOOG: 62, TROMMEL: 63, HUURLING: 64, SLINGER: 65, BOOGRUITER: 66, SPEERWERPER: 67, HONDENMEESTER: 68, HOND: 69, IJSMAAGD: 70, DUELIST: 71, GIFPOP: 72, ILLUSIONIST: 73, DOORNHEKS: 74, WARD: 75, GEESTROEPER: 76, MORTIER: 77, BRUGWAGEN: 78, ROOKWAGEN: 79, SCHICHTWAGEN: 80, VELDSMIDSE: 81 }; try { return Object.values(S).map((n) => !!t.figuurVan(n)).every(Boolean); } catch (e) { return e.message; } });
 check('figuren in het spel', figuren2 === true, String(figuren2));
 check('geen scriptfouten', fouten.length === 0, fouten.join(' | '));
 console.log(`${goed} goed, ${fout} fout`);

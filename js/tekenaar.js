@@ -249,6 +249,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.doornheks_blauw', 'eenheid.doornheks_rood'],
     ['eenheid.ward_blauw', 'eenheid.ward_rood'],
     ['eenheid.geestroeper_blauw', 'eenheid.geestroeper_rood'],
+    ['eenheid.mortier_blauw', 'eenheid.mortier_rood'],
+    ['eenheid.brugwagen_blauw', 'eenheid.brugwagen_rood'],
+    ['eenheid.rookwagen_blauw', 'eenheid.rookwagen_rood'],
+    ['eenheid.schichtwagen_blauw', 'eenheid.schichtwagen_rood'],
+    ['eenheid.veldsmidse_blauw', 'eenheid.veldsmidse_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
@@ -2027,6 +2032,25 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         ctx.fillStyle = `rgba(255, 255, 220, ${0.9 * (1 - t)})`;
         ctx.fillRect(wx - 0.6, wy - 3, 1.2, 6);
         ctx.fillRect(wx - 3, wy - 0.6, 6, 1.2);
+      }
+      // Smoke Wagon (0.182.0): een grijze rookwolk die opzwelt, blijft hangen en aan het eind optrekt.
+      for (let i = 0; i < effecten.length; i++) {
+        const f = effecten[i];
+        if (f.soort !== 'rookwolk') continue;
+        const t = Math.min(1, (nu - f.van) / f.duur);
+        const dicht = Math.min(1, t * 6) * (t > 0.85 ? (1 - t) / 0.15 : 1);
+        const wx = (f.x - f.y) * HALVE_BREEDTE;
+        const wy = (f.x + f.y) * HALVE_HOOGTE;
+        const r = (f.straal || 2) * HALVE_BREEDTE;
+        for (let k = 0; k < 14; k++) {
+          const h = k * 2.39996 + (nu / 4000) * (k % 2 ? 1 : -1);
+          const af = (0.25 + ((k * 37) % 10) / 14) * r;
+          const px = wx + Math.cos(h) * af;
+          const py = wy + Math.sin(h) * af * 0.5 - 10 - (k % 3) * 6;
+          const pr = r * (0.28 + (k % 4) * 0.06);
+          ctx.fillStyle = `rgba(${150 + (k % 3) * 15}, ${150 + (k % 3) * 15}, ${155 + (k % 3) * 15}, ${0.42 * dicht})`;
+          ctx.beginPath(); ctx.ellipse(px, py, pr, pr * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+        }
       }
       // Ontploffingen van vuur en brandend hout
       for (let i = 0; i < effecten.length; i++) {
