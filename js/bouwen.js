@@ -169,13 +169,41 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
     return vakken.size;
   }
 
+  // 0.180.0 (naar Karel): de gebouwtjes die bij het begin van een level al rond je burcht staan (huizen, hutten,
+  // tenten, hooibergen, putten, vaten: decor zonder eigenaar) kun je ook slopen. Alleen binnen je bouwgebied en
+  // dichter bij jouw burcht dan bij die van rood. De burcht zelf, je banier, bomen, rotsen en erts blijven staan.
+  // Je krijgt er niets voor terug. Wat je zo sloopt wordt bewaard (sleutel _gesloopt) en komt terug bij Start over.
+  const DECOR_SLOOPBAAR = new Set(['HUIS', 'HUT', 'TENT', 'HOOIBERG', 'PUT', 'VATEN', 'VLAGGEN', 'JAGERSTENT', 'KAMPVUUR', 'HOUTSTAPEL', 'WERKBANK', 'KRAAN', 'STEIGER', 'RAMGERAAMTE']
+    .filter((naam) => OBJECT[naam] !== undefined).map((naam) => OBJECT[naam]));
+  const decorWeg = new Map();   // vak -> het object dat er stond
+  function isEigenDecor(x, y) {
+    if (!binnenKaart(kaart, x, y)) return false;
+    const i = y * B + x;
+    if (kaart.eigenaar[i] !== 0 || !DECOR_SLOOPBAAR.has(kaart.object[i])) return false;
+    const [thuis, ander] = kaart.start;
+    const afstand = (p) => Math.max(Math.abs(x - p.x), Math.abs(y - p.y));
+    if (ander && afstand(ander) <= afstand(thuis)) return false;
+    // Proloog (bouwStraal 0): alleen rond je eigen burcht, niet in de dorpen verderop.
+    if (bouwStraal <= 0) return afstand(thuis) <= 14;
+    const reden = waaromNiet(x, y, null);
+    return !reden.startsWith('this is too far');   // alleen de afstand telt: er staat hier natuurlijk al iets
+  }
+  const magSlopen = (x, y) => (isVanSpeler(x, y) && !beschermd.has(y * B + x)) || isEigenDecor(x, y);
+
   // Breekt af wat de speler zelf heeft gebouwd. Je krijgt een deel van
-  // de kosten terug.
+  // de kosten terug. Decor rond je burcht (zie hierboven) kan ook, zonder iets terug.
   // Wat de speler niet mag slopen (de hut van Gesina in level 4).
   const beschermd = new Set();
   function sloop(x, y) {
-    if (!isVanSpeler(x, y) || beschermd.has(y * B + x)) return false;
     const i = y * B + x;
+    if (isEigenDecor(x, y)) {
+      decorWeg.set(i, kaart.object[i]);
+      kaart.object[i] = OBJECT.GEEN;
+      naVerandering(new Set([i]));
+      bewaar();
+      return true;
+    }
+    if (!isVanSpeler(x, y) || beschermd.has(i)) return false;
     const werk = werkVan.get(kaart.object[i]);
     kaart.object[i] = OBJECT.GEEN;
     kaart.eigenaar[i] = 0;
@@ -216,6 +244,7 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
       if (!werk) continue;
       (lijst[werk.sleutel] = lijst[werk.sleutel] || []).push(i % B, Math.floor(i / B));
     }
+    if (decorWeg.size) lijst._gesloopt = [...decorWeg.keys()].flatMap((i) => [i % B, Math.floor(i / B)]);
     return lijst;
   }
 
@@ -225,6 +254,20 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
   function zetTerug(lijst) {
     let aantal = 0;
     if (!lijst || typeof lijst !== 'object') return 0;
+    // Eerst het gesloopte decor weer weg, zodat wat je op die plek bouwde terug kan.
+    if (Array.isArray(lijst._gesloopt)) {
+      const weg = new Set();
+      for (let k = 0; k + 1 < lijst._gesloopt.length; k += 2) {
+        const [x, y] = [lijst._gesloopt[k], lijst._gesloopt[k + 1]];
+        if (!Number.isInteger(x) || !Number.isInteger(y) || !binnenKaart(kaart, x, y)) continue;
+        const i = y * B + x;
+        if (kaart.eigenaar[i] !== 0 || !DECOR_SLOOPBAAR.has(kaart.object[i])) continue;
+        decorWeg.set(i, kaart.object[i]);
+        kaart.object[i] = OBJECT.GEEN;
+        weg.add(i);
+      }
+      if (weg.size) naVerandering(weg);
+    }
     for (const [sleutel, plekken] of Object.entries(lijst)) {
       const werk = Object.prototype.hasOwnProperty.call(bouwwerken, sleutel) ? bouwwerken[sleutel] : null;
       if (!werk || !Array.isArray(plekken)) continue;
@@ -255,6 +298,13 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
       kaart.eigenaar[i] = 0;
       vakken.add(i);
     }
+    // Het gesloopte decor komt terug (net als de bomen bij Start over).
+    for (const [i, soort] of decorWeg) {
+      if (kaart.object[i] !== OBJECT.GEEN) continue;
+      kaart.object[i] = soort;
+      vakken.add(i);
+    }
+    decorWeg.clear();
     if (vakken.size) naVerandering(vakken);
     return vakken.size;
   }
@@ -270,5 +320,5 @@ export function maakBouwer({ kaart, wegvinder, tekenaar, eenheden, economie, bou
     beschermd.add(vak);
     naVerandering(new Set([vak]));
   }
-  return { waaromNiet, lijn, plaats, sloop, verwoest, isVanSpeler, werkOp, eigenBouwwerken, zetTerug, sloopAlles, zetVast };
+  return { waaromNiet, lijn, plaats, sloop, verwoest, isVanSpeler, magSlopen, isEigenDecor, werkOp, eigenBouwwerken, zetTerug, sloopAlles, zetVast };
 }

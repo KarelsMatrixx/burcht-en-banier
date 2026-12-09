@@ -144,7 +144,7 @@ export function maakBouwLes({ gids, bouwer, bouwwerken, kaart, economie, bouwSta
   }
 
   function naarKlaar() {
-    naarKaart('Gone, and half the stone is back in your storehouse. Demolish only works on what you built yourself. Now build a castle that Reinout cannot break.', 'Got it', () => {
+    naarKaart('Gone, and half the stone is back in your storehouse. Demolish works on what you built, and on the old huts and tents around your keep. Now build a castle that Reinout cannot break.', 'Got it', () => {
       fase = 'klaar';
       opKlaar();
     });

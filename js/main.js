@@ -486,10 +486,12 @@ async function start() {
     let betaalbaar = true;
 
     if (sloop) {
-      if (bouw.begin) tegels = [{ ...bouw.begin, ok: bouwer.isVanSpeler(bouw.begin.x, bouw.begin.y) }];
-      if (!bouw.begin) hint = 'Tap something you built yourself.';
+      if (bouw.begin) tegels = [{ ...bouw.begin, ok: bouwer.magSlopen(bouw.begin.x, bouw.begin.y) }];
+      const decor = bouw.begin && bouwer.isEigenDecor(bouw.begin.x, bouw.begin.y);   // 0.180.0: wat er bij het begin al rond je burcht stond
+      if (!bouw.begin) hint = 'Tap a building of yours, or an old one near your keep.';
+      else if (decor) hint = 'Tap the hammer to clear this away. It gives nothing back.';
       else if (tegels[0].ok) hint = 'Tap the hammer to tear this down. You get half the price back.';
-      else hint = 'You cannot demolish this. Only what you built yourself.';
+      else hint = 'You cannot demolish this. Only your own buildings and the old ones near your keep.';
     } else {
       const naam = werk.naam.toLowerCase();
       if (bouw.begin) {

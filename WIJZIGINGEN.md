@@ -1,3 +1,8 @@
+## 0.180.0 (9 december 2026): gebouwen rond je burcht slopen
+- Met Demolish sloop je nu ook de gebouwtjes die bij het begin van een level al rond je burcht staan: huizen, hutten, tenten, hooibergen, putten, vaten (en in de proloog vlaggen). Voorheen kon alleen wat je zelf bouwde weg, omdat dit decor geen eigenaar had.
+- Alleen binnen je bouwgebied en dichter bij jouw burcht dan bij die van rood. Je burcht, je banier, bomen, rotsen, erts en de hut van Gesina blijven staan. Opruimen geeft niets terug.
+- Wat je zo sloopt blijft weg na herladen; bij Start over komt het terug. Teksten in de bouwbalk en in de bouwles aangepast.
+- Test: sloopdecor180 (18).
 ## 0.179.0 (9 december 2026): level 10 herzien, Otger doden, grote aanval met alle helden
 - Doel: Otger doden. Valt hij, dan legt de Zwarte Garde de wapens neer en komt Wessel uit de Raven Tower (slotkaartjes met camera). Het verhaal over de achterpoort is weg en die poort is dicht (drie poorten).
 - Wessel zit nu zichtbaar achter tralies in een hogere Raven Tower.
