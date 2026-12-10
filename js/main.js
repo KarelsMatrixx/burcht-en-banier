@@ -476,6 +476,13 @@ async function start() {
       if (uit > 0) r.economie.betaal(kosten);
       return uit;
     });
+    R('mortier', (b) => {   // 0.185.0: ook het mortier via een bevel (online: beide telefoons, ook de duelgast)
+      const r = rijkVan(b.eigenaar); const kosten = leger.soorten.mortier.kosten;
+      if (r.economie.tekort(kosten)) return 0;
+      const uit = strijd.bouwMortier(W(b.wie, b.eigenaar), b.vak, kosten);
+      if (uit > 0) r.economie.betaal(kosten);
+      return uit;
+    });
     R('trebuchet', (b) => {
       const r = rijkVan(b.eigenaar); const kosten = leger.soorten.trebuchet.kosten;
       if (r.economie.tekort(kosten)) return 0;
@@ -591,29 +598,35 @@ async function start() {
     // en vlaggen opnieuw: de host in zijn kleur (team 0), de gast in de zijne (team 1). Kiezen ze dezelfde kleur,
     // dan blijft de gast rood. Op beide telefoons ziet het er hetzelfde uit.
     const prof = profielScherm.profiel();
-    const mijnStijl = duel ? { kleur: legerStijl && !legerStijl.effect ? legerStijl.kleur : null, banier: prof.banier || null, naam: prof.naam || '' } : null;
+    const mijnStijl = { kleur: legerStijl && !legerStijl.effect ? legerStijl.kleur : null, banier: prof.banier || null, naam: prof.naam || '' };
+    // Eigen kleur en banier per speler (duel en samen Endless). Duel: de gast neemt de plek van rood in (_rood).
+    // Samen Endless (0.185.0): de bondgenoot krijgt eigen plaatjes (_bond), gemaakt van de blauwe.
     const pasDuelStijlToe = async (zijn) => {
       const host = (isHost ? mijnStijl : zijn) || {};
       const gast = (isHost ? zijn : mijnStijl) || {};
-      const BLAUW = '#2f5fc4', ROOD = '#c23a2e';
+      const BLAUW = '#2f5fc4', ROOD = '#c23a2e', GROEN = '#2f7d3c', GOUD = '#c8961e';
       const kleurOk = (k) => typeof k === 'string' && /^#[0-9a-f]{6}$/i.test(k);
       const hostKleur = kleurOk(host.kleur) ? host.kleur : BLAUW;
-      const gastKleur = kleurOk(gast.kleur) && gast.kleur.toLowerCase() !== hostKleur.toLowerCase() ? gast.kleur : ROOD;
+      const anders = duel ? ROOD : (hostKleur.toLowerCase() === GROEN ? GOUD : GROEN);
+      const gastKleur = kleurOk(gast.kleur) && gast.kleur.toLowerCase() !== hostKleur.toLowerCase() ? gast.kleur : anders;
       for (const naam of assets.namen()) {
         if (!naam.startsWith('eenheid.')) continue;
-        if (naam.endsWith('_blauw') && assets.basisKleur(naam) === BLAUW) assets.herbouw(naam, { kleur: hostKleur, legerEffect: undefined });
-        else if (naam.endsWith('_rood') && assets.basisKleur(naam) === ROOD) assets.herbouw(naam, { kleur: gastKleur, legerEffect: undefined });
+        if (naam.endsWith('_blauw') && assets.basisKleur(naam) === BLAUW) {
+          assets.herbouw(naam, { kleur: hostKleur, legerEffect: undefined });
+          if (!duel) assets.kloon(naam.replace(/_blauw$/, '_bond'), naam, { kleur: gastKleur, legerEffect: undefined });
+        } else if (duel && naam.endsWith('_rood') && assets.basisKleur(naam) === ROOD) assets.herbouw(naam, { kleur: gastKleur, legerEffect: undefined });
       }
       const vlag = async (b) => { try { return await profielScherm.banierBeeld(b && typeof b === 'object' ? { ...profielScherm.STANDAARD_BANIER, ...b } : undefined, 140); } catch (fout) { return null; } };
       const [vh, vg] = await Promise.all([vlag(host.banier), vlag(gast.banier)]);
       if (vh) assets.herbouw('kasteel.banier_blauw', { eigenBanier: vh });
-      if (vg) { assets.herbouw('kasteel.banier_rood', { eigenBanier: vg }); if (assets.heeft('rood.banier_rood')) assets.herbouw('rood.banier_rood', { eigenBanier: vg }); }
+      if (vg && duel) { assets.herbouw('kasteel.banier_rood', { eigenBanier: vg }); if (assets.heeft('rood.banier_rood')) assets.herbouw('rood.banier_rood', { eigenBanier: vg }); }
+      if (vg && !duel) assets.kloon('kasteel.banier_bond', 'kasteel.banier_blauw', { eigenBanier: vg });
       tekenaar.assetsVernieuwd();
       duelStijl = { hostKleur, gastKleur, hostNaam: String(host.naam || '').slice(0, 18), gastNaam: String(gast.naam || '').slice(0, 18) };
     };
     const sessie = maakOnline({ extra: mijnStijl, kanaal, rol: modus.online.rol, gastEigenaar: bond.eigenaar, versie: CONFIG.versie + (duel ? ' duel' : ' together'), vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
       hash: () => vingerafdruk({ eenheden, kaart, economieen: [economieS, bond.economie] }),
-      opKlaar: (zijn) => { if (duel) pasDuelStijlToe(zijn); ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(duel ? (isHost ? 'Your rival has arrived. Take their king!' : 'You entered the duel. Take their king!') : isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
+      opKlaar: (zijn) => { pasDuelStijlToe(zijn); ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(duel ? (isHost ? 'Your rival has arrived. Take their king!' : 'You entered the duel. Take their king!') : isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
       opWachten: (w) => { if (w && Date.now() - laatsteWacht > 5000) { laatsteWacht = Date.now(); ui.toonMelding(duel ? 'Waiting for your rival...' : 'Waiting for your ally...', { soort: 'uitleg', toon: true }); } },
       opDesync: (st) => { ernst = { titel: 'Out of sync', tekst: `The two games drifted apart at step ${st} and the match was stopped. This should not happen.` }; ververs(); },
       opVersie: (v) => { const zelfde = String(v || '').split(' ')[0] === CONFIG.versie; ernst = zelfde ? { titel: 'Different game', tekst: 'This code belongs to a different kind of game (a duel or Endless together). Ask for the right code, or pick the matching card under Online.' } : { titel: 'Different versions', tekst: `The other player has version ${String(v || 'unknown').split(' ')[0]} and you have ${CONFIG.versie}. Both of you need the newest version: close the app and open it again.` }; ververs(); } });
@@ -1212,7 +1225,7 @@ async function start() {
   const magMortier = () => !!(leger.soorten.mortier && inKist('troep:mortier'));
   const MORTIERMELDING = 'A mortar needs a free, open spot on the ground. Tap one.';
   const zetMortierPlek = (x, y) => {
-    const ok = strijd.mortierPlekOk(y * kaart.breedte + x);
+    const ok = strijd.mortierPlekOk(y * kaart.breedte + x, mijnTeam);
     mortierPlek = { x, y, ok, doelen: [], bereik: strijd.mortierBereik(), min: leger.soorten.mortier.minBereik || 0 };
     geluid.speel('ui_click');
     if (!ok) ui.toonMelding(MORTIERMELDING, { soort: 'leger' });
@@ -1227,9 +1240,8 @@ async function start() {
       ui.toonMelding(`A mortar costs ${economie.kostTekst(kosten)}: ${mist}.`, { soort: 'leger' });
       return;
     }
-    const uitkomst = strijd.bouwMortier(leger.gekozen(), y * kaart.breedte + x, kosten);
+    const uitkomst = bevelen.voer({ soort: 'mortier', wie: bevelen.nrs(leger.gekozen()), vak: y * kaart.breedte + x });
     if (uitkomst > 0) {
-      economie.betaal(kosten);
       staat.doel = { x, y, duur: 1400, tot: performance.now() + 1400 };
       geluid.speel('order_move');
       ui.toonMelding(`An engineer is on his way to build the mortar (${economie.kostTekst(kosten)}).`, { soort: 'leger' });

@@ -43,6 +43,9 @@ await vulCode(g, info.code.toLowerCase());
 await wachtSpel(g);
 for (let i = 0; i < 200; i++) { if (await h.evaluate(() => window.spel.netwerk.sessie.isKlaar()) && await g.evaluate(() => window.spel.netwerk.sessie.isKlaar())) break; await h.waitForTimeout(50); }
 check('host en gast verbonden', await h.evaluate(() => window.spel.netwerk.sessie.isKlaar()) && await g.evaluate(() => window.spel.netwerk.sessie.isKlaar()));
+for (let i = 0; i < 60 && !(await g.evaluate(() => !!window.spel.duelStijl)); i++) await g.waitForTimeout(50);
+{ const stijl = await Promise.all([h, g].map((p) => p.evaluate(() => ({ st: window.spel.duelStijl, bond: window.spel.assets.heeft('eenheid.ridder_bond'), vlag: window.spel.assets.heeft('kasteel.banier_bond') }))));
+  check('samen: bondgenoot in een eigen kleur op beide telefoons (zelfde kleur gekozen: groen)', stijl.every((x) => x.st && x.st.gastKleur === '#2f7d3c' && x.st.hostKleur === '#2f5fc4' && x.bond && x.vlag), JSON.stringify(stijl)); }
 check('gast bestuurt eigenaar 3', (await g.evaluate(() => window.spel.mijnEigenaar)) === 3 && (await h.evaluate(() => window.spel.mijnEigenaar)) === 1);
 
 // Leave: een kamer zonder gast; terug naar gewoon Endless, geen online meer

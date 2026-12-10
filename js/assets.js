@@ -179,6 +179,14 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
     basisKleur: (naam) => origineel.get(naam),
     // Duel (0.182.0): een onderdeel opnieuw tekenen met andere velden (de kleur of banier van je tegenspeler).
     // Plaatjes (sprite) blijven zoals ze zijn. Wie het al getekend had (tekenaar), moet het opnieuw halen.
+    // 0.185.0: een afgeleid plaatje onder een nieuwe naam (samen Endless: de bondgenoot in zijn eigen kleur).
+    kloon(naam, van, velden) {
+      const oud = defs.get(van);
+      if (!oud || oud.sprite) return false;
+      defs.set(naam, { ...oud });
+      origineel.set(naam, origineel.get(van));
+      return this.herbouw(naam, velden);
+    },
     herbouw(naam, velden) {
       const oud = defs.get(naam);
       if (!oud || oud.sprite) return false;

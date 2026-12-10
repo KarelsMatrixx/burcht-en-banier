@@ -1,3 +1,11 @@
+## 0.185.0 (10 december 2026): Store-troepen werken ook voor je tegenstander in een duel
+- De krachten van de Store-troepen liepen alleen voor de host en de bots. Nu voor elk rijk apart (host, bondgenoot in samen Endless, duelgast): Houndmaster (honden), Illusionist (spiegelbeelden), Thorn Witch, Bridge Cart, Drummer, Pavise Bearer, Wardweaver, Venom Doll, Smoke Wagon, Field Forge, Sellsword (vertrekt) en Spirit Caller.
+- Honden, spiegelbeelden en geesten komen in het leger van wie ze oproept, nooit bij de ander.
+- Helden van de duelgast krijgen nu ook hun aura en herstel (heldBeurt liep alleen voor de host).
+- Mortar: bouwen gaat nu via een bevel (online gelijk op beide telefoons) en kan ook door de duelgast; kosten van zijn eigen voorraad.
+- Samen Endless: je bondgenoot heeft nu ook een eigen legerkleur en banier (plaatjes _bond, gemaakt van de blauwe). Kiezen jullie dezelfde kleur, dan wordt de bondgenoot groen (of goud als de host groen draagt). Controle in tests/online183.mjs.
+- Test: tests/duel_troepen188.mjs (17/0): gespiegelde Store-troepen bij host en gast, beide telefoons gelijk, elke kracht werkt aan beide kanten.
+
 ## 0.184.0 (10 december 2026): online spelen, Find an opponent, duel en samen Endless
 - Samengevoegd vanaf branch koninkrijken. De stappen hieronder (B tot en met G) stonden daar als 0.182.0; op main is dit 0.184.0.
 - Online: Create a duel / Join a duel (vriendschappelijk 1 tegen 1 met een kamercode), Find an opponent (matchmaking), Create a room / Join a room (samen Endless). Server: Supabase Realtime.

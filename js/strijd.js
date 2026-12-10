@@ -142,7 +142,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const legerVan = (e) => (e && e.eigenaar && e.eigenaar !== 1 && ((tegenLeger && tegenLeger.eigenaar === e.eigenaar && tegenLeger) || bondgenoten.find((l) => l.eigenaar === e.eigenaar))) || leger;
   // E2/E3 (duel): het leger van je tegenspeler, op team 1 (eigenaar 2). Zijn soldaten zijn 'soldaten' (e.soldaat), geen bot.
   let tegenLeger = null;
-  const isBot = (e) => e.team === VIJAND && !e.soldaat;   // E3: rood als bot (vijand), niet het leger van een tegenspeler
+  const isBot = (e) => e.team === VIJAND && !e.soldaat;
+  // Store-troepen (0.185.0): alle lijsten, per rijk apart (host, bondgenoot, tegenspeler) en de bots als laatste.
+  const alleLijsten = () => [...alleLegers().map((l) => l.lijst), ...(tegenLeger ? [tegenLeger.lijst] : []), vijanden];   // E3: rood als bot (vijand), niet het leger van een tegenspeler
   const roden = () => (tegenLeger ? vijanden.concat(tegenLeger.lijst) : vijanden);
   const koningVan = (team) => (team === SPELER ? spelers().find((e) => e.soldaat && soorten[e.soldaat.sleutel].koning && !e.dood) || null
     : tegenLeger ? tegenLeger.lijst.find((e) => e.soldaat && soorten[e.soldaat.sleutel].koning && !e.dood) || null
@@ -1586,7 +1588,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   // Venom Doll (0.182.0): gif doet elke seconde schade, tot het op is.
   function gifStap() {
-    for (const lijst of [leger.lijst, vijanden]) {
+    for (const lijst of alleLijsten()) {
       for (const a of lijst) {
         const ka = a.krijg;
         if (!ka || !(ka.gif > 0) || a.dood) continue;
@@ -2927,14 +2929,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   // Mortar (Store, 0.182.0): een ingenieur bouwt hem alleen, op een vrij vak op de grond. 1 gelukt, 0 kan hier niet,
   // -1 maximum bereikt, -2 geen vrije ingenieur.
-  const mortierPlekOk = (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak) && !geschutOpGrond(vak);
+  const mortierPlekOk = (vak, team = SPELER) => vak >= 0 && vak < N && vrijVoor(vak, team) && !staandOp(vak) && !geschutOpGrond(vak);   // 0.185.0: team (duelgast)
   function bouwMortier(lijst, vak, kosten = null) {
-    if (!mortierPlekOk(vak)) return 0;
+    const T = lijst.length && lijst[0] ? lijst[0].team : SPELER;
+    if (!mortierPlekOk(vak, T)) return 0;
     const vrij = lijst.filter(vrijeIngenieur);
     if (!vrij.length) return -2;
-    if (aantalMortier(SPELER) + projecten.filter((p) => p.team === SPELER && p.soort === 'mortier' && !p.klaar && !p.gestopt).length >= MORTIER_MAX()) return -1;
+    if (aantalMortier(T) + projecten.filter((p) => p.team === T && p.soort === 'mortier' && !p.klaar && !p.gestopt).length >= MORTIER_MAX()) return -1;
     vrij.sort((p, q) => verVan(p, vak) - verVan(q, vak));
-    return nieuwProject(SPELER, vak, [vrij[0]], kosten, 'mortier', false) ? 1 : 0;
+    return nieuwProject(T, vak, [vrij[0]], kosten, 'mortier', false) ? 1 : 0;
   }
   // Een ballista bouwt een ingenieur alleen, op een stuk muur of toren van jou. Staat hij daar nog niet, dan loopt hij erheen
   // (hij klimt via een open poort of trap, net als je soldaten). Ook weer: 1 gelukt, 0 kan hier niet, -1 maximum bereikt,
@@ -3763,8 +3766,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   function heldStap() {
     // Aura van Mechteld: eigen schutters dichtbij schieten verder. Elke halve seconde opnieuw.
     for (const e of spelers()) e.bereikKeer = 0;
+    if (tegenLeger) for (const e of tegenLeger.lijst) e.bereikKeer = 0;
     // Level 10: er kunnen drie helden tegelijk rondlopen (de gasthelden), elk met zijn eigen aura.
     for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
+    if (tegenLeger) for (const held of tegenLeger.lijst) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);   // duel: de helden van de gast
     // 0.165.0: ook de helden van rood: hun aura werkt voor hun eigen mannen en de bot zet zijn ability in.
     if (R.roodHelden) for (const held of vijanden) if (!held.dood && !held.verslagen && krijgVan(held).def.held) { heldBeurt(held); roodAbility(held); }
     steunStap();
@@ -3803,7 +3808,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   function steunStap() {
     const opgebruikt = [];
     if (wolken.length) wolkenStap();
-    for (const lijst of [leger.lijst, vijanden]) {
+    for (const lijst of alleLijsten()) {
       for (const a of lijst) {
         if (a.dood) continue;
         const def = krijgVan(a).def;
@@ -3812,11 +3817,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           else if (stapNr >= a.huurTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
         }
         if (a.schijnTot && stapNr >= a.schijnTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
-        if (def.honden && lijst === leger.lijst) hondenBeurt(a, def.honden);
-        if (def.schijn && lijst === leger.lijst) schijnBeurt(a, def.schijn);
+        const speler = lijst !== vijanden;   // een echte speler (host, bondgenoot of duelgast), geen bot
+        if (def.honden && speler) hondenBeurt(a, def.honden);
+        if (def.schijn && speler) schijnBeurt(a, def.schijn);
         if (def.ward) wardBeurt(a, def.ward, lijst);
-        if (def.doorn && lijst === leger.lijst) doornBeurt(a, def.doorn);
-        if (def.brug && lijst === leger.lijst && brugBeurt(a, def.brug)) { opgebruikt.push(a); continue; }
+        if (def.doorn && speler) doornBeurt(a, def.doorn);
+        if (def.brug && speler && brugBeurt(a, def.brug)) { opgebruikt.push(a); continue; }
         if (def.rook) rookBeurt(a, def.rook);
         if (def.smidse) smidseBeurt(a, def.smidse, lijst);
         const t = def.trom, p = def.pavese;
@@ -3829,7 +3835,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         }
       }
     }
-    for (const a of opgebruikt) leger.sneuvel(a);
+    for (const a of opgebruikt) legerVan(a).sneuvel(a);
     if (opgebruikt.length) { opVerandering(); opStand(); }
   }
   // Bridge Cart (Store, 0.182.0): staat hij stil aan het water, dan legt hij een houten brug van info.lengte tegels
@@ -3870,7 +3876,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     rook(a.x, a.y);
     geluid.speel('build_place', { x: a.x, y: a.y });
     opKaart(vakken);
-    opMelding('Your bridge cart has laid a bridge.');
+    opMelding('Your bridge cart has laid a bridge.', a.team);
     return true;
   }
   // Smoke Wagon (Store, 0.182.0): een rookwolk op de dichtstbijzijnde vijandelijke schutters. Wie erin staat, ziet en schiet niet ver.
@@ -4176,14 +4182,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   function schijnBeurt(a, info) {
     if (a.schijnKlaar > stapNr || !vijandenBinnen(a.x, a.y, 10, a.team).length) return;
     let bron = null, min = info.bereik;
-    for (const m of leger.lijst) {
+    const l = legerVan(a);
+    for (const m of l.lijst) {
       if (m.dood || m === a || m.schijn || m.geest || m.opMuur || !kanSpiegelen(soorten[m.soldaat.sleutel])) continue;
       const d = vastHypot(m.x - a.x, m.y - a.y);
       if (d <= min) { min = d; bron = m; }
     }
     if (!bron) return;
     for (let i = 0; i < info.aantal; i++) {
-      const c = leger.geef(bron.soldaat.sleutel, vakVan(bron), 2, true);
+      const c = l.geef(bron.soldaat.sleutel, vakVan(bron), 2, true);
       if (!c) break;
       c.schijn = true;
       c.leven = c.levenMax = info.leven;
@@ -4251,12 +4258,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
   }
   function hondenBeurt(m, info) {
-    if (!m.honden) m.honden = leger.lijst.filter((h) => !h.dood && h.soldaat && h.soldaat.sleutel === info.sleutel && !h.baasHeld).slice(0, info.aantal);   // na herladen
+    if (!m.honden) m.honden = legerVan(m).lijst.filter((h) => !h.dood && h.soldaat && h.soldaat.sleutel === info.sleutel && !h.baasHeld).slice(0, info.aantal);   // na herladen
     m.honden = m.honden.filter((h) => !h.dood);
     if (m.honden.length < info.aantal) {
       if (!m.hondTerug) m.hondTerug = m.hondenEerst ? stapNr + stappen(info.terug || 45) : stapNr;
       if (stapNr >= m.hondTerug) {
-        const h = leger.geef(info.sleutel, vakVan(m), 3, true);
+        const h = legerVan(m).geef(info.sleutel, vakVan(m), 3, true);
         if (h) { m.honden.push(h); rook(h.x, h.y); }
         m.hondTerug = 0;
         if (m.honden.length >= info.aantal) m.hondenEerst = true;
@@ -4272,7 +4279,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   function leeuwBeurt(held, info) {
     let l = held.leeuw;
-    if (!l) l = spelers().find((m) => !m.dood && m.soldaat && m.soldaat.sleutel === info.sleutel && (!m.baasHeld || m.baasHeld === held));   // na herladen
+    if (!l) l = legerVan(held).lijst.find((m) => !m.dood && m.soldaat && m.soldaat.sleutel === info.sleutel && (!m.baasHeld || m.baasHeld === held));   // na herladen
     if (l && l.dood) {
       if (!held.leeuwTerug) held.leeuwTerug = stapNr + stappen(info.terug || 60);
       l = null;

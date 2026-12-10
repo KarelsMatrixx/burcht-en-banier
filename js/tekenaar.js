@@ -170,7 +170,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // Het kasteel van rood kan in de campagne een eigen materiaal hebben (stap 33):
   // dan staan er plaatjes onder 'rood.muur', 'rood.toren', enzovoort.
   let objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null));
-  const objectOp = (i) => ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
+  // 0.185.0: samen Endless: objecten van de bondgenoot (eigenaar 3) met een eigen plaatje, zoals zijn banier ('kasteel.banier_bond').
+  const maakObjectenBond = () => OBJECT_ASSET.map((naam) => (naam && naam.endsWith('_blauw') && assets.heeft(naam.replace(/_blauw$/, '_bond')) ? assets.haal(naam.replace(/_blauw$/, '_bond')) : null));
+  let objectenBond = maakObjectenBond();
+  const objectOp = (i) => (kaart.eigenaar[i] === 3 && objectenBond[kaart.object[i]]) || ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
   // soldaten[soort][team]. 0.138.2: pas getekend als een soort voor het eerst in beeld komt (canvasgeheugen iPhone).
   const soldaten = [
     ['eenheid.ridder_blauw', 'eenheid.ridder_rood'],
@@ -261,6 +264,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       let a = null; let v = -1;
       Object.defineProperty(paar, team, { get: () => (a && v === assetVersie ? a : (v = assetVersie, a = assets.haal(naam))), enumerable: true });
     }
+    // 2 = de bondgenoot in samen Endless (eigenaar 3): zijn eigen kleur als die er is (blauw + '_bond'), anders blauw.
+    const bondNaam = blauw.replace(/_blauw$/, '_bond');
+    let ab = null; let vb = -1;
+    Object.defineProperty(paar, 2, { get: () => (ab && vb === assetVersie ? ab : (vb = assetVersie, ab = assets.heeft(bondNaam) ? assets.haal(bondNaam) : paar[0])), enumerable: false });
     return paar;
   });
   // De grond (gras, zand, water, aarde) komt uit het doorlopende landschap.
@@ -1307,7 +1314,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         const i = rij[k];
         const e = eenheden[i];
         if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar || e.onderGrond) continue;
-        const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.team];   // Lysbet vermomd (0.159.0)
+        const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.eigenaar === 3 ? 2 : e.team];   // Lysbet vermomd (0.159.0)
         tekenSchaduw(ctx, basis, kiesBeeld(e, i, s), s.b, s.h, plekX[i] - s.ax, plekY[i] - s.ay, plekY[i]);
       }
       ctx.globalAlpha = 1;
@@ -1354,7 +1361,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       while (volgende < aantal && diepte[rij[volgende]] < grens) {
         const i = rij[volgende++];
         const e = eenheden[i];
-        const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.team];   // Lysbet vermomd (0.159.0)
+        const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.eigenaar === 3 ? 2 : e.team];   // Lysbet vermomd (0.159.0)
         // Een gekozen soldaat staat in een lichte ring.
         if (e.gekozen) {
           ctx.strokeStyle = '#ffe98a';
@@ -2163,5 +2170,5 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     if (!a) return null;
     return (a.rechts && a.rechts[0]) || a.beeld || (a.varianten && a.varianten[0]) || null;
   };
-  return { assetsVernieuwd: () => { assetVersie++; objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null)); objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null)); }, zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
+  return { assetsVernieuwd: () => { assetVersie++; objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null)); objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null)); objectenBond = maakObjectenBond(); }, zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
 }
