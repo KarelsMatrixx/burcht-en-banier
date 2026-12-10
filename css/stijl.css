@@ -2200,3 +2200,47 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #battle-opslaan { position: fixed; z-index: 30; top: calc(max(10px, var(--sa-top)) + 64px); right: calc(max(12px, var(--sa-right)) + 4px); min-height: 42px; padding: 0 16px; font-size: 15px;
   color: #2a1706; text-shadow: none; background: linear-gradient(180deg, #f3d37a, #c99a3a); border: 2px solid #fff0b8; border-radius: 21px; box-shadow: 0 3px 6px #0009; }
 .slag-ruit.willekeurig { font-size: 30px; }
+
+/* 0.182.0: Store-kaart die omdraait (Units, later ook Heroes en Wonders) */
+.winkel-kaart.draai { height: 100%; overflow: visible; background: none; border: none; box-shadow: none; perspective: 900px; }
+.winkel-kaart.draai .draai-binnen { position: relative; flex: 1; min-height: 0; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.3,.7,.3,1); cursor: pointer; }
+.winkel-kaart.draai.om .draai-binnen { transform: rotateY(180deg); }
+.winkel-kaart.draai .draai-kant { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: linear-gradient(180deg, rgba(58, 40, 24, 0.96), rgba(28, 20, 12, 0.97)); border: 2px solid #b8913f; border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #1f1207, inset 0 2px 0 1px rgba(255, 222, 150, 0.12), 0 3px 8px #000a; }
+.winkel-kaart.draai.bezit .draai-kant { border-color: #7fb069; }
+.winkel-kaart.draai .draai-achter { transform: rotateY(180deg); align-items: center; padding-bottom: 6px; }
+.winkel-kaart.draai .draai-achter .winkel-naam { margin: 3px 0 2px; }
+.winkel-kaart.draai .draai-hint { position: absolute; top: 6px; right: 8px; font-size: 15px; color: #f3d37a; opacity: 0.8; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.winkel-kaart.troep { height: 100%; max-height: 330px; }
+.winkel-beeld.troep-beeld { background: radial-gradient(circle at 50% 62%, #5f7a52, #1d2619 74%); width: 100%; }
+.winkel-beeld.troep-beeld .troep-doek { position: absolute; left: 50%; bottom: 0; height: 118%; transform: translateX(-50%); image-rendering: auto; }
+.winkel-beeld.troep-beeld.groot { height: 86px; }
+.winkel-beeld.troep-beeld.groot .troep-doek { height: 104%; }
+.winkel-beeld.troep-beeld.groot .troep-doek-0 { left: 32%; }
+.winkel-beeld.troep-beeld.groot .troep-doek-1 { left: 70%; }
+.winkel-stats { width: 100%; padding: 0 10px; display: flex; flex-direction: column; gap: 0; font: 11px/1.25 Georgia, serif; }
+.winkel-stats .stat-rij { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid #b8913f33; padding: 1px 0; }
+.winkel-stats .stat-rij span { opacity: 0.8; }
+.winkel-stats .stat-rij b { color: #f3d37a; font-weight: 600; text-align: right; }
+.winkel-kaart.wissel .winkel-lint { top: 12px; }
+
+/* 0.182.0: Heroes en Wonders draaien ook om */
+.winkel-kaart.draai.wonder .winkel-stats .stat-rij b { max-width: 62%; }
+.winkel-beeld.held-figuur { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--heldkleur) 55%, #fff 5%), color-mix(in srgb, var(--heldkleur) 30%, #000) 72%); }
+.winkel-beeld.troep-beeld.held-figuur { height: 124px; }
+.winkel-beeld.held-figuur .troep-doek { height: 150%; bottom: -14px; }
+.winkel-beeld.held-figuur .troep-doek-0 { left: 30%; }
+.winkel-beeld.held-figuur .troep-doek-1 { left: 72%; }
+.winkel-beeld.wonder-kunst { height: 176px; }
+.winkel-beeld.wonder-kunst img { object-position: 50% 30%; }
+.winkel-beeld.wonder-spel { height: 104px; width: 100%; align-items: flex-end; }
+.winkel-beeld.wonder-spel .winkel-wonder-beeld { height: 98px; }
+/* 0.182.0: Skins (King, Army, Castle onder elkaar in een rij) en banieronderdelen in de Store */
+.winkel-kopje { flex: none; align-self: stretch; width: 30px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg);
+  font: 700 15px/1 Georgia, serif; letter-spacing: 0.18em; text-transform: uppercase; color: #f3d37a; text-shadow: 0 1px 3px #000;
+  border-left: 2px solid #b8913f88; margin-left: 6px; scroll-snap-align: start; }
+.winkel-inhoud > .winkel-kopje:first-child { margin-left: 0; }
+.winkel-kaart.klein.banier-deel { width: 132px; min-height: 0; gap: 2px; }
+.winkel-kaart.banier-deel .winkel-banier { height: 104px; display: flex; align-items: flex-end; justify-content: center; }
+.winkel-kaart.banier-deel .winkel-koop { font-size: 13px; }

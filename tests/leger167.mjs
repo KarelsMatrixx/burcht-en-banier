@@ -21,7 +21,7 @@ await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('burcht-banie
 await p.reload(); await klaar();
 await p.evaluate(() => document.getElementById('titel-winkel').click());
 await p.waitForTimeout(300);
-await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="leger"]').click());
+await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="skins"]').click());
 await p.waitForTimeout(500);
 const kaarten = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-kaart.leger')].map((k) => ({ naam: k.querySelector('.winkel-naam').textContent, doeken: k.querySelectorAll('canvas').length, knop: k.querySelector('.winkel-koop').textContent })));
 check('veertien legers met drie soldaten', kaarten.length === 14 && kaarten.every((k) => k.doeken === 3), JSON.stringify(kaarten));
@@ -31,7 +31,7 @@ await p.evaluate(() => { document.querySelector('#winkel .winkel-inhoud').scroll
 await p.waitForTimeout(200);
 await p.screenshot({ path: `${UIT}/167-leger-rechts.png` });
 await p.evaluate(() => { document.querySelector('#winkel .winkel-inhoud').scrollLeft = 0; });
-const knop = (i) => `#winkel .winkel-kaart.leger:nth-child(${i}) .winkel-koop`;
+const knop = (i) => `#winkel .winkel-kaart.leger[data-n="${i}"] .winkel-koop`;
 // Forest Watch (2000) kopen met twee tikken
 await p.evaluate((s) => document.querySelector(s).click(), knop(3));
 check('eerste tik koopt nog niet', !(await schat()).bezit.includes('leger:groen'));

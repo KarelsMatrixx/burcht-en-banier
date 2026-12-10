@@ -234,6 +234,27 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.hugo_blauw', 'eenheid.hugo_rood'],
     ['eenheid.amara_blauw', 'eenheid.amara_rood'],
     ['eenheid.leeuw_blauw', 'eenheid.leeuw_rood'],
+    ['eenheid.pavese_blauw', 'eenheid.pavese_rood'],
+    ['eenheid.langboog_blauw', 'eenheid.langboog_rood'],
+    ['eenheid.trommel_blauw', 'eenheid.trommel_rood'],
+    ['eenheid.huurling_blauw', 'eenheid.huurling_rood'],
+    ['eenheid.slinger_blauw', 'eenheid.slinger_rood'],
+    ['eenheid.boogruiter_blauw', 'eenheid.boogruiter_rood'],
+    ['eenheid.speerwerper_blauw', 'eenheid.speerwerper_rood'],
+    ['eenheid.hondenmeester_blauw', 'eenheid.hondenmeester_rood'],
+    ['eenheid.hond_blauw', 'eenheid.hond_rood'],
+    ['eenheid.ijsmaagd_blauw', 'eenheid.ijsmaagd_rood'],
+    ['eenheid.duelist_blauw', 'eenheid.duelist_rood'],
+    ['eenheid.gifpop_blauw', 'eenheid.gifpop_rood'],
+    ['eenheid.illusionist_blauw', 'eenheid.illusionist_rood'],
+    ['eenheid.doornheks_blauw', 'eenheid.doornheks_rood'],
+    ['eenheid.ward_blauw', 'eenheid.ward_rood'],
+    ['eenheid.geestroeper_blauw', 'eenheid.geestroeper_rood'],
+    ['eenheid.mortier_blauw', 'eenheid.mortier_rood'],
+    ['eenheid.brugwagen_blauw', 'eenheid.brugwagen_rood'],
+    ['eenheid.rookwagen_blauw', 'eenheid.rookwagen_rood'],
+    ['eenheid.schichtwagen_blauw', 'eenheid.schichtwagen_rood'],
+    ['eenheid.veldsmidse_blauw', 'eenheid.veldsmidse_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
@@ -974,6 +995,28 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           }
           continue;
         }
+        if (f.soort === 'doorn') {
+          // 0.182.0 Thorn Witch: een doornhaag op een tegel, groeit op en verwelkt aan het eind.
+          const t = Math.min(1, (nu - f.van) / f.duur);
+          const groei = Math.min(1, t * 8) * (t > 0.9 ? (1 - t) * 10 : 1);
+          const wx0 = (f.x - f.y) * HALVE_BREEDTE;
+          const wy0 = (f.x + f.y) * HALVE_HOOGTE;
+          ctx.fillStyle = `rgba(40, 60, 24, ${0.55 * groei})`;
+          ctx.beginPath(); ctx.ellipse(wx0, wy0, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(92, 60, 30, ${groei})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let k = 0; k < 9; k++) {
+            const h = k * 0.7 + (f.x * 3 + f.y) % 1;
+            const r1 = 4 + (k % 3) * 3.5;
+            ctx.moveTo(wx0 + Math.cos(h) * r1, wy0 + Math.sin(h) * r1 * 0.5);
+            ctx.quadraticCurveTo(wx0 + Math.cos(h + 0.8) * 6, wy0 - 10 * groei, wx0 + Math.cos(h + 1.6) * r1, wy0 + Math.sin(h + 1.6) * r1 * 0.5 - 4 * groei);
+          }
+          ctx.stroke();
+          ctx.fillStyle = `rgba(70, 130, 50, ${groei})`;
+          for (let k = 0; k < 6; k++) { const h = k * 1.1; ctx.fillRect(wx0 + Math.cos(h) * 8 - 1, wy0 - 3 * groei + Math.sin(h) * 3 - 1, 2.2, 1.6); }
+          continue;
+        }
         if (f.soort === 'plas' || f.soort === 'lijk') {
           const wx0 = (f.x - f.y) * HALVE_BREEDTE;
           const wy0 = (f.x + f.y) * HALVE_HOOGTE;
@@ -1329,6 +1372,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         // alleen van dichtbij te zien (dat bepaalt strijd.js; hier vaag).
         if (sleep !== null && Math.sin(sleep) < 0) tekenSleepboom(e, i, plekX[i], plekY[i], sleep, nu);
         if (e.verborgen) ctx.globalAlpha = 0.5;
+        if (e.schijn || e.geest) ctx.globalAlpha = e.geest ? 0.55 : 0.7;   // 0.182.0: Illusionist en Spirit Caller
         // Een klap: de soldaat springt even naar voren (de vechtanimatie)
         const stoot = e.pose > 0 && e.houding === 'sla' ? e.kijkt * 3 : 0;
         ctx.drawImage(plaatje, plekX[i] - s.ax + stoot, plekY[i] - s.ay - (stoot ? 1 : 0), s.b, s.h);
@@ -1981,13 +2025,33 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         const t = Math.min(1, Math.max(0, (nu - f.van) / f.duur));
         const wx = (f.x - f.y) * HALVE_BREEDTE;
         const wy = (f.x + f.y) * HALVE_HOOGTE - (f.h || 0) - 10 - t * 10;
-        ctx.fillStyle = `rgba(255, 224, 120, ${0.55 * (1 - t)})`;
+        ctx.fillStyle = `rgba(${f.kleur || '255, 224, 120'}, ${0.55 * (1 - t)})`;   // 0.182.0: ook ijs (blauw), gif (groen), schild
         ctx.beginPath();
         ctx.arc(wx, wy, 5 + t * 3, 0, Math.PI * 2);
         ctx.fill();
+        if (f.kleur) continue;
         ctx.fillStyle = `rgba(255, 255, 220, ${0.9 * (1 - t)})`;
         ctx.fillRect(wx - 0.6, wy - 3, 1.2, 6);
         ctx.fillRect(wx - 3, wy - 0.6, 6, 1.2);
+      }
+      // Smoke Wagon (0.182.0): een grijze rookwolk die opzwelt, blijft hangen en aan het eind optrekt.
+      for (let i = 0; i < effecten.length; i++) {
+        const f = effecten[i];
+        if (f.soort !== 'rookwolk') continue;
+        const t = Math.min(1, (nu - f.van) / f.duur);
+        const dicht = Math.min(1, t * 6) * (t > 0.85 ? (1 - t) / 0.15 : 1);
+        const wx = (f.x - f.y) * HALVE_BREEDTE;
+        const wy = (f.x + f.y) * HALVE_HOOGTE;
+        const r = (f.straal || 2) * HALVE_BREEDTE;
+        for (let k = 0; k < 14; k++) {
+          const h = k * 2.39996 + (nu / 4000) * (k % 2 ? 1 : -1);
+          const af = (0.25 + ((k * 37) % 10) / 14) * r;
+          const px = wx + Math.cos(h) * af;
+          const py = wy + Math.sin(h) * af * 0.5 - 10 - (k % 3) * 6;
+          const pr = r * (0.28 + (k % 4) * 0.06);
+          ctx.fillStyle = `rgba(${150 + (k % 3) * 15}, ${150 + (k % 3) * 15}, ${155 + (k % 3) * 15}, ${0.42 * dicht})`;
+          ctx.beginPath(); ctx.ellipse(px, py, pr, pr * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+        }
       }
       // Ontploffingen van vuur en brandend hout
       for (let i = 0; i < effecten.length; i++) {

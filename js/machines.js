@@ -455,10 +455,153 @@ function ballista(def) {
   return pakket(B, H, AY, teken, grondSchaduw(31, 49, 26), { schiet: [['aan', 0], ['los', 0]] });
 }
 
+// ------------------------------------------------------------------ MORTIER (0.182.0, Store)
+// Een korte, dikke ijzeren vuurmond op een laag houten blok; de ingenieur gooit er een kei in die hoog over de muur boogt.
+function mortier(def) {
+  const K = def.kleur;
+  const B = 48, H = 44, AY = 40;
+  const teken = (ctx, houding) => {
+    const los = houding === 'los';
+    lichtBlok(ctx, 8, 30, 32, 7, HOUT_D, 0.2);
+    nerf(ctx, 8, 30, 32, 7, 2);
+    blok(ctx, 8, 30, 32, 1, 'rgba(255,255,255,0.14)');
+    blok(ctx, 10, 37, 4, 2.4, IJZER_D); blok(ctx, 34, 37, 4, 2.4, IJZER_D);
+    // vuurmond, schuin omhoog
+    vlak(ctx, [[15, 31], [27, 31], [33, 13], [21, 11]], IJZER);
+    vlak(ctx, [[15, 31], [19, 31], [24.6, 11.6], [21, 11]], 'rgba(255,255,255,0.14)');
+    vlak(ctx, [[24, 31], [27, 31], [33, 13], [30, 12.6]], 'rgba(0,0,0,0.25)');
+    ovaal(ctx, 27, 12, 6.4, 2.8, IJZER_D);
+    ovaal(ctx, 27, 12, 4.6, 1.8, '#1a1a1e');
+    for (const t of [0.25, 0.6]) lijn(ctx, 15 + 6 * t * 2.0, 31 - 20 * t, 27 + 6 * t, 31 - 18.6 * t, IJZER_D, 1.6);
+    ovaal(ctx, 21, 26, 3, 3, IJZER_D); ovaal(ctx, 20.4, 25.4, 1, 1, '#9a9ea8');
+    // kogels naast het blok
+    for (const [x, y] of [[38, 28], [41, 28.6], [39.6, 26]]) { ovaal(ctx, x, y, 1.9, 1.7, '#8a8984'); ovaal(ctx, x - 0.5, y - 0.5, 0.6, 0.6, 'rgba(255,255,255,0.35)'); }
+    schild(ctx, 12, 30.4, 3, K);
+    if (los) {
+      for (let i = 0; i < 5; i++) ovaal(ctx, 27 + (i - 2) * 2.4, 8 - (i % 2) * 2, 2.6, 2.2, 'rgba(225,220,205,0.75)');
+      ovaal(ctx, 27, 9.6, 3, 1.6, 'rgba(255,190,90,0.8)');
+    }
+  };
+  return pakket(B, H, AY, teken, grondSchaduw(24, 39, 18), { schiet: [['aan', 0], ['los', 0]] });
+}
+
+// Een kar met twee wielen en een disselboom; inhoud verschilt per wagen.
+function kar(ctx, beeld, rust, K, lading) {
+  const hoek = rust ? beeld * 0.32 : 0.4;
+  lijn(ctx, 46, 30, 58, 34, HOUT_D, 1.8);   // dissel
+  lichtBlok(ctx, 6, 24, 42, 9, HOUT, 0.2);
+  nerf(ctx, 6, 24, 42, 9, 2);
+  blok(ctx, 6, 24, 42, 1, 'rgba(255,255,255,0.16)');
+  blok(ctx, 6, 31, 42, 2, HOUT_D);
+  lading(ctx);
+  vlak(ctx, [[6, 26], [16, 26], [16, 30], [6, 30]], K);
+  vlak(ctx, [[6, 26], [16, 26], [16, 27], [6, 27]], 'rgba(255,255,255,0.18)');
+  for (const x of [14, 38]) wiel(ctx, x, 35, 5.6, hoek);
+}
+
+// ------------------------------------------------------------------ BRUGWAGEN (0.182.0, Store)
+// Een kar met een stapel planken en balken, vastgesjord met touw.
+function brugwagen(def) {
+  const K = def.kleur;
+  const B = 64, H = 50, AY = 46;
+  const teken = (ctx, houding, beeld) => {
+    const rust = houding === 'lopen';
+    ctx.save(); ctx.translate(0, 4 + (rust && beeld % 2 ? -0.5 : 0));
+    kar(ctx, beeld, rust, K, (c) => {
+      for (let i = 0; i < 4; i++) { lichtBlok(c, 4 - i, 20 - i * 3.2, 50 + i * 0.6, 3, i % 2 ? HOUT_L : tint(HOUT_L, -0.08), 0.18); blok(c, 4 - i, 20 - i * 3.2, 50, 0.6, 'rgba(255,255,255,0.15)'); }
+      for (const x of [18, 36]) lijn(c, x, 7.6, x + 1, 24, 'rgba(225,215,180,0.95)', 0.8);
+    });
+    ctx.restore();
+  };
+  return pakket(B, H, AY, teken, grondSchaduw(30, 45, 26), { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
+// ------------------------------------------------------------------ ROOKWAGEN (0.182.0, Store)
+// Een kar met een ijzeren ketel vol smeulend natte stro; uit de schoorsteen kringelt grijze rook.
+function rookwagen(def) {
+  const K = def.kleur;
+  const B = 60, H = 58, AY = 54;
+  const teken = (ctx, houding, beeld) => {
+    const rust = houding === 'lopen';
+    ctx.save(); ctx.translate(0, 12 + (rust && beeld % 2 ? -0.5 : 0));
+    kar(ctx, beeld, rust, K, (c) => {
+      ovaal(c, 30, 20, 11, 7, IJZER_D);
+      ovaal(c, 29, 18.6, 9.6, 5.6, IJZER);
+      ovaal(c, 26, 17, 3, 2, 'rgba(255,255,255,0.18)');
+      blok(c, 27.4, 6, 4, 9, IJZER_D);
+      blok(c, 26.6, 5, 5.6, 1.6, IJZER);
+      ovaal(c, 36, 23, 1.6, 1.6, 'rgba(255,140,60,0.85)');
+    });
+    const t = beeld % 4;
+    for (let i = 0; i < 4; i++) ovaal(ctx, 29.6 + Math.sin(i + t) * 2.4, 2 - i * 3.4, 3 + i * 0.9, 2.4 + i * 0.7, `rgba(170,170,170,${0.7 - i * 0.14})`);
+    ctx.restore();
+  };
+  return pakket(B, H, AY, teken, grondSchaduw(30, 53, 26), { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
+// ------------------------------------------------------------------ SCHICHTWAGEN (0.182.0, Store)
+// Een kar met een rek van vier kruisbogen naast elkaar, die samen een waaier van schichten afschieten.
+function schichtwagen(def) {
+  const K = def.kleur;
+  const B = 64, H = 52, AY = 48;
+  const teken = (ctx, houding, beeld) => {
+    const rust = houding === 'lopen';
+    const los = houding === 'los';
+    ctx.save(); ctx.translate(0, 6 + (rust && beeld % 2 ? -0.5 : 0));
+    kar(ctx, beeld, rust, K, (c) => {
+      vlak(c, [[14, 24], [40, 24], [36, 14], [18, 14]], HOUT_D);
+      for (let i = 0; i < 4; i++) {
+        const y = 12 + i * 3;
+        lijn(c, 16, y + 3, 48, y - 3, HOUT_L, 1.6);
+        c.strokeStyle = HOUT_D; c.lineWidth = 1.1; c.beginPath(); c.moveTo(42, y - 8); c.quadraticCurveTo(46 - (los ? 0 : 3), y - 2, 44, y + 3); c.stroke();
+        if (!los) { lijn(c, 24, y + 1.6, 52, y - 4, '#c8c0a8', 0.9); vlak(c, [[52, y - 5.4], [55, y - 4.6], [52, y - 3]], '#b9bcc4'); }
+      }
+    });
+    ctx.restore();
+  };
+  return pakket(B, H, AY, teken, grondSchaduw(30, 47, 26), { schiet: [['aan', 0], ['los', 0]] });
+}
+
+// ------------------------------------------------------------------ VELDSMIDSE (0.182.0, Store)
+// Een kar met een aambeeld, een gloeiend vuurtje met een blaasbalg en gereedschap aan een rek.
+function veldsmidse(def) {
+  const K = def.kleur;
+  const B = 64, H = 54, AY = 50;
+  const teken = (ctx, houding, beeld) => {
+    const rust = houding === 'lopen';
+    ctx.save(); ctx.translate(0, 8 + (rust && beeld % 2 ? -0.5 : 0));
+    kar(ctx, beeld, rust, K, (c) => {
+      // haard met vuur
+      lichtBlok(c, 22, 16, 12, 8, '#6a6660', 0.2);
+      ovaal(c, 28, 16, 5, 1.8, '#2a2220');
+      ovaal(c, 28, 15.4, 3.6, 1.4, beeld % 2 ? '#ffb040' : '#ff8a30');
+      ovaal(c, 28, 13.4, 1.6, 2.2, 'rgba(255,220,120,0.8)');
+      // blaasbalg
+      vlak(c, [[34, 18], [42, 15], [42, 21]], '#7a5232');
+      // aambeeld
+      vlak(c, [[8, 18], [18, 18], [16, 20], [10, 20]], IJZER_D);
+      vlak(c, [[6, 16], [20, 16], [18, 18], [8, 18]], IJZER);
+      blok(c, 11, 20, 4, 4, IJZER_D);
+      // rek met tangen en hamers
+      lijn(c, 44, 24, 44, 6, HOUT_D, 1.2);
+      lijn(c, 44, 7, 50, 7, HOUT_D, 1);
+      lijn(c, 47, 7, 47, 14, IJZER_D, 0.8);
+      blok(c, 45.6, 13, 3, 2, IJZER_D);
+    });
+    ctx.restore();
+  };
+  return pakket(B, H, AY, teken, grondSchaduw(30, 49, 26), { sla: [['lopen', 0], ['lopen', 1]] });
+}
+
 export const MACHINES = {
   ram: (naam, def) => ram(def),
   katapult: (naam, def) => katapult(def),
   trebuchet: (naam, def) => trebuchet(def),
   ballista: (naam, def) => ballista(def),
   belegeringstoren: (naam, def) => belegeringstoren(def),
+  mortier: (naam, def) => mortier(def),
+  brugwagen: (naam, def) => brugwagen(def),
+  rookwagen: (naam, def) => rookwagen(def),
+  schichtwagen: (naam, def) => schichtwagen(def),
+  veldsmidse: (naam, def) => veldsmidse(def),
 };

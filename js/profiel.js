@@ -91,7 +91,7 @@ export const DELEN = [
   { sleutel: 'effect', naam: 'Effect', lijst: EFFECTEN },
 ];
 // De koopsleutel: kleuren delen er één, ongeacht waar je ze gebruikt.
-const koopSleutel = (deel, item) => `banier:${deel.kleur ? 'kleur' : deel.sleutel}:${item.id}`;
+export const koopSleutel = (deel, item) => `banier:${deel.kleur ? 'kleur' : deel.sleutel}:${item.id}`;
 const isGratis = (item) => !item.goud && !item.diamanten;
 const bezitDeel = (deel, item) => isGratis(item) || schatkist.heeft(koopSleutel(deel, item));
 

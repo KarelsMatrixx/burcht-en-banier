@@ -156,7 +156,7 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, team: TEAM = 0, regel
   // --- Opleiden ---------------------------------------------------------------------
   // Een held (0.125.0) neemt geen plek in het leger in en kost geen boer.
   const plekkenVan = (def) => (def.held || def.metgezel ? 0 : def.legerPlekken || 1);   // 0.159.0: de leeuw van Amara neemt geen plek in
-  const boerenVan = (def) => (def.held ? 0 : def.boeren || 1);
+  const boerenVan = (def) => (def.held ? 0 : def.boeren === 0 ? 0 : def.boeren || 1);   // 0.182.0: de Sellsword kost geen boer (boeren: 0)
   // De eerste levende gekochte held van de speler, of null. Gasthelden (level 10) tellen hier niet mee.
   const held = () => soldaten.find((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast) || null;
   const helden = () => soldaten.filter((e) => !e.dood && soorten[e.soldaat.sleutel].held && !e.gast);
@@ -220,6 +220,8 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, team: TEAM = 0, regel
       const levend = soldaten.filter((e) => e.soldaat.sleutel === sleutel).length;
       if (levend >= def.perStal * Math.min(stallen, boeren)) return `every stable place is taken (${def.perStal} horses per stable): build another stable`;
     }
+    // Store-troepen (0.182.0): hoogstens maxPerLeger van deze soort tegelijk.
+    if (def.maxPerLeger && aantalVan(sleutel) >= def.maxPerLeger) return `you can have at most ${def.maxPerLeger} ${def.meervoud || def.naam} at once`;
     const grens = legerMax();
     if (!def.held && plekken() + plekkenVan(def) > grens) {
       // Staat de grens lager dan die van het level, dan helpt een kazerne erbij.
@@ -291,12 +293,12 @@ export function maakLeger({ eigenaar: EIGENAAR_SPELER = 1, team: TEAM = 0, regel
   // Steun (banierdrager, heler) staat bij Afstand: die blijven achter de linie.
   // Te hoog voor een poort (de belegeringstoren): hij kan er niet door.
   const isHoog = (e) => !!(soorten[e.soldaat.sleutel] && soorten[e.soldaat.sleutel].hoog);
-  const isBelegering = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].alleenBouw || soorten[sleutel].ladder));
+  const isBelegering = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].alleenBouw || soorten[sleutel].ladder || soorten[sleutel].belegering));
   // Wat een ingenieur bouwt staat vast: een trebuchet of een ballista loopt niet.
   const staatVast = (sleutel) => !!(soorten[sleutel] && (soorten[sleutel].staand || soorten[sleutel].geschut));
   // Een ingenieur is een belegeringseenheid, maar hij mag wel de muur op (daar bouwt hij een ballista).
   const magOpMuur = (sleutel) => !isBelegering(sleutel) || !!(soorten[sleutel] && soorten[sleutel].bouwt);
-  const groepVan = (def) => (def.alleenBouw || def.ladder || def.bouwt ? 'belegering' : def.bereik > 2 || def.steun ? 'afstand' : 'melee');
+  const groepVan = (def) => (def.alleenBouw || def.ladder || def.bouwt || def.belegering ? 'belegering' : def.bereik > 2 || def.steun ? 'afstand' : 'melee');
   // De koning valt buiten de groepen en buiten Alle: die stuur je bewust, met zijn eigen knop of een tik.
   const isKoning = (e) => !!soorten[e.soldaat.sleutel].koning;
   const kiesGroep = (groep) => kies((deel() || soldaten).filter((e) => !isKoning(e) && groepVan(soorten[e.soldaat.sleutel]) === groep), false, true);

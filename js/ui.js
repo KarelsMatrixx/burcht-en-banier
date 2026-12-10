@@ -1349,7 +1349,7 @@ export function maakUi() {
       // bouw = { menu, trebuchet: { actief, tekst }, ballista: { actief, tekst } }
       el('knop-bouw').hidden = !bouw;
       el('knop-bouw').classList.toggle('actief', !!(bouw && bouw.menu));
-      for (const naam of ['trebuchet', 'ballista']) {
+      for (const naam of ['trebuchet', 'ballista', 'mortier']) {
         const knop = el(`knop-${naam}`);
         const b = bouw && bouw.menu ? bouw[naam] : null;
         knop.hidden = !b;
@@ -1393,6 +1393,9 @@ export function maakUi() {
     },
     opBallista(functie) {
       el('knop-ballista').addEventListener('click', functie);
+    },
+    opMortier(functie) {
+      el('knop-mortier').addEventListener('click', functie);
     },
     // De knoppen om een groep of soort te kiezen. lijst = [{ tekst, sleutel, actief }].
     toonGroepen(lijst, opKies) {

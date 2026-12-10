@@ -54,6 +54,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const herstelNa = stappen(R.herstelNa);
   const herstelElke = stappen(R.herstelElke);
   const toeval = maakToeval(kaart.zaad + 77);
+  const ontwijkToeval = maakToeval(kaart.zaad + 313);   // 0.182.0: de Duelist, los van het andere toeval
 
   for (const [nummer, golfje] of golven.entries()) {
     for (const sleutel of Object.keys(golfje)) {
@@ -716,7 +717,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const isSchutter = (k) => k.def.bereik > 2;
   // Hoe ver iemand raakt: een schutter op de muur komt verder.
   // Een ballista op een rode toren reikt korter dan die van jou (R.torens.bereik, schatting van Claude, na te lezen): anders bestrijken 15 ballista's heel de omgeving van het kasteel.
-  const bereikVan = (e, k) => (e.bereikKeer && isSchutter(k) ? e.bereikKeer : 1) * (e.torenPost && k.def.geschut && R.torens && Number.isFinite(R.torens.bereik) ? Math.min(k.def.bereik, R.torens.bereik) : k.def.bereik) + ((e.opMuur || e.hinderlaag) && isSchutter(k) ? R.muurBereik : 0);   // hoog in de rotsen schiet ook verder
+  // Smoke Wagon (Store, 0.182.0): wie in de rook staat, schiet niet verder dan hij ziet.
+  const bereikVan = (e, k) => (e.rookTot > stapNr && isSchutter(k) ? Math.min(e.rookZicht || 2, bereikVan0(e, k)) : bereikVan0(e, k));
+  const bereikVan0 = (e, k) => (e.bereikKeer && isSchutter(k) ? e.bereikKeer : 1) * (e.torenPost && k.def.geschut && R.torens && Number.isFinite(R.torens.bereik) ? Math.min(k.def.bereik, R.torens.bereik) : k.def.bereik) + ((e.opMuur || e.hinderlaag) && isSchutter(k) ? R.muurBereik : 0);   // hoog in de rotsen schiet ook verder
   // Een ridder kan alleen iemand raken die op dezelfde hoogte staat.
   const kanRaken = (e, k, a) => isSchutter(k) || !!a.opMuur === !!e.opMuur;
   // Een soldaat van de speler op de grond mag een vijand op het dak van zijn hoofdkasteel als doel houden: hij klimt erheen.
@@ -737,6 +740,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const dekkingVan = (doel) => {
     const d = doel.krijg && doel.krijg.def.pijlDekking;
     let f = d > 0 && d < 1 ? d : 1;
+    // Pavise Bearer (Store, 0.182.0): wie vlak bij hem staat, krijgt maar een deel van een pijl. Stapelt niet met een eigen schild.
+    if (doel.paveseTot > stapNr) f = Math.min(f, doel.paveseDeel || 0.5);
     const t = doel.team === VIJAND && doel.krijg && doel.krijg.tak;
     if (schildDeel < 1 && t && (t.mars || t.verzamel >= 0 || t.rem)) f *= schildDeel;
     return f;
@@ -1018,6 +1023,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // Wessel Young: kan niet dood (onkwetsbaar) en doet zelf geen schade (geenSchade).
     if (doel.soldaat && soorten[doel.soldaat.sleutel] && soorten[doel.soldaat.sleutel].onkwetsbaar) return;
     if (door && door.soldaat && soorten[door.soldaat.sleutel] && soorten[door.soldaat.sleutel].geenSchade) return;
+    // 0.182.0: een schijnbeeld (Illusionist) doet niets, een geest (Spirit Caller) de helft.
+    if (door && door.schijn) return;
+    if (door && door.geest && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (door.geestDeel || 0.5)));
     // Banner of Valor: soldaten van jou dichtbij het wonder slaan harder.
     if (gilde && door && door.team === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.schade(door.x, door.y)));
     // Level 10: Otgers eigen Banner of Valor werkt ook voor zijn soldaten.
@@ -1032,8 +1040,21 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (doel.vermomdTot > stapNr && hoeveel > 0) ontmasker(doel, false);
     // Morwen (Store, 0.156.0): Moonveil, schutters van de tegenstander kunnen niemand onder de sluier raken.
     if (doel.sluierTot > stapNr && door && hoeveel > 0 && isSchutter(krijgVan(door))) return;
+    // Duelist (Store, 0.182.0): ontwijkt een deel van de klappen van dichtbij (niet van pijlen of gebiedsaanvallen zonder dader).
+    const ow = doel.soldaat && soorten[doel.soldaat.sleutel] && soorten[doel.soldaat.sleutel].ontwijk;
+    if (ow && door && hoeveel > 0 && !isSchutter(krijgVan(door)) && ontwijkToeval() < ow) {
+      effect({ soort: 'heldtekst', e: doel, h: doel.hoogte || 0, tekst: 'Dodge', kleur: '#e8ecf0', duur: 700 });
+      return;
+    }
     if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
     else if (doel.auraTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.auraMinder || 0.2))));
+    // Wardweaver (0.182.0): het schild vangt de klap eerst op.
+    if (doel.wardHp > 0 && hoeveel > 0) {
+      const op = Math.min(doel.wardHp, hoeveel);
+      doel.wardHp -= op;
+      hoeveel -= op;
+      if (hoeveel <= 0) { effect({ soort: 'heel', kleur: '140, 180, 255', x: doel.x, y: doel.y, h: doel.hoogte || 0, duur: 400 }); return; }
+    }
     doel.leven -= hoeveel;
     if (hoeveel > 0) doel.geraaktStap = stapNr;   // voor het herstel van helden: wanneer kreeg hij de laatste klap
     if (hoeveel > 0) {
@@ -1172,13 +1193,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.vermomdTot > stapNr) return null;   // vermomd valt Lysbet alleen aan wat jij haar opdraagt
     // De verborgen reserve verraadt zich niet: hij vecht alleen met wie vlak bij hem komt.
     const ver0 = e.reserveWacht ? Math.min(2.5, bereik + 1) : blijft ? bereik : k.def.zicht;
-    const ver = slaapZicht > 0 && e.team === VIJAND && !k.wraak ? Math.min(ver0, slaapZicht) : ver0;   // level 10: het kasteel slaapt nog
+    let ver = slaapZicht > 0 && e.team === VIJAND && !k.wraak ? Math.min(ver0, slaapZicht) : ver0;   // level 10: het kasteel slaapt nog
+    if (e.rookTot > stapNr) ver = Math.min(ver, e.rookZicht || 2);   // in de rook van een Smoke Wagon
     let beste = null;
     let min = ver + 0.001;
     for (let i = 0; i < anderen.length; i++) {
       const a = anderen[i];
       if (a.dood || a.klimt || (a === k.negeer && stapNr < k.negeerTot) || wachtBuiten(a)) continue;
       if (k.def.geschut && a.krijg && a.krijg.def.staand) continue;   // een ballista reikt niet tot een trebuchet
+      if (k.def.mortier && vastHypot(a.x - e.x, a.y - e.y) < (k.def.minBereik || 0)) continue;   // te dichtbij voor een mortier
       if (!kanRaken(e, k, a) && !klimtNaar(e, k, a)) continue;
       const d = vastHypot(a.x - e.x, a.y - e.y);
       // De windzanger kiest het liefst iemand boven op een muur of toren (die blaast ze eraf).
@@ -1262,6 +1285,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   function vecht(e, k) {
     const doel = k.doelwit;
+    // Horse Archer (Store, 0.182.0): komt een vechter van dichtbij te dicht, dan rijdt hij eerst 3 tegels terug.
+    if (k.def.wijk && !e.opMuur && !(e.wijkTot > stapNr) && wijkUit(e, k)) return;
     if (vastHypot(doel.x - e.x, doel.y - e.y) > bereikVan(e, k) || !kanRaken(e, k, doel)) {
       zetHouding(e, null);   // nog onderweg
       return;
@@ -1315,6 +1340,20 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       raak(doel, schade, e);
       return;
     }
+    if (k.def.ijs) {
+      // Frost Maiden (Store, 0.182.0): een ijsschicht. Het doel en wie vlak bij hem staat lopen even trager.
+      const ij = k.def.ijs;
+      effect({ soort: 'pijl', wind: true, x1: e.x, y1: e.y, h1: 24 + (e.hoogte || 0), x2: doel.x, y2: doel.y, h2: 14 + (doel.hoogte || 0), duur: 200 + 35 * vastHypot(doel.x - e.x, doel.y - e.y) });
+      if (doel.opMuur) schade = Math.max(1, Math.round(schade * R.muurDekking));
+      raak(doel, schade, e);
+      for (const a of lijstVan(doel.team)) {
+        if (a.dood || vastHypot(a.x - doel.x, a.y - doel.y) > ij.straal) continue;
+        a.traagTot = stapNr + stappen(ij.duur);
+        a.traagKeer = Math.min(a.traagTot > stapNr ? (a.traagKeer || 1) : 1, ij.keer);
+        effect({ soort: 'heel', x: a.x, y: a.y, h: a.hoogte || 0, duur: 500 });
+      }
+      return;
+    }
     if (k.def.keten) {
       // De ravenmagiër (level 10): bliksem uit zijn staf, die overspringt op wie vlak bij het doelwit staat.
       // Elke sprong doet minder schade (keten.deel). Kantelen helpen niet tegen bliksem.
@@ -1353,6 +1392,42 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       return;
     }
+    if (k.def.mortier) {
+      // Mortar (Store, 0.182.0): een kei in een hoge boog, over de muur heen. Raakt wie er vlak bij staat.
+      const m = k.def.mortier;
+      const ms = 500 + 70 * vastHypot(doel.x - e.x, doel.y - e.y);
+      effect({ soort: 'pijl', steen: true, x1: e.x, y1: e.y, h1: 26, x2: doel.x, y2: doel.y, h2: 6 + (doel.hoogte || 0), duur: ms });
+      effect({ soort: 'klap', x: doel.x, y: doel.y, h: doel.hoogte || 0, duur: 320, wacht: ms });
+      geluid.speel('catapult_launch', { x: e.x, y: e.y });
+      raak(doel, doel.opMuur ? Math.max(1, Math.round(schade * R.muurDekking)) : schade, e);
+      const rest = Math.max(1, Math.round(schade * m.deel));
+      for (const a of lijstVan(doel.team)) {
+        if (a === doel || a.dood || a.klimt || vastHypot(a.x - doel.x, a.y - doel.y) > m.straal) continue;
+        raak(a, a.opMuur ? Math.max(1, Math.round(rest * R.muurDekking)) : rest, e);
+      }
+      return;
+    }
+    if (k.def.waaier) {
+      // Bolt Wagon (Store, 0.182.0): een waaier van schichten op het doel en wie er vlak bij staat.
+      const w = k.def.waaier;
+      const naast = lijstVan(doel.team).filter((a) => a !== doel && !a.dood && !a.klimt && !a.onderGrond && vastHypot(a.x - doel.x, a.y - doel.y) <= w.straal)
+        .sort((p, q) => vastHypot(p.x - doel.x, p.y - doel.y) - vastHypot(q.x - doel.x, q.y - doel.y));
+      for (const a of [doel, ...naast.slice(0, w.aantal - 1)]) {
+        pijl(e.x, e.y, 18 + (e.hoogte || 0), a.x, a.y, 16 + (a.hoogte || 0));
+        let sa = schade;
+        if (a.opMuur) sa = Math.max(1, Math.round(sa * R.muurDekking));
+        sa = Math.max(1, Math.round(sa * dekkingVan(a)));
+        raak(a, sa, e);
+      }
+      inslagGeluid(doel, 'arrow_hit_flesh', e.x, e.y);
+      return;
+    }
+    // Venom Doll (0.182.0): zo klein dat een deel van de pijlen mist.
+    const kd0 = doel.soldaat && soorten[doel.soldaat.sleutel];
+    if (isSchutter(k) && kd0 && kd0.klein && ontwijkToeval() < kd0.klein) {
+      pijl(e.x, e.y, 20 + (e.hoogte || 0), doel.x + 0.6, doel.y + 0.4, 0);
+      return;
+    }
     if (isSchutter(k)) {
       pijl(e.x, e.y, 20 + (e.hoogte || 0), doel.x, doel.y, 16 + (doel.hoogte || 0));
       inslagGeluid(doel, doel.opMuur || dekkingVan(doel) < 1 ? 'arrow_hit_shield' : 'arrow_hit_flesh', e.x, e.y);
@@ -1361,6 +1436,17 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (!k.def.doorboort) schade = Math.max(1, Math.round(schade * dekkingVan(doel)));
     }
     raak(doel, schade, e);
+    // Venom Doll (0.182.0): een steek vergiftigt. Nog een steek begint het gif opnieuw.
+    if (k.def.gif && !doel.dood) { const kd = krijgVan(doel); kd.gif = k.def.gif.duur; kd.gifPer = k.def.gif.per; kd.gifDoor = e; }
+    // Javelineer (Store, 0.182.0): na zijn laatste speer vecht hij van dichtbij.
+    if (k.def.speren) {
+      k.worpen = (k.worpen || 0) + 1;
+      if (k.worpen >= k.def.speren.aantal) {
+        const sp = k.def.speren;
+        k.def = { ...k.def, bereik: sp.bereik, schade: sp.schade, slagTijd: sp.slagTijd, speren: null };
+        zetHouding(e, null);
+      }
+    }
     // Een zwaaiende bijl raakt ook iemand die vlak naast het doelwit staat.
     if (k.def.zwaai > 0) {
       const naast = lijstVan(doel.team).filter((a) => a !== doel && !a.dood && !!a.opMuur === !!doel.opMuur && vastHypot(a.x - doel.x, a.y - doel.y) <= 1.3);
@@ -1496,6 +1582,18 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         gebruikt = true;
       }
       if (gebruikt) rook(tx, ty);
+    }
+  }
+  // Venom Doll (0.182.0): gif doet elke seconde schade, tot het op is.
+  function gifStap() {
+    for (const lijst of [leger.lijst, vijanden]) {
+      for (const a of lijst) {
+        const ka = a.krijg;
+        if (!ka || !(ka.gif > 0) || a.dood) continue;
+        ka.gif -= 1;
+        effect({ soort: 'heel', kleur: '120, 200, 80', x: a.x, y: a.y, h: a.hoogte || 0, duur: 600 });
+        raak(a, ka.gifPer || 3, null);
+      }
     }
   }
   function helerStap() {
@@ -2446,7 +2544,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const staandOp = (vak) => [...spelers(), ...roden()].some((a) => staandVan(a) && vakVan(a) === vak);
   // Een ballista (geschut) staat op een stuk muur of toren van de speler, en schiet op soldaten en belegeringsmachines.
   const geschutVan = (a) => !a.dood && a.krijg && a.krijg.def.geschut;
-  const aantalGeschut = (team) => (team === SPELER ? spelers() : roden()).filter(geschutVan).length;
+  const lijstTeam = (team) => (team === SPELER ? spelers() : roden());
+  const aantalGeschut = (team) => lijstTeam(team).filter((a) => geschutVan(a) && !a.krijg.def.mortier).length;
+  // Mortar (Store, 0.182.0): ook geschut, maar op de grond en met een eigen maximum.
+  const aantalMortier = (team) => lijstTeam(team).filter((a) => geschutVan(a) && a.krijg.def.mortier).length;
+  const MORTIER_MAX = () => (soorten.mortier && soorten.mortier.maxPerLeger) || 2;
+  const geschutOpGrond = (vak) => [...spelers(), ...roden()].some((a) => geschutVan(a) && !a.opMuur && vakVan(a) === vak);
   const geschutOp = (vak) => [...spelers(), ...roden()].some((a) => geschutVan(a) && vakVan(a) === vak);
   const GESCHUT_MAX = () => R.ballistaMax || 4;
   const binnenBereik = (e, k, b) => {
@@ -2598,7 +2701,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (p.team === SPELER || (tegenLeger && p.team === VIJAND && p.kosten)) {   // E5: in een duel krijgt de gast zijn kosten ook terug
       opTerug(p.kosten, p.team);
-      if (melding) opMelding(`The ${p.soort === 'ballista' ? 'ballista' : 'trebuchet'} could not be built. Your wood and stone are returned.`, p.team);
+      if (melding) opMelding(`The ${((soorten[p.soort] && soorten[p.soort].naam) || 'trebuchet').toLowerCase()} could not be built. Your wood and stone are returned.`, p.team);
     }
   }
   function projectenStap() {
@@ -2734,14 +2837,15 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       zetHouding(e, null);
       if (!p.treb) {
         if (p.klaar) return true;
-        if (p.muur ? (geschutOp(ing.vak) || aantalGeschut(e.team) >= GESCHUT_MAX()) : (!vrijVoor(ing.vak, e.team) || staandOp(ing.vak) || aantalStaand(e.team) >= STAAND_MAX())) {
+        const mortier = p.soort === 'mortier';
+        if (p.muur ? (geschutOp(ing.vak) || aantalGeschut(e.team) >= GESCHUT_MAX()) : mortier ? (!vrijVoor(ing.vak, e.team) || staandOp(ing.vak) || geschutOpGrond(ing.vak) || aantalMortier(e.team) >= MORTIER_MAX()) : (!vrijVoor(ing.vak, e.team) || staandOp(ing.vak) || aantalStaand(e.team) >= STAAND_MAX())) {
           stopProject(p);
           return false;
         }
         p.treb = p.muur ? legerVan(e).zetOp(p.soort, ing.vak, true) : !isBot(e) ? legerVan(e).zetOp(p.soort, ing.vak) : maakVijand(p.soort, ing.vak);
         p.klaar = true;
-        opMelding(p.muur ? 'Your ballista is ready. It fires giant bolts at soldiers and siege machines, as long as its engineer stays with it.' : !isBot(e) ? 'Your trebuchet is ready. It stands fast and hits walls and towers from far away.' : (tegenLeger ? 'The enemy engineers have raised a trebuchet! Kill both engineers and it falls silent.' : 'The duke\'s engineers have raised a trebuchet! Kill both engineers and it falls silent.'), isBot(e) ? SPELER : e.team);
-        if (tegenLeger && !isBot(e) && !p.muur) opMelding('The enemy engineers have raised a trebuchet! Kill both engineers and it falls silent.', 1 - e.team);   // duel: de ander hoort het ook
+        opMelding(mortier ? 'Your mortar is ready. It lobs stones over walls onto the soldiers behind them, as long as its engineer stays with it.' : p.muur ? 'Your ballista is ready. It fires giant bolts at soldiers and siege machines, as long as its engineer stays with it.' : !isBot(e) ? 'Your trebuchet is ready. It stands fast and hits walls and towers from far away.' : (tegenLeger ? 'The enemy engineers have raised a trebuchet! Kill both engineers and it falls silent.' : 'The duke\'s engineers have raised a trebuchet! Kill both engineers and it falls silent.'), isBot(e) ? SPELER : e.team);
+        if (tegenLeger && !isBot(e) && !p.muur && !mortier) opMelding('The enemy engineers have raised a trebuchet! Kill both engineers and it falls silent.', 1 - e.team);   // duel: de ander hoort het ook
       }
       ing.treb = p.treb;
       // Allebei blijven ze bij de trebuchet en bedienen hem samen.
@@ -2820,6 +2924,17 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (leden.length < 2) return -2;
     return nieuwProject(T, vak, leden, kosten) ? 1 : 0;
+  }
+  // Mortar (Store, 0.182.0): een ingenieur bouwt hem alleen, op een vrij vak op de grond. 1 gelukt, 0 kan hier niet,
+  // -1 maximum bereikt, -2 geen vrije ingenieur.
+  const mortierPlekOk = (vak) => vak >= 0 && vak < N && vrijVoor(vak, SPELER) && !staandOp(vak) && !geschutOpGrond(vak);
+  function bouwMortier(lijst, vak, kosten = null) {
+    if (!mortierPlekOk(vak)) return 0;
+    const vrij = lijst.filter(vrijeIngenieur);
+    if (!vrij.length) return -2;
+    if (aantalMortier(SPELER) + projecten.filter((p) => p.team === SPELER && p.soort === 'mortier' && !p.klaar && !p.gestopt).length >= MORTIER_MAX()) return -1;
+    vrij.sort((p, q) => verVan(p, vak) - verVan(q, vak));
+    return nieuwProject(SPELER, vak, [vrij[0]], kosten, 'mortier', false) ? 1 : 0;
   }
   // Een ballista bouwt een ingenieur alleen, op een stuk muur of toren van jou. Staat hij daar nog niet, dan loopt hij erheen
   // (hij klimt via een open poort of trap, net als je soldaten). Ook weer: 1 gelukt, 0 kan hier niet, -1 maximum bereikt,
@@ -3050,7 +3165,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.graaf) { graafBeurt(e); return; }
     if (e.onderGrond) { k.doelwit = null; return; }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
-    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1);
+    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1) * (e.tromTot > stapNr ? (e.tromKeer || 1) : 1);   // 0.182.0: de Drummer
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
     if (k.def.charge) {
       const afstand = vastHypot(e.x - (k.lx === undefined ? e.x : k.lx), e.y - (k.ly === undefined ? e.y : k.ly));
@@ -3556,17 +3671,42 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       iets = true;
     }
     const eigen = tegenLeger ? spelers().concat(tegenLeger.lijst) : spelers();   // E3: ook de gevallenen van je tegenspeler
+    const opstaan = [];
     for (let i = eigen.length - 1; i >= 0; i--) {
       const e = eigen[i];
       if (!e.dood) continue;
+      if (!e.schijn && !e.geest) { const r = geestRoeper(e); if (r) opstaan.push([e.soldaat.sleutel, vakVan(e), r, legerVan(e)]); }
       val(e);
       legerVan(e).sneuvel(e);
       iets = true;
+    }
+    // Spirit Caller (0.182.0): de gevallene staat even op als geest.
+    for (const [sl, vak, r, l] of opstaan) {
+      const g = l.geef(sl, vak, 2, true);
+      if (!g) continue;
+      const info = krijgVan(r).def.geest;
+      g.geest = true;
+      g.geestDeel = info.deel;
+      g.schijnTot = stapNr + stappen(info.duur);
+      effect({ soort: 'heel', kleur: '190, 230, 255', x: g.x, y: g.y, h: 0, duur: 1200 });
     }
     if (iets) {
       opVerandering();
       opStand();
     }
+  }
+
+  function geestRoeper(e) {
+    const d = soorten[e.soldaat.sleutel];
+    if (!kanSpiegelen(d) && !(d && d.steun && !d.held)) return null;
+    for (const r of legerVan(e).lijst) {   // duel: alleen een Spirit Caller van dezelfde kant
+      if (r.dood || r === e) continue;
+      const g = krijgVan(r).def.geest;
+      if (!g || r.geestKlaar > stapNr || vastHypot(r.x - e.x, r.y - e.y) > g.bereik) continue;
+      r.geestKlaar = stapNr + stappen(g.wacht);
+      return r;
+    }
+    return null;
   }
 
   function einde(wat) {
@@ -3627,6 +3767,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const held of lijstVan(SPELER)) if (!held.dood && !held.verslagen && krijgVan(held).def.held) heldBeurt(held);
     // 0.165.0: ook de helden van rood: hun aura werkt voor hun eigen mannen en de bot zet zijn ability in.
     if (R.roodHelden) for (const held of vijanden) if (!held.dood && !held.verslagen && krijgVan(held).def.held) { heldBeurt(held); roodAbility(held); }
+    steunStap();
     if (gilde) {
       for (const e of spelers()) {
         if (e.dood) continue;
@@ -3654,6 +3795,119 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
           if (erbij > 0) { e.gildeHerstel -= erbij; e.leven = Math.min(max, e.leven + erbij); }
         }
       }
+    }
+  }
+  // Store-troepen (0.182.0), elke halve seconde, voor beide kanten. Drummer: eigen soldaten in de buurt lopen sneller
+  // (de sterkste trom telt, ze stapelen niet). Pavise Bearer: eigen soldaten in de buurt krijgen minder van een pijl.
+  // Sellsword: vertrekt na def.huur seconden (de klok begint bij de eerste beurt na het opleiden).
+  function steunStap() {
+    const opgebruikt = [];
+    if (wolken.length) wolkenStap();
+    for (const lijst of [leger.lijst, vijanden]) {
+      for (const a of lijst) {
+        if (a.dood) continue;
+        const def = krijgVan(a).def;
+        if (def.huur) {
+          if (!(a.huurTot > 0)) a.huurTot = stapNr + stappen(def.huur);
+          else if (stapNr >= a.huurTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
+        }
+        if (a.schijnTot && stapNr >= a.schijnTot) { a.leven = 0; a.dood = true; rook(a.x, a.y); continue; }
+        if (def.honden && lijst === leger.lijst) hondenBeurt(a, def.honden);
+        if (def.schijn && lijst === leger.lijst) schijnBeurt(a, def.schijn);
+        if (def.ward) wardBeurt(a, def.ward, lijst);
+        if (def.doorn && lijst === leger.lijst) doornBeurt(a, def.doorn);
+        if (def.brug && lijst === leger.lijst && brugBeurt(a, def.brug)) { opgebruikt.push(a); continue; }
+        if (def.rook) rookBeurt(a, def.rook);
+        if (def.smidse) smidseBeurt(a, def.smidse, lijst);
+        const t = def.trom, p = def.pavese;
+        if (!t && !p) continue;
+        for (const m of lijst) {
+          if (m.dood || m === a) continue;
+          const d = vastHypot(m.x - a.x, m.y - a.y);
+          if (t && d <= t.bereik && (!(m.tromTot > stapNr) || t.keer >= (m.tromKeer || 1))) { m.tromTot = stapNr + stappen(1); m.tromKeer = t.keer; }
+          if (p && d <= p.bereik && !!m.opMuur === !!a.opMuur) { m.paveseTot = stapNr + stappen(1); m.paveseDeel = p.deel; }
+        }
+      }
+    }
+    for (const a of opgebruikt) leger.sneuvel(a);
+    if (opgebruikt.length) { opVerandering(); opStand(); }
+  }
+  // Bridge Cart (Store, 0.182.0): staat hij stil aan het water, dan legt hij een houten brug van info.lengte tegels
+  // (de kortste oversteek gaat voor) en is hij op. Een brug is een vak aarde met een laag houten dek (kaart.brug, kaart.lift).
+  const bruggen = [];   // [vak, richting]: voor bewaren en terugzetten
+  function zetBrugVak(vak, richting) {
+    if (!kaart.brug) kaart.brug = new Uint8Array(N);
+    if (!kaart.lift) kaart.lift = new Uint8Array(N);
+    kaart.grond[vak] = GROND.AARDE;
+    kaart.object[vak] = OBJECT.GEEN;
+    kaart.lift[vak] = 3;
+    kaart.brug[vak] = richting;
+    kaart.liftNiveaus = null;
+  }
+  const isOpenWater = (x, y) => x >= 0 && y >= 0 && x < B && y < H && kaart.grond[y * B + x] === GROND.WATER && !(kaart.ijs && kaart.ijs[y * B + x]) && !(kaart.brug && kaart.brug[y * B + x]);
+  function brugBeurt(a, info) {
+    if (a.pad || a.opMuur || a.klimt) return false;
+    const x0 = Math.floor(a.x), y0 = Math.floor(a.y);
+    let beste = null;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      if (!isOpenWater(x0 + dx, y0 + dy)) continue;
+      let n = 0;
+      while (n < info.lengte && isOpenWater(x0 + dx * (n + 1), y0 + dy * (n + 1))) n++;
+      const ex = x0 + dx * (n + 1), ey = y0 + dy * (n + 1);
+      const over = ex >= 0 && ey >= 0 && ex < B && ey < H && !isOpenWater(ex, ey);
+      const score = over ? 100 - n : n;
+      if (!beste || score > beste.score) beste = { dx, dy, n, score };
+    }
+    if (!beste) return false;
+    const vakken = new Set();
+    for (let i = 1; i <= beste.n; i++) {
+      const vak = (y0 + beste.dy * i) * B + x0 + beste.dx * i;
+      const richting = beste.dx ? 1 : 2;   // 1: je steekt over langs x, 2: langs y
+      zetBrugVak(vak, richting);
+      bruggen.push([vak, richting]);
+      vakken.add(vak);
+    }
+    rook(a.x, a.y);
+    geluid.speel('build_place', { x: a.x, y: a.y });
+    opKaart(vakken);
+    opMelding('Your bridge cart has laid a bridge.');
+    return true;
+  }
+  // Smoke Wagon (Store, 0.182.0): een rookwolk op de dichtstbijzijnde vijandelijke schutters. Wie erin staat, ziet en schiet niet ver.
+  const wolken = [];   // { x, y, straal, tot, team, zicht }
+  function rookBeurt(a, info) {
+    if (a.rookKlaar > stapNr) return;
+    let doel = null, min = info.bereik + 0.001;
+    for (const v of vijandenBinnen(a.x, a.y, info.bereik, a.team)) {
+      const kv = krijgVan(v);
+      if (!isSchutter(kv) || kv.def.staand) continue;
+      const d = vastHypot(v.x - a.x, v.y - a.y);
+      if (d < min) { min = d; doel = v; }
+    }
+    if (!doel) return;
+    wolken.push({ x: doel.x, y: doel.y, straal: info.straal, tot: stapNr + stappen(info.duur), team: a.team, zicht: info.zicht });
+    effect({ soort: 'rookwolk', x: doel.x, y: doel.y, straal: info.straal, duur: info.duur * 1000 });
+    a.rookKlaar = stapNr + stappen(info.elke);
+  }
+  function wolkenStap() {
+    for (let i = wolken.length - 1; i >= 0; i--) {
+      const w = wolken[i];
+      if (stapNr >= w.tot) { wolken.splice(i, 1); continue; }
+      for (const v of vijandenBinnen(w.x, w.y, w.straal, w.team)) { v.rookTot = stapNr + stappen(0.6); v.rookZicht = w.zicht; }
+    }
+  }
+  // Field Forge (Store, 0.182.0): herstelt eigen belegeringstuig in de buurt, info.per van het leven per seconde.
+  const isTuig = (d) => !!(d && (d.alleenBouw || d.ladder || d.staand || d.geschut || d.belegering));
+  function smidseBeurt(a, info, lijst) {
+    for (const m of lijst) {
+      if (m.dood || m === a) continue;
+      const dm = krijgVan(m).def;
+      if (!isTuig(dm) || vastHypot(m.x - a.x, m.y - a.y) > info.bereik) continue;
+      const max = m.levenMax || dm.leven;
+      if (!(m.leven < max)) continue;
+      m.smidseRest = (m.smidseRest || 0) + max * info.per * 0.5;
+      const erbij = Math.floor(m.smidseRest);
+      if (erbij > 0) { m.smidseRest -= erbij; m.leven = Math.min(max, m.leven + erbij); effect({ soort: 'heel', kleur: '255, 190, 110', x: m.x, y: m.y, h: m.hoogte || 0, duur: 500 }); }
     }
   }
   function heldBeurt(held) {
@@ -3894,6 +4148,128 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
   }
   // Amara (0.159.0): haar leeuw. Er is er een; sneuvelt hij, dan komt er na een minuut een nieuwe.
+  function wijkUit(e, k) {
+    let dichtst = null, min = k.def.wijk;
+    for (const v of vijandenBinnen(e.x, e.y, k.def.wijk, e.team)) {
+      if (v.dood || isSchutter(krijgVan(v)) || vreedzaam(krijgVan(v))) continue;
+      const d = vastHypot(v.x - e.x, v.y - e.y);
+      if (d <= min) { min = d; dichtst = v; }
+    }
+    if (!dichtst) return false;
+    const dx = e.x - dichtst.x, dy = e.y - dichtst.y, l = vastHypot(dx, dy) || 1;
+    for (const ver of [3.5, 2.5, 1.5]) {
+      const tx = Math.floor(e.x + (dx / l) * ver), ty = Math.floor(e.y + (dy / l) * ver);
+      if (tx < 0 || ty < 0 || tx >= B || ty >= H || !vrijVoor(ty * B + tx, e.team)) continue;
+      const pad = zoekPad(e, ty * B + tx);
+      if (!pad) continue;
+      zetPad(e, pad);
+      zetHouding(e, null);
+      e.wijkTot = stapNr + stappen(1.5);
+      return true;
+    }
+    return false;
+  }
+  // Houndmaster (Store, 0.182.0): zijn honden. Zolang hij leeft komt een gevallen hond na info.terug seconden terug.
+  // Ze vallen aan wat hij aanvalt; anders blijven ze bij hem.
+  // Illusionist (0.182.0): spiegelbeelden van een soldaat in de buurt, alleen als er vijanden zijn.
+  const kanSpiegelen = (d) => d && !d.held && !d.koning && !d.metgezel && !d.alleenBouw && !d.ladder && !d.bouwt && !d.steun && !d.staand && !d.geschut;
+  function schijnBeurt(a, info) {
+    if (a.schijnKlaar > stapNr || !vijandenBinnen(a.x, a.y, 10, a.team).length) return;
+    let bron = null, min = info.bereik;
+    for (const m of leger.lijst) {
+      if (m.dood || m === a || m.schijn || m.geest || m.opMuur || !kanSpiegelen(soorten[m.soldaat.sleutel])) continue;
+      const d = vastHypot(m.x - a.x, m.y - a.y);
+      if (d <= min) { min = d; bron = m; }
+    }
+    if (!bron) return;
+    for (let i = 0; i < info.aantal; i++) {
+      const c = leger.geef(bron.soldaat.sleutel, vakVan(bron), 2, true);
+      if (!c) break;
+      c.schijn = true;
+      c.leven = c.levenMax = info.leven;
+      c.schijnTot = stapNr + stappen(info.duur);
+      rook(c.x, c.y);
+    }
+    a.schijnKlaar = stapNr + stappen(info.elke);
+  }
+  // Wardweaver (0.182.0): een schild om de zwaarst gewonde soldaat in de buurt die er nog geen heeft.
+  function wardBeurt(a, info, lijst) {
+    if (a.wardKlaar > stapNr) return;
+    let beste = null, deel = 2;
+    for (const m of lijst) {
+      if (m.dood || m === a || m.wardHp > 0 || m.schijn) continue;
+      if (vastHypot(m.x - a.x, m.y - a.y) > info.bereik) continue;
+      const max = m.levenMax || krijgVan(m).def.leven || 1;
+      const d = m.leven / max;
+      if (d < deel) { deel = d; beste = m; }
+    }
+    if (!beste) return;
+    beste.wardHp = info.hp;
+    effect({ soort: 'heel', kleur: '140, 180, 255', x: beste.x, y: beste.y, h: beste.hoogte || 0, duur: 900 });
+    a.wardKlaar = stapNr + stappen(info.elke);
+  }
+  // Thorn Witch (0.182.0): een doornhaag van info.lengte tegels dwars voor de dichtstbijzijnde vijand.
+  // Wie erin staat loopt bijna niet (traag) en krijgt schrammen. Het blokkeert de weg niet echt (geen kaartobject).
+  const hagen = [];   // { vakken: Set, tot, info, team }
+  function doornBeurt(a, info) {
+    if (a.doornKlaar > stapNr) return;
+    let doel = null, min = info.bereik;
+    for (const v of vijandenBinnen(a.x, a.y, info.bereik, a.team)) {
+      if (v.opMuur) continue;
+      const d = vastHypot(v.x - a.x, v.y - a.y);
+      if (d < min) { min = d; doel = v; }
+    }
+    if (!doel) return;
+    // dwars op de lijn heks-vijand, door de vijand heen
+    const dx = doel.x - a.x, dy = doel.y - a.y, l = vastHypot(dx, dy) || 1;
+    const px = -dy / l, py = dx / l;
+    const vakken = new Set();
+    const half = Math.floor(info.lengte / 2);
+    for (let i = -half; i <= info.lengte - 1 - half; i++) {
+      const x = Math.floor(doel.x + px * i), y = Math.floor(doel.y + py * i);
+      if (x < 0 || y < 0 || x >= B || y >= H) continue;
+      const v = y * B + x;
+      if (!vrijVoor(v, doel.team)) continue;
+      vakken.add(v);
+      effect({ soort: 'doorn', x: x + 0.5, y: y + 0.5, duur: info.duur * 1000 });
+    }
+    if (!vakken.size) return;
+    hagen.push({ vakken, tot: stapNr + stappen(info.duur), info, team: a.team });
+    geluid.speel('heal', { x: doel.x, y: doel.y });
+    a.doornKlaar = stapNr + stappen(info.elke);
+  }
+  function hagenStap() {
+    for (let i = hagen.length - 1; i >= 0; i--) {
+      const h = hagen[i];
+      if (stapNr >= h.tot) { hagen.splice(i, 1); continue; }
+      for (const v of lijstVan(h.team === SPELER ? VIJAND : SPELER)) {
+        if (v.dood || v.opMuur || !h.vakken.has(vakVan(v))) continue;
+        v.traagTot = stapNr + stappen(0.6);
+        v.traagKeer = Math.min(v.traagKeer && v.traagTot > stapNr ? v.traagKeer : 1, h.info.traag);
+        if (stapNr % stappen(1) === 0) raak(v, h.info.per, null);
+      }
+    }
+  }
+  function hondenBeurt(m, info) {
+    if (!m.honden) m.honden = leger.lijst.filter((h) => !h.dood && h.soldaat && h.soldaat.sleutel === info.sleutel && !h.baasHeld).slice(0, info.aantal);   // na herladen
+    m.honden = m.honden.filter((h) => !h.dood);
+    if (m.honden.length < info.aantal) {
+      if (!m.hondTerug) m.hondTerug = m.hondenEerst ? stapNr + stappen(info.terug || 45) : stapNr;
+      if (stapNr >= m.hondTerug) {
+        const h = leger.geef(info.sleutel, vakVan(m), 3, true);
+        if (h) { m.honden.push(h); rook(h.x, h.y); }
+        m.hondTerug = 0;
+        if (m.honden.length >= info.aantal) m.hondenEerst = true;
+      }
+    }
+    const km = krijgVan(m);
+    for (const h of m.honden) {
+      h.baasHeld = m;
+      const kh = krijgVan(h);
+      if (km.doelwit && !km.doelwit.dood) { kh.bevel = km.doelwit; continue; }
+      if (!kh.doelwit && !h.pad && vastHypot(h.x - m.x, h.y - m.y) > 2.5) zetPad(h, zoekPad(h, vakVan(m)));
+    }
+  }
   function leeuwBeurt(held, info) {
     let l = held.leeuw;
     if (!l) l = spelers().find((m) => !m.dood && m.soldaat && m.soldaat.sleutel === info.sleutel && (!m.baasHeld || m.baasHeld === held));   // na herladen
@@ -4158,6 +4534,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     burchtStap(burcht, roden());
     if (!R.proloog) burchtStap(rood, eigen);
     if (stapNr % stappen(1) === 0) helerStap();
+    if (stapNr % stappen(1) === 0) gifStap();
+    if (hagen.length && stapNr % stappen(0.5) === 0) hagenStap();
     if (wervelaars.size) wervelStap();
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
@@ -4341,6 +4719,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     },
     // Jouw ladders tegen de muur van rood: [vak, dx, dy].
     // De ladders tegen een muur: [vak, dx, dy, team] (team 1 = van rood, tegen jouw muur).
+    bruggen: bruggen.map(([vak, r]) => [vak, r]),
     ladders: [SPELER, VIJAND].flatMap((team) => wegvinder.ladders(team).map((vak) => [vak, ...(ladderKant.get(vak) || [1, 0]), team, vasteLadders.has(vak) ? 1 : 0])),
   });
 
@@ -4349,6 +4728,18 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   function zetStand(s) {
     if (!s || typeof s !== 'object') return;
     if (Number.isInteger(s.golf)) golf = klem(s.golf, 0, 9999);
+    // Bruggen van de Bridge Cart (0.182.0)
+    if (Array.isArray(s.bruggen)) {
+      const vakken = new Set();
+      for (const b of s.bruggen) {
+        if (!Array.isArray(b) || !Number.isInteger(b[0]) || b[0] < 0 || b[0] >= N || kaart.grond[b[0]] !== GROND.WATER) continue;
+        const r = b[1] === 2 ? 2 : 1;
+        zetBrugVak(b[0], r);
+        bruggen.push([b[0], r]);
+        vakken.add(b[0]);
+      }
+      if (vakken.size) opKaart(vakken);
+    }
     // Eerst het kasteel van rood: wat vernield was is weer weg.
     const r = s.rood && typeof s.rood === 'object' ? s.rood : null;
     if (r) {
@@ -4577,6 +4968,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       return beste;
     },
     bewaarStand, zetStand, herstel,
+    bouwMortier, mortierPlekOk,
+    mortierBereik: () => (soorten.mortier ? soorten.mortier.bereik - 1 : 11),
     uitslag: () => uitslag,
     aantalVijanden: aantalAanvallers,
     vijanden: aanvallers,

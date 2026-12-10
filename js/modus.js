@@ -102,6 +102,15 @@ export function ontgrendeld(campagne, levelId) {
   return (sleutel) => !ergens.has(sleutel) || al.has(sleutel);
 }
 
+// 0.181.0: buiten de campagne (Standard, Endless, Battle) krijg je een beloning pas als je
+// het level dat hem geeft hebt gewonnen (gewonnen: lijst levelnummers, zie voortgang()).
+// Wat in geen enkele beloning staat, heb je altijd. Zelfde regel als de Inventory in het profiel.
+export function verdiendBuiten(campagne, gewonnen) {
+  const levelVan = new Map();
+  for (const c of campagne) for (const sl of c.beloning || []) if (!levelVan.has(sl)) levelVan.set(sl, c.id);
+  return (sleutel) => !levelVan.has(sleutel) || gewonnen.includes(levelVan.get(sleutel));
+}
+
 const lees = (sleutel) => {
   try {
     return JSON.parse(window.localStorage.getItem(sleutel) || 'null');
