@@ -780,6 +780,7 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 #titel-knoppen #titel-campagne { background-image: url('../beelden/titel/knop_campagne.webp'); }
 #titel-knoppen #titel-battle { background-image: url('../beelden/titel/knop_vrij.webp'); position: relative; }
 #titel-knoppen #titel-modes { background-image: url('../beelden/titel/knop_verder.webp'); }
+#titel-knoppen #titel-modes { letter-spacing: 0.02em; font-size: clamp(11px, calc(1.9 * var(--vw)), 16px); }   /* 0.190.0: "Single player" is langer en moet binnen het plankje blijven */
 /* Battle op slot (0.149.0): het woord iets vaag, een slotje rechts op de plaat. Wel in te drukken: dan zegt de melding hoe je hem opent. */
 #titel-knoppen #titel-battle.op-slot, #titel-knoppen #titel-modes.op-slot { color: #cbbd9c; }
 #titel-knoppen #titel-modes { position: relative; }

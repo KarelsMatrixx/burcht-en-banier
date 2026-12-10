@@ -662,9 +662,9 @@ export function maakUi() {
       el('titel-kaart').hidden = weergave !== 'kaart';
       el('titel-keuze').hidden = weergave !== 'keuze';
       el('titel-battle').classList.toggle('op-slot', !battleOpen);
-      el('titel-battle').setAttribute('aria-label', battleOpen ? 'Battle' : 'Battle (locked)');
+      el('titel-battle').setAttribute('aria-label', battleOpen ? 'Multiplayer' : 'Multiplayer (locked)');
       el('titel-modes').classList.toggle('op-slot', !battleOpen);   // 0.158.0: Modes gaat net als Battle open na level 3
-      el('titel-modes').setAttribute('aria-label', battleOpen ? 'Modes' : 'Modes (locked)');
+      el('titel-modes').setAttribute('aria-label', battleOpen ? 'Single player' : 'Single player (locked)');
       el('titel-melding').hidden = true;
       vlaggen.zet(weergave === 'voorpagina');
     },

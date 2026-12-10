@@ -1,3 +1,8 @@
+## 0.190.0 (10 december 2026): hoofdmenu Single player en Multiplayer
+- De knoppen Battle en Modes heten nu Multiplayer en Single player (wens Karel). Volgorde: Campaign, Single player, Multiplayer (onderaan).
+- Single player = offline tegen de bot (Standard, Endless). Multiplayer = online (Standard of Endless, dan Play a friend, Join a friend of Random player).
+- Koppen, slotmeldingen en de deeltekst bij Share code volgen de nieuwe namen. "Single player" iets kleiner en smaller gezet zodat het binnen het plankje blijft.
+
 ## 0.189.0 (10 december 2026): echte trappen in Mournkeep (en het Valkennest)
 - De trappen tussen de terrassen binnen de ringen van level 10 waren één tegel met lichte strepen op een steile wand, met een rotswand erboven: dat zag eruit als een plaat, niet als een trap.
 - Nu loopt een trap over twee of drie tegels naar beneden (ongeveer 20 pixels hoogte per tegel), met losse treden, stootborden en een zijmuur van steen. Soldaten lopen geleidelijk omhoog. Een trap houdt altijd een tegel vrij voor de volgende ringmuur.
