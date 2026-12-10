@@ -2263,3 +2263,36 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-kaart.klein.banier-deel { width: 132px; min-height: 0; gap: 2px; }
 .winkel-kaart.banier-deel .winkel-banier { height: 104px; display: flex; align-items: flex-end; justify-content: center; }
 .winkel-kaart.banier-deel .winkel-koop { font-size: 13px; }
+
+/* 0.187.0: alle Store-kaarten even groot, in elke tab (Karel 10 dec). Een vaste maat, hoe lang de tekst ook is;
+   de knop staat altijd onderaan op dezelfde hoogte. Te lange tekst wordt afgekapt met puntjes. */
+#winkel .winkel-inhoud { align-items: center; }
+#winkel .winkel-inhoud > .winkel-kaart,
+#winkel .winkel-inhoud > .winkel-kaart.klein,
+#winkel .winkel-inhoud > .winkel-kaart.klein.banier-deel { width: 196px; height: 100%; min-height: 0; max-height: 330px; }
+.winkel-kaart .winkel-koop { margin-top: auto; }
+.winkel-kaart.klein .winkel-koop { margin: auto 0 10px; }
+.winkel-kaart.klein.banier-deel { gap: 4px; }
+.winkel-kaart .winkel-passief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.winkel-kaart.held .draai-voor .winkel-passief, .winkel-kaart.held .draai-voor .winkel-ability { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.winkel-kaart.klein .winkel-passief { -webkit-line-clamp: 3; }
+/* voorkant van Heroes en Units: het beeld iets lager, zodat de uitleg past */
+.winkel-kaart.draai .draai-voor > .winkel-beeld:not(.wonder-kunst) { height: 124px; }
+/* achterkant: iets meer ruimte voor de stats */
+.winkel-beeld.troep-beeld.held-figuur { height: 118px; }
+.winkel-beeld.wonder-spel { height: 96px; }
+.winkel-beeld.wonder-spel .winkel-wonder-beeld { height: 90px; }
+/* Banners en Treasury: groter beeld bovenaan, de rest eronder */
+.winkel-kaart.klein .winkel-banier { height: 150px; min-height: 0; align-items: flex-end; }
+.winkel-kaart.klein.pakket .winkel-stapel { margin-top: auto; }
+.winkel-kaart.klein.pakket .winkel-stapel .munt { width: 64px; height: 64px; }
+/* knoppen overal even breed (180px) en op dezelfde hoogte */
+.winkel-kaart.draai > .winkel-koop { margin: 4px 8px 10px; }
+.winkel-kaart:not(.draai):not(.klein) > .winkel-koop { margin: auto 6px 8px; }
+.winkel-kaart.klein > .winkel-koop { margin: auto -4px 8px; }
+/* Kaarten die omdraaien: de lijst loopt om de knop heen, net als bij Skins, Banners en Treasury.
+   De knop ligt bovenop en draait niet mee. */
+.winkel-kaart.draai .draai-binnen { position: absolute; inset: 0; }
+.winkel-kaart.draai .draai-kant { padding-bottom: 50px; }
+.winkel-kaart.draai > .winkel-koop { position: relative; z-index: 1; margin: auto 8px 10px; }
+.winkel-kaart.draai > .draai-hint { z-index: 1; }
