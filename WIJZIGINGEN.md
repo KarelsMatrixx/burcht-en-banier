@@ -1,3 +1,8 @@
+## 0.182.0 stap F: matchmaking, Find an opponent (10 december 2026, branch koninkrijken)
+- Nieuw js/zoeken.js: lobby per versie (kanaal LOBBY-<versie>), zoeken rond je niveau (aantal gewonnen levels), bereik groeit na 15 en 30 s. Afspraak in drie stappen (voorstel, akkoord, bevestig) zodat een gast altijd bij een host hoort die hem ook koos.
+- Menu Online: Find an opponent opent een zoekscherm met Cancel. Gevonden: samen een duelkamer in. Komt de ander niet binnen 20 s, dan zoekt het spel vanzelf opnieuw.
+- Tests: tests/zoeken187_unit.mjs (10/0, ook met 25% verloren berichten), tests/zoeken187.mjs (6/0 met testserver, en 6/0 tegen de echte Supabase).
+
 ## 0.182.0 stap E5: belegering door de gast in een duel (9 december 2026, branch koninkrijken)
 - Ladder, klimmen (sluipmoordenaar), ram, trebuchet, ballista en bemannen werken nu ook voor de gast (team 1) tegen de muren van de host. Het team komt uit de gekozen soldaten; de knoppen geven mijnTeam mee (isRodeMuur, dichtsteRodeMuur, isRodeMuurZonderLadder, trebuchetPlekOk, ballistaPlekOk, trebuchetDoelen, trebuchetStand).
 - Een mislukte trebuchet of ballista geeft de kosten terug aan de speler die bouwde (opTerug met team).

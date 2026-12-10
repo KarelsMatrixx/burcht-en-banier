@@ -13,6 +13,7 @@ import { maakEenheden } from './eenheden.js';
 import { maakSpellus } from './spellus.js';
 import { maakBevelen, vingerafdruk } from './bevelen.js';
 import { maakKanaal, maakOnline, maakKamerCode, kamerCodeOk } from './netwerk.js';
+import { maakZoeker, maakZoekId } from './zoeken.js';
 import { maakMeting } from './meting.js';
 import { laadEconomie, maakEconomie } from './economie.js';
 import { laadBouwwerken, maakBouwer } from './bouwen.js';
@@ -76,6 +77,9 @@ async function laadLandschap(naam) {
 }
 
 const GEEN_TITEL = 'burcht-banier.geenTitel';
+const ZOEK_WEER = 'burcht-banier.zoekWeer';   // F: na een mislukte koppeling meteen opnieuw zoeken
+// Waar de online server staat (in tests een testserver via localStorage).
+function onlineUrl() { try { return window.localStorage.getItem('burcht-banier.onlineUrl') || CONFIG.online.url; } catch (fout) { return CONFIG.online.url; } }
 const TOON_BEELD = 'burcht-banier.toonBeeld';   // na het kiezen van een level op de kaart: eerst het verhaalbeeld
 const BATTLE_NA = 3;   // 0.149.0: wie level 3 van The Search for Wessel wint, opent Battle (online)
 
@@ -572,7 +576,7 @@ async function start() {
       if (isHost) toon({ titel: 'Room open', sub: soortTekst, code: kamer, deel: true, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : `Send this code to your ${duel ? 'rival' : 'ally'}. The battle starts when they join.` });
       else toon({ titel: 'Joining room', sub: soortTekst, code: kamer, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Waiting for the host. If nothing happens, ask them for a new code.' });
     };
-    const kanaal = maakKanaal({ url: (() => { try { return window.localStorage.getItem('burcht-banier.onlineUrl') || CONFIG.online.url; } catch (fout) { return CONFIG.online.url; } })(), sleutel: CONFIG.online.sleutel, kamer,
+    const kanaal = maakKanaal({ url: onlineUrl(), sleutel: CONFIG.online.sleutel, kamer,
       opBericht: (e, p) => { if (netwerk && netwerk.sessie) netwerk.sessie.opBericht(e, p); },
       opStatus: (t) => { kanaalStatus = t; if (t !== 'open' && !sluitTot) sluitTot = Date.now(); if (t === 'open') sluitTot = 0; ververs(); } });
     let laatsteWacht = 0;
@@ -597,6 +601,14 @@ async function start() {
     });
     ververs();
     sessie.start();
+    // F: gekoppeld via Find an opponent? Komt de ander niet binnen 20 s (een bevestiging raakte zoek), dan zoeken we opnieuw.
+    if (modus.online.gezocht) setTimeout(() => {
+      if (sessie.isKlaar() || ernst) return;
+      sessie.sluit(); kanaal.sluit();
+      zetModus({ soort: 'vrij', profiel: 'normaal', slagveld: modus.slagveld, endless: true });
+      try { window.sessionStorage.removeItem(GEEN_TITEL); window.sessionStorage.setItem(ZOEK_WEER, '1'); } catch (fout) { /* dan zoek je zelf opnieuw */ }
+      window.location.reload();
+    }, 20000);
   }
 
   // Alles wat de tekenlaag moet weten. doel = waar je soldaten heen stuurt
@@ -1883,9 +1895,44 @@ async function start() {
   // Online (0.182.0): samen Endless met een vriend. Een kamer maken geeft een code van 5 tekens; de ander vult hem in.
   // Duel en een tegenstander zoeken (matchmaking) komen hierna: dat is de bedoeling van Online.
   const ONLINE_VELD = () => missies.slagvelden[0].id;
-  const startOnline = (rol, kamer, alsDuel = false) => kiesModus(alsDuel
-    ? { soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), duel: true, online: { kamer, rol, t: Date.now() } }
+  const startOnline = (rol, kamer, alsDuel = false, gezocht = false) => kiesModus(alsDuel
+    ? { soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), duel: true, online: { kamer, rol, t: Date.now(), ...(gezocht ? { gezocht: true } : {}) } }
     : { soort: 'vrij', profiel: 'normaal', slagveld: ONLINE_VELD(), endless: true, samen: true, online: { kamer, rol, t: Date.now() } }, { nieuwStandard: true });
+  // F: Find an opponent. In de lobby (een kanaal per versie) zoeken spelers elkaar; eerst rond je eigen niveau
+  // (het aantal gewonnen levels), na een tijdje iedereen. Gevonden: samen een duelkamer in, zoals met een code.
+  let zoeker = null;
+  const stopZoeken = () => {
+    if (zoeker) { zoeker.z.stop(); clearInterval(zoeker.klok); const k = zoeker.kanaal; setTimeout(() => k.sluit(), 300); zoeker = null; }
+    document.getElementById('online-paneel').hidden = true;
+  };
+  const startZoeken = () => {
+    stopZoeken();
+    const q = (id) => document.getElementById(id);
+    let status = 'verbinden';
+    const kanaal = maakKanaal({ url: onlineUrl(), sleutel: CONFIG.online.sleutel, kamer: `LOBBY-${CONFIG.versie}`,
+      opBericht: (e, p) => { if (zoeker) zoeker.z.opBericht(e, p); }, opStatus: (t) => { status = t; } });
+    const z = maakZoeker({ kanaal, id: maakZoekId(), niveau: voortgang().length, maakKamer: () => maakKamerCode(),
+      opGevonden: ({ rol, kamer }) => {
+        clearInterval(zoeker.klok); zoeker = null;
+        q('online-titel').textContent = 'Opponent found!'; q('online-tekst').textContent = 'Preparing the battlefield...';
+        geluid.speel('unit_unlocked');
+        setTimeout(() => { kanaal.sluit(); startOnline(rol, kamer, true, true); }, 400);   // eerst de bevestiging de deur uit
+      } });
+    const toonZoek = () => {
+      const t = Math.floor(z.wachtMs() / 1000);
+      q('online-titel').textContent = 'Finding an opponent';
+      q('online-sub').textContent = 'Duel, one against one';
+      q('online-tekst').textContent = status === 'open'
+        ? `Searching ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}. ${t < 15 ? 'First players close to your level.' : t < 30 ? 'Looking a bit wider.' : 'Anyone who is searching now.'}`
+        : status === 'fout' || (status !== 'open' && t > 10) ? 'Cannot reach the server. Check your connection.' : 'Connecting...';
+    };
+    zoeker = { z, kanaal, klok: setInterval(() => { z.tik(); toonZoek(); }, 250) };
+    q('online-code').hidden = true; q('online-deel').hidden = true;
+    q('online-weg').textContent = 'Cancel';
+    q('online-weg').onclick = () => { geluid.speel('ui_click'); stopZoeken(); };
+    toonZoek();
+    q('online-paneel').hidden = false;
+  };
   const vraagCode = (alsDuel) => {
     const c = (window.prompt('Enter the 5 letter room code:') || '').trim().toUpperCase();
     if (!c) return;
@@ -1903,7 +1950,7 @@ async function start() {
         { id: 'doe', naam: 'Join a room', sub: 'Enter the code of a friend who made a room.', beeld: 'beelden/modes/standard.webp', stand: '' },
         { id: 'duel', naam: 'Create a duel', sub: 'One against one, castle against castle. You get a code for your rival.', beeld: 'beelden/modes/standard.webp', stand: '' },
         { id: 'duelDoe', naam: 'Join a duel', sub: 'Enter the code of a rival who made a duel.', beeld: 'beelden/modes/endless.webp', stand: '' },
-        { id: 'zoek', naam: 'Find an opponent', sub: 'Matchmaking against players near your level. Coming soon.', beeld: 'beelden/modes/endless.webp', slot: true },
+        { id: 'zoek', naam: 'Find an opponent', sub: 'A duel against another player who is searching now, close to your level.', beeld: 'beelden/modes/endless.webp', stand: '' },
       ],
       tekst: 'Both of you need the same version of the game.',
       opKies: (id) => {
@@ -1911,8 +1958,7 @@ async function start() {
         if (id === 'doe') { vraagCode(false); return; }
         if (id === 'duel') { startOnline('host', maakKamerCode(), true); return; }
         if (id === 'duelDoe') { vraagCode(true); return; }
-        geluid.speel('ui_denied');
-        ui.toonTitelMelding('Matchmaking is coming.');
+        if (id === 'zoek') { startZoeken(); return; }
       },
     });
   };
@@ -2258,6 +2304,8 @@ async function start() {
     profielScherm.zetOpBeginscherm();
   }
   if (!geenTitel) toonTitel();
+  // F: de vorige koppeling lukte niet (de ander kwam niet): meteen weer zoeken.
+  try { if (window.sessionStorage.getItem(ZOEK_WEER) === '1') { window.sessionStorage.removeItem(ZOEK_WEER); if (!geenTitel) { toonModes(); startZoeken(); } } } catch (fout) { /* dan niet */ }
   // De afdekking van het laden weg (index.html): het beginscherm of het spel staat er nu.
   { const laden = document.getElementById('laden'); if (laden) { laden.classList.add('weg'); setTimeout(() => laden.remove(), 400); } }
   ui.opMenuKeuze(kiesModus);

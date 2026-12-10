@@ -621,7 +621,7 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 }
 #menu[hidden], #missie[hidden], #online-paneel[hidden] { display: none; }
 #menu .knoppen, #missie .knoppen, #online-paneel .knoppen { justify-content: center; margin-top: 10px; }
-#online-paneel { z-index: 60; text-align: center; }
+#online-paneel { z-index: 61; text-align: center; }   /* ook boven het beginscherm (Find an opponent) */
 #online-titel { display: block; font-size: 18px; }
 #online-code { margin: 10px 0 4px; font: 700 44px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: 0.3em; padding-left: 0.3em; color: #f3d37a; text-shadow: 0 2px 4px #000c; user-select: all; }
 #online-tekst { margin: 6px 0 4px; }
