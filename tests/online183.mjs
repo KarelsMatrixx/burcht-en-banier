@@ -18,6 +18,7 @@ async function nieuw() {
   await p.reload(); await p.waitForFunction(() => window.spel && window.spel.strijd);
   return p;
 }
+const vulCode = async (p, c) => { await p.waitForSelector('#online-invoer:not([hidden])'); await p.fill('#online-invoer', c); await p.tap('#online-ga'); };
 const naarOnline = async (p) => { await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="online"]'); await p.waitForTimeout(300); };
 const wachtSpel = (p) => p.waitForFunction(() => window.spel && window.spel.strijd && window.spel.netwerk, null, { timeout: 60000 });
 
@@ -35,9 +36,10 @@ check('paneel zichtbaar met code', await zicht(h, 'online-paneel') && (await h.e
 
 // gast via de menukaart Join a room (prompt met de code)
 const g = await nieuw();
-await g.evaluate((c) => { window.prompt = () => c; }, info.code);
 await naarOnline(g);
 await g.tap('.keuze-kaart[data-id="doe"]');
+check('eigen invoerscherm voor de code', await g.evaluate(() => !document.getElementById('online-paneel').hidden && document.getElementById('online-titel').textContent === 'Join a room'));
+await vulCode(g, info.code.toLowerCase());
 await wachtSpel(g);
 for (let i = 0; i < 200; i++) { if (await h.evaluate(() => window.spel.netwerk.sessie.isKlaar()) && await g.evaluate(() => window.spel.netwerk.sessie.isKlaar())) break; await h.waitForTimeout(50); }
 check('host en gast verbonden', await h.evaluate(() => window.spel.netwerk.sessie.isKlaar()) && await g.evaluate(() => window.spel.netwerk.sessie.isKlaar()));
@@ -56,8 +58,9 @@ const dh = await nieuw();
 await naarOnline(dh); await dh.tap('.keuze-kaart[data-id="duel"]'); await wachtSpel(dh);
 const dcode = await dh.evaluate(() => window.spel.netwerk.kamer);
 const dg = await nieuw();
-await dg.evaluate((c) => { window.prompt = () => c; }, dcode);
-await naarOnline(dg); await dg.tap('.keuze-kaart[data-id="duelDoe"]'); await wachtSpel(dg);
+await naarOnline(dg); await dg.tap('.keuze-kaart[data-id="duelDoe"]');
+check('duel: titel Join a friendly duel', (await dg.evaluate(() => document.getElementById('online-titel').textContent)) === 'Join a friendly duel');
+await vulCode(dg, dcode); await wachtSpel(dg);
 for (let i = 0; i < 200; i++) { if (await dh.evaluate(() => window.spel.netwerk.sessie.isKlaar()) && await dg.evaluate(() => window.spel.netwerk.sessie.isKlaar())) break; await dh.waitForTimeout(50); }
 check('duel via menu: verbonden, gast is eigenaar 2', await dg.evaluate(() => window.spel.netwerk.sessie.isKlaar() && window.spel.mijnEigenaar === 2) && await dh.evaluate(() => window.spel.mijnEigenaar === 1));
 // een samen-gast met een duelcode: andere soort spel
@@ -65,16 +68,16 @@ const dh2 = await nieuw();
 await naarOnline(dh2); await dh2.tap('.keuze-kaart[data-id="duel"]'); await wachtSpel(dh2);
 const dcode2 = await dh2.evaluate(() => window.spel.netwerk.kamer);
 const verkeerd = await nieuw();
-await verkeerd.evaluate((c) => { window.prompt = () => c; }, dcode2);
-await naarOnline(verkeerd); await verkeerd.tap('.keuze-kaart[data-id="doe"]'); await wachtSpel(verkeerd);
+await naarOnline(verkeerd); await verkeerd.tap('.keuze-kaart[data-id="doe"]'); await vulCode(verkeerd, dcode2); await wachtSpel(verkeerd);
 let fv = null; for (let i = 0; i < 200 && !fv; i++) { fv = await verkeerd.evaluate(() => window.spel.netwerk.fout() && window.spel.netwerk.fout().titel); if (!fv) await verkeerd.waitForTimeout(50); }
 check('verkeerde soort kamer: melding Different game', fv === 'Different game', fv);
 
 // slechte code bij Join
 const s = await nieuw();
-await s.evaluate(() => { window.prompt = () => 'abc'; });
-await naarOnline(s); await s.tap('.keuze-kaart[data-id="doe"]'); await s.waitForTimeout(300);
-check('slechte code wordt afgewezen', !(await s.evaluate(() => !!window.spel.netwerk)) && /room code/i.test(await s.evaluate(() => document.getElementById('titel-melding').textContent)));
+await naarOnline(s); await s.tap('.keuze-kaart[data-id="doe"]'); await vulCode(s, 'abc'); await s.waitForTimeout(300);
+check('slechte code wordt afgewezen', !(await s.evaluate(() => !!window.spel.netwerk)) && /room code/i.test(await s.evaluate(() => document.getElementById('online-tekst').textContent)) && !(await s.evaluate(() => document.getElementById('online-paneel').hidden)));
+await s.tap('#online-weg'); await s.waitForTimeout(200);
+check('Cancel sluit het invoerscherm', await s.evaluate(() => document.getElementById('online-paneel').hidden && !window.spel.netwerk));
 
 check('geen paginafouten', [h, g, l, s, dh, dg].every((p) => p.fouten.length === 0), JSON.stringify([h, g, l, s, dh, dg].map((p) => p.fouten)));
 console.log(`online183: ${ok} goed, ${fout} fout`);

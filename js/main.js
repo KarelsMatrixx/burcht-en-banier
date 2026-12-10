@@ -626,7 +626,7 @@ async function start() {
       window.location.reload();
     });
     q('online-deel').addEventListener('click', () => {
-      const tekst = duel ? `I challenge you to a duel in Aldervale! Open Modes, then Online, then Join a duel, and enter the code: ${kamer}` : `Join my game in Aldervale! Open Modes, then Online, then Join a room, and enter the code: ${kamer}`;
+      const tekst = duel ? `I challenge you to a duel in Aldervale! Open Modes, then Online, then Join a friendly duel, and enter the code: ${kamer}` : `Join my game in Aldervale! Open Modes, then Online, then Join a room, and enter the code: ${kamer}`;
       if (navigator.share) navigator.share({ text: tekst }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(() => ui.toonMelding(`Copied. Paste it in a message to your ${duel ? 'rival' : 'ally'}.`, { soort: 'uitleg', toon: true })).catch(() => {});
     });
@@ -2010,11 +2010,34 @@ async function start() {
     toonZoek();
     q('online-paneel').hidden = false;
   };
+  // Kamercode invullen in een eigen paneel in de stijl van het spel (geen systeemvenster).
   const vraagCode = (alsDuel) => {
-    const c = (window.prompt('Enter the 5 letter room code:') || '').trim().toUpperCase();
-    if (!c) return;
-    if (!kamerCodeOk(c)) { geluid.speel('ui_denied'); ui.toonTitelMelding('That is not a room code: it has 5 letters and numbers.'); return; }
-    startOnline('gast', c, alsDuel);
+    stopZoeken();
+    const q = (id) => document.getElementById(id);
+    const invoer = q('online-invoer'), ga = q('online-ga'), weg = q('online-weg');
+    const sluit = () => { invoer.hidden = true; ga.hidden = true; ga.onclick = null; invoer.onkeydown = null; invoer.oninput = null; weg.onclick = null; q('online-paneel').hidden = true; };
+    q('online-titel').textContent = alsDuel ? 'Join a friendly duel' : 'Join a room';
+    q('online-sub').textContent = alsDuel ? 'One against one with a friend' : 'Endless together';
+    q('online-tekst').textContent = 'Enter the 5 letter room code your friend sent you.';
+    q('online-code').hidden = true; q('online-deel').hidden = true;
+    invoer.value = ''; invoer.classList.remove('fout'); invoer.hidden = false;
+    ga.hidden = false; weg.textContent = 'Cancel';
+    const probeer = () => {
+      const c = invoer.value.replace(/\s+/g, '').toUpperCase();
+      if (!kamerCodeOk(c)) {
+        geluid.speel('ui_denied');
+        invoer.classList.remove('fout'); void invoer.offsetWidth; invoer.classList.add('fout');
+        q('online-tekst').textContent = c ? 'That is not a room code. It has 5 letters and numbers.' : 'Enter the 5 letter room code your friend sent you.';
+        return;
+      }
+      geluid.speel('ui_click'); sluit(); startOnline('gast', c, alsDuel);
+    };
+    ga.onclick = probeer;
+    invoer.oninput = () => { invoer.classList.remove('fout'); invoer.value = invoer.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); };
+    invoer.onkeydown = (ev) => { if (ev.key === 'Enter') probeer(); };
+    weg.onclick = () => { geluid.speel('ui_click'); sluit(); };
+    q('online-paneel').hidden = false;
+    setTimeout(() => invoer.focus(), 50);
   };
   const toonOnlineKeuze = () => {
     titelOpen = true;
@@ -2024,9 +2047,9 @@ async function start() {
       kop: 'Online',
       kaarten: [
         { id: 'maak', naam: 'Create a room', sub: 'Endless together. You get a code to send to your ally.', beeld: 'beelden/modes/endless.webp', stand: '' },
-        { id: 'doe', naam: 'Join a room', sub: 'Enter the code of a friend who made a room.', beeld: 'beelden/modes/standard.webp', stand: '' },
-        { id: 'duel', naam: 'Create a duel', sub: 'One against one, castle against castle. You get a code for your rival.', beeld: 'beelden/modes/standard.webp', stand: '' },
-        { id: 'duelDoe', naam: 'Join a duel', sub: 'Enter the code of a rival who made a duel.', beeld: 'beelden/modes/endless.webp', stand: '' },
+        { id: 'doe', naam: 'Join a room', sub: 'Enter the code of a friend who made a room.', beeld: 'beelden/modes/endless.webp', stand: '' },
+        { id: 'duel', naam: 'Friendly duel', sub: 'One against one with a friend. You get a room code to send them.', beeld: 'beelden/modes/standard.webp', stand: '' },
+        { id: 'duelDoe', naam: 'Join a friendly duel', sub: 'Enter the room code your friend sent you.', beeld: 'beelden/modes/standard.webp', stand: '' },
         { id: 'zoek', naam: 'Find an opponent', sub: 'A duel against another player who is searching now, close to your level.', beeld: 'beelden/modes/endless.webp', stand: '' },
       ],
       tekst: 'Both of you need the same version of the game.',

@@ -1,6 +1,7 @@
 ## 0.184.0 (10 december 2026): online spelen, Find an opponent, duel en samen Endless
 - Samengevoegd vanaf branch koninkrijken. De stappen hieronder (B tot en met G) stonden daar als 0.182.0; op main is dit 0.184.0.
 - Online: Create a duel / Join a duel (vriendschappelijk 1 tegen 1 met een kamercode), Find an opponent (matchmaking), Create a room / Join a room (samen Endless). Server: Supabase Realtime.
+- Vriendschappelijk duel: de kaarten heten nu Friendly duel en Join a friendly duel. De kamercode vul je in een eigen invoerscherm in de stijl van het spel in (grote gouden letters, Join en Cancel) in plaats van het systeemvenster. Ook voor Join a room.
 - Bij het samenvoegen: Store-geschut (mortier) telt per kant mee; een Spirit Caller laat alleen gevallenen van zijn eigen kant opstaan.
 
 ## 0.182.0 stap G: eigen kleur, banier en meldingen per speler in een duel (10 december 2026, branch koninkrijken)
