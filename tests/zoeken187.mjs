@@ -20,7 +20,7 @@ async function nieuw(klaar = [0, 1, 2, 3]) {
   await p.reload(); await p.waitForFunction(() => window.spel && window.spel.strijd);
   return p;
 }
-const zoek = async (p) => { await p.tap('#titel-modes'); await p.tap('.keuze-kaart[data-id="online"]'); await p.waitForTimeout(300); await p.tap('.keuze-kaart[data-id="zoek"]'); };
+const zoek = async (p) => { await p.tap('#titel-battle'); await p.tap('.keuze-kaart[data-id="standard"]'); await p.waitForTimeout(300); await p.tap('.keuze-kaart[data-id="zoek"]'); };
 const inDuel = (p) => p.waitForFunction(() => window.spel && window.spel.netwerk && window.spel.netwerk.sessie.isKlaar(), null, { timeout: 60000 }).then(() => true, () => false);
 
 // Cancel
@@ -36,8 +36,8 @@ await Promise.all([zoek(a), zoek(g)]);
 const [ka, kg] = await Promise.all([inDuel(a), inDuel(g)]);
 check('twee spelers: allebei in een verbonden duel', ka && kg);
 if (ka && kg) {
-  const [ia, ig] = await Promise.all([a, g].map((p) => p.evaluate(() => ({ kamer: window.spel.netwerk.kamer, ik: window.spel.mijnEigenaar, duel: !!window.spel.strijd.tegenLeger() }))));
-  check('twee spelers: zelfde kamer, de een eigenaar 1, de ander 2, en het is een duel', ia.kamer === ig.kamer && ia.ik + ig.ik === 3 && ia.duel && ig.duel, JSON.stringify([ia, ig]));
+  const [ia, ig] = await Promise.all([a, g].map((p) => p.evaluate(() => ({ kamer: window.spel.netwerk.kamer, ik: window.spel.mijnEigenaar, duel: !!window.spel.strijd.tegenLeger(), veld: window.spel.modus.slagveld }))));
+  check('twee spelers: zelfde kamer, de een eigenaar 1, de ander 2, en het is een duel', ia.kamer === ig.kamer && ia.ik + ig.ik === 3 && ia.duel && ig.duel && ia.veld === ig.veld, JSON.stringify([ia, ig]));
 }
 // wie stopte (c) is niet gekoppeld
 check('wie Cancel deed, zit niet in een potje', !(await c.evaluate(() => !!window.spel.netwerk)));
