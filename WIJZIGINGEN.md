@@ -1,8 +1,32 @@
-## 0.186.0 (10 december 2026): echte trappen in Mournkeep (en het Valkennest)
+## 0.189.0 (10 december 2026): echte trappen in Mournkeep (en het Valkennest)
 - De trappen tussen de terrassen binnen de ringen van level 10 waren één tegel met lichte strepen op een steile wand, met een rotswand erboven: dat zag eruit als een plaat, niet als een trap.
 - Nu loopt een trap over twee of drie tegels naar beneden (ongeveer 20 pixels hoogte per tegel), met losse treden, stootborden en een zijmuur van steen. Soldaten lopen geleidelijk omhoog. Een trap houdt altijd een tegel vrij voor de volgende ringmuur.
 - Geldt ook voor level 9 (Valkennest), dat dezelfde terrassen gebruikt.
 - Code: trapInfo in js/kaart.js (richting en hoogte boven/onder per tegel), tekenen in tekenTerras (js/tekenaar.js). Screenshots: tests/beeld_trappen186.mjs.
+
+## 0.188.0 (10 december 2026): menu Battle (online), wachtruimte, kasteelaanval weg
+- Menu: Campaign blijft. Modes is offline tegen de bot (Standard, Endless). Battle is online: eerst Standard (1 tegen 1) of Endless (samen tegen de golven), daarna Play a friend, Join a friend of Random player.
+- Play a friend: je kiest een slagveld (of Random) en tikt Create room. Join a friend: code invullen. Random player: matchmaking, voor Standard en (nieuw) ook voor Endless samen, elk een eigen lobby. Het slagveld bij Random player volgt uit de kamercode, zodat beide telefoons hetzelfde kiezen.
+- Wachtruimte: na Create room of Join zie je wie er is, met banier en naam (host links, gast rechts, een lege plek met een vraagteken). De host tikt op Start game zodra de ander er is; dan beginnen beide tegelijk. De gast ziet "Waiting for the host to start the battle". Matchmaking en Rematch beginnen meteen, zonder wachtruimte.
+- De gast krijgt het slagveld van de host: heeft hij een ander, dan laadt hij zelf opnieuw met dat veld, nog voor het begin.
+- Kasteelaanval weggehaald (besluit Karel): Your castle, Attack, Share your castle en kasteelcodes (js/battle.js, data/battle.json, tests/battle174.mjs).
+- Deeltekst bij Share code: "Open Battle, then Standard (of Endless), then Join a friend".
+- netwerk.js: wachtOpStart, begin(), anderEr(), opAnder (ook bij een gewijzigde groet), event 'begin'. modus.js bewaart wacht en rematch bij een online potje.
+- Tests: tests/online183.mjs herschreven voor het nieuwe menu en de wachtruimte; menu149 en standard154 (Modes heeft nu 2 kaarten); zoeken187 via Battle en controle op hetzelfde slagveld.
+
+## 0.188.0 deel 1 (10 december 2026, gebouwd als 0.186.0 op PR 15): Surrender, Rematch en doorspelen na wegvallen (online)
+- Surrender: in een online duel heet Start over in het menu nu Surrender (twee keer tikken). Het gaat als bevel naar beide telefoons; de ander ziet "Your rival has surrendered", jij "You surrendered". Samen Endless online: geen Start over meer (dan lopen de telefoons uit de pas).
+- Rematch: na een duel staan er Rematch en Leave. Tikken beide op Rematch, dan maakt de host een nieuwe kamer en gaan beide er meteen in, met dezelfde rollen. Je ziet het als de ander een rematch wil.
+- Doorspelen na wegvallen: hoort een telefoon 15 seconden niets van de ander, dan rekent hij alleen verder. Het rijk van de ander loopt door (economie, soldaten verdedigen zich), alleen zonder nieuwe bevelen. Komt de ander terug (app opnieuw geopend, of telefoon wakker uit de slaap), dan krijgt hij het logboek van alle bevelen, rekent het hele potje in een paar tellen na ("Catching up") en speelt weer mee. Opnieuw openen brengt je meteen terug op het veld (geen beginscherm).
+- netwerk.js: elke telefoon een eigen id in de groet; solo, pauze, inhaal (logboek in stukken), ingehaald, herlaad. main.js: inhalenTot speelt na zonder beeld en geluid.
+- Tests: tests/duel_opgeven189.mjs (9/0), tests/duel_terug190.mjs (12/0: app dicht en weer open, en een slapende telefoon).
+- Let op: zijn beide spelers tegelijk weg, dan rekent niemand. Dat kan alleen met een eigen spelserver.
+
+## 0.187.0 (10 december 2026): alle Store-kaarten even groot
+- Elke kaart in de Store is nu 196 breed en zo hoog als de rij (op een iPhone in landscape 306 px, hoogstens 330), in alle tabs: Heroes, Units, Wonders, Skins, Banners en Treasury. Voorheen groeiden kaarten mee met de tekst (Skins) of waren ze smaller (Banners, Treasury).
+- De koopknop staat overal op dezelfde plek en is overal even breed. Bij kaarten die omdraaien loopt de lijst nu om de knop heen, zodat voor- en achterkant precies even groot zijn als de andere kaarten.
+- Te lange uitleg wordt afgekapt met puntjes in plaats van half afgesneden; beelden op de voorkant van Heroes en Units iets lager zodat alle huidige teksten passen.
+- Test: tests/winkelmaat187.mjs (maat per tab, voor en achter, geen tekst uit de kaart).
 
 ## 0.185.0 (10 december 2026): Store-troepen werken ook voor je tegenstander in een duel
 - De krachten van de Store-troepen liepen alleen voor de host en de bots. Nu voor elk rijk apart (host, bondgenoot in samen Endless, duelgast): Houndmaster (honden), Illusionist (spiegelbeelden), Thorn Witch, Bridge Cart, Drummer, Pavise Bearer, Wardweaver, Venom Doll, Smoke Wagon, Field Forge, Sellsword (vertrekt) en Spirit Caller.

@@ -625,6 +625,19 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
 #online-titel { display: block; font-size: 18px; }
 #online-code { margin: 10px 0 4px; font: 700 44px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: 0.3em; padding-left: 0.3em; color: #f3d37a; text-shadow: 0 2px 4px #000c; user-select: all; }
 #online-tekst { margin: 6px 0 4px; }
+/* 0.187.0: de wachtruimte. Een rij per speler: banier, naam, en of hij er al is. */
+#online-spelers { display: flex; justify-content: center; gap: 14px; margin: 10px 0 2px; }
+#online-spelers[hidden] { display: none; }
+#online-spelers .speler { width: 132px; padding: 8px 6px 6px; border: 2px solid #8a6a2a; border-radius: 8px; background: #0f0e0bcc; box-shadow: inset 0 2px 6px #000a; }
+#online-spelers .speler.leeg { border-style: dashed; opacity: 0.6; }
+#online-spelers .speler.ik { border-color: #f3d37a; }
+#online-spelers .vlag { height: 70px; display: flex; align-items: center; justify-content: center; }
+#online-spelers .vlag img { height: 70px; width: auto; filter: drop-shadow(0 2px 3px #000c); }
+#online-spelers .vlag .wacht { font: 700 34px/1 Georgia, serif; color: #8a6a2a; animation: knipper 1.4s infinite; }
+#online-spelers strong { display: block; margin-top: 4px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#online-spelers small { display: block; opacity: 0.75; font-size: 12px; }
+@keyframes knipper { 50% { opacity: 0.35; } }
+#online-begin:disabled { opacity: 0.45; }
 #online-invoer { display: block; box-sizing: border-box; width: 7.2em; margin: 10px auto 4px; padding: 4px 0 4px 0.3em; text-align: center; text-transform: uppercase;
   font: 700 40px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: 0.3em; color: #f3d37a; text-shadow: 0 2px 4px #000c;
   background: #0f0e0b; border: 2px solid #8a6a2a; border-radius: 8px; box-shadow: inset 0 2px 6px #000a; outline: none; caret-color: #f3d37a; }
@@ -2204,7 +2217,6 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-banier { display: flex; justify-content: center; min-height: 120px; }
 
 /* 0.174.0: Battle, je kasteel opslaan (alleen als je je kasteel bouwt). */
-#battle-opslaan { position: fixed; z-index: 30; top: calc(max(10px, var(--sa-top)) + 64px); right: calc(max(12px, var(--sa-right)) + 4px); min-height: 42px; padding: 0 16px; font-size: 15px;
   color: #2a1706; text-shadow: none; background: linear-gradient(180deg, #f3d37a, #c99a3a); border: 2px solid #fff0b8; border-radius: 21px; box-shadow: 0 3px 6px #0009; }
 .slag-ruit.willekeurig { font-size: 30px; }
 
@@ -2251,3 +2263,36 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-kaart.klein.banier-deel { width: 132px; min-height: 0; gap: 2px; }
 .winkel-kaart.banier-deel .winkel-banier { height: 104px; display: flex; align-items: flex-end; justify-content: center; }
 .winkel-kaart.banier-deel .winkel-koop { font-size: 13px; }
+
+/* 0.187.0: alle Store-kaarten even groot, in elke tab (Karel 10 dec). Een vaste maat, hoe lang de tekst ook is;
+   de knop staat altijd onderaan op dezelfde hoogte. Te lange tekst wordt afgekapt met puntjes. */
+#winkel .winkel-inhoud { align-items: center; }
+#winkel .winkel-inhoud > .winkel-kaart,
+#winkel .winkel-inhoud > .winkel-kaart.klein,
+#winkel .winkel-inhoud > .winkel-kaart.klein.banier-deel { width: 196px; height: 100%; min-height: 0; max-height: 330px; }
+.winkel-kaart .winkel-koop { margin-top: auto; }
+.winkel-kaart.klein .winkel-koop { margin: auto 0 10px; }
+.winkel-kaart.klein.banier-deel { gap: 4px; }
+.winkel-kaart .winkel-passief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.winkel-kaart.held .draai-voor .winkel-passief, .winkel-kaart.held .draai-voor .winkel-ability { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.winkel-kaart.klein .winkel-passief { -webkit-line-clamp: 3; }
+/* voorkant van Heroes en Units: het beeld iets lager, zodat de uitleg past */
+.winkel-kaart.draai .draai-voor > .winkel-beeld:not(.wonder-kunst) { height: 124px; }
+/* achterkant: iets meer ruimte voor de stats */
+.winkel-beeld.troep-beeld.held-figuur { height: 118px; }
+.winkel-beeld.wonder-spel { height: 96px; }
+.winkel-beeld.wonder-spel .winkel-wonder-beeld { height: 90px; }
+/* Banners en Treasury: groter beeld bovenaan, de rest eronder */
+.winkel-kaart.klein .winkel-banier { height: 150px; min-height: 0; align-items: flex-end; }
+.winkel-kaart.klein.pakket .winkel-stapel { margin-top: auto; }
+.winkel-kaart.klein.pakket .winkel-stapel .munt { width: 64px; height: 64px; }
+/* knoppen overal even breed (180px) en op dezelfde hoogte */
+.winkel-kaart.draai > .winkel-koop { margin: 4px 8px 10px; }
+.winkel-kaart:not(.draai):not(.klein) > .winkel-koop { margin: auto 6px 8px; }
+.winkel-kaart.klein > .winkel-koop { margin: auto -4px 8px; }
+/* Kaarten die omdraaien: de lijst loopt om de knop heen, net als bij Skins, Banners en Treasury.
+   De knop ligt bovenop en draait niet mee. */
+.winkel-kaart.draai .draai-binnen { position: absolute; inset: 0; }
+.winkel-kaart.draai .draai-kant { padding-bottom: 50px; }
+.winkel-kaart.draai > .winkel-koop { position: relative; z-index: 1; margin: auto 8px 10px; }
+.winkel-kaart.draai > .draai-hint { z-index: 1; }

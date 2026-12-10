@@ -41,7 +41,7 @@ await p.tap('#titel-modes');
 check('Modes op slot tot level 3', /unlock Modes/.test(await tekst('titel-melding')) && !(await zicht('titel-keuze')));
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes');
-check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 3);
+check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 2);
 await p.waitForTimeout(600);
 await p.screenshot({ path: `${map}/5-modes.png` });
 await p.tap('.keuze-kaart[data-id="standard"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]'); await p.tap('#slag-start');   // 0.154.0: via het keuzescherm van Standard
@@ -55,7 +55,8 @@ await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.str
 await p.reload(); await wacht();
 check('battle open na level 3', await p.evaluate(() => !document.getElementById('titel-battle').classList.contains('op-slot')));
 await p.tap('#titel-battle');
-check('battle komt eraan', /being built/.test(await tekst('titel-melding')));
+check('battle opent het online menu (Standard, Endless)', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 2 && !!(await p.$('.keuze-kaart[data-id="endless"]')));
+await p.tap('#keuze-terug');
 await p.tap('#titel-modes');
 check('modes toont lopend spel', /progress/i.test(await p.evaluate(() => document.querySelector('.keuze-kaart[data-id="standard"]').textContent)));
 await p.tap('.keuze-kaart[data-id="standard"]'); await p.tap('#slag-verder');

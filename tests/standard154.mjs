@@ -32,7 +32,7 @@ await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij
 check('keuze zichtbaar', await p.evaluate(() => document.querySelector('.slag-tegel.gekozen').dataset.veld === 'frost' && document.querySelector('.slag-zij .keuze-rij .nu').dataset.knop === 'zwaar'));
 await p.screenshot({ path: `${map}/9-standard.png` });
 await p.tap('#keuze-terug');
-check('terug naar Modes', await p.evaluate(() => document.querySelectorAll('.keuze-kaart').length === 3));
+check('terug naar Modes', await p.evaluate(() => document.querySelectorAll('.keuze-kaart').length === 2));
 await p.tap('.keuze-kaart[data-id="standard"]');
 await p.tap('.slag-tegel[data-veld="frost"]'); await p.tap('.slag-zij .keuze-rij button[data-knop="zwaar"]');
 await p.tap('#slag-start'); await p.waitForLoadState('load'); await wacht();

@@ -79,9 +79,6 @@ export async function laadMissies() {
   const en = await fetch('data/endless.json');
   if (!en.ok) throw new Error('Kon data/endless.json niet laden.');
   m.endless = await en.json();
-  const ba = await fetch('data/battle.json');   // 0.174.0: Battle, asynchroon (js/battle.js)
-  if (!ba.ok) throw new Error('Kon data/battle.json niet laden.');
-  m.battle = await ba.json();
   return m;
 }
 
@@ -136,13 +133,11 @@ export function leesModus(missies) {
     // 0.154.0: Standard op een gekozen slagveld; zonder slagveld het oude vrij spel (oude opslag blijft werken).
     if (m.slagveld && (missies.slagvelden || []).some((s) => s.id === m.slagveld)) {
       // 0.182.0: online samen Endless: { kamer, rol, t }. Een oude kamer (ouder dan twee uur) is dood: dan gewoon Endless.
-      const on = (m.samen || m.duel) && m.online && kamerCodeOk(m.online.kamer) && (m.online.rol === 'host' || m.online.rol === 'gast') && Date.now() - Number(m.online.t) < 2 * 3600 * 1000 ? { kamer: m.online.kamer, rol: m.online.rol, t: m.online.t, ...(m.online.gezocht ? { gezocht: true } : {}) } : null;
+      const on = (m.samen || m.duel) && m.online && kamerCodeOk(m.online.kamer) && (m.online.rol === 'host' || m.online.rol === 'gast') && Date.now() - Number(m.online.t) < 2 * 3600 * 1000 ? { kamer: m.online.kamer, rol: m.online.rol, t: m.online.t, ...(m.online.gezocht ? { gezocht: true } : {}), ...(m.online.wacht ? { wacht: true } : {}), ...(m.online.rematch ? { rematch: true } : {}) } : null;
       if (m.endless) return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, endless: true, ...(m.samen ? { samen: true } : {}), ...(on ? { online: on } : {}) };
       // E2: online duel: twee spelers, elk een burcht, geen bot.
       if (m.duel && on) return { soort: 'vrij', profiel: 'normaal', slagveld: m.slagveld, duel: true, online: on };
       // 0.174.0: Battle: je eigen kasteel bouwen (bouw) of het kasteel van een ander aanvallen (aanval, met de code van het kasteel).
-      if (m.battle === 'bouw') return { soort: 'vrij', profiel: 'normaal', slagveld: m.slagveld, battle: 'bouw' };
-      if (m.battle === 'aanval' && typeof m.doel === 'string') return { soort: 'vrij', profiel: 'normaal', slagveld: m.slagveld, battle: 'aanval', doel: m.doel };   // 0.161.0: Endless, zonder tegenstander
       const tegen = (missies.tegenstanders || []).some((t) => t.id === m.tegenstander) ? m.tegenstander : missies.tegenstanders[0].id;
       return { soort: 'vrij', profiel: m.profiel, slagveld: m.slagveld, tegenstander: tegen };
     }
@@ -168,7 +163,6 @@ export function missieGewonnen(id) {
 // Waar de bewaarde stand van deze modus staat.
 export function opslagSleutel(modus) {
   if (modus.soort === 'campagne') return `burcht-banier.missie.${modus.missie}`;
-  if (modus.battle) return modus.battle === 'bouw' ? 'burcht-banier.battle.bouw' : 'burcht-banier.battle.aanval';   // 0.174.0
   if (modus.samen) return 'burcht-banier.samen';   // 0.177.0: samen Endless heeft een eigen plek
   if (modus.endless) return ENDLESS;   // Endless heeft ook één bewaard spel
   if (modus.slagveld) return STANDARD;   // Standard heeft één bewaard spel; een nieuw potje begint schoon
