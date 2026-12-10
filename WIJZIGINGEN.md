@@ -1,3 +1,9 @@
+## 0.187.0 (10 december 2026): alle Store-kaarten even groot
+- Elke kaart in de Store is nu 196 breed en zo hoog als de rij (op een iPhone in landscape 306 px, hoogstens 330), in alle tabs: Heroes, Units, Wonders, Skins, Banners en Treasury. Voorheen groeiden kaarten mee met de tekst (Skins) of waren ze smaller (Banners, Treasury).
+- De koopknop staat overal op dezelfde plek en is overal even breed. Bij kaarten die omdraaien loopt de lijst nu om de knop heen, zodat voor- en achterkant precies even groot zijn als de andere kaarten.
+- Te lange uitleg wordt afgekapt met puntjes in plaats van half afgesneden; beelden op de voorkant van Heroes en Units iets lager zodat alle huidige teksten passen.
+- Test: tests/winkelmaat187.mjs (maat per tab, voor en achter, geen tekst uit de kaart).
+
 ## 0.185.0 (10 december 2026): Store-troepen werken ook voor je tegenstander in een duel
 - De krachten van de Store-troepen liepen alleen voor de host en de bots. Nu voor elk rijk apart (host, bondgenoot in samen Endless, duelgast): Houndmaster (honden), Illusionist (spiegelbeelden), Thorn Witch, Bridge Cart, Drummer, Pavise Bearer, Wardweaver, Venom Doll, Smoke Wagon, Field Forge, Sellsword (vertrekt) en Spirit Caller.
 - Honden, spiegelbeelden en geesten komen in het leger van wie ze oproept, nooit bij de ander.

@@ -700,7 +700,7 @@ function tekenBanieren(inhoud) {
       const k = maak('div', 'winkel-kaart klein banier-deel');
       if (heeft) k.classList.add('bezit');
       const v = maak('div', 'winkel-banier');
-      v.append(P.banierSvg({ ...nu, [deel.sleutel]: item.id }, { maat: 96 }));
+      v.append(P.banierSvg({ ...nu, [deel.sleutel]: item.id }, { maat: 120 }));
       k.append(v, maak('strong', 'winkel-naam', item.naam), maak('small', 'winkel-bij', deel.kleur ? 'Colour' : deel.naam));
       const kn = maak('button', 'winkel-koop');
       kn.type = 'button';
