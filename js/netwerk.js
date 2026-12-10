@@ -99,7 +99,17 @@ export function maakKanaal({ url, sleutel, kamer, opBericht, opStatus = () => {}
 //   opDesync(stap, mijn, zijn)
 //   versie      versie van het spel; verschilt die van de ander, dan opVersie(zijnVersie) en geen potje
 //   opKlaar()   de ander is er en het potje mag beginnen
-export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now(), gastEigenaar = 3, extra = null }) {
+// 0.186.0, doorspelen na wegvallen:
+//   soloNa      zo lang (ms) wachten op de ander; daarna rekent deze telefoon alleen verder (zijn beurten zijn leeg)
+//   opSolo(aan) de ander is weg (aan) of weer helemaal terug (uit)
+//   opTerug()   de ander meldt zich opnieuw terwijl het potje loopt: main.js stuurt het logboek (stuurInhaal)
+//   opInhalen(stap, log)  deze telefoon komt terug in een lopend potje: main.js speelt het logboek na tot stap en roept hervat(stap)
+// 0.187.0, wachtruimte:
+//   wachtOpStart  het potje begint pas als de host begin() roept (Start game); de gast hoort dat via 'begin' of de groet
+//   opAnder(extra) de ander is er (of zijn extra veranderde); geeft main.js false terug, dan begint deze telefoon nu niet
+//   opHerlaad() deze telefoon liep achter terwijl de ander alleen verder ging: opnieuw laden en inhalen
+export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now(), gastEigenaar = 3, extra = null,
+  soloNa = 15000, huidigeStap = () => 0, wachtOpStart = false, opAnder = () => {}, opSolo = () => {}, opTerug = () => {}, opInhalen = () => {}, opHerlaad = () => {} }) {
   // extra: iets kleins dat met de groet meegaat (stijl: legerkleur en banier); de ander krijgt het in opKlaar(extra).
   let zijnExtra = null;
   // E2: in een duel is de gast eigenaar 2 (de kant van rood), in samen Endless eigenaar 3 (de bondgenoot).
@@ -118,7 +128,17 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
   let wachtSinds = 0;
   let laatstGevraagd = 0;
   let laatsteBericht = nu();
+  // 0.187.0: wachtruimte. Met wachtOpStart begint het potje pas als de host op Start game tikt (begin()).
+  let begonnen = !wachtOpStart;
+  let solo = false;               // de ander is weg: zijn beurten zijn leeg tot hij is ingehaald
+  let pauze = false;              // de ander haalt in: niet verder rekenen tot hij er is
+  let zijnBezig = -1;             // de ander zat al midden in een potje (stap): wij halen in
+  const inhaal = { delen: [], tot: -1, n: 0 };
 
+  // Elke telefoon (elke keer laden) heeft een eigen id. Wie al speelt, noemt in zijn groet met wie (kent) en op welke stap.
+  const mijnId = Math.random().toString(36).slice(2, 10);
+  let zijnId = null;
+  const groetInhoud = () => ({ rol, versie, extra, id: mijnId, ...(begonnen ? { begon: true } : {}), ...(klaar ? { klaar: true, kent: zijnId, bezig: huidigeStap(), inhaal: pauze } : {}) });
   const beurt = (s) => { let b = beurten.get(s); if (!b) { b = {}; beurten.set(s, b); } return b; };
 
   function zendBeurt(s, bevelen) {
@@ -132,14 +152,45 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
     if (!p || kapot) return;
     if (event === 'hallo') {
       if (p.rol === rol) return;   // twee keer dezelfde rol: negeren
-      if (p.versie !== undefined && p.versie !== versie) { if (!kapot && gestart) kanaal.zend('hallo', { rol, versie, extra }); kapot = true; opVersie(p.versie); return; }   // ook antwoorden, zodat de ander het verschil ook ziet   // twee verschillende spellen rekenen nooit gelijk
+      // 0.186.0: de ander komt terug (nieuw geladen) terwijl ons potje al loopt: hij moet inhalen.
+      if (klaar && p.id && zijnId && p.id !== zijnId && !p.klaar && p.versie === versie) {
+        zijnId = p.id;
+        const eerst = !pauze;
+        pauze = true; solo = true;
+        kanaal.zend('hallo', groetInhoud());
+        if (eerst) opTerug();
+        return;
+      }
+      if (klaar && pauze && p.id === zijnId) { kanaal.zend('hallo', groetInhoud()); return; }   // hij wacht nog op het logboek
+      if (p.versie !== undefined && p.versie !== versie) { if (!kapot && gestart) kanaal.zend('hallo', groetInhoud()); kapot = true; opVersie(p.versie); return; }   // ook antwoorden, zodat de ander het verschil ook ziet   // twee verschillende spellen rekenen nooit gelijk
+      const nieuwEr = !anderKlaar || (p.extra !== undefined && JSON.stringify(p.extra) !== JSON.stringify(zijnExtra));
       anderKlaar = true;
       if (p.extra !== undefined) zijnExtra = p.extra;
-      if (gestart) kanaal.zend('hallo', { rol, versie, extra });   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
+      if (p.begon && rol !== 'host') begonnen = true;
+      if (p.id && !klaar) zijnId = p.id;   // voor het begin: de nieuwste telefoon van de ander (hij kan herladen, bv. voor het slagveld)
+      if (nieuwEr && opAnder(zijnExtra) === false) return;   // main.js laadt opnieuw (ander slagveld): nu niet beginnen
+      if (p.klaar && (p.kent !== mijnId || p.inhaal) && Number.isInteger(p.bezig) && !klaar) { zijnBezig = p.bezig; zijnId = p.id; }   // hij speelt al, met een eerdere versie van mij
+      if (gestart) kanaal.zend('hallo', groetInhoud());   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
       controleerKlaar();
     } else if (event === 'beurt') {
       if (p.van !== hij || !Array.isArray(p.bevelen)) return;
-      beurt(p.s)[hij] = p.bevelen;
+      if (solo) { kanaal.zend('herlaad', { naar: hij }); return; }   // hij liep achter (telefoon sliep): opnieuw laden en inhalen
+      if (beurt(p.s)[hij] === undefined) beurt(p.s)[hij] = p.bevelen;
+    } else if (event === 'begin') {
+      if (p.van === hij && rol !== 'host' && !begonnen) { begonnen = true; controleerKlaar(); }
+    } else if (event === 'herlaad') {
+      if (p.naar === ik && klaar && !kapot) { kapot = true; opHerlaad(); }
+    } else if (event === 'inhaal') {
+      if (klaar || p.van !== hij || !Array.isArray(p.log)) return;
+      if (inhaal.tot !== p.tot) { inhaal.tot = p.tot; inhaal.n = p.n; inhaal.delen = []; }
+      inhaal.delen[p.i] = p.log;
+      if (inhaal.delen.filter(Boolean).length === inhaal.n) { const log = inhaal.delen.flat(); inhaal.delen = []; opInhalen(inhaal.tot, log); }
+    } else if (event === 'ingehaald') {
+      if (p.van !== hij || !pauze) return;
+      const s0 = p.s;
+      for (let s = s0; s < s0 + vertraging; s++) { const b = {}; b[1] = []; b[gastEigenaar] = []; beurten.set(s, b); verstuurd.set(s, []); }
+      open = s0 + vertraging; wachtend = [];
+      pauze = false; solo = false; wacht = false; opSolo(false);
     } else if (event === 'vraag') {
       const b = verstuurd.get(p.s);
       if (b) kanaal.zend('beurt', { s: p.s, van: ik, bevelen: b });
@@ -153,6 +204,8 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
 
   function controleerKlaar() {
     if (klaar || !anderKlaar || !gestart) return;
+    if (zijnBezig >= 0) return;   // hij zit al in een potje: wachten op het logboek (inhaal), dan hervat()
+    if (!begonnen) return;   // wachtruimte: de host heeft nog niet op Start game getikt
     klaar = true;
     // Voor de eerste stappen is er niets te bevelen: lege beurten, zodat de eerste stappen niet wachten.
     for (let s = 0; s < vertraging; s++) { zendBeurt(s, []); beurt(s)[hij] = beurt(s)[hij] || []; }
@@ -171,7 +224,7 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
   let groetTimer = null;
   function start() {
     gestart = true;
-    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', { rol, versie, extra }); };
+    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', groetInhoud()); };
     groet();
     groetTimer = setInterval(groet, 1000);
     controleerKlaar();
@@ -187,7 +240,10 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
     // Dit is ook het moment om mijn beurtbericht voor s + vertraging te versturen.
     stap(s) {
       if (kapot || !klaar) return { ok: false, reden: kapot ? 'desync' : 'wachten op de ander' };
+      if (pauze) return { ok: false, reden: 'de ander haalt in' };
       const b = beurt(s);
+      if (b[hij] === undefined && !solo && wacht && nu() - wachtSinds > soloNa) { solo = true; opSolo(true); }
+      if (b[hij] === undefined && solo) b[hij] = [];   // hij is weg: zijn rijk loopt door zonder bevelen
       if (b[ik] === undefined || b[hij] === undefined) {
         const t = nu();
         if (!wacht) { wacht = true; wachtSinds = t; opWachten(true); }
@@ -212,6 +268,34 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
       vergelijk(s);
     },
     wachtTijd: () => (wacht ? nu() - wachtSinds : 0),
+    isSolo: () => solo,
+    anderEr: () => anderKlaar,
+    isBegonnen: () => begonnen,
+    // De host tikt op Start game: beide beginnen tegelijk (de gast hoort het via 'begin', en anders via de groet).
+    begin() {
+      if (rol !== 'host' || !anderKlaar || begonnen) return false;
+      begonnen = true;
+      for (let i = 0; i < 3; i++) setTimeout(() => kanaal.zend('begin', { van: ik }), i * 300);
+      controleerKlaar();
+      return true;
+    },
+    isPauze: () => pauze,
+    haaltIn: () => zijnBezig >= 0 && !klaar,
+    // De ander haalt in: het logboek van alles wat er tot nu toe is uitgevoerd, in stukken (een bericht mag niet te groot zijn).
+    stuurInhaal(tot, log, perDeel = 80) {
+      const delen = []; for (let i = 0; i < log.length; i += perDeel) delen.push(log.slice(i, i + perDeel));
+      if (!delen.length) delen.push([]);
+      delen.forEach((d, i) => kanaal.zend('inhaal', { van: ik, tot, n: delen.length, i, log: d }));
+    },
+    // Na het inhalen (wij kwamen terug): vanaf stap s weer samen, met lege beurten voor de eerste stappen.
+    hervat(s) {
+      klaar = true; zijnBezig = -1; anderKlaar = true;
+      for (let t = s; t < s + vertraging; t++) { const b = {}; b[1] = []; b[gastEigenaar] = []; beurten.set(t, b); verstuurd.set(t, []); }
+      open = s + vertraging; wachtend = [];
+      clearInterval(groetTimer);
+      kanaal.zend('ingehaald', { van: ik, s });
+      opKlaar(zijnExtra);
+    },
     laatsteBerichtMs: () => nu() - laatsteBericht,
     sluit() { clearInterval(groetTimer); },
   };

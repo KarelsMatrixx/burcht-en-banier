@@ -40,7 +40,7 @@ export function maakBevelen({ eenheden }) {
   // volgt een paar stappen later; mislukt hij dan, dan gebeurt er stil niets.
   let online = null;
   let voorlopig = {};
-  const voorlopigStandaard = { bouw: 1, sloop: true, stuur: 1, houd: 1, valAan: 1, valBouwAan: { n: 1, kregen: [] }, ladder: { n: 1, kregen: [] }, klim: true, beman: 1, ballista: 1, mortier: 1, trebuchet: 1, ontkoppel: { n: 0, sloop: 0 }, held: '', poort: true, opleiden: '', verkoop: '', havenBestel: '' };
+  const voorlopigStandaard = { bouw: 1, sloop: true, stuur: 1, houd: 1, valAan: 1, valBouwAan: { n: 1, kregen: [] }, ladder: { n: 1, kregen: [] }, klim: true, beman: 1, ballista: 1, mortier: 1, opgeven: true, trebuchet: 1, ontkoppel: { n: 0, sloop: 0 }, held: '', poort: true, opleiden: '', verkoop: '', havenBestel: '' };
   function zetOnline(sessie, eigen = {}) { online = sessie; voorlopig = { ...voorlopigStandaard, ...eigen }; }
 
   // Een bevel van deze telefoon. Zonder net: meteen, met de uitkomst terug.

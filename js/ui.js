@@ -38,6 +38,7 @@ function volgSchuif(rij) {
 }
 
 export function maakUi() {
+  let opnieuwNaam = 'Start over';   // de knop Start over in de instellingen (online duel: Surrender)
   const el = (id) => document.getElementById(id);
   const vlaggen = maakVlaggen(el('titelscherm'), el('titel-beeld'));
   let beelden = '';
@@ -1158,7 +1159,7 @@ export function maakUi() {
     // Het venster bij winst of verlies. verder = de knop "Verder spelen" tonen.
     // portret = { naam, portret } bij de terugblik; wessel = het voorwerp van
     // Wessel (tekst); erbij = wat je vrijspeelt (tekst).
-    toonEinde({ open, titel = '', tekst = '', verder = false, verloren = false, volgende = false, portret = null, wessel = '', erbij = '' }) {
+    toonEinde({ open, titel = '', tekst = '', verder = false, verloren = false, volgende = false, portret = null, wessel = '', erbij = '', verderNaam = 'Keep playing', opnieuwNaam = 'Start over', verderUit = false }) {
       el('einde').hidden = !open;
       if (!open) return;
       if (erbij && !verloren) geluid.speel('unit_unlocked', { wacht: 600 });
@@ -1171,6 +1172,9 @@ export function maakUi() {
       el('einde-erbij').hidden = !erbij;
       el('einde-erbij').textContent = erbij;
       el('einde-verder').hidden = !verder;
+      el('einde-verder').textContent = verderNaam;   // 0.186.0: duel: Rematch en Leave
+      el('einde-verder').disabled = !!verderUit;
+      el('einde-opnieuw').textContent = opnieuwNaam;
       el('einde-volgende').hidden = !volgende;
     },
     opVerder(functie) {
@@ -1609,13 +1613,15 @@ export function maakUi() {
     },
     // Opnieuw beginnen vraagt om een tweede tik, zodat je niet per ongeluk
     // je kasteel kwijtraakt.
+    // 0.186.0: in een online duel heet de knop Surrender (zetOpnieuwNaam).
+    zetOpnieuwNaam(naam) { opnieuwNaam = naam; el('knop-opnieuw').textContent = naam; },
     opOpnieuw(functie) {
       const knop = el('knop-opnieuw');
       let zeker = null;
       const rust = () => {
         clearTimeout(zeker);
         zeker = null;
-        knop.textContent = 'Start over';
+        knop.textContent = opnieuwNaam;
         knop.classList.remove('gevaar');
       };
       knop.addEventListener('click', () => {
