@@ -476,6 +476,12 @@ async function start() {
       if (uit > 0) r.economie.betaal(kosten);
       return uit;
     });
+    R('opgeven', (b) => {   // 0.186.0: Surrender in een online duel. De uitslag telt vanuit de host (team 0).
+      if (!duel || strijd.uitslag()) return false;
+      opgegeven = b.eigenaar || 1;
+      strijd.beslis(opgegeven === 1 ? 'verloren' : 'gewonnen', { staak: true });
+      return true;
+    });
     R('mortier', (b) => {   // 0.185.0: ook het mortier via een bevel (online: beide telefoons, ook de duelgast)
       const r = rijkVan(b.eigenaar); const kosten = leger.soorten.mortier.kosten;
       if (r.economie.tekort(kosten)) return 0;
@@ -567,6 +573,9 @@ async function start() {
   // De host opent een kamer en deelt de code, de gast vult die in. Het spel rekent pas als beiden er zijn (zie maakOnline).
   // Het paneel staat over het spel heen tot het zover is, en bij een fout (andere versie, uit de pas gelopen).
   let netwerk = null;
+  let opgegeven = 0;
+  let inhalen = null;     // 0.186.0: terug in een lopend online potje: { tot } zolang we narekenen
+  let inhaalStand = '';   // de tekst op het paneel tijdens het inhalen   // 0.186.0: wie in een duel opgaf (eigenaar), anders 0
   let duelStijl = null;   // duel: { hostKleur, gastKleur, hostNaam, gastNaam } zodra beide er zijn
   if (modus.online && (samen || duel)) {
     const paneel = document.getElementById('online-paneel');
@@ -584,6 +593,8 @@ async function start() {
     let sluitTot = 0;
     const ververs = () => {
       if (ernst) { toon({ titel: ernst.titel, tekst: ernst.tekst }); return; }
+      if (inhaalStand) { toon({ titel: 'Rejoining the battle', sub: duel ? 'Duel, one against one' : 'Endless, together', tekst: inhaalStand }); return; }
+      if (netwerk && netwerk.sessie && netwerk.sessie.haaltIn()) { toon({ titel: 'Rejoining the battle', sub: duel ? 'Duel, one against one' : 'Endless, together', tekst: 'The battle is still going. Fetching what happened...' }); return; }
       if (netwerk && netwerk.sessie && netwerk.sessie.isKlaar()) { paneel.hidden = true; return; }
       const zonderNet = kanaalStatus !== 'open' && Date.now() - sluitTot > 10000;
       const soortTekst = duel ? 'Duel, one against one' : 'Endless, together';
@@ -591,7 +602,10 @@ async function start() {
       else toon({ titel: 'Joining room', sub: soortTekst, code: kamer, tekst: zonderNet ? 'Cannot reach the server. Check your connection.' : 'Waiting for the host. If nothing happens, ask them for a new code.' });
     };
     const kanaal = maakKanaal({ url: onlineUrl(), sleutel: CONFIG.online.sleutel, kamer,
-      opBericht: (e, p) => { if (netwerk && netwerk.sessie) netwerk.sessie.opBericht(e, p); },
+      opBericht: (e, p) => {
+        if (e === 'rematch') { rematchVan(p); return; }   // 0.186.0: Rematch na een duel, buiten de bevelen om
+        if (netwerk && netwerk.sessie) netwerk.sessie.opBericht(e, p);
+      },
       opStatus: (t) => { kanaalStatus = t; if (t !== 'open' && !sluitTot) sluitTot = Date.now(); if (t === 'open') sluitTot = 0; ververs(); } });
     let laatsteWacht = 0;
     // Duel: ieder zijn eigen legerkleur en banier. Ze gaan mee met de groet; als beide er zijn, tekenen we de legers
@@ -627,10 +641,72 @@ async function start() {
     const sessie = maakOnline({ extra: mijnStijl, kanaal, rol: modus.online.rol, gastEigenaar: bond.eigenaar, versie: CONFIG.versie + (duel ? ' duel' : ' together'), vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
       hash: () => vingerafdruk({ eenheden, kaart, economieen: [economieS, bond.economie] }),
       opKlaar: (zijn) => { pasDuelStijlToe(zijn); ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(duel ? (isHost ? 'Your rival has arrived. Take their king!' : 'You entered the duel. Take their king!') : isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
+      // 0.186.0: doorspelen na wegvallen. Wie verbonden blijft, rekent alleen verder; wie terugkomt, speelt het logboek na.
+      soloNa: globalThis.alleenTestSoloNa || CONFIG.online.soloNa || 15000,
+      huidigeStap: () => bevelen.stap(),
+      opSolo: (aan) => ui.toonMelding(aan ? `Your ${duel ? 'rival' : 'ally'} lost the connection. The battle goes on; their kingdom keeps running and they can come back.` : `Your ${duel ? 'rival' : 'ally'} is back in the battle.`, { soort: 'uitleg', toon: true }),
+      opTerug: () => {
+        ui.toonMelding(`Your ${duel ? 'rival' : 'ally'} is reconnecting. One moment while their game catches up...`, { soort: 'uitleg', toon: true });
+        sessie.stuurInhaal(bevelen.stap(), bevelen.logboek().map(({ s, bevel }) => [s, bevel]));
+      },
+      opHerlaad: () => { try { window.sessionStorage.setItem(GEEN_TITEL, '1'); } catch (fout) { /* dan eerst het beginscherm */ } window.location.reload(); },
+      opInhalen: (tot, log) => inhalenTot(tot, log),
       opWachten: (w) => { if (w && Date.now() - laatsteWacht > 5000) { laatsteWacht = Date.now(); ui.toonMelding(duel ? 'Waiting for your rival...' : 'Waiting for your ally...', { soort: 'uitleg', toon: true }); } },
       opDesync: (st) => { ernst = { titel: 'Out of sync', tekst: `The two games drifted apart at step ${st} and the match was stopped. This should not happen.` }; ververs(); },
       opVersie: (v) => { const zelfde = String(v || '').split(' ')[0] === CONFIG.versie; ernst = zelfde ? { titel: 'Different game', tekst: 'This code belongs to a different kind of game (a duel or Endless together). Ask for the right code, or pick the matching card under Online.' } : { titel: 'Different versions', tekst: `The other player has version ${String(v || 'unknown').split(' ')[0]} and you have ${CONFIG.versie}. Both of you need the newest version: close the app and open it again.` }; ververs(); } });
-    netwerk = { kanaal, sessie, kamer, fout: () => ernst, paneelOpen: () => !paneel.hidden };
+    // 0.186.0: Rematch. Wie op Rematch tikt, laat het de ander weten; willen beide, dan maakt de host een nieuwe kamer
+    // en stuurt de code (drie keer, voor het geval er een bericht zoekraakt). Beide gaan met dezelfde rol die kamer in.
+    const rematch = { ik: false, zij: false, weg: false };
+    const rematchTekst = () => (rematch.ik && rematch.zij ? 'Preparing the battlefield...' : rematch.ik ? 'Waiting for your rival to accept the rematch...' : rematch.zij ? 'Your rival wants a rematch! Tap Rematch to fight again.' : '');
+    const toonRematch = () => { const t = rematchTekst(); if (t) { document.getElementById('einde-erbij').hidden = false; document.getElementById('einde-erbij').textContent = t; } document.getElementById('einde-verder').disabled = rematch.ik; };
+    const gaRematch = (nieuw) => { if (rematch.weg) return; rematch.weg = true; sessie.sluit(); setTimeout(() => { kanaal.sluit(); startOnline(modus.online.rol, nieuw, true); }, 300); };
+    const rematchVan = (p) => {
+      if (!p || !duel) return;
+      if (p.kamer && kamerCodeOk(p.kamer) && !isHost) { gaRematch(p.kamer); return; }
+      if (!rematch.zij) { rematch.zij = true; geluid.speel('unit_unlocked'); }
+      toonRematch(); probeerRematch();
+    };
+    const probeerRematch = () => {
+      if (!rematch.ik || !rematch.zij || !isHost || rematch.weg) return;
+      rematch.weg = true;
+      const nieuw = maakKamerCode();
+      for (let i = 0; i < 3; i++) setTimeout(() => kanaal.zend('rematch', { kamer: nieuw }), i * 250);
+      setTimeout(() => { rematch.weg = false; gaRematch(nieuw); }, 900);
+    };
+    const vraagRematch = () => {
+      if (rematch.ik) return;
+      rematch.ik = true;
+      kanaal.zend('rematch', { wil: true });
+      if (rematch.zij && !isHost) setTimeout(() => { if (!rematch.weg) kanaal.zend('rematch', { wil: true }); }, 1500);   // nog eens, voor de host
+      geluid.speel('ui_click'); toonRematch(); probeerRematch();
+    };
+    // Terugkomen in een lopend potje: alles vanaf het begin narekenen met het logboek van de ander, zonder beeld en geluid,
+    // in porties zodat de telefoon niet bevriest. Daarna samen verder vanaf die stap.
+    const inhalenTot = (tot, log) => {
+      if (inhalen) return;
+      inhalen = { tot };
+      bevelen.zetOnline(null);
+      bevelen.speelAf(log.map(([s, bevel]) => ({ s, bevel })));
+      const melding = ui.toonMelding, speel = geluid.speel;
+      ui.toonMelding = () => {}; geluid.speel = () => {};
+      const dt = 1 / CONFIG.spel.stappenPerSeconde;
+      const portie = () => {
+        const t0 = performance.now();
+        while (bevelen.stap() < tot && performance.now() - t0 < 40) { const voor = bevelen.stap(); spelStap(dt); if (bevelen.stap() === voor) break; }
+        inhaalStand = `Catching up: ${Math.floor((100 * bevelen.stap()) / Math.max(1, tot))}%`;
+        ververs();
+        if (bevelen.stap() < tot && !strijd.uitslag()) { setTimeout(portie, 0); return; }
+        ui.toonMelding = melding; geluid.speel = speel;
+        inhaalStand = '';
+        zetOnline(sessie);
+        sessie.hervat(bevelen.stap());
+        inhalen = null;
+        ververs();
+        ui.toonMelding('You are back in the battle.', { soort: 'uitleg', toon: true });
+      };
+      setTimeout(portie, 0);
+    };
+    netwerk = { kanaal, sessie, kamer, fout: () => ernst, paneelOpen: () => !paneel.hidden, vraagRematch, rematch: () => ({ ...rematch }) };
     zetOnline(sessie);
     q('online-weg').addEventListener('click', () => {
       sessie.sluit(); kanaal.sluit();
@@ -1671,7 +1747,10 @@ async function start() {
     if (weg || bomenTerug.size) ui.toonMelding(`Restarted: ${weg} ${weg === 1 ? 'building' : 'buildings'} torn down, the forest is back.`, { soort: 'uitleg', toon: true });
     else ui.toonMelding(gevochten ? 'Restarted: the first attack is still to come.' : 'Nothing had changed yet.', { soort: 'uitleg', toon: true });
   };
-  ui.opOpnieuw(opnieuw);
+  // 0.186.0: online kan niemand opnieuw beginnen (dan lopen de telefoons uit de pas). In een duel is de knop Surrender.
+  ui.opOpnieuw(() => { if (!netwerk) { opnieuw(); return; } if (duel && !strijd.uitslag()) bevelen.voer({ soort: 'opgeven' }); });
+  if (modus.online && duel) ui.zetOpnieuwNaam('Surrender');
+  else if (modus.online && samen) document.getElementById('knop-opnieuw').hidden = true;
 
   // --- Het gevecht ------------------------------------------------------------------
   const tijd = (seconden) => `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
@@ -1803,9 +1882,11 @@ async function start() {
     if (duel) {   // E6: de uitslag van de strijd is vanuit team 0 (de host); voor de gast is het omgekeerd
       const ik = mijnTeam === 0 ? wat : wat === 'gewonnen' ? 'verloren' : 'gewonnen';
       ui.verbergVerhaal();
+      const ikGaf = opgegeven && opgegeven === mijnEigenaar, zijGaf = opgegeven && opgegeven !== mijnEigenaar;
+      const knoppen = { verder: !!netwerk, verderNaam: 'Rematch', opnieuwNaam: 'Leave' };
       ui.toonEinde(ik === 'gewonnen'
-        ? { open: true, titel: 'Victory!', tekst: 'The enemy king has fallen and yours still lives. Your rival will want a rematch.' }
-        : { open: true, titel: 'Defeat', tekst: 'Your king has fallen. Your rival takes the field this time.' });
+        ? { open: true, ...knoppen, titel: 'Victory!', tekst: zijGaf ? 'Your rival has surrendered. The field is yours.' : 'The enemy king has fallen and yours still lives. Your rival will want a rematch.' }
+        : { open: true, ...knoppen, verloren: true, titel: ikGaf ? 'You surrendered' : 'Defeat', tekst: ikGaf ? 'You laid down your banner. Your rival takes the field this time.' : 'Your king has fallen. Your rival takes the field this time.' });
       return;
     }
     if (wat === 'gewonnen') {
@@ -1876,11 +1957,12 @@ async function start() {
     }
   };
   ui.opVerder(() => {
+    if (duel && netwerk) { netwerk.vraagRematch(); return; }   // 0.186.0: in een online duel is dit Rematch
     strijd.gaVerder();
     ui.toonEinde({ open: false });
     ui.toonMelding('You play on. No more attacks will come.', { soort: 'uitleg', toon: true });
   });
-  ui.opEindeOpnieuw(opnieuw);
+  ui.opEindeOpnieuw(() => (netwerk ? document.getElementById('online-weg').click() : opnieuw()));   // online: Leave
 
   // --- Het beginscherm en de levelkaart ---------------------------------------------------
   // (titelOpen staat hierboven bij de spellus.)
@@ -2363,6 +2445,7 @@ async function start() {
   // Het beginscherm komt bij het openen van de pagina, niet na het kiezen van een level.
   let geenTitel = false;
   try { geenTitel = window.sessionStorage.getItem(GEEN_TITEL) === '1'; window.sessionStorage.removeItem(GEEN_TITEL); } catch (fout) { /* geen geheugen: dan toon je het gewoon */ }
+  if (netwerk) geenTitel = true;   // 0.186.0: een lopend online potje (app opnieuw geopend): meteen terug het veld op
   winkel.zetOpBeginscherm();
   // 0.168.0: profiel, banier en Inventory (js/profiel.js). Hier de lijst van wat je hebt, met figuren en campagne.
   {
@@ -2957,7 +3040,8 @@ async function start() {
       // zou hij blijven heen en weer springen. Dus de vorige plek gelijk aan de huidige.
       const stilzetten = () => { for (const e of eenheden.lijst) { e.vorigeX = e.x; e.vorigeY = e.y; } };
       // Online (0.182.0) staat het spel nooit stil voor een menu: de ander speelt door, dus beide telefoons moeten dezelfde stappen rekenen.
-      if (strijd.uitslag() || (!bevelen.isOnline() && (titelOpen || beeldOpen || !menuPaneel.hidden))) { stilzetten(); return; }   // gewonnen of verloren, beginscherm of menu open: alles staat stil
+      if (strijd.uitslag() || (!bevelen.isOnline() && !inhalen && (titelOpen || beeldOpen || !menuPaneel.hidden))) { stilzetten(); return; }
+      if (inhalen && bevelen.stap() >= inhalen.tot) { stilzetten(); return; }   // 0.186.0: niet verder dan de ander tijdens het inhalen   // gewonnen of verloren, beginscherm of menu open: alles staat stil
       // Proloog: zolang er een kaartje openstaat (Bartholt of een gesprek) lopen de klokken van de tutorial niet.
       // Overdag leeft het dorp gewoon door; bij avond en nacht staat alles stil, ook het leger van Ottger.
       // Level 10: zolang er een gesprek openstaat (de grote aanval, het slot) staat alles stil.

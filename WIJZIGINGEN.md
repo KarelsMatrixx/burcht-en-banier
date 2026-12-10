@@ -1,3 +1,11 @@
+## 0.186.0 (10 december 2026): Surrender, Rematch en doorspelen na wegvallen (online)
+- Surrender: in een online duel heet Start over in het menu nu Surrender (twee keer tikken). Het gaat als bevel naar beide telefoons; de ander ziet "Your rival has surrendered", jij "You surrendered". Samen Endless online: geen Start over meer (dan lopen de telefoons uit de pas).
+- Rematch: na een duel staan er Rematch en Leave. Tikken beide op Rematch, dan maakt de host een nieuwe kamer en gaan beide er meteen in, met dezelfde rollen. Je ziet het als de ander een rematch wil.
+- Doorspelen na wegvallen: hoort een telefoon 15 seconden niets van de ander, dan rekent hij alleen verder. Het rijk van de ander loopt door (economie, soldaten verdedigen zich), alleen zonder nieuwe bevelen. Komt de ander terug (app opnieuw geopend, of telefoon wakker uit de slaap), dan krijgt hij het logboek van alle bevelen, rekent het hele potje in een paar tellen na ("Catching up") en speelt weer mee. Opnieuw openen brengt je meteen terug op het veld (geen beginscherm).
+- netwerk.js: elke telefoon een eigen id in de groet; solo, pauze, inhaal (logboek in stukken), ingehaald, herlaad. main.js: inhalenTot speelt na zonder beeld en geluid.
+- Tests: tests/duel_opgeven189.mjs (9/0), tests/duel_terug190.mjs (12/0: app dicht en weer open, en een slapende telefoon).
+- Let op: zijn beide spelers tegelijk weg, dan rekent niemand. Dat kan alleen met een eigen spelserver.
+
 ## 0.185.0 (10 december 2026): Store-troepen werken ook voor je tegenstander in een duel
 - De krachten van de Store-troepen liepen alleen voor de host en de bots. Nu voor elk rijk apart (host, bondgenoot in samen Endless, duelgast): Houndmaster (honden), Illusionist (spiegelbeelden), Thorn Witch, Bridge Cart, Drummer, Pavise Bearer, Wardweaver, Venom Doll, Smoke Wagon, Field Forge, Sellsword (vertrekt) en Spirit Caller.
 - Honden, spiegelbeelden en geesten komen in het leger van wie ze oproept, nooit bij de ander.
