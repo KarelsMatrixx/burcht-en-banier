@@ -99,7 +99,9 @@ export function maakKanaal({ url, sleutel, kamer, opBericht, opStatus = () => {}
 //   opDesync(stap, mijn, zijn)
 //   versie      versie van het spel; verschilt die van de ander, dan opVersie(zijnVersie) en geen potje
 //   opKlaar()   de ander is er en het potje mag beginnen
-export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now(), gastEigenaar = 3 }) {
+export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vertraging = 3, hashElke = 100, hash = () => '', opWachten = () => {}, opDesync = () => {}, opKlaar = () => {}, nu = () => Date.now(), gastEigenaar = 3, extra = null }) {
+  // extra: iets kleins dat met de groet meegaat (stijl: legerkleur en banier); de ander krijgt het in opKlaar(extra).
+  let zijnExtra = null;
   // E2: in een duel is de gast eigenaar 2 (de kant van rood), in samen Endless eigenaar 3 (de bondgenoot).
   const ik = rol === 'host' ? 1 : gastEigenaar;
   const hij = rol === 'host' ? gastEigenaar : 1;
@@ -130,9 +132,10 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
     if (!p || kapot) return;
     if (event === 'hallo') {
       if (p.rol === rol) return;   // twee keer dezelfde rol: negeren
-      if (p.versie !== undefined && p.versie !== versie) { if (!kapot && gestart) kanaal.zend('hallo', { rol, versie }); kapot = true; opVersie(p.versie); return; }   // ook antwoorden, zodat de ander het verschil ook ziet   // twee verschillende spellen rekenen nooit gelijk
+      if (p.versie !== undefined && p.versie !== versie) { if (!kapot && gestart) kanaal.zend('hallo', { rol, versie, extra }); kapot = true; opVersie(p.versie); return; }   // ook antwoorden, zodat de ander het verschil ook ziet   // twee verschillende spellen rekenen nooit gelijk
       anderKlaar = true;
-      if (gestart) kanaal.zend('hallo', { rol, versie });   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
+      if (p.extra !== undefined) zijnExtra = p.extra;
+      if (gestart) kanaal.zend('hallo', { rol, versie, extra });   // bevestigen, zodat hij weet dat ik er ben (ook als ik zelf al klaar ben: zijn groet kan zoek zijn)
       controleerKlaar();
     } else if (event === 'beurt') {
       if (p.van !== hij || !Array.isArray(p.bevelen)) return;
@@ -153,7 +156,7 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
     klaar = true;
     // Voor de eerste stappen is er niets te bevelen: lege beurten, zodat de eerste stappen niet wachten.
     for (let s = 0; s < vertraging; s++) { zendBeurt(s, []); beurt(s)[hij] = beurt(s)[hij] || []; }
-    opKlaar();
+    opKlaar(zijnExtra);
   }
 
   function vergelijk(s) {
@@ -168,7 +171,7 @@ export function maakOnline({ kanaal, rol, versie = '', opVersie = () => {}, vert
   let groetTimer = null;
   function start() {
     gestart = true;
-    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', { rol, versie }); };
+    const groet = () => { if (klaar || kapot) { clearInterval(groetTimer); return; } kanaal.zend('hallo', { rol, versie, extra }); };
     groet();
     groetTimer = setInterval(groet, 1000);
     controleerKlaar();

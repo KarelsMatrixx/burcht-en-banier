@@ -1100,7 +1100,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       doel.rust = 0;
       if (b.team === SPELER && !burchtGemeld) {
         burchtGemeld = true;
-        opMelding('Your keep is under attack! Send your soldiers there.');
+        opMelding('Your keep is under attack! Send your soldiers there.', SPELER);
       }
       balkenBij();
       opStand();
@@ -1122,7 +1122,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         const wie = b.van === 1 ? lijstVan(SPELER) : lijstVan(VIJAND);
         let n = 0;
         for (const a of wie) if (!a.dood && a.opMuur && vakVan(a) === b.vak) { raak(a, Math.max(1, Math.round((a.levenMax || a.leven) * instortDeel)), door); n++; }
-        if (n >= 3 && b.van === 1) opMelding(`Your tower collapses: ${n} soldiers fall from it!`);
+        if (n >= 3 && (b.van === 1 || (tegenLeger && b.van === ROOD))) opMelding(`Your tower collapses: ${n} soldiers fall from it!`, b.van === 1 ? SPELER : VIJAND);
       }
       const werk = bouwer.verwoest(b.vak % B, Math.floor(b.vak / B));
       if (werk) opVerwoest(werk, b.van);
@@ -1707,7 +1707,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       const pad = sta < 0 ? null : zoekPad(e, sta);
       if (!pad) {
         k.ladder = -1;
-        if (e.team === SPELER) opMelding(k.def.vast ? 'Your siege tower cannot reach that wall. Try another piece of wall.' : 'Your ladder bearer cannot reach that wall. Try another piece of wall.');
+        if (!isBot(e)) opMelding(k.def.vast ? 'Your siege tower cannot reach that wall. Try another piece of wall.' : 'Your ladder bearer cannot reach that wall. Try another piece of wall.', e.team);
         return;
       }
       zetPad(e, pad);
@@ -1725,9 +1725,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     zetLadder(vak, e.team, kant, !!k.def.vast);
     k.ladder = -1;
     zetHouding(e, null);
-    if (k.def.vast) opMelding(e.team === SPELER ? 'The siege tower stands against the red wall. Select soldiers and tap that wall: they will climb onto it.' : 'Red is rolling a siege tower against your wall! Put soldiers on that piece of wall: it takes them a long time to push it over.');
-    else if (e.team === SPELER) opMelding('The ladder stands against the red wall. Select soldiers and tap that wall: they will climb onto it.');
-    else opMelding('Red is setting a ladder against your wall! Put soldiers on that piece of wall: they will push it over.');
+    // Duel: de een krijgt 'jouw ladder staat', de ander 'de vijand zet een ladder tegen jouw muur'.
+    const zij = tegenLeger ? 'the enemy' : 'red';
+    const Zij = tegenLeger ? 'The enemy' : 'Red';
+    if (!isBot(e)) opMelding(k.def.vast ? `The siege tower stands against ${zij === 'red' ? 'the red' : "the enemy's"} wall. Select soldiers and tap that wall: they will climb onto it.` : `The ladder stands against ${zij === 'red' ? 'the red' : "the enemy's"} wall. Select soldiers and tap that wall: they will climb onto it.`, e.team);
+    if (isBot(e) || tegenLeger) opMelding(k.def.vast ? `${Zij} is rolling a siege tower against your wall! Put soldiers on that piece of wall: it takes them a long time to push it over.` : `${Zij} is setting a ladder against your wall! Put soldiers on that piece of wall: they will push it over.`, 1 - e.team);
     opVerandering();
   }
 
@@ -1752,7 +1754,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       const pad = sta < 0 ? null : zoekPad(e, sta);
       if (!pad) {
         k.klim = -1;
-        if (e.team === SPELER) opMelding('Your assassin cannot reach that piece of wall.');
+        if (!isBot(e)) opMelding('Your assassin cannot reach that piece of wall.', e.team);
         return;
       }
       zetPad(e, pad);
@@ -2596,7 +2598,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     }
     if (p.team === SPELER || (tegenLeger && p.team === VIJAND && p.kosten)) {   // E5: in een duel krijgt de gast zijn kosten ook terug
       opTerug(p.kosten, p.team);
-      if (melding && p.team === SPELER) opMelding(`The ${p.soort === 'ballista' ? 'ballista' : 'trebuchet'} could not be built. Your wood and stone are returned.`);
+      if (melding) opMelding(`The ${p.soort === 'ballista' ? 'ballista' : 'trebuchet'} could not be built. Your wood and stone are returned.`, p.team);
     }
   }
   function projectenStap() {
@@ -2738,7 +2740,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         }
         p.treb = p.muur ? legerVan(e).zetOp(p.soort, ing.vak, true) : !isBot(e) ? legerVan(e).zetOp(p.soort, ing.vak) : maakVijand(p.soort, ing.vak);
         p.klaar = true;
-        opMelding(p.muur ? 'Your ballista is ready. It fires giant bolts at soldiers and siege machines, as long as its engineer stays with it.' : e.team === SPELER ? 'Your trebuchet is ready. It stands fast and hits walls and towers from far away.' : 'The duke\'s engineers have raised a trebuchet! Kill both engineers and it falls silent.');
+        opMelding(p.muur ? 'Your ballista is ready. It fires giant bolts at soldiers and siege machines, as long as its engineer stays with it.' : !isBot(e) ? 'Your trebuchet is ready. It stands fast and hits walls and towers from far away.' : (tegenLeger ? 'The enemy engineers have raised a trebuchet! Kill both engineers and it falls silent.' : 'The duke\'s engineers have raised a trebuchet! Kill both engineers and it falls silent.'), isBot(e) ? SPELER : e.team);
+        if (tegenLeger && !isBot(e) && !p.muur) opMelding('The enemy engineers have raised a trebuchet! Kill both engineers and it falls silent.', 1 - e.team);   // duel: de ander hoort het ook
       }
       ing.treb = p.treb;
       // Allebei blijven ze bij de trebuchet en bedienen hem samen.
@@ -3096,7 +3099,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (++k.duw >= stappen(vasteLadders.has(vakVan(e)) ? (R.omduwenVast || 10) : (R.omduwen || 3))) {
         k.duw = 0;
         haalLadderWeg(vakVan(e), 1 - e.team);
-        if (e.team === SPELER) opMelding('Your soldiers pushed over a red ladder.');
+        opMelding(tegenLeger ? 'Your soldiers pushed over an enemy ladder.' : 'Your soldiers pushed over a red ladder.', e.team);
       }
     } else {
       k.duw = 0;
@@ -4187,7 +4190,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     for (const b of burchten) {
       if (b.leven > 0 || b.gemeldKapot || (R.zonderRood && b.team === VIJAND)) continue;
       b.gemeldKapot = true;
-      if (koningSleutel) opMelding(b.team === SPELER ? 'Your keep is destroyed! Your king is weaker now and no longer heals. Protect him.' : 'The red keep is destroyed: their king is weaker. Defeat him!');
+      if (koningSleutel) {
+        opMelding('Your keep is destroyed! Your king is weaker now and no longer heals. Protect him.', b.team);
+        opMelding(tegenLeger ? 'The enemy keep is destroyed: their king is weaker. Defeat him!' : 'The red keep is destroyed: their king is weaker. Defeat him!', 1 - b.team);
+      }
     }
     if (stapNr % perSeconde === 0) opStand();
   }

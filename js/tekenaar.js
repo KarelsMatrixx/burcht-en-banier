@@ -146,6 +146,7 @@ function tegelToeval(x, y, extra) {
 }
 
 export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
+  let assetVersie = 0;   // duel: na assets.herbouw opnieuw halen
   // Valhekken: per poorttegel hoe ver het hek omhoog is (0 dicht, 1 open). Het doel komt van main.js
   // (zetHekDoel); de stand schuift er langzaam naartoe, zo zie je het hek bewegen.
   const HEK_TEMPO = 0.45;   // deel per seconde: ruim 2 seconden van dicht naar open
@@ -165,10 +166,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // Nabewerking: standaard uit; proef met ?nabewerking=laag of ?nabewerking=hoog in de adresbalk.
   const nabewerking = maakNabewerking(new URLSearchParams(location.search).get('nabewerking') || CONFIG.beeld.nabewerking || 'uit');
   const grond = GROND_ASSET.map((naam) => assets.haal(naam));
-  const objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null));
+  let objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null));
   // Het kasteel van rood kan in de campagne een eigen materiaal hebben (stap 33):
   // dan staan er plaatjes onder 'rood.muur', 'rood.toren', enzovoort.
-  const objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null));
+  let objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null));
   const objectOp = (i) => ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
   // soldaten[soort][team]. 0.138.2: pas getekend als een soort voor het eerst in beeld komt (canvasgeheugen iPhone).
   const soldaten = [
@@ -236,8 +237,8 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
-      let a = null;
-      Object.defineProperty(paar, team, { get: () => a || (a = assets.haal(naam)), enumerable: true });
+      let a = null; let v = -1;
+      Object.defineProperty(paar, team, { get: () => (a && v === assetVersie ? a : (v = assetVersie, a = assets.haal(naam))), enumerable: true });
     }
     return paar;
   });
@@ -2098,5 +2099,5 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     if (!a) return null;
     return (a.rechts && a.rechts[0]) || a.beeld || (a.varianten && a.varianten[0]) || null;
   };
-  return { zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
+  return { assetsVernieuwd: () => { assetVersie++; objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null)); objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null)); }, zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
 }

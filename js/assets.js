@@ -122,6 +122,8 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
 
   const tabel = new Map();
   const uitgesteld = new Map();   // naam -> bouw(): nog niet getekend
+  const defs = new Map();         // naam -> def (voor herbouw)
+  const origineel = new Map();    // naam -> kleur uit assets.json (voor er een legerkleur overheen ging)
   const meldingen = [];
 
   for (const [naam, basis] of Object.entries(lijst)) {
@@ -133,6 +135,8 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
     if (def.hoogteFactor) def.hoogte = Math.round((def.hoogte || 0) * def.hoogteFactor);
     const maak = VORMEN[def.vorm];
     if (!maak) throw new Error(`assets.json: onbekende vorm "${def.vorm}" bij ${naam}`);
+    defs.set(naam, def);
+    origineel.set(naam, basis.kleur);
     const bouw = () => {
       const a = maak(naam, def);
       if (def.legerEffect) effectOpPakket(a, def.legerEffect);
@@ -171,6 +175,25 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
   return {
     meldingen,
     heeft: (naam) => tabel.has(naam) || uitgesteld.has(naam),
+    namen: () => [...defs.keys()],
+    basisKleur: (naam) => origineel.get(naam),
+    // Duel (0.182.0): een onderdeel opnieuw tekenen met andere velden (de kleur of banier van je tegenspeler).
+    // Plaatjes (sprite) blijven zoals ze zijn. Wie het al getekend had (tekenaar), moet het opnieuw halen.
+    herbouw(naam, velden) {
+      const oud = defs.get(naam);
+      if (!oud || oud.sprite) return false;
+      const def = { ...oud, ...velden };
+      defs.set(naam, def);
+      const bouw = () => {
+        const a = VORMEN[def.vorm](naam, def);
+        if (def.legerEffect) effectOpPakket(a, def.legerEffect);
+        a.spreiding = def.spreiding || 0;
+        a.hoogte = def.hoogte || 0;
+        return a;
+      };
+      if (LUI.has(def.vorm)) { tabel.delete(naam); uitgesteld.set(naam, bouw); } else tabel.set(naam, bouw());
+      return true;
+    },
     haal(naam) {
       let asset = tabel.get(naam);
       if (!asset && uitgesteld.has(naam)) {

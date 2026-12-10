@@ -1,3 +1,10 @@
+## 0.182.0 stap G: eigen kleur, banier en meldingen per speler in een duel (10 december 2026, branch koninkrijken)
+- Elke speler stuurt bij het binnenkomen zijn legerstijl mee (kleur en banier uit zijn eigen Store-keuze). Beide telefoons kleuren de host in zijn kleur en de gast in de zijne; kiezen ze dezelfde kleur, dan krijgt de gast rood. Ook de banieren op de burchten volgen de eigenaar.
+- assets.js: herbouw(naam, velden) en basisKleur(naam); tekenaar.js: assetsVernieuwd() zodat soldaten en banieren opnieuw getekend worden.
+- Meldingen per speler: elke melding in strijd.js zegt voor welk team hij is. Jouw ladder of trebuchet geeft jou een melding; de tegenstander krijgt een eigen waarschuwing ("The enemy is setting a ladder against your wall!"). Verwoeste gebouwen en het eindscherm worden vanuit je eigen kant gemeld.
+- Duelteksten bij binnenkomen en wachten ("Your rival has arrived", "Waiting for your rival...") in plaats van de teksten van samen Endless.
+- Tests: tests/duel_beleg186.mjs uitgebreid (meldingen per kant, stijl gelijk op beide telefoons).
+
 ## 0.182.0 stap F: matchmaking, Find an opponent (10 december 2026, branch koninkrijken)
 - Nieuw js/zoeken.js: lobby per versie (kanaal LOBBY-<versie>), zoeken rond je niveau (aantal gewonnen levels), bereik groeit na 15 en 30 s. Afspraak in drie stappen (voorstel, akkoord, bevestig) zodat een gast altijd bij een host hoort die hem ook koos.
 - Menu Online: Find an opponent opent een zoekscherm met Cancel. Gevonden: samen een duelkamer in. Komt de ander niet binnen 20 s, dan zoekt het spel vanzelf opnieuw.

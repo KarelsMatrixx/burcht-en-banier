@@ -60,6 +60,7 @@ async function speel({ n }) {
   return { stap: s.bevelen.stap(), h: s.vingerafdruk(), desync: s.netwerk.fout() ? s.netwerk.fout().titel : null, muurNu,
     ladder: s.strijd.ladders().filter((l) => l.team === 1).map((l) => l.vak), ladderVak,
     opMuur: s.bond.leger.soldaten().filter((e) => !e.dood && e.opMuur && K.eigenaar[Math.floor(e.y) * B + Math.floor(e.x)] === 1).length,
+    meldingen: s.ui.logboek().map((m) => m.tekst), stijl: s.duelStijl,
     treb: s.strijd.trebuchetStand(1).n, trebAntwoord: window.__treb === undefined ? null : window.__treb,
     ramDoel: ram ? `${ram.leven}/${ram.max}` : 'weg', ramObject: K.object[ramVak] };
 }
@@ -74,6 +75,10 @@ check('beleg: de gast zette een ladder tegen de muur van de host', a.ladder.incl
 check('beleg: soldaten van de gast staan op de muur van de host', a.opMuur > 0, a.opMuur);
 check('beleg: de ram van de gast beschadigt of sloopt een stuk muur', a.ramDoel === 'weg' || a.ramObject === 0 || Number(a.ramDoel.split('/')[0]) < Number(a.ramDoel.split('/')[1]), a.ramDoel);
 check('beleg: de ingenieurs van de gast bouwden een trebuchet', a.treb >= 1 || g.treb >= 1, JSON.stringify([a.treb, g.treb, g.trebAntwoord]));
+check('meldingen: de gast hoort dat zijn ladder staat, de host niet', g.meldingen.some((t) => /ladder stands against the enemy's wall/.test(t)) && !a.meldingen.some((t) => /ladder stands against/.test(t)), JSON.stringify([a.meldingen.slice(-8), g.meldingen.slice(-8)]));
+check('meldingen: de host hoort dat de vijand een ladder tegen zijn muur zet, de gast niet', a.meldingen.some((t) => /enemy is setting a ladder against your wall/.test(t)) && !g.meldingen.some((t) => /setting a ladder against your wall/.test(t)));
+check('meldingen: niemand ziet "red" in een duel', ![...a.meldingen, ...g.meldingen].some((t) => /\bred\b/i.test(t)), JSON.stringify([...a.meldingen, ...g.meldingen].filter((t) => /\bred\b/i.test(t))));
+check('stijl: beide telefoons dezelfde kleuren, host blauw en gast rood (niets gekocht)', a.stijl && g.stijl && JSON.stringify(a.stijl) === JSON.stringify(g.stijl) && a.stijl.hostKleur === '#2f5fc4' && a.stijl.gastKleur === '#c23a2e', JSON.stringify([a.stijl, g.stijl]));
 check('beleg: geen paginafouten', !A.fouten.length && !G.fouten.length, [...A.fouten, ...G.fouten].join(' | ').slice(0, 500));
 console.log(`duel_beleg186: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); relay.sluit(); process.exit(fout ? 1 : 0);

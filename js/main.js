@@ -407,7 +407,8 @@ async function start() {
     opVerandering: bewaar,
     opStand: () => naStrijd(),
     // Van de vijand of over je eigen leger, te zien aan de zin.
-    opMelding: (tekst) => ui.toonMelding(tekst, { soort: /^(Red |Attack|Your keep|The enemy)/.test(tekst) ? 'vijand' : 'leger' }),
+    // Meldingen per speler (duel): strijd.js zegt voor welk team een melding is; je ziet alleen de jouwe.
+    opMelding: (tekst, voor = 0) => { if (voor !== mijnTeam) return; ui.toonMelding(tekst, { soort: /^(Red |Attack|Your keep|The enemy)/.test(tekst) ? 'vijand' : 'leger' }); },
     opVerwoest: (werk, van) => naVerwoest(werk, van),
     opKaart: (vakken) => kaartGewijzigd(vakken),
     opEinde: (wat) => naEinde(wat),
@@ -554,6 +555,7 @@ async function start() {
   // De host opent een kamer en deelt de code, de gast vult die in. Het spel rekent pas als beiden er zijn (zie maakOnline).
   // Het paneel staat over het spel heen tot het zover is, en bij een fout (andere versie, uit de pas gelopen).
   let netwerk = null;
+  let duelStijl = null;   // duel: { hostKleur, gastKleur, hostNaam, gastNaam } zodra beide er zijn
   if (modus.online && (samen || duel)) {
     const paneel = document.getElementById('online-paneel');
     const q = (id) => document.getElementById(id);
@@ -580,10 +582,34 @@ async function start() {
       opBericht: (e, p) => { if (netwerk && netwerk.sessie) netwerk.sessie.opBericht(e, p); },
       opStatus: (t) => { kanaalStatus = t; if (t !== 'open' && !sluitTot) sluitTot = Date.now(); if (t === 'open') sluitTot = 0; ververs(); } });
     let laatsteWacht = 0;
-    const sessie = maakOnline({ kanaal, rol: modus.online.rol, gastEigenaar: bond.eigenaar, versie: CONFIG.versie + (duel ? ' duel' : ' together'), vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
+    // Duel: ieder zijn eigen legerkleur en banier. Ze gaan mee met de groet; als beide er zijn, tekenen we de legers
+    // en vlaggen opnieuw: de host in zijn kleur (team 0), de gast in de zijne (team 1). Kiezen ze dezelfde kleur,
+    // dan blijft de gast rood. Op beide telefoons ziet het er hetzelfde uit.
+    const prof = profielScherm.profiel();
+    const mijnStijl = duel ? { kleur: legerStijl && !legerStijl.effect ? legerStijl.kleur : null, banier: prof.banier || null, naam: prof.naam || '' } : null;
+    const pasDuelStijlToe = async (zijn) => {
+      const host = (isHost ? mijnStijl : zijn) || {};
+      const gast = (isHost ? zijn : mijnStijl) || {};
+      const BLAUW = '#2f5fc4', ROOD = '#c23a2e';
+      const kleurOk = (k) => typeof k === 'string' && /^#[0-9a-f]{6}$/i.test(k);
+      const hostKleur = kleurOk(host.kleur) ? host.kleur : BLAUW;
+      const gastKleur = kleurOk(gast.kleur) && gast.kleur.toLowerCase() !== hostKleur.toLowerCase() ? gast.kleur : ROOD;
+      for (const naam of assets.namen()) {
+        if (!naam.startsWith('eenheid.')) continue;
+        if (naam.endsWith('_blauw') && assets.basisKleur(naam) === BLAUW) assets.herbouw(naam, { kleur: hostKleur, legerEffect: undefined });
+        else if (naam.endsWith('_rood') && assets.basisKleur(naam) === ROOD) assets.herbouw(naam, { kleur: gastKleur, legerEffect: undefined });
+      }
+      const vlag = async (b) => { try { return await profielScherm.banierBeeld(b && typeof b === 'object' ? { ...profielScherm.STANDAARD_BANIER, ...b } : undefined, 140); } catch (fout) { return null; } };
+      const [vh, vg] = await Promise.all([vlag(host.banier), vlag(gast.banier)]);
+      if (vh) assets.herbouw('kasteel.banier_blauw', { eigenBanier: vh });
+      if (vg) { assets.herbouw('kasteel.banier_rood', { eigenBanier: vg }); if (assets.heeft('rood.banier_rood')) assets.herbouw('rood.banier_rood', { eigenBanier: vg }); }
+      tekenaar.assetsVernieuwd();
+      duelStijl = { hostKleur, gastKleur, hostNaam: String(host.naam || '').slice(0, 18), gastNaam: String(gast.naam || '').slice(0, 18) };
+    };
+    const sessie = maakOnline({ extra: mijnStijl, kanaal, rol: modus.online.rol, gastEigenaar: bond.eigenaar, versie: CONFIG.versie + (duel ? ' duel' : ' together'), vertraging: CONFIG.online.vertraging, hashElke: CONFIG.online.hashElke,
       hash: () => vingerafdruk({ eenheden, kaart, economieen: [economieS, bond.economie] }),
-      opKlaar: () => { ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
-      opWachten: (w) => { if (w && Date.now() - laatsteWacht > 5000) { laatsteWacht = Date.now(); ui.toonMelding('Waiting for your ally...', { soort: 'uitleg', toon: true }); } },
+      opKlaar: (zijn) => { if (duel) pasDuelStijlToe(zijn); ververs(); geluid.speel('unit_unlocked'); ui.toonMelding(duel ? (isHost ? 'Your rival has arrived. Take their king!' : 'You entered the duel. Take their king!') : isHost ? 'Your ally has joined. Hold the line together!' : 'You joined the host. Hold the line together!', { soort: 'uitleg', toon: true }); },
+      opWachten: (w) => { if (w && Date.now() - laatsteWacht > 5000) { laatsteWacht = Date.now(); ui.toonMelding(duel ? 'Waiting for your rival...' : 'Waiting for your ally...', { soort: 'uitleg', toon: true }); } },
       opDesync: (st) => { ernst = { titel: 'Out of sync', tekst: `The two games drifted apart at step ${st} and the match was stopped. This should not happen.` }; ververs(); },
       opVersie: (v) => { const zelfde = String(v || '').split(' ')[0] === CONFIG.versie; ernst = zelfde ? { titel: 'Different game', tekst: 'This code belongs to a different kind of game (a duel or Endless together). Ask for the right code, or pick the matching card under Online.' } : { titel: 'Different versions', tekst: `The other player has version ${String(v || 'unknown').split(' ')[0]} and you have ${CONFIG.versie}. Both of you need the newest version: close the app and open it again.` }; ververs(); } });
     netwerk = { kanaal, sessie, kamer, fout: () => ernst, paneelOpen: () => !paneel.hidden };
@@ -597,7 +623,7 @@ async function start() {
     q('online-deel').addEventListener('click', () => {
       const tekst = duel ? `I challenge you to a duel in Aldervale! Open Modes, then Online, then Join a duel, and enter the code: ${kamer}` : `Join my game in Aldervale! Open Modes, then Online, then Join a room, and enter the code: ${kamer}`;
       if (navigator.share) navigator.share({ text: tekst }).catch(() => {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(() => ui.toonMelding('Copied. Paste it in a message to your ally.', { soort: 'uitleg', toon: true })).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(() => ui.toonMelding(`Copied. Paste it in a message to your ${duel ? 'rival' : 'ally'}.`, { soort: 'uitleg', toon: true })).catch(() => {});
     });
     ververs();
     sessie.start();
@@ -1687,11 +1713,13 @@ async function start() {
   let laatstVernieldRood = -Infinity;
   naVerwoest = (werk, van) => {
     naLeger();
-    if (van === 2) {
-      // Jouw soldaten hebben iets van rood vernield.
+    // van: de eigenaar van wat er kapot ging. In een duel is de gast eigenaar 2: voor hem is dat zijn eigen werk.
+    const vanMij = duel ? van === mijnEigenaar : van !== 2;
+    if (!vanMij) {
+      // Jouw soldaten hebben iets van de ander vernield.
       if (performance.now() - laatstVernieldRood < 6000) return;
       laatstVernieldRood = performance.now();
-      ui.toonMelding(`Your soldiers destroyed a red ${werk.naam.toLowerCase()}.`, { soort: 'leger' });
+      ui.toonMelding(`Your soldiers destroyed ${duel ? 'an enemy' : 'a red'} ${werk.naam.toLowerCase()}.`, { soort: 'leger' });
       return;
     }
     if (performance.now() - laatstVernield < 6000) return;
@@ -2930,7 +2958,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { get netwerk() { return netwerk; }, bond, economieS, bouwerS, legerS, mijnEigenaar, gastKant, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economieS, bond.economie] : [economieS] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { get netwerk() { return netwerk; }, get duelStijl() { return duelStijl; }, bond, economieS, bouwerS, legerS, mijnEigenaar, gastKant, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economieS, bond.economie] : [economieS] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
     tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm
