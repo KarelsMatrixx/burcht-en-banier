@@ -767,7 +767,7 @@ async function start() {
       geluid.speel('ui_click'); ververs();
     });
     q('online-deel').addEventListener('click', () => {
-      const tekst = duel ? `I challenge you to a duel in Aldervale! Open Battle, then Standard, then Join a friend, and enter the code: ${kamer}` : `Join my game in Aldervale! Open Battle, then Endless, then Join a friend, and enter the code: ${kamer}`;
+      const tekst = duel ? `I challenge you to a duel in Aldervale! Open Multiplayer, then Standard, then Join a friend, and enter the code: ${kamer}` : `Join my game in Aldervale! Open Multiplayer, then Endless, then Join a friend, and enter the code: ${kamer}`;
       if (navigator.share) navigator.share({ text: tekst }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(() => ui.toonMelding(`Copied. Paste it in a message to your ${duel ? 'rival' : 'ally'}.`, { soort: 'uitleg', toon: true })).catch(() => {});
     });
@@ -2068,7 +2068,7 @@ async function start() {
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
     keuzeTerugNaar = toonTitel;
     ui.toonKeuze({
-      kop: 'Modes',
+      kop: 'Single player',
       kaarten: [
         { id: 'standard', naam: 'Standard', sub: 'Choose a battlefield and how hard the enemy is.', beeld: 'beelden/modes/standard.webp', stand: standardBewaard() ? 'Game in progress' : '' },
         { id: 'endless', naam: 'Endless', sub: 'Hold out against ever bigger enemy waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: endlessBewaard() ? 'Game in progress' : '' },
@@ -2274,7 +2274,7 @@ async function start() {
   };
   let keuzeTerugNaar = toonTitel;
   const tikBattle = () => {
-    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Battle.'); return; }
+    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Multiplayer.'); return; }
     toonBattle();
   };
   // --- Battle (0.187.0): online. Eerst Standard (1 tegen 1) of Endless (samen tegen de golven), daarna
@@ -2284,7 +2284,7 @@ async function start() {
     ui.toonTitel({ open: true, weergave: 'keuze', battleOpen: battleOpen() });
     keuzeTerugNaar = toonTitel;
     ui.toonKeuze({
-      kop: 'Battle',
+      kop: 'Multiplayer',
       kaarten: [
         { id: 'standard', naam: 'Standard', sub: 'One against one, online. Take the king of a real opponent.', beeld: 'beelden/modes/standard.webp', stand: '' },
         { id: 'endless', naam: 'Endless', sub: 'Together online against ever bigger waves. How far can you get?', beeld: 'beelden/modes/endless.webp', stand: '' },
@@ -2299,7 +2299,7 @@ async function start() {
     keuzeTerugNaar = toonBattle;
     const beeld = alsDuel ? 'beelden/modes/standard.webp' : 'beelden/modes/endless.webp';
     ui.toonKeuze({
-      kop: alsDuel ? 'Battle: Standard' : 'Battle: Endless',
+      kop: alsDuel ? 'Multiplayer: Standard' : 'Multiplayer: Endless',
       kaarten: [
         { id: 'vriend', naam: 'Play a friend', sub: 'Choose a battlefield and get a room code to send to your friend.', beeld, stand: '' },
         { id: 'doe', naam: 'Join a friend', sub: 'Enter the room code your friend sent you.', beeld, stand: '' },
@@ -2334,7 +2334,7 @@ async function start() {
     });
   };
   const tikModes = () => {   // 0.158.0: Modes pas na level 3, net als Battle
-    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Modes.'); return; }
+    if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Single player.'); return; }
     toonModes();
   };
   ui.opTitel({ campagne: toonCampagnes, battle: tikBattle, modes: tikModes, kaartTerug: toonCampagnes, keuzeTerug: () => keuzeTerugNaar() });

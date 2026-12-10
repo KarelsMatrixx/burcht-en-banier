@@ -38,7 +38,7 @@ check('terug naar campagnes', await zicht('titel-keuze'));
 await p.tap('#keuze-terug');
 check('terug naar hoofdmenu', await zicht('titel-voorpagina'));
 await p.tap('#titel-modes');
-check('Modes op slot tot level 3', /unlock Modes/.test(await tekst('titel-melding')) && !(await zicht('titel-keuze')));
+check('Single player op slot tot level 3', /unlock Single player/.test(await tekst('titel-melding')) && !(await zicht('titel-keuze')));
 await p.evaluate(() => { localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0, 1, 2, 3] })); sessionStorage.clear(); }); await p.reload(); await wacht();
 await p.tap('#titel-modes');
 check('modes', await zicht('titel-keuze') && (await p.$$('.keuze-kaart')).length === 2);
