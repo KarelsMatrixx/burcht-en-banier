@@ -1,3 +1,9 @@
+## 0.186.0 (10 december 2026): echte trappen in Mournkeep (en het Valkennest)
+- De trappen tussen de terrassen binnen de ringen van level 10 waren één tegel met lichte strepen op een steile wand, met een rotswand erboven: dat zag eruit als een plaat, niet als een trap.
+- Nu loopt een trap over twee of drie tegels naar beneden (ongeveer 20 pixels hoogte per tegel), met losse treden, stootborden en een zijmuur van steen. Soldaten lopen geleidelijk omhoog. Een trap houdt altijd een tegel vrij voor de volgende ringmuur.
+- Geldt ook voor level 9 (Valkennest), dat dezelfde terrassen gebruikt.
+- Code: trapInfo in js/kaart.js (richting en hoogte boven/onder per tegel), tekenen in tekenTerras (js/tekenaar.js). Screenshots: tests/beeld_trappen186.mjs.
+
 ## 0.185.0 (10 december 2026): Store-troepen werken ook voor je tegenstander in een duel
 - De krachten van de Store-troepen liepen alleen voor de host en de bots. Nu voor elk rijk apart (host, bondgenoot in samen Endless, duelgast): Houndmaster (honden), Illusionist (spiegelbeelden), Thorn Witch, Bridge Cart, Drummer, Pavise Bearer, Wardweaver, Venom Doll, Smoke Wagon, Field Forge, Sellsword (vertrekt) en Spirit Caller.
 - Honden, spiegelbeelden en geesten komen in het leger van wie ze oproept, nooit bij de ander.
