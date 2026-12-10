@@ -1476,6 +1476,75 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       const toe = tegelToeval(x, y, 11);
       const HB = HALVE_BREEDTE;
       const HH = HALVE_HOOGTE;
+      // 0.186.0: een trap (level 9 en 10) met echte treden. De trap loopt over een paar tegels naar beneden;
+      // trapInfo geeft per tegel de richting naar beneden en de hoogte boven en onder. u loopt van de hoge
+      // rand (0) naar de lage rand (1), v dwars over de trap; v = 1 is altijd de kant naar de kijker.
+      const info = trapHier && kaart.trapInfo ? kaart.trapInfo[i] : null;
+      if (info) {
+        const { sx, sy, boven, onder } = info;
+        const ab = (u, v) => (sx > 0 ? [u, v] : sx < 0 ? [1 - u, v] : sy > 0 ? [v, u] : [v, 1 - u]);
+        const P = (u, v, h) => { const [a, b] = ab(u, v); return [wx + (a - b) * HB, wy + (a + b) * HH - h]; };
+        const vlak = (pts, kleur) => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+          ctx.closePath();
+          ctx.fillStyle = kleur;
+          ctx.fill();
+        };
+        const m = Math.max(2, Math.round((boven - onder) / 5));
+        const hTrede = (j) => boven - ((boven - onder) * j) / m;   // trede j ligt op deze hoogte
+        const naarKijker = sx > 0 || sy > 0;   // loopt de trap naar je toe, dan zie je de stootborden
+        const volgorde = [];
+        for (let j = 0; j < m; j++) volgorde.push(naarKijker ? j : m - 1 - j);
+        for (const j of volgorde) {
+          const u0 = j / m;
+          const u1 = (j + 1) / m;
+          const h = hTrede(j);
+          vlak([P(u0, 0, h), P(u1, 0, h), P(u1, 1, h), P(u0, 1, h)], j % 2 ? '#a19c95' : '#aca79f');
+          // Een donkere voorrand op elke trede, zodat je de treden telt.
+          const [ra, rb] = naarKijker ? [P(u1, 0, h), P(u1, 1, h)] : [P(u0, 0, h), P(u0, 1, h)];
+          ctx.strokeStyle = 'rgba(40, 36, 32, 0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(ra[0], ra[1]);
+          ctx.lineTo(rb[0], rb[1]);
+          ctx.stroke();
+          if (naarKijker) {
+            // Het stootbord: van deze trede omlaag naar de volgende (de laatste tot de grond van de buur).
+            const lager = j + 1 < m ? hTrede(j + 1) : Math.min(onder, kaart.lift[i + sy * B + sx] || 0);
+            vlak([P(u1, 0, h), P(u1, 1, h), P(u1, 1, lager), P(u1, 0, lager)], sy > 0 ? '#7d7872' : '#6c6863');
+          }
+        }
+        // De zijkant naar de kijker: een muurtje van gehouwen steen onder de treden, tot de grond ernaast.
+        const zijBuur = sx ? (y + 1 < kaart.hoogte ? kaart.lift[i + B] : 0) : (x + 1 < B ? kaart.lift[i + 1] : 0);
+        const zijKleur = sx ? '#625d58' : '#4f4b47';
+        for (let j = 0; j < m; j++) {
+          const h = hTrede(j);
+          if (h <= zijBuur) continue;
+          vlak([P(j / m, 1, h), P((j + 1) / m, 1, h), P((j + 1) / m, 1, zijBuur), P(j / m, 1, zijBuur)], zijKleur);
+        }
+        // Voegen in de zijmuur.
+        ctx.strokeStyle = 'rgba(30, 28, 26, 0.35)';
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        for (let h = zijBuur + 6; h < boven - 2; h += 6) {
+          let u = 0;
+          while (u < 1 && hTrede(Math.min(m - 1, Math.floor(u * m))) < h) u += 1 / m;
+          if (u >= 1) continue;
+          const a = P(u, 1, h);
+          const e = P(1, 1, h);
+          if (hTrede(m - 1) < h) {
+            // de muur houdt op waar de treden lager liggen dan deze voeg
+            let u2 = u;
+            while (u2 < 1 && hTrede(Math.min(m - 1, Math.floor(u2 * m))) >= h) u2 += 1 / m;
+            const e2 = P(Math.min(1, u2), 1, h);
+            ctx.moveTo(a[0], a[1]); ctx.lineTo(e2[0], e2[1]);
+          } else { ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); }
+        }
+        ctx.stroke();
+        return;
+      }
       // Een wand naar voren: van de rand van het bovenvlak omlaag tot de hoogte van de buur.
       const wand = (links, Lb) => {
         const ax = links ? -HB : 0;

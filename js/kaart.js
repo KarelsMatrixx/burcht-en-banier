@@ -829,6 +829,7 @@ export function maakKaart(recept) {
   const lift = r.nest || r.rivier ? new Uint8Array(aantal) : null;
   const kampvuren = [];
   let trap = null;
+  let trapInfo = null;
   let klif = null;
   if (r.nest) {
     const n = r.nest;
@@ -902,6 +903,7 @@ export function maakKaart(recept) {
     // Trappen: de tegel voor elke poort van een ring op een terras ligt halverwege en is begaanbaar.
     // De andere randtegels van een terras (met een lagere buur) zijn een rotswand: daar loop je niet.
     trap = new Uint8Array(aantal);
+    trapInfo = {};
     klif = new Uint8Array(aantal);
     for (const ring of ringen) {
       const terras = (n.terrassen || []).find(([tot]) => tot === ring.maat + 1);
@@ -910,15 +912,33 @@ export function maakKaart(recept) {
       const trapPlekken = [];
       for (const k of ring.poorten || ['voor']) trapPlekken.push([...(POORTPLEK[k] || POORTPLEK.voor), 0]);
       for (const k of ring.open || []) for (const t of [-1, 0, 1]) trapPlekken.push([...(POORTPLEK[k] || POORTPLEK.voor), t]);
+      // 0.186.0: een trap loopt over twee of drie tegels naar beneden (zo'n 20 pixels hoogte per tegel), in plaats
+      // van één tegel halverwege met een rotswand erboven. Per tegel bewaart trapInfo de richting naar beneden
+      // (sx, sy) en de hoogte aan de bovenkant en aan de onderkant, zodat js/tekenaar.js echte treden tekent.
+      const volgende = ringen.find((rg) => rg.maat > ring.maat);
       for (const [px, py, t] of trapPlekken) {
-        const i = plek(px * (ring.maat + 1) + (py ? t : 0), py * (ring.maat + 1) + (px ? t : 0));
-        if (i < 0) continue;
-        trap[i] = 1;
-        const buiten = plek(px * (ring.maat + 2), py * (ring.maat + 2));
+        const tegel = (k) => plek(px * k + (py ? t : 0), py * k + (px ? t : 0));
+        const eerste = tegel(ring.maat + 1);
+        if (eerste < 0) continue;
+        const buiten = tegel(ring.maat + 2);
         const laag = buiten >= 0 ? lift[buiten] : 0;
-        lift[i] = Math.round((terras[1] + laag) / 2);
-        grond[i] = GROND.AARDE;
-        object[i] = OBJECT.GEEN;
+        const hoog = terras[1];
+        const val = hoog - laag;
+        let n = Math.max(1, Math.min(3, Math.round(val / 20)));
+        // Niet tot tegen de muur van de volgende ring: daar moet je nog langs kunnen lopen.
+        if (volgende) n = Math.max(1, Math.min(n, volgende.maat - ring.maat - 2));
+        for (let k = 0; k < n; k++) {
+          const i = tegel(ring.maat + 1 + k);
+          if (i < 0) break;
+          const boven = hoog - (val * k) / n;
+          const onder = hoog - (val * (k + 1)) / n;
+          trap[i] = 1;
+          // In kaartrichting: px = +1 betekent naar m.x - dx, dus naar beneden lopen is richting -px, -py.
+          trapInfo[i] = { sx: -px, sy: -py, boven, onder };
+          lift[i] = Math.max(1, Math.round((boven + onder) / 2));
+          grond[i] = GROND.AARDE;
+          object[i] = OBJECT.GEEN;
+        }
       }
     }
     for (let i = 0; i < aantal; i++) {
@@ -1838,7 +1858,7 @@ export function maakKaart(recept) {
       if (Math.hypot(x - m.x, y - m.y) <= grens) ijs[i] = 1;
     }
   }
-  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, terrasStijl: (r.nest && r.nest.stijl) || null, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, klif, brug, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
+  return { breedte, hoogte, zaad, ijs, ijsMeren, kampvuren, terrasStijl: (r.nest && r.nest.stijl) || null, naam: r.naam || '', grond, object, eigenaar, start, kastelen, omvang, posten, tolMuren, reservePlekken, batterijPlekken, eilandTorens, eilandSterkte: (r.kasteel && r.kasteel.tol && r.kasteel.tol.eiland && r.kasteel.tol.eiland.sterkte) || 1, verbonden: padGemaakt === 'ja' || !!(r.kasteel && r.kasteel.tol), eilanden: !!(r.vorm && r.vorm.soort === 'eilanden'), eilandjes, dijkPoorten, lift, trap, trapInfo, klif, brug, dijkHout: r.witteDijk ? { x: start[1].x, y: start[1].y, straal: r.witteDijk.straal || 16 } : null };
 }
 
 export function binnenKaart(kaart, x, y) {

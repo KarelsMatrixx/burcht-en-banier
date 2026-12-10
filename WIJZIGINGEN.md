@@ -1,3 +1,9 @@
+## 0.189.0 (10 december 2026): echte trappen in Mournkeep (en het Valkennest)
+- De trappen tussen de terrassen binnen de ringen van level 10 waren één tegel met lichte strepen op een steile wand, met een rotswand erboven: dat zag eruit als een plaat, niet als een trap.
+- Nu loopt een trap over twee of drie tegels naar beneden (ongeveer 20 pixels hoogte per tegel), met losse treden, stootborden en een zijmuur van steen. Soldaten lopen geleidelijk omhoog. Een trap houdt altijd een tegel vrij voor de volgende ringmuur.
+- Geldt ook voor level 9 (Valkennest), dat dezelfde terrassen gebruikt.
+- Code: trapInfo in js/kaart.js (richting en hoogte boven/onder per tegel), tekenen in tekenTerras (js/tekenaar.js). Screenshots: tests/beeld_trappen186.mjs.
+
 ## 0.188.0 (10 december 2026): menu Battle (online), wachtruimte, kasteelaanval weg
 - Menu: Campaign blijft. Modes is offline tegen de bot (Standard, Endless). Battle is online: eerst Standard (1 tegen 1) of Endless (samen tegen de golven), daarna Play a friend, Join a friend of Random player.
 - Play a friend: je kiest een slagveld (of Random) en tikt Create room. Join a friend: code invullen. Random player: matchmaking, voor Standard en (nieuw) ook voor Endless samen, elk een eigen lobby. Het slagveld bij Random player volgt uit de kamercode, zodat beide telefoons hetzelfde kiezen.
