@@ -1,3 +1,6 @@
+## 0.183.0 (10 december 2026): plaatjes op de wonderkaarten in de Store
+- De zes wonderkaarten (Hearth Hall, Timber Cathedral, Mason's Colossus, Golden Granary, Merchant's Exchange, Muster Hall) tonen op de voorkant het Gemini-plaatje van Karel (beelden/winkel/wonder_<sleutel>.webp, 576x768). De achterkant blijft het gebouw uit het spel met de stats. Plaatje iets hoger gezet (176 px) en uitgelijnd zodat de torens niet worden afgesneden. In de offline cache opgenomen.
+- Test: winkel150, winkel156, winkel162, troepen182, test_stap15 en test_stap17 groen.
 ## 0.182.0 (9 december 2026): twintig Store-troepen in vier rondes, Store verbouwd, Crowns voor diamanten
 - Twintig nieuwe eenheden in de Store (tab Units), zijwaarts en met een maximum per leger: klassiek 4, mystiek 2, belegering 2. Ontwerp: knowledge/claude/store-troepen-voorstel.md (akkoord Karel 9 december). Gekocht = open in elk level en elke modus. Rood gebruikt ze (nog) niet. De Inventory toont ze als "In the Store" tot je ze hebt.
 - Ronde 1 (kazerne):

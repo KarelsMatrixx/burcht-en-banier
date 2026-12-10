@@ -257,8 +257,8 @@ async function laadWonderData() {
 }
 
 // Wonderkaarten (0.182.0): de voorkant krijgt een plaatje van Karel (Gemini, beelden/winkel/wonder_<sleutel>.webp).
-// Zet de sleutel hier in zodra het bestand er staat; zonder plaatje staat er een lege lijst met de naam.
-const WONDER_BEELD = new Set([]);
+// Zet de sleutel hier in zodra het bestand er staat; zonder plaatje staat er een medaillon met de beginletter.
+const WONDER_BEELD = new Set(['haardhal', 'houtkathedraal', 'steencolossus', 'korenschuur', 'beurs', 'verzamelhal']);
 function tekenWonderen(inhoud) {
   if (!wonderData) {
     inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));

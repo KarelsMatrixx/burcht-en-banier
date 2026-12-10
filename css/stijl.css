@@ -2228,8 +2228,8 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-beeld.held-figuur .troep-doek { height: 150%; bottom: -14px; }
 .winkel-beeld.held-figuur .troep-doek-0 { left: 30%; }
 .winkel-beeld.held-figuur .troep-doek-1 { left: 72%; }
-.winkel-beeld.wonder-kunst { height: 150px; }
-.winkel-beeld.wonder-kunst img { object-position: 50% 50%; }
+.winkel-beeld.wonder-kunst { height: 176px; }
+.winkel-beeld.wonder-kunst img { object-position: 50% 30%; }
 .winkel-beeld.wonder-spel { height: 104px; width: 100%; align-items: flex-end; }
 .winkel-beeld.wonder-spel .winkel-wonder-beeld { height: 98px; }
 /* 0.182.0: Skins (King, Army, Castle onder elkaar in een rij) en banieronderdelen in de Store */
