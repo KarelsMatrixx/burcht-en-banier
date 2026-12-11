@@ -46,6 +46,11 @@ await p.evaluate(() => { window.echteTaak('Hold the hut: 3:11 left'); });
 check('alleen andere cijfers: blijft weg', !(await zichtbaar()));
 await p.evaluate(() => { window.echteTaak('Defeat Brandt: 12 guards left'); });
 check('andere zin: weer in beeld', await zichtbaar());
+// Een lopende klok of teller (blijf: true) blijft staan (besluit Karel 11 dec).
+await p.evaluate(() => { window.echteTaak('Survive the raids: wave 1 of 5, next in 0:40', { blijf: true }); });
+await p.waitForTimeout(8600);
+await p.evaluate(() => { window.echteTaak('Survive the raids: wave 1 of 5, next in 0:31', { blijf: true }); });
+check('klok met blijf: na 8,6 s nog in beeld', await zichtbaar());
 await p.evaluate(() => { window.spel.ui.toonTaak = window.echteTaak; window.echteTaak('Break through the rings and defeat Duke Ottger'); });
 await p.click('#knop-menu');
 await p.waitForTimeout(500);

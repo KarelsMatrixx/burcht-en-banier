@@ -1035,13 +1035,15 @@ export function maakUi() {
       vak.classList.toggle('dichtbij', klok.seconden <= 15);
       vak.hidden = false;
     },
-    // De taak van nu, rechtsboven (leeg = weg). 0.191.0: hij blijft niet de hele tijd staan. Bij een
-    // nieuwe taak komt hij in beeld en na TAAK_ZICHTBAAR ms vervaagt hij. Alleen tellers die oplopen
-    // of aftellen (cijfers) halen hem niet terug; een andere zin wel. De taak van nu staat ook in de rol.
-    toonTaak(tekst) {
+    // De taak van nu, rechtsboven (leeg = weg). 0.191.0: een vaste zin blijft niet de hele tijd staan.
+    // Bij een nieuwe taak komt hij in beeld en na TAAK_ZICHTBAAR ms vervaagt hij. Alleen andere cijfers
+    // halen hem niet terug; een andere zin wel. Met { blijf: true } (een lopende klok of teller: hut,
+    // golven, Endless, loodsen) blijft hij staan (besluit Karel 11 dec). De taak staat ook in de rol.
+    toonTaak(tekst, { blijf = false } = {}) {
       const vak = el('taak');
       vak.textContent = tekst || '';
       if (!tekst) { vak.hidden = true; taakKern = ''; clearTimeout(taakKlok); return; }
+      if (blijf) { taakKern = ''; clearTimeout(taakKlok); vak.hidden = false; vak.classList.remove('vervaagd'); return; }
       const kern = tekst.replace(/\d+/g, '#');
       if (kern === taakKern && !vak.hidden) return;
       taakKern = kern;
