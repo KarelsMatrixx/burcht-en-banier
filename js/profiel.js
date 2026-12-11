@@ -8,6 +8,7 @@
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
 import { maakTellers } from './winkel.js';
+import { profielBlok } from './account.js';
 
 const SLEUTEL = 'burcht-banier.profiel';
 const NS = 'http://www.w3.org/2000/svg';
@@ -267,7 +268,7 @@ function tekenProfiel(inhoud) {
   const lijst = maak('dl', 'prof-stats');
   for (const s of bron.stats()) { lijst.append(maak('dt', '', s.naam), maak('dd', '', s.waarde)); }
   rechts.append(lijst);
-  rechts.append(maak('p', 'prof-account', 'Saved on this phone only. When Battle opens online, you can save your profile with your e-mail.'));
+  rechts.append(profielBlok());   // 0.206.0: account en cloudsave (js/account.js)
   const inv = maak('button', 'prof-bewerk', 'Inventory');
   inv.type = 'button';
   inv.addEventListener('click', () => { geluid.speel('ui_click'); tab = 'inventaris'; teken(); });

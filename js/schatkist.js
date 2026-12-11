@@ -126,12 +126,12 @@ export function geef({ goud = 0, diamanten = 0 }) {
   schrijf(v);
 }
 
-// 0.160.1: eenmalig testgeschenk voor Karel, 10.000 goud en 10.000 diamanten.
-// Werkt in Safari en in de app op het beginscherm (die hebben elk hun eigen opslag),
-// en maar een keer per opslag dankzij de eigen sleutel. Mag later weer weg.
+// 0.160.1: eenmalig testgeschenk, 10.000 goud en 10.000 diamanten, per opslag dankzij de eigen sleutel.
+// 0.206.0: alleen nog in tests (navigator.webdriver). Echte spelers krijgen hun geschenk van de server bij
+// het inloggen (js/account.js: haal_geschenk), en alleen Karel de grote som.
 const GESCHENK = 'burcht-banier.geschenk.0.160';
 try {
-  if (!localStorage.getItem(GESCHENK)) {
+  if (navigator.webdriver && !localStorage.getItem(GESCHENK)) {
     localStorage.setItem(GESCHENK, '1');
     geef({ goud: 10000, diamanten: 10000 });
   }
