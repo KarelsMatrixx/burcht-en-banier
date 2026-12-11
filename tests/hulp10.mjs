@@ -56,9 +56,9 @@ const h0 = await p.evaluate(() => window.spel.hulp.stand());
 check('voor de tijd: nog geen aanval', h0.gestuurd === false && h0.geroepen === false, JSON.stringify(h0));
 const w1 = await p.evaluate(() => window.spel.hulp.wieKomt());
 check('zonder gekochte held komen alle drie: Rutger, Mechteld en Aleid', w1.join() === 'rutger,mechteld,aleid', w1.join());
-const g = await p.evaluate(() => { const s = window.spel; const voor = s.strijd.garnizoen().length; const n = s.hulp.lanceer(); const na = s.strijd.garnizoen().length;
-  const uit = s.strijd.alleVijanden().filter((e) => e.aanvalGestuurd && !e.dood).length; return { voor, na, n, uit, stand: s.hulp.stand() }; });
-check('de grote aanval: 40 tot 80 man uit het garnizoen, het kasteel wordt dunner', g.n >= 40 && g.n <= 80 && g.uit === g.n && g.voor - g.na === g.n && g.stand.gestuurd, JSON.stringify(g));
+const g = await p.evaluate(() => { const s = window.spel; const al = new Set(s.strijd.alleVijanden()); const voor = s.strijd.garnizoen().length; const n = s.hulp.lanceer(); const na = s.strijd.garnizoen().length;
+  const uit = s.strijd.alleVijanden().filter((e) => e.aanvalGestuurd && !e.dood).length; window.__vers = s.strijd.alleVijanden().filter((e) => !al.has(e)); return { voor, na, n, uit, vers: window.__vers.length, stand: s.hulp.stand() }; });
+check('de grote aanval (0.192.0: drie keer zo groot): 120 tot 240 man, het kasteel wordt dunner', g.n >= 120 && g.n <= 240 && g.voor - g.na >= 100 && g.uit + g.vers === g.n && g.stand.gestuurd && g.stand.aantal === g.n, JSON.stringify(g));
 // Je hebt Rutger al gekocht (heldenzaal): dan komen alleen Mechteld en Aleid. Rutger blijft jouw held.
 const k = await p.evaluate(() => { const s = window.spel; const st = s.kaart.start[0]; const plek = st.y * s.kaart.breedte + st.x;
   s.leger.geef('rutger', plek, 6);   // geeft hij als gekochte held (zoals de heldenzaal)
@@ -78,6 +78,11 @@ const al = await p.evaluate(() => { const s = window.spel; const a = s.leger.lij
   return { r, tweede, schild: m.schildTot > 0, auraTot: m.auraTot > 0 }; });
 check('Aleid: Shield Wall beschermt de mannen naast haar', al.r === '' && /not ready/.test(al.tweede) && al.schild, JSON.stringify(al));
 check('Aleid: haar aura beschermt (tot een seconde)', al.auraTot === true, JSON.stringify(al));
+const vers = await p.evaluate(() => { const s = window.spel; const j = s.kaart.start[0]; const nieuw = window.__vers;
+  const klik = () => { for (let i = 0; i < 12 && s.gids.kaartOpen(); i++) document.querySelector('#gids-kaart button').click(); };   // door de gesprekken heen klikken
+  const d0 = nieuw.map((e) => Math.hypot(e.x - j.x, e.y - j.y)); for (let i = 0; i < 60; i++) { klik(); s.stapVoorTest(10); }
+  const nader = nieuw.filter((e, i) => Math.hypot(e.x - j.x, e.y - j.y) < d0[i] - 1).length; return { n: nieuw.length, nader, dood: nieuw.filter((e) => e.dood).length, d0: d0.map(Math.round).join(), d1: nieuw.map((e) => Math.round(Math.hypot(e.x - j.x, e.y - j.y))).join() }; });
+check('verse Zwarte Garde vult de aanval aan en marcheert op je burcht af', vers.n >= 10 && vers.nader >= vers.n * 0.6, JSON.stringify(vers));
 // Zonder gekochte held en met tijd erbij: de hulp komt vanzelf als de aanvallers dichtbij zijn.
 await p.evaluate(() => { window.spel.hulp.wis(); });
 const w = await p.evaluate(() => window.spel.hulp.stand());

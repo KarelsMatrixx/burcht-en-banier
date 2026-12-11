@@ -2254,7 +2254,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       // De weg is vrij, maar naast de burcht is geen plek meer: wacht vlakbij.
       k.bouw = doelB;
-      const wacht = plekRond(e, wachtBij, 3);
+      // 0.192.0: bij een heel grote aanval (level 10) is ook die kring vol: dan wat verder weg, tot 8 tegels.
+      let wacht = -1;
+      for (let r = 3; r <= 8 && wacht < 0; r++) wacht = plekRond(e, wachtBij, r);
       if (wacht >= 0 && wacht !== hier) zetPad(e, zoekPad(e, wacht));
       return;
     }
@@ -3409,7 +3411,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // rond en straal: waar ze verschijnen (standaard bij de burcht van rood).
   // binnen: niet dichter dan zoveel tegels bij rond (proloog: niet op de burcht zelf).
   const maxVijanden = () => (R.proloog ? MAX_VIJANDEN_PROLOOG : MAX_VIJANDEN);
-  function stuurLeger(inhoud, telAls = true, { rond = kaart.start[VIJAND], straal = 8, binnen = 0, houd = null, traag = 1, plan = false, uitval = null } = {}) {
+  function stuurLeger(inhoud, telAls = true, { rond = kaart.start[VIJAND], straal = 8, binnen = 0, houd = null, traag = 1, plan = false, uitval = null, boven = 0 } = {}) {
     const bezet = new Set(vijanden.map(vakVan));
     const nieuw = [];
     let aantal = 0;
@@ -3418,7 +3420,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // kwam er nooit een aanval bij (de grens was 130 in totaal).
     let garnizoen = 0;
     for (const e of vijanden) if (!e.dood && (e.garnizoen || e.torenPost || e.opMuur || e.lijfwacht || e.baas || e.koning)) garnizoen++;
-    const grens = maxVijanden() + garnizoen;
+    // boven: zoveel mannen mogen er altijd bij, ook boven de grens (level 10: Ottgers grote aanval, 0.192.0).
+    const grens = Math.max(maxVijanden() + garnizoen, vijanden.length + boven);
     // En in level 10 is het kasteel zo vol (ringen vol garnizoen) dat er geen vrij vak voor een aanval is: die komt
     // dan buiten de buitenste ring, aan de kant van jou, uit de poort.
     if (!eigenStart && !uitval && garnizoen > 150 && kaart.omvang && Array.isArray(R.ringGarnizoen) && R.ringGarnizoen.length) {

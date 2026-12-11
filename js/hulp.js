@@ -13,7 +13,9 @@
 // sneuvelen. Het gastleger telt niet mee voor je legerplekken.
 //
 // In data/campagne.json bij het level:
-//   hulp: { eerste: seconden tot de aanval, aanval: { min, max, keer, extra } (aantal = soldaten van jou x keer + extra, tussen min en max),
+//   hulp: { eerste: seconden tot de aanval, aanval: { min, max, keer, extra, aanvulling } (aantal = soldaten van jou x keer + extra, tussen min en max;
+//           aanvulling = { soort: aandeel }: heeft het garnizoen te weinig vrije mannen, dan komt de rest als verse Zwarte Garde
+//           uit de poort, in deze verhouding. 0.192.0: de aanval is drie keer zo groot als eerst, meer dan het garnizoen kan missen),
 //           helden: [sleutels], leger: { soort: aantal } (het leger dat met de helden meekomt), max: (hoogstens zoveel helden, optioneel),
 //           rand: [x, y] (deel van de kaart waar ze binnenkomen),
 //           teksten: { waarschuwing, ottger, aankomst, melding, hulp, komst: { held: { naam, portret, tekst } } } }
@@ -68,21 +70,56 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
     toon(0);
   }
 
+  // Verse Zwarte Garde erbij, verdeeld volgens aanval.aanvulling. Geeft het aantal mannen dat er echt kwam.
+  function vulAan(n) {
+    const aandeel = A.aanvulling || {};
+    const soorten = Object.keys(aandeel).filter((k) => aandeel[k] > 0);
+    if (!soorten.length || !strijd.stuurLeger) return 0;
+    const som = soorten.reduce((t, k) => t + aandeel[k], 0);
+    const inhoud = {};
+    let over = n;
+    soorten.forEach((k, i) => {
+      const m = i === soorten.length - 1 ? over : Math.round((n * aandeel[k]) / som);
+      inhoud[k] = Math.max(0, Math.min(over, m));
+      over -= inhoud[k];
+    });
+    // Buiten de buitenste ring en de gracht, aan jouw kant: het kasteel zelf staat te vol voor nieuwe mannen.
+    // Lukt het daar niet (water, rots), dan een stukje verder van de burcht af.
+    const rood = kaart.start[1];
+    const jij = kaart.start[0];
+    const d = Math.hypot(jij.x - rood.x, jij.y - rood.y) || 1;
+    let kwam = 0;
+    for (const ver of [10, 14, 18, 24]) {
+      const afstand = Math.min(d * 0.6, (kaart.omvang || 20) + ver);
+      const rond = { x: Math.round(rood.x + ((jij.x - rood.x) / d) * afstand), y: Math.round(rood.y + ((jij.y - rood.y) / d) * afstand) };
+      for (const k of Object.keys(inhoud)) {
+        const kregen = strijd.stuurLeger({ [k]: inhoud[k] }, false, { rond, straal: 7, boven: inhoud[k] });
+        inhoud[k] -= kregen;
+        kwam += kregen;
+      }
+      if (Object.values(inhoud).every((v) => v <= 0)) break;
+    }
+    return kwam;
+  }
+
   function lanceer() {
     if (s.gestuurd) return 0;
     s.gestuurd = true;
     s.stuurTijd = s.tijd;
-    const uit = strijd.stuurUitGarnizoen(groteAanval());
-    s.aantal = uit.length;
+    const wil = groteAanval();
+    const uit = strijd.stuurUitGarnizoen(wil);
+    // Te weinig vrije mannen in het garnizoen: de rest komt als verse Zwarte Garde uit de poort (alleen als er al een aanval is).
+    const erbij = uit.length && uit.length < wil ? vulAan(wil - uit.length) : 0;
+    s.aantal = uit.length + erbij;
     if (!uit.length) { s.geroepen = true; bewaar(); return 0; }   // het kasteel is al leeg gemaakt: geen aanval, geen hulp nodig
     if (geluid) { geluid.speel('church_bell'); geluid.speel('horn_attack', { wacht: 900 }); }
-    toonMelding((T.melding || 'Ottger sends the Black Guard against your keep! {n} soldiers are on the march.').replace('{n}', uit.length));
+    toonMelding((T.melding || 'Ottger sends the Black Guard against your keep! {n} soldiers are on the march.').replace('{n}', s.aantal));
     bewaar();
     // Deel 1: de camera naar de poort van Mournkeep, waar de kolom uitmarcheert. Daarna komt de hulp.
     const r = kaart.start[1];
     const kijk = { x: r.x, y: r.y };
     gesprek([T.waarschuwing && { ...T.waarschuwing, kijk }, T.ottger && { ...T.ottger, kijk }], roepHulp);
-    return uit.length;
+    return s.aantal;
   }
 
   // Wie van de drie helden komt? Wie je al hebt (gekocht, ook als hij nu is gevallen en terugkomt), niet.
@@ -180,5 +217,6 @@ export function maakHulp({ missie, kaart, strijd, leger, toonVerhaal, toonMeldin
     lanceer,
     roepHulp,
     wieKomt,
+    vulAan,
   };
 }
