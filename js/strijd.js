@@ -19,7 +19,7 @@
 
 import { geluid } from './geluid.js';
 import { CONFIG } from './config.js';
-import { OBJECT, GROND } from './kaart.js';
+import { OBJECT, GROND, vestingLagen } from './kaart.js';
 import { SOORT } from './eenheden.js';
 import { BREEK, HOOG } from './wegvinden.js';
 import { maakToeval } from './toeval.js';
@@ -1644,6 +1644,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (stapNr % perSeconde !== 0) return;
     for (const [vak, br] of branden) {
       if (stapNr > br.tot || !staatNog(br.b)) { branden.delete(vak); continue; }
+      if (bakken.length && geblust(br.b)) { branden.delete(vak); continue; }   // 0.205.0: Cistern
       raakBouw(br.b, br.per);
     }
     for (const lijst of [roden(), spelers()]) {
@@ -3171,6 +3172,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.onderGrond) { k.doelwit = null; return; }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
     e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1) * (e.tromTot > stapNr ? (e.tromKeer || 1) : 1);   // 0.182.0: de Drummer
+    if (heeftVesting) e.loopKeer *= vestingTraag(e);   // 0.205.0: droge gracht en kraaienpoten
+    if (k.gracht && graverDenk(e, k)) return;   // 0.205.0: de Moat Digger graaft
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
     if (k.def.charge) {
       const afstand = vastHypot(e.x - (k.lx === undefined ? e.x : k.lx), e.y - (k.ly === undefined ? e.y : k.ly));
@@ -3882,6 +3885,332 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     opMelding('Your bridge cart has laid a bridge.', a.team);
     return true;
   }
+  // ---------------------------------------------------------------- Fortifications en de Moat Digger (0.205.0)
+  // Alles werkt voor beide kanten: een val of klok van eigenaar 2 (rood, of de gast in een duel) treft team 0, en andersom.
+  vestingLagen(kaart);
+  const teamVanEigenaar = (o) => (o === ROOD ? VIJAND : SPELER);
+  const isRuiter = (a) => { const d = krijgVan(a).def; return d.kazerne === 'stal' || d.soort === 'RUITER' || d.soort === 'BOOGRUITER'; };
+  const VAL_KUIL = (bouwwerken && bouwwerken.kuil && bouwwerken.kuil.val) || { vast: 5, schade: 15, keer: 3 };
+  const VAL_KRAAI = (bouwwerken && bouwwerken.kraaienpoot && bouwwerken.kraaienpoot.val) || { ruiterTraag: 0.5, schade: 2 };
+  const GRAAF = (soorten.grachtgraver && soorten.grachtgraver.graaft) || { perTegel: 3, lijn: 12, max: 40, traag: 0.5 };
+  // Hoe snel loopt iemand hier (krijgerStap): droge gracht en kraaienpoten.
+  function vestingTraag(e) {
+    if (e.opMuur || e.onderGrond) return 1;
+    const v = vakVan(e);
+    if (v < 0 || v >= N) return 1;
+    let keer = kaart.greppel[v] === 1 ? GRAAF.traag : 1;
+    if (kaart.val[v] === OBJECT.KRAAIENPOOT && teamVanEigenaar(kaart.valVan[v]) !== e.team && isRuiter(e)) keer *= VAL_KRAAI.ruiterTraag;
+    return keer;
+  }
+  // Spike Pit en Caltrops Field, elke kwart seconde.
+  const kuilTel = new Map();   // vak -> hoeveel vijanden erin zijn gevallen
+  function valStap() {
+    const elkeSeconde = stapNr % stappen(1) === 0;
+    let weg = null;
+    for (const lijst of alleLijsten()) {
+      for (const a of lijst) {
+        if (a.dood || a.opMuur || a.klimt || a.onderGrond) continue;
+        const v = vakVan(a);
+        const soort = v >= 0 && v < N ? kaart.val[v] : 0;
+        if (!soort) continue;
+        const team = teamVanEigenaar(kaart.valVan[v]);
+        if (a.team === team) continue;
+        if (soort === OBJECT.KUIL) {
+          if (a.kuilVak === v) continue;   // niet twee keer in dezelfde kuil
+          a.kuilVak = v;
+          a.vastTot = stapNr + stappen(VAL_KUIL.vast);
+          effect({ soort: 'klap', x: a.x, y: a.y, h: 2, duur: 320 });
+          geluid.speel('axe_hit', { x: a.x, y: a.y });
+          raak(a, VAL_KUIL.schade, null);
+          kaart.valZien[v] = 1;
+          const n = (kuilTel.get(v) || 0) + 1;
+          kuilTel.set(v, n);
+          if (n === 1) opMelding('Your spike pit caught an enemy!', team);
+          if (n >= VAL_KUIL.keer) {
+            kaart.val[v] = 0; kaart.valVan[v] = 0; kaart.valZien[v] = 0;
+            kuilTel.delete(v);
+            (weg = weg || new Set()).add(v);
+            opMelding(`A spike pit caught ${VAL_KUIL.keer} enemies and is used up. Build a new one if you like.`, team);
+          }
+        } else if (soort === OBJECT.KRAAIENPOOT && elkeSeconde && isRuiter(a)) {
+          raak(a, VAL_KRAAI.schade, null);
+        }
+      }
+    }
+    if (weg) { opKaart(weg); opVerandering(); }
+  }
+  // Cistern: wat binnen het bereik van een eigen regenbak brandt, gaat meteen uit.
+  let bakken = [];   // [{ vak, x, y, van }]
+  const BLUS = (bouwwerken && bouwwerken.regenbak && bouwwerken.regenbak.blus) || { straal: 6 };
+  function zoekBakken() {
+    bakken = [];
+    for (let i = 0; i < N; i++) if (kaart.object[i] === OBJECT.REGENBAK && kaart.eigenaar[i]) bakken.push({ vak: i, x: (i % B) + 0.5, y: Math.floor(i / B) + 0.5, van: teamVanEigenaar(kaart.eigenaar[i]) });
+  }
+  function geblust(b) {
+    const van = teamVanEigenaar(kaart.eigenaar[b.vak]);
+    const bak = bakken.find((k) => k.van === van && kaart.object[k.vak] === OBJECT.REGENBAK && vastHypot(k.x - b.x, k.y - b.y) <= BLUS.straal + 0.5);
+    if (!bak) return false;
+    for (let i = effecten.length - 1; i >= 0; i--) { const f = effecten[i]; if (f.soort === 'brand' && f.x === b.x && f.y === b.y) effecten.splice(i, 1); }   // de vlammen weg
+    effect({ soort: 'heel', kleur: '90, 160, 230', x: b.x, y: b.y, h: 6, duur: 900 });
+    opMelding('Your cistern put out a fire.', van);
+    return true;
+  }
+  // Alarm Bell: ziet de klok vijanden, dan luidt hij en lopen je soldaten die stilstaan naar de poort die het dichtst bij de vijand ligt.
+  const KLOK = (bouwwerken && bouwwerken.alarmklok && bouwwerken.alarmklok.klok) || { zicht: 12, roep: 10, rust: 30 };
+  const klokRust = new Map();   // vak -> stapNr tot hij weer mag luiden
+  function klokStap() {
+    for (let i = 0; i < N; i++) {
+      if (kaart.object[i] !== OBJECT.ALARMKLOK || !kaart.eigenaar[i]) continue;
+      if ((klokRust.get(i) || 0) > stapNr) continue;
+      const team = teamVanEigenaar(kaart.eigenaar[i]);
+      const kx = (i % B) + 0.5, ky = Math.floor(i / B) + 0.5;
+      let vijand = null, min = KLOK.zicht + 0.001;
+      for (const v of vijandenBinnen(kx, ky, KLOK.zicht, team)) {
+        if (v.onderGrond || v.vermomd || v.stormVerborgen) continue;
+        const d = vastHypot(v.x - kx, v.y - ky);
+        if (d < min) { min = d; vijand = v; }
+      }
+      if (!vijand) continue;
+      klokRust.set(i, stapNr + stappen(KLOK.rust));
+      geluid.speel('church_bell', { x: kx, y: ky });
+      effect({ soort: 'heel', kleur: '240, 200, 90', x: kx, y: ky, h: 30, duur: 1400 });
+      // de eigen poort die het dichtst bij de vijand ligt
+      let poort = -1, pd = Infinity;
+      for (let j = 0; j < N; j++) {
+        if (kaart.object[j] !== OBJECT.POORT || teamVanEigenaar(kaart.eigenaar[j]) !== team || !kaart.eigenaar[j]) continue;
+        const d = vastHypot((j % B) + 0.5 - vijand.x, Math.floor(j / B) + 0.5 - vijand.y);
+        if (d < pd) { pd = d; poort = j; }
+      }
+      let n = 0;
+      if (poort >= 0) {
+        for (const a of lijstTeam(team)) {
+          const k = krijgVan(a);
+          if (a.dood || a.opMuur || a.klimt || a.onderGrond || a.pad || k.doelwit || k.bevel || k.gracht || k.ing) continue;
+          if (k.def.steun || k.def.geschut || k.def.alleenBouw || k.def.koning || k.def.held || !(k.def.schade > 0)) continue;
+          if (vastHypot(a.x - kx, a.y - ky) > KLOK.roep) continue;
+          const pad = zoekPad(a, poort);
+          if (!pad) continue;
+          zetPad(a, pad);
+          n++;
+        }
+      }
+      opMelding(n ? `The alarm bell rings: enemies are coming! ${n} ${n === 1 ? 'soldier runs' : 'soldiers run'} to the gate.` : 'The alarm bell rings: enemies are coming!', team);
+    }
+  }
+  // De Moat Digger. graafGracht zet een klus klaar: de tegels van een rechte lijn. De gravers lopen erheen en
+  // graven tegel voor tegel. Een gegraven tegel is een droge gracht (kaart.greppel 1).
+  const graafKlussen = [];   // { team, eigenaar, todo: [vak], bezig: Map(vak -> graver), gravers: [e] }
+  const gegravenDoor = new Map();   // vak -> de klus die hem groef (het water wacht tot die klaar is)
+  const VESTING = new Set(['MUUR', 'POORT', 'TOREN', 'WACHTTOREN', 'MOORDGATENTOREN', 'BURCHT', 'BANIER_BLAUW', 'BANIER_ROOD'].map((n) => OBJECT[n]));
+  function grachtLijn(van, naar) {
+    const ax = van % B, ay = Math.floor(van / B), bx = naar % B, by = Math.floor(naar / B);
+    const dx = Math.abs(bx - ax), dy = Math.abs(by - ay), sx = Math.sign(bx - ax), sy = Math.sign(by - ay);
+    const uit = [ay * B + ax];
+    let x = ax, y = ay, ix = 0, iy = 0;
+    while ((ix < dx || iy < dy) && uit.length < 64) {
+      if ((1 + 2 * ix) * dy < (1 + 2 * iy) * dx) { x += sx; ix++; } else { y += sy; iy++; }
+      uit.push(y * B + x);
+    }
+    return uit;
+  }
+  // Waarom hier geen gracht kan ('' = het kan).
+  function grachtReden(vak) {
+    if (vak < 0 || vak >= N) return 'off the map';
+    if (kaart.grond[vak] === GROND.WATER) return 'this is water';
+    if ((kaart.klif && kaart.klif[vak]) || (kaart.brug && kaart.brug[vak]) || (kaart.lift && kaart.lift[vak])) return 'the ground is too hard here';
+    if (kaart.object[vak] !== OBJECT.GEEN) return 'something stands here';
+    if (kaart.val[vak]) return 'there is a trap here';
+    if (kaart.greppel[vak]) return 'this is already dug';
+    const x = vak % B, y = Math.floor(vak / B);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= B || ny >= H) continue;
+        if (VESTING.has(kaart.object[ny * B + nx])) return 'too close to a wall (keep 1 tile free)';
+      }
+    }
+    return '';
+  }
+  const grachtTelling = (eigenaar) => {
+    let n = 0;
+    for (let i = 0; i < N; i++) if (kaart.greppel[i] && kaart.greppelVan[i] === eigenaar) n++;
+    for (const k of graafKlussen) if (k.eigenaar === eigenaar) n += k.todo.length;
+    return n;
+  };
+  // Voor het voorbeeld in beeld: de tegels van de lijn, met ok of niet.
+  function grachtVoorbeeld(van, naar) {
+    return grachtLijn(van, naar).slice(0, GRAAF.lijn).map((v) => ({ x: v % B, y: Math.floor(v / B), ok: !grachtReden(v) }));
+  }
+  // Geeft het aantal tegels dat gegraven gaat worden, of 0 (past nergens), -1 (maximum bereikt), -2 (geen graver).
+  function graafGracht(wie, van, naar, eigenaar = 1) {
+    const gravers = (wie || []).filter((e) => !e.dood && krijgVan(e).def.graaft);
+    if (!gravers.length) return -2;
+    let tegels = grachtLijn(van, naar).slice(0, GRAAF.lijn).filter((v) => !grachtReden(v));
+    for (const k of graafKlussen) tegels = tegels.filter((v) => !k.todo.includes(v));
+    if (!tegels.length) return 0;
+    const ruimte = GRAAF.max - grachtTelling(eigenaar);
+    if (ruimte <= 0) return -1;
+    tegels = tegels.slice(0, ruimte);
+    stopGraaf(gravers);
+    const klus = { team: gravers[0].team, eigenaar, todo: tegels, bezig: new Map(), gravers };
+    graafKlussen.push(klus);
+    for (const e of gravers) {
+      const k = krijgVan(e);
+      k.gracht = klus; k.graafVak = -1; k.graafTot = 0; k.bevel = null; k.doelwit = null;
+      if (e.pad) zetPad(e, null);
+    }
+    return tegels.length;
+  }
+  function stopGraaf(wie) {
+    for (const e of wie || []) {
+      const k = krijgVan(e);
+      if (!k.gracht) continue;
+      if (k.graafVak >= 0) k.gracht.bezig.delete(k.graafVak);
+      k.gracht.gravers = k.gracht.gravers.filter((g) => g !== e);
+      k.gracht = null; k.graafVak = -1; k.graafTot = 0;
+      zetHouding(e, null);
+    }
+  }
+  function graverDenk(e, k) {
+    const klus = k.gracht;
+    if (!(k.graafVak >= 0)) {
+      let beste = -1, min = Infinity;
+      for (const v of klus.todo) {
+        if (klus.bezig.has(v)) continue;
+        const d = verVan(e, v);
+        if (d < min) { min = d; beste = v; }
+      }
+      if (beste < 0) {
+        stopGraaf([e]);
+        // Klaar: stap uit de gracht, anders kan het water er niet in.
+        const hier = vakVan(e);
+        if (kaart.greppel[hier] && !e.pad) {
+          const hx = hier % B, hy = Math.floor(hier / B);
+          let uit = -1;
+          for (let r = 1; r <= 3 && uit < 0; r++) for (let dy = -r; dy <= r && uit < 0; dy++) for (let dx = -r; dx <= r && uit < 0; dx++) {
+            const w = (hy + dy) * B + hx + dx;
+            if (hx + dx >= 0 && hy + dy >= 0 && hx + dx < B && hy + dy < H && !kaart.greppel[w] && wegvinder.isVrij(hx + dx, hy + dy, e.team)) uit = w;
+          }
+          if (uit >= 0) { const pad = zoekPad(e, uit); if (pad) zetPad(e, pad); }
+        }
+        if (!klus.todo.length) {
+          const i = graafKlussen.indexOf(klus);
+          if (i >= 0) { graafKlussen.splice(i, 1); opMelding('Your moat digger is done. A dry moat slows enemies down; once it touches water, it fills up.', e.team); }
+        }
+        return false;
+      }
+      if (grachtReden(beste)) { klus.todo = klus.todo.filter((v) => v !== beste); return true; }
+      k.graafVak = beste; k.graafTot = 0;
+      klus.bezig.set(beste, e);
+    }
+    const v = k.graafVak;
+    if (verVan(e, v) > 0.7) {
+      if (!e.pad) {
+        const pad = zoekPad(e, v);
+        if (!pad) { klus.todo = klus.todo.filter((t) => t !== v); klus.bezig.delete(v); k.graafVak = -1; return true; }
+        zetPad(e, pad);
+      }
+      return true;
+    }
+    if (e.pad) zetPad(e, null);
+    if (!k.graafTot) k.graafTot = stapNr + stappen(GRAAF.perTegel);
+    zetHouding(e, 'sla');
+    if (stapNr % stappen(0.75) === 0) effect({ soort: 'klap', x: e.x + 0.3, y: e.y + 0.2, h: 0, duur: 260 });
+    if (stapNr < k.graafTot) return true;
+    zetHouding(e, null);
+    klus.todo = klus.todo.filter((t) => t !== v);
+    klus.bezig.delete(v);
+    k.graafVak = -1; k.graafTot = 0;
+    if (!grachtReden(v)) {
+      kaart.greppel[v] = 1;
+      kaart.greppelVan[v] = klus.eigenaar;
+      gegravenDoor.set(v, klus);
+      geluid.speel('build_working', { x: e.x, y: e.y });
+      opKaart(new Set([v]));
+      opVerandering();
+    }
+    return true;
+  }
+  // Water: een droge gracht die aan water grenst, loopt vol (elke halve seconde een tegel verder).
+  // Behalve als de tegenstander dan nergens meer bij je burcht kan komen (of jij niet bij de zijne):
+  // dan blijft die tegel een dam van aarde (kaart.greppel 3). Zo kan een gracht een potje nooit vastzetten.
+  const isNat = (v) => kaart.grond[v] === GROND.WATER && !(kaart.ijs && kaart.ijs[v]) && !(kaart.brug && kaart.brug[v]);
+  const damGemeld = new Set();
+  function blijftBereikbaar(nat) {
+    const [a, b] = kaart.start || [];
+    if (!a || !b) return true;
+    const begin = a.y * B + a.x, doel = b.y * B + b.x;
+    const gezien = new Uint8Array(N);
+    const stapel = [begin];
+    gezien[begin] = 1;
+    while (stapel.length) {
+      const v = stapel.pop();
+      if (v === doel) return true;
+      const x = v % B, y = (v - x) / B;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= B || ny >= H) continue;
+        const w = ny * B + nx;
+        if (gezien[w] || nat.has(w) || isNat(w) || (kaart.klif && kaart.klif[w])) continue;
+        const o = kaart.object[w];
+        if (o === OBJECT.STEEN || o === OBJECT.IJZER) continue;
+        gezien[w] = 1;
+        stapel.push(w);
+      }
+    }
+    return false;
+  }
+  const iemandOp = (v) => alleLijsten().some((l) => l.some((a) => !a.dood && !a.opMuur && !a.onderGrond && vakVan(a) === v));
+  function waterStap() {
+    for (let i = graafKlussen.length - 1; i >= 0; i--) {
+      const k = graafKlussen[i];
+      k.gravers = k.gravers.filter((g) => !g.dood && krijgVan(g).gracht === k);
+      if (!k.gravers.length) graafKlussen.splice(i, 1);
+    }
+    const kandidaten = [];
+    // Zolang er aan een lijn nog gegraven wordt, wacht het water in die lijn: anders sluit de gracht de graver zelf in.
+    // Is de lijn klaar, dan stroomt het water erin door.
+    for (let v = 0; v < N; v++) {
+      if (kaart.greppel[v] !== 1) continue;
+      const klus = gegravenDoor.get(v);
+      if (klus && graafKlussen.includes(klus)) continue;
+      const x = v % B, y = (v - x) / B;
+      if ((x > 0 && isNat(v - 1)) || (x < B - 1 && isNat(v + 1)) || (y > 0 && isNat(v - B)) || (y < H - 1 && isNat(v + B))) kandidaten.push(v);
+    }
+    if (!kandidaten.length) return;
+    const nat = new Set();
+    const veranderd = new Set();
+    for (const v of kandidaten) {
+      if (iemandOp(v)) continue;
+      if (!blijftBereikbaar(new Set([...nat, v]))) {
+        kaart.greppel[v] = 3;
+        veranderd.add(v);
+        const van = kaart.greppelVan[v];
+        if (!damGemeld.has(van)) { damGemeld.add(van); opMelding('The water stops at a dam of earth: one dry crossing always stays open, or nobody could ever reach the other keep.', teamVanEigenaar(van)); }
+        continue;
+      }
+      nat.add(v);
+    }
+    for (const v of nat) {
+      kaart.grondVoor[v] = kaart.grond[v] + 1;
+      kaart.grond[v] = GROND.WATER;
+      kaart.greppel[v] = 2;
+      veranderd.add(v);
+    }
+    if (nat.size) geluid.speel('ram_hit', { x: (kandidaten[0] % B) + 0.5, y: Math.floor(kandidaten[0] / B) + 0.5, volume: 0.3 });
+    if (veranderd.size) { opKaart(veranderd); opVerandering(); }
+  }
+  let heeftVesting = false;   // staat er iets van Fortifications of een gracht? Anders slaan we de stappen over.
+  function zoekVesting() {
+    zoekBakken();
+    heeftVesting = graafKlussen.length > 0 || bakken.length > 0 || kaart.val.some((v) => v > 0) || kaart.greppel.some((v) => v > 0) || kaart.object.includes(OBJECT.ALARMKLOK);
+  }
+  function vestingStap() {
+    if (stapNr % stappen(0.5) === 0) zoekVesting();
+    if (!heeftVesting) return;
+    if (stapNr % stappen(0.25) === 0) valStap();
+    if (stapNr % stappen(0.5) === 0) { klokStap(); waterStap(); }
+  }
   // Smoke Wagon (Store, 0.182.0): een rookwolk op de dichtstbijzijnde vijandelijke schutters. Wie erin staat, ziet en schiet niet ver.
   const wolken = [];   // { x, y, straal, tot, team, zicht }
   function rookBeurt(a, info) {
@@ -4549,6 +4878,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (wervelaars.size) wervelStap();
     if (stapNr % stappen(0.5) === 0) heldStap();
     moordStap();
+    vestingStap();   // 0.205.0 Fortifications en de Moat Digger
     if (tunnels.length) tunnelStap();
     if (tunnels.length || leger.lijst.some((m) => m.onderGrond)) onderGrondStap();
     jagerStap();
@@ -4979,6 +5309,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     },
     bewaarStand, zetStand, herstel,
     bouwMortier, mortierPlekOk,
+    brandVoorTest: (vak, duur = 10, per = 5) => { zetBrand(bouwDoel(vak), { duur, perSeconde: per }); return branden.has(vak); }, isBrand: (vak) => branden.has(vak),   // 0.205.0: voor tests (Cistern)
+    graafGracht, stopGraaf, grachtVoorbeeld: (van, naar) => grachtVoorbeeld(van, naar), grachtAantal: (eigenaar = 1) => grachtTelling(eigenaar),   // 0.205.0 Moat Digger
     mortierBereik: () => (soorten.mortier ? soorten.mortier.bereik - 1 : 11),
     uitslag: () => uitslag,
     aantalVijanden: aantalAanvallers,

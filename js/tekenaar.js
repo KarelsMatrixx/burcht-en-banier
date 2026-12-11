@@ -258,6 +258,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ['eenheid.rookwagen_blauw', 'eenheid.rookwagen_rood'],
     ['eenheid.schichtwagen_blauw', 'eenheid.schichtwagen_rood'],
     ['eenheid.veldsmidse_blauw', 'eenheid.veldsmidse_rood'],
+    ['eenheid.grachtgraver_blauw', 'eenheid.grachtgraver_rood'],
   ].map(([blauw, rood]) => {
     const paar = {};
     for (const [team, naam] of [[0, blauw], [1, rood]]) {
@@ -756,6 +757,86 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     ctx.restore();
   }
 
+  // 0.205.0 Fortifications: wie kijkt er (eigenaar 1, of 2 voor de gast in een duel)? Verborgen kuilen van de ander zie je niet.
+  let kijker = 1;
+  let landschapOud = 0;   // na nieuw water in een gracht: het landschap even later opnieuw (dan stroomt het water mooi rond)
+  const vestingRuit = (wx, wy, f = 1) => {
+    ctx.beginPath();
+    ctx.moveTo(wx, wy + HALVE_HOOGTE * (1 - f));
+    ctx.lineTo(wx + HALVE_BREEDTE * f, wy + HALVE_HOOGTE);
+    ctx.lineTo(wx, wy + HALVE_HOOGTE * (1 + f));
+    ctx.lineTo(wx - HALVE_BREEDTE * f, wy + HALVE_HOOGTE);
+    ctx.closePath();
+  };
+  function tekenVesting(staat, minX, maxX, minY, maxY, zl, zr, zb, zo, t) {
+    let natZonderLandschap = false;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const wx = (x - y) * HALVE_BREEDTE;
+        const wy = (x + y) * HALVE_HOOGTE;
+        if (wx < zl || wx > zr || wy < zb || wy > zo) continue;
+        const i = y * kaart.breedte + x;
+        const g = kaart.greppel ? kaart.greppel[i] : 0;
+        if (g === 1 || g === 3) {
+          // droge gracht: donkere aarde met een rand; een dam is lichter en vlak
+          vestingRuit(wx, wy, 1);
+          ctx.fillStyle = g === 3 ? '#8a6c46' : '#5b4330';
+          ctx.fill();
+          if (g === 1) {
+            vestingRuit(wx, wy + 2, 0.72);
+            ctx.fillStyle = '#3d2c1e';
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = 'rgba(255,240,200,0.25)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(wx - HALVE_BREEDTE * 0.5, wy + HALVE_HOOGTE * 0.9); ctx.lineTo(wx + HALVE_BREEDTE * 0.5, wy + HALVE_HOOGTE * 1.1); ctx.stroke();
+          }
+        } else if (g === 2 && landschap.soortOp(wx, wy + HALVE_HOOGTE) !== 0) {
+          // water dat het landschap nog niet kent: een vlak water met een glinstering
+          natZonderLandschap = true;
+          vestingRuit(wx, wy, 1);
+          ctx.fillStyle = '#4a3726';
+          ctx.fill();
+          vestingRuit(wx, wy + 1, 0.86);
+          ctx.fillStyle = '#2f6f94';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(220,240,255,0.45)';
+          ctx.lineWidth = 0.8;
+          const s = Math.sin(t * 2 + x * 0.7 + y * 0.4) * 3;
+          ctx.beginPath(); ctx.moveTo(wx - 7 + s, wy + HALVE_HOOGTE); ctx.lineTo(wx + 3 + s, wy + HALVE_HOOGTE - 1.5); ctx.stroke();
+        }
+        const v = kaart.val ? kaart.val[i] : 0;
+        if (v && (v === OBJECT.KRAAIENPOOT || kaart.valVan[i] === kijker || (kijker === 1 && kaart.valVan[i] === 3) || (kaart.valZien && kaart.valZien[i]))) {   // kraaienpoten ziet iedereen, een kuil alleen wie hem heeft
+          const o = objecten[v];
+          if (o && o.beeld) {
+            if (kaart.valVan[i] !== kijker && !(kijker === 1 && kaart.valVan[i] === 3)) ctx.globalAlpha = 0.9;
+            ctx.drawImage(o.beeld, wx - o.ax, wy + TEGEL_HOOGTE - o.ay, o.b, o.h);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+    // Voorbeeld van een nieuwe gracht: groen kan, rood niet.
+    if (staat.grachtLijn) {
+      for (const tg of staat.grachtLijn) {
+        const wx = (tg.x - tg.y) * HALVE_BREEDTE;
+        const wy = (tg.x + tg.y) * HALVE_HOOGTE;
+        vestingRuit(wx, wy, 0.92);
+        ctx.fillStyle = tg.ok ? 'rgba(90, 200, 110, 0.28)' : 'rgba(220, 70, 60, 0.28)';
+        ctx.fill();
+        ctx.strokeStyle = tg.ok ? 'rgba(120, 230, 140, 0.9)' : 'rgba(240, 90, 80, 0.9)';
+        ctx.setLineDash([3, 2]);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    if (natZonderLandschap) {
+      if (!landschapOud) landschapOud = performance.now();
+      else if (performance.now() - landschapOud > 1500) { landschapOud = 0; landschap.herbouw(); }
+    } else landschapOud = 0;
+  }
+
   function teken(staat, tussenstand) {
     const hekNuTijd = performance.now();
     hekDt = hekTijd ? Math.min(0.1, (hekNuTijd - hekTijd) / 1000) : 0;
@@ -825,6 +906,9 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         getekend++;
       }
     }
+
+    // 0.205.0: grachten van de Moat Digger en de vallen van Fortifications, plat op de grond.
+    if (kaart.greppel || kaart.val || staat.grachtLijn) tekenVesting(staat, minX, maxX, minY, maxY, zichtLinks, zichtRechts, zichtBoven, grondOnder, t);
 
     // Slagschaduwen van muren, torens en huizen: het vooraf getekende doek.
     // Alleen het stuk dat in beeld is.
@@ -2239,5 +2323,5 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     if (!a) return null;
     return (a.rechts && a.rechts[0]) || a.beeld || (a.varianten && a.varianten[0]) || null;
   };
-  return { assetsVernieuwd: () => { assetVersie++; objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null)); objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null)); objectenBond = maakObjectenBond(); }, zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
+  return { assetsVernieuwd: () => { assetVersie++; objecten = OBJECT_ASSET.map((naam) => (naam ? assets.haal(naam) : null)); objectenRood = OBJECT_ASSET.map((naam) => (naam && assets.heeft('rood.' + naam.split('.')[1]) ? assets.haal('rood.' + naam.split('.')[1]) : null)); objectenBond = maakObjectenBond(); }, zetZon: (aan) => sfeer.zetZon(aan), figuurVan, zetWimpels: (aan) => { wimpels = !!aan; }, zetHekDoel: (f) => { hekDoel = f; }, zetKijker: (e) => { kijker = e; }, pasGrootteAan, maakOverzichtKlaar: () => landschap.maakOverzichtKlaar(), teken, kiesPlaatjes, maakSchim, variantOp, zetDoorzicht: (aan) => { doorzicht = !!aan; }, doorzicht: () => doorzicht, aantalGetekend: () => getekend, aantalInPoort: () => inPoort, sfeerLicht: () => sfeerLicht };
 }

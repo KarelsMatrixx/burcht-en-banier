@@ -50,6 +50,8 @@ export const OBJECT = {
   // Het Architectengilde (beloning level 10) en zijn tien wonderen, elk met een eigen effect (js/gilde.js).
   GILDE: 62, HAARDHAL: 63, HOUTKATHEDRAAL: 64, STEENCOLOSSUS: 65, KORENSCHUUR: 66, BEURS: 67,
   VALKENSPITS: 68, HELDENBANIER: 69, SCHILDOBELISK: 70, GENEZINGSTEMPEL: 71, VERZAMELHAL: 72,
+  // 0.205.0 Fortifications (Store): KUIL en KRAAIENPOOT liggen in de laag kaart.val (je loopt erover), de andere zijn gewone bouwwerken.
+  KUIL: 73, KRAAIENPOOT: 74, REGENBAK: 75, ALARMKLOK: 76,
 };
 
 // Namen waarmee de tekenlaag het juiste plaatje opzoekt in data/assets.json.
@@ -64,6 +66,7 @@ export const OBJECT_ASSET = [
   'werk.houthakker', 'werk.steengroeve', 'werk.boomgaard', 'dorp.woning', 'leger.kazerne', 'dorp.voorraadkamer', 'werk.zagerij', 'werk.tarweveld', 'werk.bakkerij', 'werk.kopermijn', 'leger.magiertoren', 'dorp.vlaggen', 'werk.loods', 'dorp.cel', 'dorp.cel_open', 'dorp.kerk', 'leger.stal', 'dorp.mijngang', 'dorp.steenhouwer', 'dorp.smederij', 'dorp.ijzerpoort', 'dorp.kampvuur', 'dorp.jagerstent', 'leger.belegering', 'dorp.graf', 'werk.sluis', 'dorp.raaftoren', 'dorp.kraan', 'dorp.werkbank', 'dorp.houtstapel', 'dorp.ramgeraamte', 'dorp.hamervlag', 'dorp.steiger', 'kasteel.moordgatentoren', 'dorp.archieftoren', 'dorp.haven', 'werk.hopveld', 'dorp.kroeg', 'dorp.langhuis', 'dorp.runensteen', 'dorp.dijk', 'werk.vissershut', 'leger.heldenzaal', 'dorp.valkentoren', 'dorp.valkbeeld',
   'dorp.gilde', 'wonder.haardhal', 'wonder.houtkathedraal', 'wonder.steencolossus', 'wonder.korenschuur', 'wonder.beurs',
   'wonder.valkenspits', 'wonder.heldenbanier', 'wonder.schildobelisk', 'wonder.genezingstempel', 'wonder.verzamelhal',
+  'vesting.kuil', 'vesting.kraaienpoot', 'vesting.regenbak', 'vesting.alarmklok',
 ];
 
 const GROND_TEKST = ['grass', 'grass', 'sand', 'water', 'earth', 'farmland'];
@@ -1876,4 +1879,15 @@ export function beschrijfTegel(kaart, x, y) {
   const i = y * kaart.breedte + x;
   const wat = OBJECT_TEKST[kaart.object[i]];
   return wat || GROND_TEKST[kaart.grond[i]];
+}
+
+// 0.205.0 Fortifications en de Moat Digger: extra lagen op de kaart, één getal per tegel.
+//   val / valVan: een val (OBJECT.KUIL of KRAAIENPOOT) en van wie hij is; je loopt eroverheen.
+//   valZien: 1 = deze kuil is gezien (hij heeft iemand gevangen), dan ziet de tegenstander hem ook.
+//   greppel / greppelVan: 1 = droge gracht, 2 = gracht vol water, 3 = dam (blijft droog, zie strijd.js); van wie.
+//   grondVoor: de grond van voor het water (+ 1), om bij Start over terug te zetten.
+export function vestingLagen(kaart) {
+  const N = kaart.breedte * kaart.hoogte;
+  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
+  return kaart;
 }

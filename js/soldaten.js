@@ -1168,6 +1168,49 @@ function ingenieur(def) {
   return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
 }
 
+// ---------------------------------------------------------- grachtgraver (0.205.0, Store)
+// Moat Digger: grondwerker met opgestroopte mouwen, een muts in teamkleur en een grote schop.
+// Lopen = schop over de schouder, sla = de schop de grond in en een kluit omhoog.
+function grachtgraver(def) {
+  const K = def.kleur;
+  const ARM = '#c9a27a';
+  const IJZER = '#9aa3ad';
+  const teken = (ctx, houding, beeld) => {
+    const graaft = houding === 'hoog' || houding === 'slag';
+    const wip = houding === 'lopen' && beeld % 2 ? -1 : 0;
+    const pas = houding === 'lopen' ? LOOP[beeld] : 1.4;
+    const mx = 13;
+    const buk = houding === 'slag' ? 1.5 : 0;
+    benen(ctx, mx, wip, pas, { top: 27, b: 3.2, sp: 2.4, been: ['#5f4e36', '#4c3e2a'], laars: '#3a2a18', laarsH: 3.6 });
+    romp(ctx, mx, wip + buk, 9.8, 17, 10, '#8a7a5a');
+    // bretels en riem in teamkleur
+    lijn(ctx, mx - 2.4, 17.4 + wip + buk, mx - 2, 26.4 + wip + buk, tint(K, -0.15), 1.1);
+    lijn(ctx, mx + 2.4, 17.4 + wip + buk, mx + 2, 26.4 + wip + buk, tint(K, -0.15), 1.1);
+    blok(ctx, mx - 4.6, 25.6 + wip + buk, 9.2, 1.4, '#3a2a18');
+    gezichtje(ctx, mx + 0.6, 12.6 + wip + buk, { rx: 2.7, ry: 3, baard: '#7a5a3a', haar: '#4a3420' });
+    // gebreide muts in teamkleur
+    vlak(ctx, [[mx - 3.2, 10.2 + wip + buk], [mx - 2.2, 6.4 + wip + buk], [mx + 1, 5.2 + wip + buk], [mx + 3.6, 7 + wip + buk], [mx + 3.8, 10.2 + wip + buk]], K);
+    blok(ctx, mx - 3.4, 9.2 + wip + buk, 7.4, 1.4, tint(K, -0.25));
+    lijn(ctx, mx - 3, 18 + wip + buk, mx - 4.6, 23 + wip + buk, ARM, 2.2); hand(ctx, mx - 4.6, 23.4 + wip + buk, HUID, 1.2);
+    if (graaft) {
+      const diep = houding === 'slag';
+      // steel schuin naar beneden, blad in de grond (slag) of met een kluit omhoog (hoog)
+      const hx = mx + 4.5, hy = 18 + wip + buk;
+      const bx = diep ? mx + 9.5 : mx + 10.5, by = diep ? 31 : 22;
+      lijn(ctx, mx + 3, 18 + wip + buk, hx, hy + 2, ARM, 2.2); hand(ctx, hx, hy + 2, HUID, 1.2);
+      lijn(ctx, hx - 1.5, hy - 1.5, bx, by, HOUT, 1.4);
+      vlak(ctx, [[bx - 1.8, by - 0.6], [bx + 1.8, by - 1.2], [bx + 2.2, by + 2.4], [bx - 1.4, by + 3]], IJZER);
+      if (!diep) ovaal(ctx, bx + 0.4, by - 1.4, 2.4, 1.6, '#5a4028');   // kluit aarde
+      else ovaal(ctx, bx, by + 2.8, 3.4, 1.2, 'rgba(70,50,30,0.6)');
+    } else {
+      lijn(ctx, mx + 3, 18 + wip, mx + 5.6, 15 + wip, ARM, 2.2); hand(ctx, mx + 5.8, 14.6 + wip, HUID, 1.2);
+      lijn(ctx, mx + 2.6, 22 + wip, mx + 8.6, 6 + wip, HOUT, 1.4);   // steel over de schouder
+      vlak(ctx, [[mx + 7.2, 6.4 + wip], [mx + 9.6, 2.6 + wip], [mx + 11.6, 4 + wip], [mx + 9.6, 7.8 + wip]], IJZER);
+    }
+  };
+  return pakket(teken, { sla: [['hoog', 0], ['slag', 0]] });
+}
+
 // ---------------------------------------------------------- hellebaardier
 // Zwaar harnas, gesloten helm met vizier, lange hellebaard; sjerp in teamkleur.
 function hellebaardier(def) {
@@ -1960,7 +2003,7 @@ export const SOLDATEN = {
   ridder, bijlridder, berserker, beul, ravenmagier, boogschutter, kruisboogschutter, sluipmoordenaar, vlammenwever, ladderdrager,
   hellebaardier, vuurboogschutter, zwaardvechter, banierdrager, heler, steenwachter, ingenieur, windzanger, saboteur, ziener, ruiter, paard: (def) => ruiter(def, true),
   pavese, langboog, trommelaar, huurling, slinger, boogruiter, speerwerper, hondenmeester, hond, ijsmaagd, duelist,
-  gifpop, illusionist, doornheks, schildweefster, geestroeper,
+  gifpop, illusionist, doornheks, schildweefster, geestroeper, grachtgraver,
 };
 
 export const heeftSoldaat = (vorm) => vorm === 'werker' || Object.prototype.hasOwnProperty.call(SOLDATEN, vorm);

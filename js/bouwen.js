@@ -7,7 +7,7 @@
 // Bouwen kost grondstoffen (zie economie.js). Slopen geeft een deel terug.
 
 import { CONFIG } from './config.js';
-import { GROND, OBJECT, binnenKaart, aansluiting } from './kaart.js';
+import { GROND, OBJECT, binnenKaart, aansluiting, vestingLagen } from './kaart.js';
 
 export const SPELER = 1;   // eigenaar van wat de speler zelf bouwt
 
@@ -35,6 +35,17 @@ export async function laadBouwwerken() {
 // het kasteel bewaard kan worden.
 export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder, tekenaar, eenheden, economie, bouwwerken, opVerandering, bouwStraal = 0, beschikbaar = null }) {
   const B = kaart.breedte;
+  // 0.205.0 Fortifications: vallen (Spike Pit, Caltrops) liggen niet in kaart.object maar in een eigen laag,
+  // zodat je eroverheen kunt lopen. kaart.val = de soort (OBJECT-nummer), kaart.valVan = de eigenaar.
+  vestingLagen(kaart);
+  const isVal = (werk) => !!(werk && werk.laag === 'val');
+  // Hoeveel heeft deze speler er al van (voor werk.max)?
+  function telEigen(werk) {
+    let n = 0;
+    if (isVal(werk)) { for (let i = 0; i < kaart.val.length; i++) if (kaart.val[i] === werk.soort && kaart.valVan[i] === SPELER) n++; return n; }
+    for (let i = 0; i < kaart.object.length; i++) if (kaart.object[i] === werk.soort && kaart.eigenaar[i] === SPELER) n++;
+    return n;
+  }
 
   // Bij elke soort op de kaart het bouwwerk uit bouwwerken.json.
   const werkVan = new Map(Object.values(bouwwerken).map((werk) => [werk.soort, werk]));
@@ -64,6 +75,16 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     if (kaart.grond[i] === GROND.WATER) return 'this is water';
     if (kaart.brug && kaart.brug[i]) return 'you cannot build on a bridge';
     const staat = kaart.object[i];
+    // 0.205.0: een droge gracht (Moat Digger) en een val houden de tegel vrij.
+    if (kaart.greppel && kaart.greppel[i]) return 'this is a moat';
+    if (isVal(werk)) {
+      if (staat !== OBJECT.GEEN) return 'something is already here';
+      if (kaart.val[i]) return 'there is already a trap here';
+      if (werk.max && telEigen(werk) >= werk.max) return `you can have at most ${werk.max} ${werk.max === 1 ? 'of these' : 'tiles of this'}`;
+      return '';
+    }
+    if (kaart.val[i]) return 'there is a trap here';
+    if (werk && werk.max && telEigen(werk) >= werk.max) return `you can build at most ${werk.max} of these`;
 
     if (werk && werk.inMuur) {
       // Een poort komt in een gat tussen twee stukken muur, of in de
@@ -145,6 +166,11 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   // Zet het bouwwerk op deze vakken en regelt wat erbij hoort.
   // nieuw = net gebouwd, en niet teruggezet uit de opslag.
   function zetNeer(werk, vakken, nieuw) {
+    if (isVal(werk)) {
+      for (const i of vakken) { kaart.val[i] = werk.soort; kaart.valVan[i] = SPELER; }
+      tekenaar.kiesPlaatjes();
+      return;
+    }
     for (const i of vakken) {
       kaart.object[i] = werk.soort;
       kaart.eigenaar[i] = SPELER;
@@ -160,7 +186,9 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   // er niets.
   function plaats(werk, tegels) {
     const vakken = new Set();
+    const ruimte = werk.max ? Math.max(0, werk.max - telEigen(werk)) : Infinity;   // 0.205.0: niet meer dan werk.max
     for (const { x, y } of tegels) {
+      if (vakken.size >= ruimte) break;
       if (!waaromNiet(x, y, werk)) vakken.add(y * B + x);
     }
     if (!vakken.size || !economie.betaal(werk.kosten, vakken.size)) return 0;
@@ -188,7 +216,9 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     const reden = waaromNiet(x, y, null);
     return !reden.startsWith('this is too far');   // alleen de afstand telt: er staat hier natuurlijk al iets
   }
-  const magSlopen = (x, y) => (isVanSpeler(x, y) && !beschermd.has(y * B + x)) || isEigenDecor(x, y);
+  const isEigenVal = (x, y) => binnenKaart(kaart, x, y) && kaart.val[y * B + x] > 0 && kaart.valVan[y * B + x] === SPELER && kaart.object[y * B + x] === OBJECT.GEEN;
+  const valWerk = (i) => Object.values(bouwwerken).find((w) => isVal(w) && w.soort === kaart.val[i]) || null;
+  const magSlopen = (x, y) => (isVanSpeler(x, y) && !beschermd.has(y * B + x)) || isEigenDecor(x, y) || isEigenVal(x, y);
 
   // Breekt af wat de speler zelf heeft gebouwd. Je krijgt een deel van
   // de kosten terug. Decor rond je burcht (zie hierboven) kan ook, zonder iets terug.
@@ -196,6 +226,15 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   const beschermd = new Set();
   function sloop(x, y) {
     const i = y * B + x;
+    if (!isVanSpeler(x, y) && isEigenVal(x, y)) {
+      const werk = valWerk(i);
+      kaart.val[i] = 0;
+      kaart.valVan[i] = 0;
+      tekenaar.kiesPlaatjes();
+      if (werk) economie.geefTerug(werk.kosten);
+      bewaar();
+      return true;
+    }
     if (isEigenDecor(x, y)) {
       decorWeg.set(i, kaart.object[i]);
       kaart.object[i] = OBJECT.GEEN;
@@ -244,6 +283,15 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
       if (!werk) continue;
       (lijst[werk.sleutel] = lijst[werk.sleutel] || []).push(i % B, Math.floor(i / B));
     }
+    for (let i = 0; i < kaart.val.length; i++) {
+      if (!kaart.val[i] || kaart.valVan[i] !== SPELER) continue;
+      const werk = valWerk(i);
+      if (werk) (lijst[werk.sleutel] = lijst[werk.sleutel] || []).push(i % B, Math.floor(i / B));
+    }
+    // 0.205.0: grachten van de Moat Digger: [x, y, stand, ...] (1 droog, 2 water, 3 dam).
+    const gracht = [];
+    for (let i = 0; i < kaart.greppel.length; i++) if (kaart.greppel[i] && kaart.greppelVan[i] === SPELER) gracht.push(i % B, Math.floor(i / B), kaart.greppel[i]);
+    if (gracht.length) lijst._gracht = gracht;
     if (decorWeg.size) lijst._gesloopt = [...decorWeg.keys()].flatMap((i) => [i % B, Math.floor(i / B)]);
     return lijst;
   }
@@ -268,6 +316,20 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
       }
       if (weg.size) naVerandering(weg);
     }
+    if (Array.isArray(lijst._gracht)) {
+      const nat = new Set();
+      for (let k = 0; k + 2 < lijst._gracht.length; k += 3) {
+        const [x, y, stand] = [lijst._gracht[k], lijst._gracht[k + 1], lijst._gracht[k + 2]];
+        if (!Number.isInteger(x) || !Number.isInteger(y) || !binnenKaart(kaart, x, y) || ![1, 2, 3].includes(stand)) continue;
+        const i = y * B + x;
+        if (kaart.object[i] !== OBJECT.GEEN || kaart.grond[i] === GROND.WATER || kaart.greppel[i]) continue;
+        kaart.greppel[i] = stand;
+        kaart.greppelVan[i] = SPELER;
+        if (stand === 2) { kaart.grondVoor[i] = kaart.grond[i] + 1; kaart.grond[i] = GROND.WATER; }
+        nat.add(i);
+      }
+      if (nat.size) naVerandering(nat);
+    }
     for (const [sleutel, plekken] of Object.entries(lijst)) {
       const werk = Object.prototype.hasOwnProperty.call(bouwwerken, sleutel) ? bouwwerken[sleutel] : null;
       if (!werk || !Array.isArray(plekken)) continue;
@@ -278,6 +340,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
         if (!Number.isInteger(x) || !Number.isInteger(y) || !binnenKaart(kaart, x, y)) continue;
         const i = y * B + x;
         if (kaart.grond[i] === GROND.WATER || kaart.object[i] !== OBJECT.GEEN) continue;
+        if (isVal(werk) && kaart.val[i]) continue;
         vakken.add(i);
       }
       if (vakken.size) zetNeer(werk, vakken, false);
@@ -290,6 +353,13 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   // geven. Voor opnieuw beginnen.
   function sloopAlles() {
     const vakken = new Set();
+    for (let i = 0; i < kaart.val.length; i++) if (kaart.valVan[i] === SPELER) { kaart.val[i] = 0; kaart.valVan[i] = 0; kaart.valZien[i] = 0; vakken.add(i); }
+    for (let i = 0; i < kaart.greppel.length; i++) {
+      if (!kaart.greppel[i] || kaart.greppelVan[i] !== SPELER) continue;
+      if (kaart.greppel[i] === 2 && kaart.grondVoor[i]) kaart.grond[i] = kaart.grondVoor[i] - 1;
+      kaart.greppel[i] = 0; kaart.greppelVan[i] = 0; kaart.grondVoor[i] = 0;
+      vakken.add(i);
+    }
     for (let i = 0; i < kaart.eigenaar.length; i++) {
       if (kaart.eigenaar[i] !== SPELER) continue;
       const werk = werkVan.get(kaart.object[i]);
@@ -310,7 +380,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   }
 
   // Het bouwwerk van de speler op deze tegel, of null.
-  const werkOp = (x, y) => (isVanSpeler(x, y) ? werkVan.get(kaart.object[y * B + x]) || null : null);
+  const werkOp = (x, y) => (isVanSpeler(x, y) ? werkVan.get(kaart.object[y * B + x]) || null : isEigenVal(x, y) ? valWerk(y * B + x) : null);
 
   // Een vast bouwwerk van de speler dat niet in het bouwmenu zit (de hut van
   // Gesina): neerzetten zonder te betalen, en niet te slopen.
