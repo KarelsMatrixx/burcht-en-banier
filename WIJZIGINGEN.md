@@ -1,3 +1,10 @@
+## 0.192.0 (11 december 2026): bouwmenu open = geen soldaten besturen
+- Melding Karel: met soldaten gekozen en het bouwmenu open stuurde een tik op de kaart nog steeds je soldaten. Sinds 0.121.0 liet de hamer je keuze wel los, maar een tik op een soldaat koos hem daarna gewoon weer (ook in een groep zoals Resources of na Back), en een dubbeltik of kader ook.
+- Nu: zolang het bouwmenu open staat (ook in een groep en tijdens het neerzetten) kiest een tik op een eigen soldaat niemand ("Close the build menu to command your soldiers."), een dubbeltik en het kader ook niet, en is iemand toch gekozen dan laat een tik op de kaart hem los in plaats van een bevel te geven. Een tik op een vijand toont alleen zijn leven. Hamer open zet ook het kader uit.
+- Uitzondering: vraagt de proloog-les je een soldaat aan te tikken, dan gaat het bouwmenu dicht en kies je hem.
+- Het legermenu (zwaard) houdt de keuze, zoals eerder afgesproken. Geldt in elk level en elke modus (ook online, want bevelen komen van dezelfde tik).
+- Code: ui.bouwMenuOpen() (js/ui.js), tik/dubbeltik/kaderActief in js/main.js. Test: tests/bouwmenu192.mjs (16, op main 6 fout).
+
 ## 0.190.0 (10 december 2026): hoofdmenu Single player en Multiplayer
 - De knoppen Battle en Modes heten nu Multiplayer en Single player (wens Karel). Volgorde: Campaign, Single player, Multiplayer (onderaan).
 - Single player = offline tegen de bot (Standard, Endless). Multiplayer = online (Standard of Endless, dan Play a friend, Join a friend of Random player).

@@ -1651,7 +1651,7 @@ async function start() {
     leger.kiesGeen();
   });
   ui.opLegerBegin(() => { legerOpen = null; naLeger(); });
-  ui.opBouwOpen(() => { if (leger.aantalGekozen()) leger.kiesGeen(); });
+  ui.opBouwOpen(() => { kaderAan = false; if (leger.aantalGekozen()) leger.kiesGeen(); });
   naLeger();
 
   // Waar staat deze soldaat op het scherm (het midden van zijn lijf)?
@@ -2671,6 +2671,12 @@ async function start() {
         return;
       }
       if (tunnelKeuze) { tunnelTik(x, y); return; }
+      // Bouwmenu open: dan bestuur je geen soldaten (0.192.0, Karel). Wie toch
+      // nog gekozen is, laat je los, zodat een tik op de grond of een vijand
+      // geen bevel wordt. Tikt de proloog-les je juist naar een soldaat, dan
+      // gaat het bouwmenu dicht en kies je hem.
+      const inBouwMenu = ui.bouwMenuOpen();
+      if (inBouwMenu && leger.aantalGekozen()) leger.kiesGeen();
       // Een bouwwerk van rood onder je vinger gaat voor op wie erachter
       // staat: die zie je niet, dus die bedoel je ook niet.
       let vanRood = roodOnder(wereld.x, wereld.y);
@@ -2692,6 +2698,14 @@ async function start() {
           ui.toonMelding(n === -2 ? 'This trebuchet already has two engineers.' : 'These engineers cannot reach that trebuchet.', { soort: 'leger' });
         }
         return;
+      }
+      if (soldaat && !erachter(soldaat) && inBouwMenu) {
+        if (proloog && proloog.magTikKiezen(soldaat)) {
+          ui.sluitPaneel();
+        } else {
+          ui.toonMelding('Close the build menu to command your soldiers.', { soort: 'leger' });
+          return;
+        }
       }
       if (soldaat && !erachter(soldaat) && (!proloog || proloog.magTikKiezen(soldaat))) {
         kaderAan = false;
@@ -2916,7 +2930,7 @@ async function start() {
     dubbeltik: (sx, sy) => {
       if (meting.isBezig()) return;
       const wereld = camera.schermNaarWereld(sx, sy);
-      const soldaat = bouw.sleutel ? null : leger.vind(wereld.x, wereld.y, 8 / camera.zoom);
+      const soldaat = bouw.sleutel || ui.bouwMenuOpen() ? null : leger.vind(wereld.x, wereld.y, 8 / camera.zoom);
       if (!soldaat) {
         acties.tik(sx, sy);
         return;
@@ -2925,7 +2939,7 @@ async function start() {
       leger.kies(leger.soldaten().filter((e) => e.soldaat.sleutel === soldaat.soldaat.sleutel && inBeeld(e)));
     },
     // Met de knop Kader aan trek je met één vinger een kader om je soldaten.
-    kaderActief: () => kaderAan && !bouw.sleutel && !meting.isBezig(),
+    kaderActief: () => kaderAan && !bouw.sleutel && !ui.bouwMenuOpen() && !meting.isBezig(),
     kaderBeweeg: (x1, y1, x2, y2) => {
       staat.kader = { x1, y1, x2, y2 };
     },
