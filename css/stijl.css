@@ -2174,7 +2174,6 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .prof-stats { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; font-size: 14px; }
 .prof-stats dt { color: #e9c46a; }
 .prof-stats dd { margin: 0; }
-.prof-account { margin: 0; font: italic 12px/1.3 Georgia, serif; opacity: 0.75; max-width: 420px; }
 .prof-gegevens .prof-bewerk { align-self: flex-start; }
 
 .ban-ontwerp { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -2374,3 +2373,37 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-slot strong { font-size: 14px; color: #f3d37a; text-shadow: 0 1px 3px #000; }
 .winkel-slot small { font: italic 11.5px/1.25 Georgia, serif; color: #e8dcc0; }
 .winkel-kaart .winkel-koop.dicht:disabled { color: #c9b89a; background: rgba(40, 30, 22, 0.92); border-color: #6d5a3e; }
+
+/* 0.204.0: account en cloudsave (js/account.js). Boven het laadscherm, onder het intro van de studio. */
+#account { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: rgba(8, 7, 5, 0.82); color: #f7ecd0; padding: max(10px, var(--sa-top)) max(14px, var(--sa-right)) max(10px, var(--sa-bottom)) max(14px, var(--sa-left)); }
+#account[hidden] { display: none; }
+#account .acc-vak { width: min(460px, 100%); max-height: 100%; overflow-y: auto; padding: 16px 20px 14px; background: #1b1a15; border: 2px solid #f3d37a; border-radius: 10px; box-shadow: 0 10px 30px #000c; display: flex; flex-direction: column; align-items: stretch; gap: 9px; text-align: center; line-height: 1.35; }
+#account .acc-breed { width: min(560px, 100%); }
+#account .acc-kop { margin: 0; font: 700 21px Georgia, 'Times New Roman', serif; color: #f3d37a; }
+#account .acc-tekst { margin: 0; font-size: 14px; }
+#account .acc-klein { margin: 2px 0 0; font: italic 11.5px/1.3 Georgia, serif; opacity: 0.75; }
+#account .acc-fout, .prof-account .acc-fout { margin: 0; font-size: 13px; color: #ff9b8a; }
+#account .acc-let, .prof-account .acc-let { margin: 0; font-size: 13px; color: #f3d37a; }
+#account .acc-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 18px; font: 600 16px system-ui, -apple-system, sans-serif; color: #1f1f1f; background: #fff; border: 1px solid #dadce0; border-radius: 23px; }
+#account .acc-google svg { width: 20px; height: 20px; }
+#account .acc-tweede { min-height: 42px; padding: 0 16px; font-size: 15px; }
+#account .acc-gast { align-self: center; min-height: 34px; padding: 0 12px; font-size: 13px; background: none; border: none; box-shadow: none; color: #e9dcb8; text-decoration: underline; opacity: 0.85; }
+#account .acc-rij, .prof-account .acc-rij { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.prof-account .acc-rij { justify-content: flex-start; }
+#account .acc-invoer { min-height: 44px; padding: 0 12px; font: 600 17px system-ui, sans-serif; color: #f3d37a; background: rgba(20, 14, 8, 0.85); border: 2px solid #8a6a2a; border-radius: 6px; text-align: center; }
+#account .acc-code { font: 700 26px/1 Georgia, serif; letter-spacing: 0.3em; }
+#account .acc-kaarten { display: flex; gap: 12px; justify-content: center; }
+#account .acc-kaart { flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 10px 8px; background: #0f0e0bcc; border: 2px solid #8a6a2a; border-radius: 8px; color: #f7ecd0; }
+#account .acc-kaart.aanbevolen { border-color: #f3d37a; box-shadow: 0 0 12px #f3d37a66; }
+#account .acc-kaart strong { font: 700 17px Georgia, serif; }
+#account .acc-badge { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: #f3d37a; color: #1b1a15; }
+#account .acc-kaart dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 4px 0 0; font-size: 13px; }
+#account .acc-kaart dt { color: #e9c46a; text-align: left; }
+#account .acc-kaart dd { margin: 0; text-align: right; }
+#account .acc-kaart small { font-size: 11px; opacity: 0.7; }
+#account-bezig { position: fixed; inset: 0; z-index: 96; display: flex; align-items: center; justify-content: center; background: rgba(8, 7, 5, 0.85); color: #f3d37a; font: 700 20px Georgia, serif; }
+#account-bezig[hidden] { display: none; }
+.prof-account { display: flex; flex-direction: column; gap: 6px; max-width: 440px; font-size: 13px; margin: 0; }
+.prof-account p { margin: 0; }
+.prof-account .acc-status { font: italic 12px/1.3 Georgia, serif; opacity: 0.75; }
+.prof-account .acc-wis { color: #ffb4a6; }
