@@ -2273,7 +2273,7 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Tests: tests/tunnel178.mjs (18, vervangt tunnel175), winkelhelden159 (Hugo-deel aangepast, 23).
 
 ## 0.199.0 (11 december 2026): kasteel als app-icoon
-- Het icoon op het telefoonscherm is geen gouden A meer maar een gouden kasteel met blauwe vlag op nachtblauw (variant "goud"). Op wens van Karel.
+- Het icoon op het telefoonscherm is geen gouden A meer maar een gouden kasteel op een blauwe banier aan een houten stok, op nachtblauw (variant "banier", keuze Karel uit 7 ontwerpen). Op wens van Karel.
 - Nieuw: tools/iconen.mjs tekent de iconen zelf (geen losse tekening nodig) en schrijft icon-180 (iPhone), icon-192, icon-512 en een aparte icon-maskable-512 (Android, kasteel kleiner zodat ronde uitsneden niets afsnijden). Andere varianten: `schild`, `avond`, `poort`, `toren`, `banier`, `zwaarden` (bijv. `node tools/iconen.mjs poort`); een eigen plaat (bijv. uit Gemini, vierkant): `node tools/iconen.mjs pad/naar.png`.
 - Geen eikenblad op de vlag: dat blijft voor de banier van de hoofdpersonen.
 - iPhone houdt het oude icoon vast: wie de game al op het beginscherm heeft, moet het icoon verwijderen en opnieuw toevoegen.

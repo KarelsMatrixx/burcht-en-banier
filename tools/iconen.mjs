@@ -1,5 +1,5 @@
 // Maakt de app-iconen (telefoonscherm, tabblad) van Aldervale.
-//   node tools/iconen.mjs                 standaard: kasteel, variant "goud"
+//   node tools/iconen.mjs                 standaard: kasteel op banier ("banier", keuze Karel)
 //   node tools/iconen.mjs schild          andere variant (goud | schild | avond | poort | toren | banier | zwaarden)
 //   node tools/iconen.mjs pad/naar.png    eigen plaat (bv. uit Gemini, vierkant, 1024x1024)
 //   node tools/iconen.mjs --proef map/    alle varianten naast elkaar in map/ (geen wijziging in icons/)
@@ -221,7 +221,7 @@ async function hoofd() {
     }
     console.log('proef in', map);
   } else {
-    const keuze = arg[0] || 'goud';
+    const keuze = arg[0] || 'banier';
     let gewoon, veilig;
     if (VARIANTEN[keuze]) {
       gewoon = (m) => svgVoor(keuze, false, m);
