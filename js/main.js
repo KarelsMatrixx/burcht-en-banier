@@ -56,7 +56,7 @@ import { maakIjs } from './ijs.js';
 import { maakStorm } from './storm.js';
 import { maakValken } from './valken.js';
 import { maakSporen } from './sporen.js';
-import { beloonLevel, beloonStandard, heeft as inKist, gekozen as gekozenUit, geef as geefSchat } from './schatkist.js';
+import { beloonLevel, berekenBeloning, beloonStandard, heeft as inKist, gekozen as gekozenUit, geef as geefSchat } from './schatkist.js';
 import * as winkel from './winkel.js';
 import * as profielScherm from './profiel.js';
 import { standardGewonnen } from './schatkist.js';
@@ -2027,16 +2027,42 @@ async function start() {
       staat: gewonnenNu().includes(c.id) ? 'gewonnen' : !c.speelbaar ? 'later' : !open(c) ? 'dicht' : modus.soort === 'campagne' && modus.missie === c.id ? 'nu' : 'open',
     })), (id) => {
       const c = missies.campagne.find((m) => m.id === id);
-      const tekst = document.getElementById('kaart-tekst');
-      if (!c.speelbaar) { tekst.textContent = `${c.titel}${c.heer ? ` (${c.heer})` : ''}: coming later.`; return; }
-      if (!open(c)) { tekst.textContent = `${c.titel}: ${eerstWinnen(id).toLowerCase()}`; return; }
-      if (modus.soort === 'campagne' && modus.missie === id) {
-        sluitTitel();
-        if (c.beeld && c.verhaal) toonLevelBeeld();   // ook als je verder speelt: eerst het verhaalbeeld
-        return;
-      }
-      kiesModus(`missie:${id}`);   // herladen: het verhaalbeeld is dan het laadscherm (0.149.0)
+      // 0.197.0: eerst het informatiescherm van het level; Play start het zoals voorheen.
+      const speel = () => {
+        if (!c.speelbaar || !open(c)) return;
+        geluid.speel('ui_confirm');
+        if (modus.soort === 'campagne' && modus.missie === id) {
+          sluitTitel();
+          if (c.beeld && c.verhaal) toonLevelBeeld();   // ook als je verder speelt: eerst het verhaalbeeld
+          return;
+        }
+        kiesModus(`missie:${id}`);   // herladen: het verhaalbeeld is dan het laadscherm (0.149.0)
+      };
+      geluid.speel('ui_click');
+      ui.toonLevelInfo(levelInfo(c), { opSpeel: speel, opTerug: () => geluid.speel('ui_back') });
     }, '', missies.levelkaart);   // 0.152.0: geen vaste uitleg, de plank zou de namen onderin het schilderij afdekken
+  };
+  // 0.197.0: wat het informatiescherm van een level toont. Op slot: alles behalve het verhaal.
+  const MOEITE = ['', 'Easy', 'Fair', 'Tough', 'Hard', 'Brutal'];
+  const levelInfo = (c) => {
+    const won = gewonnenNu().includes(c.id);
+    const dicht = !c.speelbaar ? 'This level is coming later.' : !isOpen(c, gewonnenNu()) ? `Locked. ${eerstWinnen(c.id)} Then you can read the story.` : '';
+    const buit = berekenBeloning(c.id);
+    const moeite = Math.max(1, Math.min(5, c.moeite || 3));
+    const lopend = modus.soort === 'campagne' && modus.missie === c.id;
+    return {
+      titel: c.titel,
+      heer: c.heer || (c.proloog ? 'Tutorial: no enemy yet' : ''),
+      portret: c.portret,
+      kasteel: c.kasteel && kastelen[c.kasteel] ? kastelen[c.kasteel].naam : c.proloog ? 'Elzendaal' : '',
+      moeite, moeiteNaam: MOEITE[moeite],
+      lore: c.intro || '',
+      dicht,
+      goud: buit.goud, diamanten: buit.diamanten, eerste: buit.eerste,
+      ontgrendel: (c.beloning || []).map(naamVan).filter(Boolean),
+      kaart: c.kaart ? () => tekenMini({ id: `campagne-${c.id}`, kaart: c.kaart, landschap: c.landschap }) : null,
+      speelTekst: lopend ? 'Continue' : won ? 'Play again' : 'Play',
+    };
   };
   const toonTitel = () => { titelOpen = true; ui.toonTitel({ open: true, weergave: 'voorpagina', battleOpen: battleOpen() }); };
   const sluitTitel = () => { titelOpen = false; ui.toonTitel({ open: false }); };

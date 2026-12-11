@@ -28,11 +28,14 @@ await p.screenshot({ path: '/home/claude/stap19-kaart.png' });
 // dicht level aantikken: melding, geen start
 const bx = async (i) => { const r = await (await p.$$('#kaart-doek .punt .tikvlak'))[i].boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
 let [x, y] = await bx(2); await p.touchscreen.tap(x, y);
-check('dicht level geeft uitleg', /first/.test(await p.textContent('#kaart-tekst')), await p.textContent('#kaart-tekst'));
+await p.waitForTimeout(300);   // 0.197.0: eerst het informatiescherm; op slot geen verhaal en Play uit
+check('dicht level geeft uitleg', /first/.test(await p.textContent('#li-lore')) && await p.isDisabled('#li-speel'), await p.textContent('#li-lore'));
+await p.tap('#li-terug');
 // level 1 starten (kan pas na de proloog)
 await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.tap('.keuze-kaart[data-id="wessel"]'); await p.waitForTimeout(500);
 [x, y] = await bx(1);
 await p.touchscreen.tap(x, y);
+await p.waitForTimeout(300); await p.tap('#li-speel');   // 0.197.0: Play op het informatiescherm
 // 0.145.4: eerst het verhaalbeeld en de briefing (nog op dezelfde pagina, zodat de muziek doorloopt), dan pas herladen.
 await p.waitForFunction(() => !document.getElementById('verhaalbeeld').hidden, null, { timeout: 10000 });
 check('eerst het verhaalbeeld', await zicht('verhaalbeeld') && !(await zicht('missie')));

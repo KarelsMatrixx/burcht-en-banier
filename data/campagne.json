@@ -10,6 +10,7 @@
   "berichten: wat figuren zeggen tijdens het level. bij = tijd (seconden), aanval (nummer), burcht, koning, roodBurcht, roodKoning (onder dit percentage leven). wie = een figuur of heer. portret mag een andere uitdrukking kiezen. Hooguit 40 woorden. berichtenAltijd geldt in elk level.",
   "rood (stap 32): hoe de heer van dit level speelt, bovenop het profiel. sterkte en tempo in procenten (100 = zoals het profiel), eersteAanval in seconden, leger = zijn legermengsel (aandeel en vanaf welke aanval), wachters = mannen die thuisblijven. muur = leven van zijn muren, torens en poorten in procenten (kastelenontwerp: 100% in level 1 tot 240% in level 10). koning.leven in procenten van de gewone koning; koning.uiterlijk = tabbaard (kleur kleding), wapen (kleur embleem), wapenSoort (zwaard, speer, hellebaard, haak, hamer, moker, boog, scepter), schild, haar, baard (geen = zonder), vlecht. De mantel blijft rood: dat is het team. koning.schiet = { bereik, schade, slagTijd }: de koning schiet pijlen (Mechteld).",
   "kasteel (stap 33): het ontwerp van het kasteel van rood, uit data/kastelen.json.",
+  "moeite (0.197.0): moeilijkheid 1-5 op het informatiescherm van de levelkaart (Claude, voorstel aan Karel). 1 Easy, 2 Fair, 3 Tough, 4 Hard, 5 Brutal.",
   "proloog: true maakt van een level de proloog (js/proloog.js): taken van Bartholt, Reinout als gast, nacht, overmacht, scène, geen winst of verlies. De rode heer heeft dan geen koning in zijn burcht; koning.uiterlijk is het uiterlijk van de gast (Reinout).",
   "doel (doeltype B, js/doel.js): een bouwwerk houden tot de tijd om is. soort hut = de hut van Gesina midden op de kaart. duur in seconden, leven van de hut, golven = { eerste, tussen (seconden), begin, erbij, max (mannen), leger = aandelen }. Valt de hut, dan verlies je. Zet rood.eersteAanval hoog: de golven komen van het doel, niet van de economie van rood.",
   "rood.aanval (stap 38, js/veldheer.js): hoe slim rood zijn aanvallen aanpakt. niveau 1 tot 5: 1 samen aankomen, 2 golven met rol (verkenners, tweede lijn, thuiswacht), 3 doelkeuze op jouw zwakste muur en flank, 4 tegenzetten tegen jouw leger, 5 terugtrekken. max = hoogste niveau in dit level (het niveau stijgt elke stijgElke aanvallen met een). flank = aandeel van de hoofdmacht dat een andere weg neemt. De standaardwaarden staan in economie.json onder heer.aanval.",
@@ -84,7 +85,7 @@
     "x": 17.4,
     "y": 77.0
    },
-   "speelbaar": true,
+   "moeite": 1, "speelbaar": true,
    "intro": "Wessel turns nine today, and all of Aldervale is at the feast. Bartholt will show you how to build and how to train soldiers. Lord Reinout of Witherheath is your guest.",
    "beeld": "beelden/verhaal/level00.webp",
    "verhaal": "Elzendaal, the day Wessel turns nine. Banners hang from every wall, and Lord Reinout raises his cup at the king's table. Bartholt says the duke's messengers are restless, but tonight there is music. It is the last peaceful day.",
@@ -128,7 +129,7 @@
     "x": 26.4,
     "y": 47.9
    },
-   "speelbaar": true,
+   "moeite": 1, "speelbaar": true,
    "intro": "Witherheath is the first stop on the road north. Only yesterday Reinout sat at Wessel's table. Defeat him and ask him where your son is.",
    "beeld": "beelden/verhaal/level01.webp",
    "verhaal": "Elzendaal burns behind you, and Wessel is gone. Someone opened the gate from within, and only yesterday that man sat at Wessel's table. His heath is the first stop on the road north. Karel has put on the black band, and he will not stop.",
@@ -273,7 +274,7 @@
     "x": 30.9,
     "y": 34.6
    },
-   "speelbaar": true,
+   "moeite": 2, "speelbaar": true,
    "intro": "There is only one road north, and it runs through Lady Mechteld's pass. Her archers are the best in the land.",
    "beeld": "beelden/verhaal/level02.webp",
    "verhaal": "One road leads north, and it runs through Sevenwinds. Lady Mechteld holds the pass with the best archers in the land. She is proud and honest, and she closed the road because the duke asked. Karel's column must climb beneath her bows.",
@@ -435,7 +436,7 @@
     "x": 43.9,
     "y": 60.4
    },
-   "speelbaar": true,
+   "moeite": 2, "speelbaar": true,
    "intro": "Hademar sells weapons to whoever pays, and Ottger paid well. His mining town has double walls and early battering rams.",
    "beeld": "beelden/verhaal/level03.webp",
    "verhaal": "Ironmarsh forges weapons for whoever pays, and Duke Ottger paid well. Count Hademar counts every coin behind his double walls. The forges never go cold. Karel needs steel of his own, and a way through.",
@@ -591,7 +592,7 @@
     "x": 41.4,
     "y": 86.6
    },
-   "speelbaar": true,
+   "moeite": 3, "speelbaar": true,
    "intro": "In the middle of the fen stands the hut of Mother Gesina, who helped Wessel into the world. She needs ten minutes to call the Silent Folk. Huntmaster Brandt is hunting her. Hold the hut, and when the Silent Folk rise, lead them against his camp.",
    "beeld": "beelden/verhaal/level04.webp",
    "verhaal": "Deep in the fen lives Mother Gesina, who brought Wessel into the world. She can call the Silent Folk, but she needs time. Huntmaster Brandt is already hunting her through the reeds. Karel must hold her hut.",
@@ -744,7 +745,7 @@
     "x": 51.0,
     "y": 68.2
    },
-   "speelbaar": true,
+   "moeite": 3, "speelbaar": true,
    "intro": "Commander Aleid holds the abbey of the Order of the White Banner, and keeps Brother Ludolf prisoner. A wide moat lies around her walls, with narrow dams to the gates. Her swordsmen fight in close ranks behind their banners.",
    "beeld": "beelden/verhaal/level05.webp",
    "verhaal": "Stillwater Abbey lies behind a wide moat and narrow dams. Commander Aleid has seized it and keeps Brother Ludolf prisoner. Her soldiers march in strict ranks. The Order of the White Banner could stand with Karel, if he frees its oldest brother.",
@@ -974,7 +975,7 @@
     "x": 59.8,
     "y": 27.2
    },
-   "speelbaar": true,
+   "moeite": 3, "speelbaar": true,
    "intro": "On the bare ridge Master Builder Lambrecht builds the duke's war machines in two siege sheds, each inside its own fortified post far from his keep. Burn both before his masterpiece is finished, then take his keep and the man himself. Know that the duke's engineers will raise trebuchets against you.",
    "beeld": "beelden/verhaal/level06.webp",
    "verhaal": "High on the Giant's Spine the wind carries the sound of hammers day and night. Master Builder Lambrecht builds the duke's machines here, rams and ladders and now his masterpiece: a trebuchet so tall it throws stones over castle walls. He keeps his two sheds far from his keep, each behind its own wall and towers, for Lambrecht trusts a good wall more than a good soldier. Every hour the sheds stand, more machines roll toward Aldervale.",
@@ -1217,7 +1218,7 @@
     "x": 58.6,
     "y": 48.8
    },
-   "speelbaar": true,
+   "moeite": 4, "speelbaar": true,
    "intro": "The tollhouse of Greyford closes the only road with three great walls, two, four and six layers thick. Governor Everhard's halberdiers hold the gates and his horsemen wait behind the first wall. Lady Mechteld has sent you her wind singers.",
    "beeld": "beelden/verhaal/level07.webp",
    "verhaal": "The tollhouse of Greyford closes the only road with three great walls, each thicker than the last. Governor Everhard keeps every seal and every rule. Lady Mechteld has sent her wind singers, for she will not serve a duke who sends soldiers for a child. Karel must break wall after wall.",
@@ -1434,7 +1435,7 @@
     "x": 82.0,
     "y": 73.3
    },
-   "speelbaar": true,
+   "moeite": 4, "speelbaar": true,
    "intro": "Across the water lies the White Dike, and on it the Viking village of Rutger the Mad. His longships raid every shore. Build the strongest keep you can and survive ten waves of axes, hammers and berserkers. In the last wave, Rutger comes himself.",
    "beeld": "beelden/verhaal/level08.webp",
    "verhaal": "Across the water lies the White Dike, and on it a Viking village. Dike Reeve Rutger, called the Mad, serves the duke out of debt. His longships come for every shore. Karel must hold.",
@@ -1577,7 +1578,7 @@
     "x": 77.1,
     "y": 36.4
    },
-   "speelbaar": true,
+   "moeite": 5, "speelbaar": true,
    "intro": "A fort on a frozen lake closes the last road to Blackmark. Marshal Falconer leads the Mourning Guard, and part of his army waits hidden on the flank of the fort. Snowstorms come down without warning and blind you.",
    "beeld": "beelden/verhaal/level09.webp",
    "verhaal": "The Mourngate closes the last road to Blackmark. Marshal Falconer holds it from a fort on a frozen lake, and he keeps part of his army hidden. Beyond these walls waits the duke.",
@@ -1789,7 +1790,7 @@
     "x": 85.0,
     "y": 25.3
    },
-   "speelbaar": true,
+   "moeite": 5, "speelbaar": true,
    "begin": {"hout": 80, "planken": 20, "steen": 40, "voedsel": 40, "goud": 40},
    "intro": "Three rings of black stone, and the Raven Tower high above them, where Wessel is kept. Build your keep and raise an army. Ottger is saving his Black Guard for the day you look strong, and then his keep will stand thin. Break through his rings and end Duke Ottger, and the boy is free.",
    "beeld": "beelden/verhaal/level10.webp",

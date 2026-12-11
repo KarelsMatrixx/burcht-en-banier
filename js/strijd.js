@@ -2254,7 +2254,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       }
       // De weg is vrij, maar naast de burcht is geen plek meer: wacht vlakbij.
       k.bouw = doelB;
-      // 0.200.0: bij een heel grote aanval (level 10) is ook die kring vol: dan wat verder weg, tot 8 tegels.
+      // 0.201.0: bij een heel grote aanval (level 10) is ook die kring vol: dan wat verder weg, tot 8 tegels.
       let wacht = -1;
       for (let r = 3; r <= 8 && wacht < 0; r++) wacht = plekRond(e, wachtBij, r);
       if (wacht >= 0 && wacht !== hier) zetPad(e, zoekPad(e, wacht));
@@ -3420,7 +3420,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // kwam er nooit een aanval bij (de grens was 130 in totaal).
     let garnizoen = 0;
     for (const e of vijanden) if (!e.dood && (e.garnizoen || e.torenPost || e.opMuur || e.lijfwacht || e.baas || e.koning)) garnizoen++;
-    // boven: zoveel mannen mogen er altijd bij, ook boven de grens (level 10: Ottgers grote aanval, 0.200.0).
+    // boven: zoveel mannen mogen er altijd bij, ook boven de grens (level 10: Ottgers grote aanval, 0.201.0).
     const grens = Math.max(maxVijanden() + garnizoen, vijanden.length + boven);
     // En in level 10 is het kasteel zo vol (ringen vol garnizoen) dat er geen vrij vak voor een aanval is: die komt
     // dan buiten de buitenste ring, aan de kant van jou, uit de poort.
