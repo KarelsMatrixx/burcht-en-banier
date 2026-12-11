@@ -5268,3 +5268,107 @@ export function tekenWonder(naam, def) {
   }
   return { beeld: doek, b, h, ax: cx, ay: h - 1 };
 }
+
+// ---------------------------------------------------------------- Fortifications (0.205.0, Store)
+// Spike Pit: een kuil met puntige palen, half onder takken. Ligt plat op de grond (laag kaart.val).
+export function tekenKuil(naam, def) {
+  const b = TB;
+  const h = TH + 10;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const voet = h - HH;
+  // het gat
+  ovaal(ctx, cx, voet, 17, 8, tint(def.kleur, -0.45));
+  ovaal(ctx, cx, voet + 1, 14, 6.2, '#1e150c');
+  // puntige palen
+  for (const [dx, dy] of [[-8, 1], [-3, -2], [3, 2], [8, -1], [0, 3], [-5, 3], [6, 3]]) {
+    lijn(ctx, cx + dx, voet + dy + 2, cx + dx * 0.9, voet + dy - 6, '#8a6a42', 1.4);
+    lijn(ctx, cx + dx * 0.9, voet + dy - 6, cx + dx * 0.88, voet + dy - 8, '#d8c9a8', 1);
+  }
+  // takken en bladeren eroverheen (de camouflage)
+  ctx.globalAlpha = 0.85;
+  for (const [x1, y1, x2, y2] of [[-15, -1, 9, 4], [-11, 5, 14, -2], [-4, -5, 6, 6]]) lijn(ctx, cx + x1, voet + y1, cx + x2, voet + y2, '#6b5232', 1.2);
+  for (const [dx, dy, k] of [[-10, 1, '#5f7a34'], [7, -2, '#6d8a3a'], [2, 4, '#57702f'], [-3, -3, '#728f40'], [12, 2, '#5f7a34']]) ovaal(ctx, cx + dx, voet + dy, 2.6, 1.3, k);
+  ctx.globalAlpha = 1;
+  return { beeld: doek, b, h, ax: cx, ay: h, geenSchaduw: true };
+}
+
+// Caltrops: ijzeren kraaienpoten verspreid over de tegel.
+export function tekenKraaienpoot(naam, def) {
+  const b = TB;
+  const h = TH + 4;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const voet = h - HH;
+  const punten = [[-14, 0], [-8, -4], [-6, 4], [0, -6], [1, 1], [6, 5], [8, -3], [14, 1], [-2, 7], [-11, 3], [11, -6], [4, -9]];
+  for (const [dx, dy] of punten) {
+    const x = cx + dx, y = voet + dy * 0.9;
+    ovaal(ctx, x + 0.6, y + 0.6, 2.2, 1, 'rgba(0,0,0,0.25)');
+    lijn(ctx, x - 1.8, y + 0.8, x + 1.8, y - 0.8, tint(def.kleur, -0.2), 1);
+    lijn(ctx, x - 1.2, y - 1.1, x + 1.2, y + 1.1, def.kleur, 1);
+    lijn(ctx, x, y, x, y - 2.4, tint(def.kleur, 0.3), 0.9);
+  }
+  return { beeld: doek, b, h, ax: cx, ay: h, geenSchaduw: true };
+}
+
+// Cistern: een vierkante stenen bak vol water onder een houten afdak met een gieter.
+export function tekenRegenbak(naam, def) {
+  const b = TB;
+  const h = 58;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const voet = h - HH;
+  ovaal(ctx, cx + 2, voet + 3, 18, 7, 'rgba(0,0,0,0.24)');
+  // stenen bak (ruitvorm)
+  const L = 14, D = 7, Z = 9;
+  vlak(ctx, [[cx - L, voet - Z], [cx, voet - Z + D], [cx, voet + D], [cx - L, voet]], tint(def.kleur, -0.25));
+  vlak(ctx, [[cx, voet - Z + D], [cx + L, voet - Z], [cx + L, voet], [cx, voet + D]], tint(def.kleur, -0.05));
+  vlak(ctx, [[cx - L, voet - Z], [cx, voet - Z - D], [cx + L, voet - Z], [cx, voet - Z + D]], tint(def.kleur, 0.15));
+  vlak(ctx, [[cx - L + 3, voet - Z], [cx, voet - Z - D + 1.5], [cx + L - 3, voet - Z], [cx, voet - Z + D - 1.5]], '#3f7fa8');
+  lijn(ctx, cx - 6, voet - Z - 1, cx + 2, voet - Z - 3, 'rgba(255,255,255,0.55)', 0.8);
+  for (const y of [voet - 5, voet - 1]) { lijn(ctx, cx - L, y - 4, cx, y + D - 4, 'rgba(40,30,15,0.3)', 0.6); lijn(ctx, cx, y + D - 4, cx + L, y - 4, 'rgba(40,30,15,0.3)', 0.6); }
+  // afdak op twee palen met een goot
+  blok(ctx, cx - L + 1, voet - Z - 22, 1.8, 20, '#5a4028');
+  blok(ctx, cx + L - 3, voet - Z - 22, 1.8, 20, '#4a3420');
+  vlak(ctx, [[cx - L - 3, voet - Z - 20], [cx, voet - Z - 32], [cx + L + 3, voet - Z - 20], [cx, voet - Z - 15]], def.dak);
+  vlak(ctx, [[cx - L - 3, voet - Z - 20], [cx, voet - Z - 32], [cx, voet - Z - 15]], 'rgba(0,0,0,0.22)');
+  lijn(ctx, cx + L + 1, voet - Z - 19, cx + L - 2, voet - Z - 4, '#4a6b7a', 1.6);   // goot
+  // emmer
+  blok(ctx, cx + L - 1, voet - 4, 4, 4.5, '#6b4a2b');
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}
+
+// Alarm Bell: een bronzen klok in een houten galg met een dakje en een touw.
+export function tekenAlarmklok(naam, def) {
+  const b = TB;
+  const h = 74;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2;
+  const voet = h - HH;
+  ovaal(ctx, cx + 2, voet + 3, 13, 5.5, 'rgba(0,0,0,0.24)');
+  ovaal(ctx, cx, voet, 10, 4.5, '#8f8778');   // stenen voet
+  // twee staanders en een balk
+  blok(ctx, cx - 9, voet - 44, 2.6, 44, def.hout);
+  blok(ctx, cx + 6.4, voet - 44, 2.6, 44, tint(def.hout, -0.15));
+  lijn(ctx, cx - 9, voet - 6, cx - 3, voet - 18, def.hout, 1.4);
+  lijn(ctx, cx + 9, voet - 6, cx + 3, voet - 18, def.hout, 1.4);
+  blok(ctx, cx - 11, voet - 45, 22, 3, tint(def.hout, 0.1));
+  // dakje
+  vlak(ctx, [[cx - 14, voet - 44], [cx, voet - 56], [cx + 14, voet - 44]], '#7a3b2a');
+  vlak(ctx, [[cx - 14, voet - 44], [cx, voet - 56], [cx, voet - 44]], 'rgba(0,0,0,0.22)');
+  // de klok
+  ctx.fillStyle = def.kleur;
+  ctx.beginPath();
+  ctx.moveTo(cx - 3.5, voet - 41);
+  ctx.quadraticCurveTo(cx - 5, voet - 33, cx - 8, voet - 28);
+  ctx.lineTo(cx + 8, voet - 28);
+  ctx.quadraticCurveTo(cx + 5, voet - 33, cx + 3.5, voet - 41);
+  ctx.closePath();
+  ctx.fill();
+  vlak(ctx, [[cx - 3.5, voet - 41], [cx - 8, voet - 28], [cx - 3, voet - 28], [cx - 1, voet - 41]], 'rgba(0,0,0,0.18)');
+  lijn(ctx, cx + 2, voet - 39, cx + 4.5, voet - 30, 'rgba(255,240,190,0.6)', 1);
+  ovaal(ctx, cx, voet - 28, 8, 1.8, tint(def.kleur, -0.35));
+  ovaal(ctx, cx, voet - 26.5, 1.6, 1.6, '#3a2a14');   // klepel
+  lijn(ctx, cx + 1, voet - 27, cx + 5, voet - 8, '#c9b98f', 0.8);   // touw
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}

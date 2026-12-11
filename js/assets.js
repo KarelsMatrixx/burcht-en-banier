@@ -14,7 +14,7 @@ import {
   tekenMuur, tekenToren, tekenWachttoren, tekenMoordgatentoren, tekenPoort, tekenBurcht,
   tekenHuis, tekenTent, tekenVlaggen, tekenHooiberg, tekenPut, tekenVaten,
   tekenWerker, tekenHouthakker, tekenSteengroeve, tekenBoomgaard, tekenTarweveld, tekenBakkerij, tekenKopermijn, tekenMijngang, tekenJagerstent, tekenKampvuur, tekenKraan, tekenHamervlag, tekenSteiger, tekenWerkbank, tekenHoutstapel, tekenRamgeraamte, tekenKampBurcht, tekenKampVloer, tekenSteenhouwer, tekenCel, tekenKerk, tekenBijlridder, tekenKruisboogschutter, tekenSluipmoordenaar, tekenVlammenwever, tekenMagiertoren, tekenKoning, tekenKazerne, tekenStal, tekenZagerij, tekenPakhuis, tekenBelegeringswerkplaats, tekenGraf, tekenSluis, tekenRaaftoren, tekenValkentoren, tekenValkbeeld, tekenArchieftoren, tekenHaven, tekenSchip, tekenHopveld, tekenKroeg, tekenJarlshal, tekenLanghuis, tekenRunensteen, tekenDijk, tekenErf, tekenVissershut, tekenVisboot,
-  tekenWonder
+  tekenWonder, tekenKuil, tekenKraaienpoot, tekenRegenbak, tekenAlarmklok
 } from './kunst.js';
 import { SOLDATEN, teken as tekenNieuw } from './soldaten.js';
 import { MACHINES } from './machines.js';
@@ -22,6 +22,7 @@ import { SLEUTEL, effectOpPakket } from './legereffect.js';
 
 const VORMEN = {
   wonder: tekenWonder,
+  kuil: tekenKuil, kraaienpoot: tekenKraaienpoot, regenbak: tekenRegenbak, alarmklok: tekenAlarmklok,   // 0.205.0 Fortifications
   grond: tekenGrond,
   boom: tekenBoom,
   rots: tekenRots,

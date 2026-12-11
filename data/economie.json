@@ -1311,6 +1311,27 @@
    "smidse": { "bereik": 3, "per": 0.02 },
    "tip": "Does not fight. Repairs your siege machines within 3 tiles: rams, catapults, towers, trebuchets, ballistas, mortars and wagons, 2% of their life every second."
   },
+  "grachtgraver": {
+   "naam": "Moat Digger",
+   "meervoud": "Moat Diggers",
+   "soort": "GRACHTGRAVER",
+   "kazerne": "belegering",
+   "winkel": "troep:grachtgraver",
+   "winkelPrijs": { "goud": 3500 },
+   "maxPerLeger": 2,
+   "kosten": { "goud": 18, "planken": 2 },
+   "snelheid": 1.2,
+   "leven": 60,
+   "schade": 0,
+   "schadeBouw": 0,
+   "slagTijd": 1.5,
+   "bereik": 1.5,
+   "zicht": 5,
+   "steun": true,
+   "belegering": true,
+   "graaft": { "perTegel": 3, "lijn": 12, "max": 40, "traag": 0.5 },
+   "tip": "Does not fight. Select him, press Dig moat and tap where the moat starts and ends. He digs a ditch tile by tile (3 s a tile). Enemies wade through a dry ditch at half speed. Once the ditch touches a river, lake or sea, water flows in and the moat is wet: then soldiers, riders and rams cannot cross it."
+  },
   "rutger": {
    "naam": "Rutger the Mad",
    "meervoud": "Rutgers",
