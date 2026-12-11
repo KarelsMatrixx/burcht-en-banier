@@ -1,6 +1,6 @@
 // Maakt de app-iconen (telefoonscherm, tabblad) van Aldervale.
 //   node tools/iconen.mjs                 standaard: kasteel, variant "goud"
-//   node tools/iconen.mjs schild          andere variant (goud | schild | avond)
+//   node tools/iconen.mjs schild          andere variant (goud | schild | avond | poort | toren | banier | zwaarden)
 //   node tools/iconen.mjs pad/naar.png    eigen plaat (bv. uit Gemini, vierkant, 1024x1024)
 //   node tools/iconen.mjs --proef map/    alle varianten naast elkaar in map/ (geen wijziging in icons/)
 // Schrijft icons/icon-180.png (iPhone), icon-192.png, icon-512.png en icon-maskable-512.png (Android).
@@ -73,6 +73,51 @@ function kasteelSVG({ goud = true, schaal = 1, dy = 0, vlag = '#2f56b8', rand = 
   </g>`;
 }
 
+
+// ---------- extra vormen (0.199.0 ronde 2) ----------
+function poortSVG(s) {
+  // poortgebouw recht van voren: twee torens, boog met valhek
+  const v = `M96,430 V170 H196 V250 H316 V170 H416 V430 Z ${kanteel(90, 202, 146, 26, 5)} ${kanteel(310, 422, 146, 26, 5)} ${kanteel(196, 316, 228, 22, 5)} M90,170 H202 V182 H90 Z M310,170 H422 V182 H310 Z`;
+  let hek = '';
+  for (let x = 206; x <= 306; x += 20) hek += `M${x},300 V430 `;
+  for (let y = 330; y <= 420; y += 26) hek += `M186,${y} H326 `;
+  return `<g transform="translate(256 256) scale(${s}) translate(-256 -270)">
+    <path d="${v}" fill="#2a0f0a" stroke="#2a0f0a" stroke-width="14" stroke-linejoin="round" filter="url(#schaduw)"/>
+    <path d="${v}" fill="url(#goud)"/><path d="${v}" fill="url(#glans)"/>
+    <path d="M186,430 V330 A70,70 0 0 1 326,330 V430 Z" fill="#120a08" stroke="#2a0f0a" stroke-width="4"/>
+    <path d="${hek}" stroke="#a8823a" stroke-width="7"/>
+    <path d="M136,220 h20 v44 h-20 Z M356,220 h20 v44 h-20 Z" fill="#120a08"/>
+    <path d="M186,330 A70,70 0 0 1 326,330" fill="none" stroke="#fbe7a1" stroke-width="5" stroke-opacity=".6"/>
+  </g>`;
+}
+function torenSVG(s) {
+  // één ronde toren met spits dak en wimpel
+  const romp = 'M196,430 V220 H316 V430 Z M186,220 H326 V236 H186 Z';
+  return `<g transform="translate(256 256) scale(${s}) translate(-256 -262)">
+    <g filter="url(#schaduw)">
+      <path d="M256,70 V30" stroke="#2a0f0a" stroke-width="12"/>
+      <path d="${romp} M176,222 L256,78 L336,222 Z" fill="#2a0f0a" stroke="#2a0f0a" stroke-width="14" stroke-linejoin="round"/>
+    </g>
+    <path d="M256,74 V32" stroke="#e2bd62" stroke-width="6"/>
+    <path d="M260,34 H318 L304,48 L318,62 H260 Z" fill="#b3262c" stroke="#e9c873" stroke-width="3"/>
+    <path d="M176,222 L256,78 L336,222 Z" fill="#b3262c"/>
+    <path d="M256,78 L336,222 H256 Z" fill="#000" opacity=".25"/>
+    <path d="M196,190 H316 M210,160 H302 M226,130 H286" stroke="#6e1418" stroke-width="4"/>
+    <path d="${romp}" fill="url(#goud)"/><path d="${romp}" fill="url(#glans)"/>
+    <path d="M232,430 V376 A24,24 0 0 1 280,376 V430 Z M248,270 h16 v40 h-16 Z" fill="#120a08"/>
+    <path d="M196,300 H316 M196,350 H316" stroke="#8d6524" stroke-width="3" opacity=".6"/>
+  </g>`;
+}
+function zwaardSVG(hoek) {
+  return `<g transform="rotate(${hoek} 256 256)">
+    <path d="M248,40 H264 L268,360 H244 Z" fill="#d8dde6" stroke="#2a0f0a" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M256,46 V354" stroke="#8a93a3" stroke-width="3"/>
+    <path d="M206,358 H306 V376 H206 Z" fill="url(#goud)" stroke="#2a0f0a" stroke-width="6"/>
+    <path d="M246,376 H266 V440 H246 Z" fill="#5a3a22" stroke="#2a0f0a" stroke-width="6"/>
+    <circle cx="256" cy="452" r="14" fill="url(#goud)" stroke="#2a0f0a" stroke-width="6"/>
+  </g>`;
+}
+
 const DEFS = `
   <defs>
     <linearGradient id="goud" x1="0" y1="0" x2="0" y2="1">
@@ -100,6 +145,8 @@ const DEFS = `
       <stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="gloed"><stop offset="0" stop-color="#e2bd62" stop-opacity=".28"/><stop offset="1" stop-color="#e2bd62" stop-opacity="0"/></radialGradient>
+    <radialGradient id="wijn" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#7a1c22"/><stop offset=".6" stop-color="#4a0f14"/><stop offset="1" stop-color="#22070a"/></radialGradient>
+    <radialGradient id="steen" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b5f66"/><stop offset=".6" stop-color="#383b41"/><stop offset="1" stop-color="#1c1e22"/></radialGradient>
     <filter id="schaduw" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity=".55"/>
     </filter>
@@ -123,6 +170,28 @@ export const VARIANTEN = {
       ${kasteelSVG({ schaal: 0.66, dy: 2, vlag: '#b3262c' })}
     </g>`;
   },
+  poort: (veilig) => `<rect width="512" height="512" fill="url(#wijn)"/>${poortSVG(veilig ? 0.74 : 0.92)}`,
+  toren: (veilig) => `<rect width="512" height="512" fill="url(#nacht)"/>
+    <g transform="translate(256 256) scale(${veilig ? 0.8 : 1}) translate(-256 -256)">
+      <circle cx="256" cy="256" r="232" fill="url(#goud)" filter="url(#schaduw)"/>
+      <circle cx="256" cy="256" r="214" fill="url(#blauw)"/>
+      <circle cx="256" cy="256" r="200" fill="none" stroke="#e2bd62" stroke-width="3" opacity=".7"/>
+      ${torenSVG(0.82)}
+    </g>`,
+  banier: (veilig) => `<rect width="512" height="512" fill="url(#nacht)"/>
+    <g transform="translate(256 256) scale(${veilig ? 0.8 : 1}) translate(-256 -256)">
+      <path d="M140,60 H372 V430 L256,370 L140,430 Z" fill="#2a0f0a" filter="url(#schaduw)"/>
+      <path d="M140,60 H372 V430 L256,370 L140,430 Z" fill="url(#goud)"/>
+      <path d="M152,66 H360 V410 L256,356 L152,410 Z" fill="url(#blauw)"/>
+      <rect x="104" y="40" width="304" height="26" rx="13" fill="#5a3a22" stroke="#2a0f0a" stroke-width="6"/>
+      <circle cx="104" cy="53" r="16" fill="url(#goud)" stroke="#2a0f0a" stroke-width="5"/><circle cx="408" cy="53" r="16" fill="url(#goud)" stroke="#2a0f0a" stroke-width="5"/>
+      ${kasteelSVG({ schaal: 0.56, dy: -22, vlag: '#b3262c' })}
+    </g>`,
+  zwaarden: (veilig) => `<rect width="512" height="512" fill="url(#steen)"/>
+    <g transform="translate(256 256) scale(${veilig ? 0.78 : 1}) translate(-256 -256)">
+      ${zwaardSVG(142)}${zwaardSVG(218)}
+      ${kasteelSVG({ schaal: 0.6, dy: 46, vlag: '#b3262c' })}
+    </g>`,
   avond: (veilig) => `<rect width="512" height="512" fill="url(#lucht)"/>
     <rect width="512" height="512" fill="url(#zon)"/>
     <path d="M0,430 C120,400 200,418 300,404 C380,394 450,408 512,398 V512 H0 Z" fill="#1a1210"/>
