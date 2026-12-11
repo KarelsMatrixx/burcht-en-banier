@@ -36,7 +36,7 @@ export const CONFIG = {
   spel: { stappenPerSeconde: 10 },
   // Online spelen (js/netwerk.js): Supabase-project 'aldervale'. De publishable key is bedoeld voor in de app; er staat niets achter
   // wat een bezoeker kan lezen of wijzigen, het project gebruikt alleen Realtime Broadcast.
-  // 0.208.0: accounts (js/account.js). mailcode: inloggen met een code per mail. Pas aanzetten als er eigen SMTP
+  // 0.206.0: accounts (js/account.js). mailcode: inloggen met een code per mail. Pas aanzetten als er eigen SMTP
   // in Supabase staat: de ingebouwde mail van Supabase stuurt alleen naar leden van het Supabase-team.
   account: { mailcode: false },
   online: { url: 'https://knafqdpauvxssnzjyrst.supabase.co', sleutel: 'sb_publishable_iYlT37ZBCanXPBV5rDhQRg_gN_xEzEy', vertraging: 3, hashElke: 100 },
