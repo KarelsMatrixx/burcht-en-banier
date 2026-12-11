@@ -12,6 +12,7 @@ import { maakHeer } from './heren.js';
 import { teken as tekenSoldaat } from './soldaten.js';
 import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpDoek } from './legereffect.js';
+import { voortgang } from './modus.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -160,6 +161,28 @@ function heldBeeld(h) {
   return vak;
 }
 
+// 0.197.0 (Karel 11 dec): Store-helden en Store-wonderen zijn pas te koop als je het gilde hebt dat ze nodig heeft.
+// Helden: de Hall of Heroes (beloning level 8). Wonderen: het Architect Guild (beloning level 10).
+// "Hebben" = het level gewonnen (voortgang), in elke modus hetzelfde. Bewust niet via een gekochte held
+// (main.js opent de Hall of Heroes buiten de campagne ook bij een gekochte held): anders kun je nooit beginnen.
+// Wat je al bezit blijft van jou.
+export const GILDE_VOOR = {
+  helden: { sleutel: 'heldenzaal', naam: 'Hall of Heroes', level: 8 },
+  wonders: { sleutel: 'gilde', naam: 'Architect Guild', level: 10 },
+};
+export const heeftGilde = (soort) => voortgang().includes(GILDE_VOOR[soort].level);
+// Slot over de voorkant van de kaart en een dichte knop op de vaste plek.
+function sluitKaart(kaart, knop, soort) {
+  const g = GILDE_VOOR[soort];
+  kaart.classList.add('dicht');
+  const slot = maak('div', 'winkel-slot');
+  slot.append(maak('span', 'winkel-kruis', '✕'), maak('strong', '', `Needs the ${g.naam}`), maak('small', '', `Win level ${g.level} to get it.`));
+  kaart.querySelector('.draai-voor').append(slot);
+  knop.classList.add('dicht');
+  knop.disabled = true;
+  knop.textContent = '🔒 Locked';
+}
+
 let scherm = null;
 let tab = 'helden';
 let bevestig = null;   // { sleutel, tot }: de knop vraagt eerst "Confirm?"
@@ -201,6 +224,8 @@ function tekenHelden(inhoud) {
     if (heeft) {
       knop.textContent = 'Owned';
       knop.disabled = true;
+    } else if (!heeftGilde('helden')) {
+      sluitKaart(kaart, knop, 'helden');
     } else {
       prijsKnop(knop, h.sleutel, 'diamant', h.diamanten);
       knop.addEventListener('click', () => koopHeld(h));
@@ -296,6 +321,8 @@ function tekenWonderen(inhoud) {
     if (heeft) {
       knop.textContent = 'Owned';
       knop.disabled = true;
+    } else if (!heeftGilde('wonders')) {
+      sluitKaart(kaart, knop, 'wonders');
     } else {
       prijsKnop(knop, sl, 'goud', w.wonder.winkel);
       knop.addEventListener('click', () => koopWonder(sl, w));
@@ -306,6 +333,7 @@ function tekenWonderen(inhoud) {
 }
 
 function koopWonder(sl, w) {
+  if (!heeftGilde('wonders')) return;
   koopKronen(sl, w.wonder.winkel, w.naam, () => melding(`${w.naam} is yours. Build it at your Architect Guild.`));
 }
 
@@ -476,6 +504,7 @@ function koopDiamanten(sl, prijs, naam, naKoop) {
 }
 
 function koopHeld(h) {
+  if (!heeftGilde('helden')) return;
   koopDiamanten(h.sleutel, h.diamanten, h.naam, () => melding(`${h.naam} ${h.bij} joins your cause.`));
 }
 
