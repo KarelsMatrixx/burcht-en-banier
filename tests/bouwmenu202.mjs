@@ -1,9 +1,9 @@
-// 0.200.0: zolang het bouwmenu open staat, bestuur je geen soldaten (Karel).
+// 0.202.0: zolang het bouwmenu open staat, bestuur je geen soldaten (Karel).
 // Hamer open = keuze los; een tik op een soldaat kiest hem niet; een tik op de grond is geen bevel.
 // Ook in een groep (Resources) en na Back. Bouwmenu dicht: tikken kiest weer.
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
-const poort = 8200;
+const poort = 8202;
 const srv = spawn('python3', ['-m', 'http.server', String(poort)], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -75,5 +75,5 @@ check('bouwmenu dicht: tik kiest weer', (await gekozen()) === 1, await gekozen()
 await p.tap('#knop-zwaard'); await p.waitForTimeout(250);
 check('legermenu houdt keuze', (await gekozen()) === 1, await gekozen());
 check('geen fouten', fouten.length === 0, fouten.join(' | '));
-console.log(`bouwmenu200: ${ok} goed, ${fout} fout`);
+console.log(`bouwmenu202: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

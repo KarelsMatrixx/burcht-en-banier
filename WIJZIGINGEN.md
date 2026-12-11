@@ -1,9 +1,16 @@
-## 0.200.0 (11 december 2026): bouwmenu open = geen soldaten besturen
+## 0.202.0 (11 december 2026): bouwmenu open = geen soldaten besturen
 - Melding Karel: met soldaten gekozen en het bouwmenu open stuurde een tik op de kaart nog steeds je soldaten. Sinds 0.121.0 liet de hamer je keuze wel los, maar een tik op een soldaat koos hem daarna gewoon weer (ook in een groep zoals Resources of na Back), en een dubbeltik of kader ook.
 - Nu: zolang het bouwmenu open staat (ook in een groep en tijdens het neerzetten) kiest een tik op een eigen soldaat niemand ("Close the build menu to command your soldiers."), een dubbeltik en het kader ook niet, en is iemand toch gekozen dan laat een tik op de kaart hem los in plaats van een bevel te geven. Een tik op een vijand toont alleen zijn leven. Hamer open zet ook het kader uit.
 - Uitzondering: vraagt de proloog-les je een soldaat aan te tikken, dan gaat het bouwmenu dicht en kies je hem.
 - Het legermenu (zwaard) houdt de keuze, zoals eerder afgesproken. Geldt in elk level en elke modus (ook online, want bevelen komen van dezelfde tik).
-- Code: ui.bouwMenuOpen() (js/ui.js), tik/dubbeltik/kaderActief in js/main.js. Test: tests/bouwmenu200.mjs (16, op main 6 fout).
+- Code: ui.bouwMenuOpen() (js/ui.js), tik/dubbeltik/kaderActief in js/main.js. Test: tests/bouwmenu202.mjs (16, op main 6 fout).
+
+## 0.200.0 (11 december 2026, gebouwd als 0.197.0): informatiescherm per level op de campagnekaart
+- Wens Karel: tik je op de levelkaart op een level, dan eerst een scherm met de beloning, de moeilijkheid, een stukje verhaal, de vijand en een plaatje van de plattegrond. Daaronder Back en Play.
+- Links het portret van de heer met zijn naam en kasteel (kastelen.json). Midden de moeilijkheid (1 tot 5 zwaarden: Easy, Fair, Tough, Hard, Brutal), het verhaal (de intro uit campagne.json) en wat je ontgrendelt. Rechts de minikaart (zelfde tekening als bij Standard) en de Crowns en diamanten (schatkist.berekenBeloning, dus na winst het kleinere bedrag voor opnieuw winnen).
+- Op slot (wens Karel): het scherm opent wel en toont alles behalve het verhaal ("Locked. Win level N first."); Play heet Locked en doet niets.
+- Moeilijkheid: nieuw veld "moeite" per level in campagne.json, voorstel van Claude (proloog 1, level 1 1, 2-3 2, 4-6 3, 7-8 4, 9-10 5). Karel kan het daar aanpassen.
+- Play: hetzelfde als vroeger een tik op het punt (Continue bij het level dat loopt, Play again bij een gewonnen level). Back of naast het paneel tikken: terug naar de kaart. Test: tests/levelinfo197.mjs (menu19 en campagne30 bijgewerkt).
 
 ## 0.194.0 (11 december 2026): installatiepagina voor vrienden (install.html)
 - Wens Karel: een pagina waar vrienden op een knop tikken en Aldervale op hun beginscherm komt, zonder App Store of Play Store.

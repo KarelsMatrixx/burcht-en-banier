@@ -670,6 +670,7 @@ export function maakUi() {
       el('titel-modes').classList.toggle('op-slot', !battleOpen);   // 0.158.0: Modes gaat net als Battle open na level 3
       el('titel-modes').setAttribute('aria-label', battleOpen ? 'Single player' : 'Single player (locked)');
       el('titel-melding').hidden = true;
+      el('level-info').hidden = true;
       vlaggen.zet(weergave === 'voorpagina');
     },
     // Een korte melding onder de knoppen van het beginscherm (bijv. waarom Battle nog dicht is).
@@ -954,6 +955,52 @@ export function maakUi() {
       doek.appendChild(vlak);
       el('kaart-tekst').textContent = tekst;
     },
+    // 0.197.0: het informatiescherm van een level op de levelkaart.
+    // info = { titel, heer, portret, kasteel, moeite (1-5), moeiteNaam, lore, dicht (tekst als het level op slot zit),
+    //          goud, diamanten, eerste, ontgrendel: [naam], kaart: () => Promise<canvas>, speelTekst };
+    // opSpeel en opTerug bij een tik op Play en Back. info null = dicht.
+    toonLevelInfo(info, { opSpeel, opTerug } = {}) {
+      const vak = el('level-info');
+      if (!info) { vak.hidden = true; return; }
+      el('li-titel').textContent = info.titel;
+      const portret = el('li-portret');
+      portret.style.backgroundImage = info.portret ? `url('beelden/portretten/${info.portret}.jpg')` : '';
+      el('li-heer').textContent = info.heer || '';
+      el('li-kasteel').textContent = info.kasteel || '';
+      const moeite = el('li-moeite');
+      moeite.replaceChildren();
+      const rij = document.createElement('span');
+      rij.className = 'li-zwaarden';
+      for (let z = 0; z < 5; z++) { const i = document.createElement('i'); if (z >= info.moeite) i.className = 'uit'; rij.appendChild(i); }
+      const woord = document.createElement('span');
+      woord.className = 'li-moeite-naam';
+      woord.textContent = info.moeiteNaam || '';
+      moeite.append(rij, woord);
+      moeite.setAttribute('aria-label', `Difficulty ${info.moeite} of 5: ${info.moeiteNaam || ''}`);
+      const lore = el('li-lore');
+      lore.classList.toggle('dicht', !!info.dicht);
+      lore.textContent = info.dicht ? info.dicht : info.lore || '';
+      const kaart = el('li-kaart');
+      kaart.replaceChildren();
+      kaart.classList.toggle('dicht', !!info.dicht);
+      if (info.kaart) info.kaart().then((c) => { if (el('li-titel').textContent !== info.titel) return; const kopie = document.createElement('canvas'); kopie.width = c.width; kopie.height = c.height; kopie.getContext('2d').drawImage(c, 0, 0); kopie.className = 'li-mini'; kaart.replaceChildren(kopie); }).catch(() => {});
+      const buit = el('li-buit');
+      buit.replaceChildren();
+      const bedrag = (soort, n) => { const s = document.createElement('span'); s.className = 'bedrag'; const m = document.createElement('i'); m.className = `munt munt-${soort}`; s.append(m, document.createTextNode(String(n))); return s; };
+      if (info.goud) buit.appendChild(bedrag('goud', info.goud));
+      if (info.diamanten) buit.appendChild(bedrag('diamant', info.diamanten));
+      if (info.eerste === false) { const k = document.createElement('small'); k.textContent = 'won before'; buit.appendChild(k); }
+      const ontgrendel = el('li-ontgrendel');
+      ontgrendel.replaceChildren();
+      for (const n of info.ontgrendel || []) { const c = document.createElement('span'); c.className = 'li-chip'; c.textContent = n; ontgrendel.appendChild(c); }
+      const speel = el('li-speel');
+      speel.disabled = !!info.dicht;
+      speel.textContent = info.dicht ? 'Locked' : info.speelTekst || 'Play';
+      speel.onclick = () => { if (!info.dicht && opSpeel) opSpeel(); };
+      el('li-terug').onclick = () => { vak.hidden = true; if (opTerug) opTerug(); };
+      vak.onclick = (e) => { if (e.target === vak) el('li-terug').click(); };   // naast het paneel tikken = terug
+      vak.hidden = false;
+    },
     opTitel({ campagne, battle, modes, kaartTerug, keuzeTerug }) {
       el('titel-campagne').addEventListener('click', campagne);
       el('titel-battle').addEventListener('click', battle);
@@ -1228,7 +1275,7 @@ export function maakUi() {
     //   knoppen = [{ sleutel, naam, kost, kan }]
     // Het bouw- of legerpaneel rechtsonder dicht (de havenles, na het bouwen).
     sluitPaneel() { zetPaneel(null); },
-    // Staat de bouwbalk open (of zet je net iets neer)? Dan stuur je geen soldaten (0.200.0, Karel).
+    // Staat de bouwbalk open (of zet je net iets neer)? Dan stuur je geen soldaten (0.202.0, Karel).
     bouwMenuOpen() { return paneel === 'bouw' || bouwtNu; },
     toonHandel({ open, regels = [], knoppen = [], haven = false }, opVerkoop) {
       // Net geopend door een tik op de kaart? Dan geen 'spooktik': de klik die de browser na
