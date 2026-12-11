@@ -1402,7 +1402,7 @@ export function maakUi() {
     // De knoppen en de uitleg voor je soldaten.
     //   zichtbaar = de knoppen tonen, hint = de zin erboven,
     //   kader = de knop Kader staat aan, gekozen = er is iemand gekozen
-    toonLeger({ zichtbaar, hint, kader, gekozen, bouw = null, ontkoppel = false, formatie = null, houd = null, held = null }) {
+    toonLeger({ zichtbaar, hint, kader, gekozen, bouw = null, ontkoppel = false, formatie = null, houd = null, held = null, gracht = null }) {
       this.toonHeld(held);
       // Kies je soldaten op de kaart, dan gaat het zwaard vanzelf open.
       if (gekozen && !legerStand.gekozen && paneel !== 'bouw') paneel = 'leger';
@@ -1429,6 +1429,10 @@ export function maakUi() {
         knop.classList.toggle('actief', !!(b && b.actief));
         if (b) knop.textContent = b.tekst;
       }
+      // 0.205.0: Dig moat verschijnt als er een Moat Digger gekozen is. gracht = { actief, tekst } of null.
+      el('knop-gracht').hidden = !gracht;
+      el('knop-gracht').classList.toggle('actief', !!(gracht && gracht.actief));
+      if (gracht) el('knop-gracht').textContent = gracht.tekst;
       // De knop Release crew verschijnt als er een trebuchet of ballista gekozen is.
       el('knop-ontkoppel').hidden = !ontkoppel;
     },
@@ -1469,6 +1473,9 @@ export function maakUi() {
     },
     opMortier(functie) {
       el('knop-mortier').addEventListener('click', functie);
+    },
+    opGracht(functie) {
+      el('knop-gracht').addEventListener('click', functie);
     },
     // De knoppen om een groep of soort te kiezen. lijst = [{ tekst, sleutel, actief }].
     toonGroepen(lijst, opKies) {

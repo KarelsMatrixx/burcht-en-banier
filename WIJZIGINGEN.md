@@ -1,3 +1,11 @@
+## 0.205.0 (11 december 2026): Store-tab Fortifications en de Moat Digger
+- Wens Karel: nieuwe Store-tab met kasteelonderdelen, alleen verdediging. Ontwerp: knowledge/claude/store-fortifications-ontwerp.md (alle 9 onderdelen goedgekeurd).
+- Ronde 1 gebouwd: Spike Pit (val, 1500), Caltrops Field (lijn tot 18 tegels, remt ruiters, 2000), Cistern (blust branden in straal 6, 2000), Alarm Bell (luidt bij vijand in zicht, rustende soldaten lopen naar de poort, 1500). Na kopen staan ze in het bouwmenu; in een potje kosten ze gewoon grondstoffen.
+- Moat Digger (Siege Workshop, 3500, max 2 per leger): kies hem, tik Dig moat, tik begin en eind. Droge gracht remt vijanden; raakt de gracht water, dan loopt hij vol en kan niemand erdoor. Een gracht die je kasteel helemaal afsluit van rood wordt een dam (blijft droog), zodat een level winbaar blijft.
+- Hoarding, Drawbridge, Iron Portcullis, Sally Port en Beacon Fire staan als Coming soon in de tab.
+- Afwijkingen van het ontwerp: Caltrops als lijn in plaats van 3x3; Alarm Bell zonder boeren naar binnen (boeren worden niet aangevallen); water wacht tot een graaflijn klaar is.
+- Code: vestingLagen in js/kaart.js, vestingStap/valStap/graverDenk/waterStap in js/strijd.js, tab in js/winkel.js, Dig moat in js/main.js. Test: tests/vesting205.mjs (20 goed).
+
 ## 0.204.0 (11 december 2026): troepen in de Store per soort gekleurd
 - Wens Karel: in Store, tab Units, zie je in een oogopslag welk soort troep het is. Normal groen, Magic paars, Siege rood.
 - De hele kaart (voor- en achterkant) krijgt die kleur, met een label Normal, Magic of Siege linksboven, zodat het niet alleen op kleur steunt. Gouden rand, naam, stats, slot en Owned-knop blijven zoals ze waren.

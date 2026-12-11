@@ -387,6 +387,7 @@ async function start() {
   const leger = kijk('leger', legerS);
   const mijnEigenaar = gastKant ? bond.eigenaar : 1;
   const mijnTeam = gastKant && duel ? 1 : 0;   // E4: de gast in een duel speelt team 1
+  tekenaar.zetKijker(mijnTeam === 1 ? 2 : 1);   // 0.205.0: verborgen kuilen zie je alleen van jezelf
   const mijnStart = kaart.start[gastKant ? 1 : 0];
   // Het gevecht: de aanvallen van de rode heer, winnen en verliezen.
   let naStrijd = () => {};     // de cijfers in beeld bijwerken
@@ -447,7 +448,8 @@ async function start() {
     R('bouw', (b) => (bouwwerken[b.werk] ? rijkVan(b.eigenaar).bouwer.plaats(bouwwerken[b.werk], b.vakken.map(naarXY)) : 0));
     R('sloop', (b) => rijkVan(b.eigenaar).bouwer.sloop(b.x, b.y));
     R('opleiden', (b) => rijkVan(b.eigenaar).leger.leidOp(b.sleutel, b.kazerne, b.opties || {}));
-    R('stuur', (b) => rijkVan(b.eigenaar).leger.stuur(b.x, b.y, !!b.opMuur, W(b.wie, b.eigenaar), b.formatie));
+    R('stuur', (b) => { strijd.stopGraaf(W(b.wie, b.eigenaar)); return rijkVan(b.eigenaar).leger.stuur(b.x, b.y, !!b.opMuur, W(b.wie, b.eigenaar), b.formatie); });   // 0.205.0: een nieuw bevel stopt het graven
+    R('gracht', (b) => strijd.graafGracht(W(b.wie, b.eigenaar), b.begin, b.eind, b.eigenaar || 1));   // 0.205.0: de Moat Digger
     R('houd', (b) => rijkVan(b.eigenaar).leger.zetHoud(!!b.aan, W(b.wie, b.eigenaar)));
     R('valAan', (b) => strijd.valAan(W(b.wie, b.eigenaar), eenheden.metNr(b.doel)));
     R('valBouwAan', (b) => { const kregen = []; const n = strijd.valBouwAan(W(b.wie, b.eigenaar), b.vak, kregen); return { n, kregen }; });
@@ -932,7 +934,9 @@ async function start() {
   ui.maakBouwbalk(
     groepen,
     [
-      ...Object.values(bouwwerken).filter((werk) => werk.groep !== 'gilde' && (werk.sleutel === 'gilde' ? gildeMag() : mag(werk.sleutel)) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
+      // 0.205.0: Fortifications uit de Store (werk.winkel) staan alleen in de balk als je ze op deze telefoon hebt gekocht.
+      // Bewust hier en niet in bouwer.waaromNiet: online voert de andere telefoon jouw bouwbevel ook uit, met zijn eigen Store.
+      ...Object.values(bouwwerken).filter((werk) => werk.groep !== 'gilde' && (werk.sleutel === 'gilde' ? gildeMag() : mag(werk.sleutel)) && (!werk.winkel || inKist(werk.winkel)) && !(missie && (missie.geenBouw || []).includes(werk.sleutel))).map((werk) => ({ sleutel: werk.sleutel, naam: werk.naam, kost: economie.kostTekst(werk.kosten), groep: werk.groep })),
       { sleutel: SLOOP, naam: 'Demolish' },
     ],
     kiesBouw,
@@ -1466,6 +1470,42 @@ async function start() {
     if (trebuchetModus) { ballistaModus = false; mortierModus = false; }
     naLeger();
   });
+  // 0.205.0 Moat Digger: Dig moat, dan tik je het begin en het eind van een rechte lijn (tot 12 tegels).
+  let grachtModus = false;
+  let grachtBegin = null;   // { x, y }
+  const graverGekozen = () => leger.gekozen().filter((e) => leger.soorten[e.soldaat.sleutel].graaft);
+  ui.opGracht(() => {
+    grachtModus = !grachtModus;
+    grachtBegin = null;
+    staat.grachtLijn = null;
+    geluid.speel('ui_click');
+    naLeger();
+  });
+  function grachtTik(x, y) {
+    if (!binnenKaart(kaart, x, y)) return;
+    const vak = y * kaart.breedte + x;
+    if (!grachtBegin) {
+      grachtBegin = { x, y };
+      staat.grachtLijn = strijd.grachtVoorbeeld(vak, vak);
+      geluid.speel('ui_click');
+      naLeger();
+      return;
+    }
+    const van = grachtBegin.y * kaart.breedte + grachtBegin.x;
+    const uit = bevelen.voer({ soort: 'gracht', wie: bevelen.nrs(graverGekozen()), begin: van, eind: vak });
+    if (uit === undefined || uit > 0) {
+      geluid.speel('order_move');
+      staat.doel = { x, y, duur: 1400, tot: performance.now() + 1400 };
+      ui.toonMelding(uit > 0 ? `Your moat ${uit === 1 ? 'digger digs 1 tile' : `diggers dig ${uit} tiles`}. A dry moat slows enemies; once it touches water, it fills up.` : 'Your moat diggers set to work.', { soort: 'leger' });
+      grachtModus = false;
+    } else {
+      geluid.speel('ui_denied');
+      ui.toonMelding(uit === -1 ? `You can dig at most ${(leger.soorten.grachtgraver.graaft || {}).max || 40} moat tiles.` : uit === -2 ? 'Select a Moat Digger first.' : 'A moat cannot go there: not on water, rock or buildings, and keep 1 tile away from walls.', { soort: 'leger' });
+    }
+    grachtBegin = null;
+    staat.grachtLijn = null;
+    naLeger();
+  }
   // Formaties en Hold (0.121.0)
   const FORMATIE_NAAM = { vrij: 'Free', lijn: 'Line', schild: 'Shield', blok: 'Block', wijd: 'Wide' };
   const FORMATIE_UITLEG = {
@@ -1574,6 +1614,8 @@ async function start() {
     const gekozen = leger.aantalGekozen();
     const ingenieur = !bouwt && leger.gekozen().some((e) => leger.soorten[e.soldaat.sleutel].bouwt);
     if (!ingenieur) { trebuchetModus = false; ballistaModus = false; mortierModus = false; bouwMenu = false; }
+    const graver = !bouwt && graverGekozen().length > 0;   // 0.205.0
+    if (!graver && grachtModus) { grachtModus = false; grachtBegin = null; staat.grachtLijn = null; }
     if (!trebuchetModus) trebuchetPlek = null;
     if (!ballistaModus) ballistaPlek = null;
     if (!mortierModus) mortierPlek = null;
@@ -1586,22 +1628,24 @@ async function start() {
     else if (ballistaModus) hint = 'Tap a piece of your wall or a tower. One engineer climbs up and builds the ballista there.';
     else if (mortierModus && mortierPlek) hint = mortierPlek.ok ? 'The ring shows how far the mortar throws, over walls too. Tap the same spot again or press Build here.' : 'Not here. Tap a free spot on the ground.';
     else if (mortierModus) hint = 'Tap a free spot on the ground. One engineer walks there and builds the mortar.';
+    else if (grachtModus && grachtBegin) hint = 'Now tap where the moat ends (a straight line, up to 12 tiles). Green tiles can be dug.';
+    else if (grachtModus) hint = 'Tap where the moat starts. Not on water, rock or buildings, and keep 1 tile away from your walls.';
     else if (bouwMenu) hint = magMortier() ? 'Choose what the engineers build. A trebuchet needs two engineers on open ground, a ballista one engineer on your wall, a mortar one engineer on the ground.' : 'Choose what the engineers build. A trebuchet needs two engineers on open ground, a ballista one engineer on your wall.';
     else if (!bouwt && kaderAan) hint = 'Drag a box around your soldiers with one finger.';
     else if (!bouwt && gekozen === 1) hint = '1 soldier selected. Tap where he should go.';
     else if (!bouwt && gekozen > 1) hint = `${gekozen} soldiers selected. Tap where they should go.`;
     // Zijn er vijanden, dan kun je die ook aantikken. Heb je een toren,
     // wachttoren of poort, dan kunnen ze de muur op.
-    if (trebuchetModus || ballistaModus || mortierModus || bouwMenu) { /* eigen uitleg, geen extra zin */ }
+    if (trebuchetModus || ballistaModus || mortierModus || bouwMenu || grachtModus) { /* eigen uitleg, geen extra zin */ }
     else if (hint && gekozen && !kaderAan && strijd.aantalVijanden()) hint = hint.replace(/\.$/, ', or tap an enemy.');
     else if (hint && gekozen && !kaderAan && wegvinder.aantalOpgangen(0)) hint = hint.replace(/\.$/, ', also on top of your wall.');
     // Formatie en Hold (0.121.0): alleen bij een gewoon bevel (niet tijdens bouwen of een bouwmenu van de ingenieur)
     const telG = leger.telling();
-    const gewoon = !bouwt && !trebuchetModus && !ballistaModus && !mortierModus && !bouwMenu && !proloog;   // de proloog heeft zijn eigen Hold
+    const gewoon = !bouwt && !trebuchetModus && !ballistaModus && !mortierModus && !bouwMenu && !grachtModus && !proloog;   // de proloog heeft zijn eigen Hold
     const formatie = gewoon && telG.houdbaar > 1 ? FORMATIE_NAAM[leger.formatie()] : null;
     const houd = gewoon && telG.houdbaar > 0 ? { aan: telG.houdt === telG.houdbaar } : null;
     if (gewoon && telG.houdbaar > 0 && telG.houdt === telG.houdbaar && hint) hint = hint.replace(' selected.', ' selected (Hold).');
-    ui.toonLeger({ held: !bouwt && !proloog ? abilityStand() : null, formatie, houd, zichtbaar: !bouwt && leger.aantal() > 0, hint, kader: kaderAan, gekozen: gekozen > 0, bouw: ingenieur ? { menu: bouwMenu, trebuchet: { actief: trebuchetModus, tekst: trebuchetModus ? (trebuchetPlek && trebuchetPlek.ok ? 'Build here' : 'Cancel') : 'Trebuchet' }, ballista: { actief: ballistaModus, tekst: ballistaModus ? (ballistaPlek && ballistaPlek.ok ? 'Build here' : 'Cancel') : 'Ballista' }, mortier: magMortier() ? { actief: mortierModus, tekst: mortierModus ? (mortierPlek && mortierPlek.ok ? 'Build here' : 'Cancel') : 'Mortar' } : null } : null, ontkoppel: staandGekozen });
+    ui.toonLeger({ held: !bouwt && !proloog ? abilityStand() : null, formatie, houd, zichtbaar: !bouwt && leger.aantal() > 0, hint, kader: kaderAan, gekozen: gekozen > 0, bouw: ingenieur ? { menu: bouwMenu, trebuchet: { actief: trebuchetModus, tekst: trebuchetModus ? (trebuchetPlek && trebuchetPlek.ok ? 'Build here' : 'Cancel') : 'Trebuchet' }, ballista: { actief: ballistaModus, tekst: ballistaModus ? (ballistaPlek && ballistaPlek.ok ? 'Build here' : 'Cancel') : 'Ballista' }, mortier: magMortier() ? { actief: mortierModus, tekst: mortierModus ? (mortierPlek && mortierPlek.ok ? 'Build here' : 'Cancel') : 'Mortar' } : null } : null, ontkoppel: staandGekozen, gracht: graver ? { actief: grachtModus, tekst: grachtModus ? 'Cancel' : 'Dig moat' } : null });
     // Groepen (dichtbij, afstand, belegering) en losse soorten kiezen.
     if (!bouwt && leger.aantal() > 0) {
       const t = leger.telling();
@@ -2431,8 +2475,8 @@ async function start() {
     const soldaten = Object.entries(regels.soldaten);
     const werken = Object.entries(bouwwerken);
     const werkItem = ([sl, w]) => {
-      const winkelWonder = w.wonder && w.wonder.winkel;
-      const heeft = winkelWonder ? inKist(`wonder:${sl}`) : verdiend(sl);
+      const winkelWonder = (w.wonder && w.wonder.winkel) || w.winkel;   // 0.205.0: ook Fortifications uit de Store
+      const heeft = w.winkel ? inKist(w.winkel) : winkelWonder ? inKist(`wonder:${sl}`) : verdiend(sl);
       const figuur = figuurWerk(w);
       return { naam: w.naam, figuur, svg: figuur ? null : muurIcoon(sl), heeft, waarom: winkelWonder ? 'In the Store' : waarom(sl) };
     };
@@ -2878,6 +2922,8 @@ async function start() {
         zetBallistaPlek(m.x, m.y);
         return;
       }
+      // 0.205.0 Moat Digger: de tik is het begin of het eind van de gracht.
+      if (grachtModus && leger.aantalGekozen()) { grachtTik(x, y); return; }
       // Mortar (0.182.0): de tik is de plek op de grond.
       if (mortierModus && leger.aantalGekozen()) {
         if (!binnenKaart(kaart, x, y)) return;
