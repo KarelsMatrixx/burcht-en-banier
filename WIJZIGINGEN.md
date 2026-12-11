@@ -1,3 +1,13 @@
+## 0.201.0 (11 december 2026, gebouwd als 0.192.0): Ottgers grote aanval in Mournkeep drie keer zo groot
+- Wens Karel: de eerste keer dat Ottger zijn hele leger stuurt (waarna de hulp komt) mag dat leger ongeveer drie keer zo groot en sterk zijn.
+- De aanval is nu 120 tot 240 man (was 40 tot 80): jouw soldaten x 4,2 + 60 (was x 1,4 + 20). Latere aanvallen en het hulpleger blijven gelijk.
+- Het garnizoen heeft maar ongeveer 110 vrije mannen. De rest komt als verse Zwarte Garde uit de poort, aan jouw kant van de burcht (zwaardvechters, ridders, bijlridders, kruisbogen, hellebaardiers; hulp.aanval.aanvulling in data/campagne.json). Deze aanval mag boven de gewone grens van 130 aanvallers (stuurLeger, optie boven).
+- Losse soldaten zijn niet sterker gemaakt: drie keer zoveel man is samen al drie keer zo sterk.
+- Bij een heel grote aanval waren alle plekken naast je burcht bezet en bleven de laatsten bij de poort staan. Ze wachten nu tot 8 tegels van je burcht (breekDoor in js/strijd.js).
+- Test: tests/hulp10.mjs (20 checks).
+
+
+
 ## 0.200.0 (11 december 2026, gebouwd als 0.197.0): informatiescherm per level op de campagnekaart
 - Wens Karel: tik je op de levelkaart op een level, dan eerst een scherm met de beloning, de moeilijkheid, een stukje verhaal, de vijand en een plaatje van de plattegrond. Daaronder Back en Play.
 - Links het portret van de heer met zijn naam en kasteel (kastelen.json). Midden de moeilijkheid (1 tot 5 zwaarden: Easy, Fair, Tough, Hard, Brutal), het verhaal (de intro uit campagne.json) en wat je ontgrendelt. Rechts de minikaart (zelfde tekening als bij Standard) en de Crowns en diamanten (schatkist.berekenBeloning, dus na winst het kleinere bedrag voor opnieuw winnen).
