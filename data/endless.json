@@ -67,5 +67,108 @@
   "beloning": {
     "goudPerGolf": 10,
     "diamantElkeGolven": 10
+  },
+  "winkel": {
+    "_uitleg": "0.212.0: betaalde Store-spullen in Endless. w = golfnummer zoals de speler het ziet (golf nr 0 = w 1). troepen: groepen met vanaf = eerste golf; vanaf die golf gaat aandeel (begin) van de gewone mannen op Store-troepen over, plus erbij per golf, hoogstens max. Per golf komen er hooguit drie van die soorten tegelijk (draait rond, geen toeval, want online rekenen beide telefoons mee). belegering: nieuwe machines, hooguit twee soorten per golf, begin + elke tien golven erbij, hoogstens max per soort. helden: komen als baas op elke zware golf vanaf vanaf; aantal 1, plus 1 per extraPer golven, hoogstens maxAantal; volgorde = van zwak naar sterk, daarna rond. Getallen zijn schattingen van Claude.",
+    "drie": 3,
+    "troepen": {
+      "aandeelBegin": 0.25,
+      "aandeelErbij": 0.025,
+      "aandeelMax": 0.5,
+      "groepen": [
+        {
+          "naam": "Classic troops",
+          "vanaf": 10,
+          "soorten": [
+            "speerwerper",
+            "slinger",
+            "pavese",
+            "langboog"
+          ]
+        },
+        {
+          "naam": "Mercenaries and riders",
+          "vanaf": 14,
+          "soorten": [
+            "hondenmeester",
+            "huurling",
+            "trommelaar",
+            "boogruiter",
+            "duelist"
+          ]
+        },
+        {
+          "naam": "Magic troops",
+          "vanaf": 18,
+          "soorten": [
+            "doornheks",
+            "ijsmaagd",
+            "gifpop"
+          ]
+        },
+        {
+          "naam": "Dark magic troops",
+          "vanaf": 22,
+          "soorten": [
+            "illusionist",
+            "schildweefster",
+            "geestroeper"
+          ]
+        }
+      ]
+    },
+    "belegering": {
+      "perGolf": 2,
+      "extraPer": 10,
+      "max": 3,
+      "soorten": [
+        {
+          "soort": "brugwagen",
+          "vanaf": 15,
+          "naam": "Bridge Carts"
+        },
+        {
+          "soort": "rookwagen",
+          "vanaf": 20,
+          "naam": "Smoke Wagons"
+        },
+        {
+          "soort": "schichtwagen",
+          "vanaf": 25,
+          "naam": "Bolt Wagons"
+        },
+        {
+          "soort": "veldsmidse",
+          "vanaf": 30,
+          "naam": "Field Forges"
+        },
+        {
+          "soort": "mortier",
+          "vanaf": 35,
+          "naam": "Mortars"
+        }
+      ]
+    },
+    "helden": {
+      "vanaf": 20,
+      "extraPer": 30,
+      "maxAantal": 3,
+      "volgorde": [
+        "wesseljong",
+        "lambrecht",
+        "brandt",
+        "mechteld",
+        "morwen",
+        "ravenmagier",
+        "odila",
+        "lysbet",
+        "hugo",
+        "aleid",
+        "amara",
+        "dirk",
+        "beul",
+        "rutger"
+      ]
+    }
   }
 }
