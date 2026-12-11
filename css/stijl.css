@@ -2417,3 +2417,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-kaart.troep .soort-normal { background: #2f7a2a; }
 .winkel-kaart.troep .soort-magic { background: #7a3fb0; }
 .winkel-kaart.troep .soort-siege { background: #b32d27; }
+/* 0.206.0: melding in het hoofdmenu: geschenk van de game developer */
+#account-geschenk { position: fixed; z-index: 70; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90vw); padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; background: #1b1a15; color: #f7ecd0; border: 2px solid #f3d37a; border-radius: 10px; box-shadow: 0 10px 30px #000c; }
+#account-geschenk strong { font: 700 20px Georgia, serif; color: #f3d37a; }
+#account-geschenk p { margin: 0; font-size: 15px; line-height: 1.35; }

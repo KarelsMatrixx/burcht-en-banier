@@ -20,7 +20,9 @@ const SESSIE = 'aldervale.account';          // { access_token, refresh_token, e
 const MERK = 'aldervale.accountSync';        // { user, cloudTijd, hash }: hoe de stand was bij de laatste gelijke stand
 const GAST = 'aldervale.gast';               // '1': speler koos "Play as guest"
 const TEST = 'aldervale.accountTest';
-const NIET_MEE = new Set([SESSIE, MERK, GAST, TEST, 'burcht-banier.onlineUrl', 'burcht-banier.zoekWeer', 'burcht-banier.toonBeeld', 'burcht-banier.geenTitel']);
+const MELDING = 'aldervale.geschenkMelding'; // { soort, goud, diamanten, alles }: moet nog getoond worden in het hoofdmenu
+const MARKER = 'burcht-banier.geschenk.server'; // e-mailadres (klein) waarvoor het servergeschenk al in deze stand zit; gaat mee met de save
+const NIET_MEE = new Set([SESSIE, MERK, GAST, TEST, MELDING, 'burcht-banier.onlineUrl', 'burcht-banier.zoekWeer', 'burcht-banier.toonBeeld', 'burcht-banier.geenTitel']);
 const PAUZE_MS = 15000;                      // zo lang na de laatste wijziging gaat de stand naar de server
 
 export const hoortErbij = (k) => typeof k === 'string' && !NIET_MEE.has(k) && (k.startsWith('burcht-banier.') || k.startsWith('aldervale.') || k === 'tipGesloten');
@@ -163,8 +165,10 @@ async function werkBij(stand, vorigeTijd, extra = {}, keepalive = false) {
 }
 
 // Zet een stand van de server op deze telefoon en start de game opnieuw.
+let herlaadt = false;
 function zetTerug(stand, cloudTijd) {
   vuil = false;
+  herlaadt = true;
   const weg = [];
   for (let i = 0; i < opslag.length; i++) { const k = opslag.key(i); if (hoortErbij(k)) weg.push(k); }
   for (const k of weg) echtWis.call(opslag, k);
@@ -242,6 +246,69 @@ async function bewaarNu(keepalive = false) {
   } catch { vuil = true; status = navigator.onLine === false ? 'offline' : 'fout'; meld(); }
 }
 
+// ---------- Geschenk van de ontwikkelaar (0.206.0) ----------
+// De SERVER bepaalt wat je krijgt en dat het maar een keer gebeurt: de functie haal_geschenk() in Supabase kijkt naar
+// het door Google bevestigde e-mailadres van de ingelogde speler. Nieuwe speler: welkomstgeschenk. Een adres in de
+// servertabel `ontwikkelaars` (staat niet in de code of in de repo): groot geschenk en alle levels gehaald.
+// De telefoon voert het alleen uit. Het teken MARKER staat in de save zelf, zodat een nieuwe installatie of een
+// tweede telefoon het niet nog eens krijgt; raakt een geschenk door een mislukte upload kwijt, dan stuurt de server
+// hetzelfde bedrag nog eens (het staat per e-mailadres vast in geschenk_gekregen, ook na het wissen van het account).
+const LEVEL_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];   // proloog en level 1 t/m 10 (data/campagne.json)
+async function haalGeschenk() {
+  if (!aan || !ingelogd() || herlaadt) return;
+  const uid = String(sessie.user.email || sessie.user.id).toLowerCase();
+  try { if (opslag.getItem(MARKER) === uid) return; } catch { return; }
+  let g;
+  try { g = await rest('rpc/haal_geschenk', { methode: 'POST', body: {} }); } catch { return; }   // geen net: bij de volgende start
+  if (!g || typeof g !== 'object' || herlaadt) return;
+  const goud = Math.max(0, Math.floor(Number(g.goud) || 0)), diamanten = Math.max(0, Math.floor(Number(g.diamanten) || 0));
+  const alles = g.alles_gehaald === true;
+  if (goud || diamanten || alles) {
+    const schat = lees('burcht-banier.schatkist') || {};
+    const eerste = Array.isArray(schat.eerste) ? schat.eerste : [];
+    schrijfRuw('burcht-banier.schatkist', {
+      ...schat,
+      goud: (Number(schat.goud) || 0) + goud,
+      diamanten: (Number(schat.diamanten) || 0) + diamanten,
+      ...(alles ? { eerste: [...new Set([...eerste, ...LEVEL_IDS])] } : {}),
+    });
+    if (alles) {
+      const v = lees('burcht-banier.campagne');
+      const klaar = v && Array.isArray(v.klaar) ? v.klaar : [];
+      schrijfRuw('burcht-banier.campagne', { klaar: [...new Set([...klaar, ...LEVEL_IDS])] });
+    }
+    schrijfRuw(MELDING, { soort: g.soort, goud, diamanten, alles });
+  }
+  try { echtZet.call(opslag, MARKER, uid); } catch { /* vol: dan volgende keer */ }
+  vuil = true;
+  await bewaarNu();
+  if (goud || diamanten || alles) { toonBezig('Setting up your kingdom...'); herlaadt = true; setTimeout(() => window.location.reload(), 300); }
+}
+
+// De melding in het hoofdmenu: pas als het beginscherm er staat, en maar een keer.
+let meldingKlok = null;
+function wachtOpMelding() {
+  if (!aan || meldingKlok || !lees(MELDING)) return;
+  meldingKlok = setInterval(() => {
+    const m = lees(MELDING);
+    if (!m) { clearInterval(meldingKlok); meldingKlok = null; return; }
+    const t = document.getElementById('titelscherm'), v = document.getElementById('titel-voorpagina');
+    if (!t || t.hidden || !v || v.hidden) return;
+    clearInterval(meldingKlok); meldingKlok = null;
+    toonGeschenk(m);
+  }, 700);
+}
+const getalNl = (n) => Number(n || 0).toLocaleString('en-US');
+function toonGeschenk(m) {
+  const kaart = maak('div', '');
+  kaart.id = 'account-geschenk';
+  kaart.setAttribute('role', 'dialog');
+  kaart.append(maak('strong', '', m.soort === 'ontwikkelaar' ? 'A gift from the game developer' : 'Welcome to Aldervale!'));
+  kaart.append(maak('p', '', `The game developer gives you ${getalNl(m.goud)} Crowns and ${getalNl(m.diamanten)} diamonds.${m.alles ? ' All levels are unlocked and won.' : ''}`));
+  kaart.append(knop('Thank you!', 'acc-tweede', () => { wisRuw(MELDING); kaart.remove(); }));
+  document.body.append(kaart);
+}
+
 // ---------- Wijzigingen opmerken ----------
 let vuil = false;
 let klok = null;
@@ -287,7 +354,9 @@ async function naInloggen(s) {
   sluitScherm();
   toonBezig('Loading your kingdom...');
   await synchroniseer();
-  verbergBezig();
+  await haalGeschenk();
+  if (!herlaadt) verbergBezig();
+  wachtOpMelding();
 }
 export async function uitloggen() {
   await bewaarNu();
@@ -500,7 +569,7 @@ export function profielBlok() {
 async function start() {
   if (!aan) return;
   if (await verwerkTerugkeer()) return;
-  if (ingelogd()) { synchroniseer(); return; }
+  if (ingelogd()) { wachtOpMelding(); synchroniseer().then(haalGeschenk); return; }
   if (!isGast()) toonScherm();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

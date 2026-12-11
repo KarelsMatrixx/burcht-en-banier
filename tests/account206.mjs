@@ -15,7 +15,16 @@ const basis = `http://localhost:${poort}`;
 
 // --- Nagebootste Supabase ---
 const rijen = new Map();   // user_id -> { stand, reserve, versie, bijgewerkt }
-const GEBRUIKER = { id: 'u-1', email: 'speler@example.com', user_metadata: { full_name: 'Test Speler' } };
+const GEBRUIKERS = {
+  gewoon: { id: 'u-1', email: 'speler@example.com', user_metadata: { full_name: 'Test Speler' } },
+  nieuw: { id: 'u-3', email: 'Nieuw@Example.com', user_metadata: { full_name: 'Nieuwe Speler' } },
+  dev: { id: 'u-2', email: 'dev@example.com', user_metadata: { full_name: 'Dev Speler' } },
+};
+let GEBRUIKER = GEBRUIKERS.gewoon;
+let geschenkenAan = false;                 // uit: de server geeft niets (de eerdere stappen hoeven er niet mee te rekenen)
+const ontwikkelaars = { 'dev@example.com': { goud: 100000, diamanten: 100000, alles_gehaald: true } };   // nagebootst; het echte adres staat alleen in de serverdatabase
+const gekregen = new Map();               // e-mailadres -> { soort, goud, diamanten, alles_gehaald }
+let nieuweGeschenken = 0;
 let tik = 0;
 const tijd = () => new Date(Date.UTC(2026, 11, 11, 10, 0, 0) + (++tik) * 1000).toISOString();
 const sessie = () => ({ access_token: 'tok' + tik, refresh_token: 'ref' + tik, expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: GEBRUIKER });
@@ -38,6 +47,16 @@ const srv = http.createServer(async (req, res) => {
   if (u.pathname.startsWith('/rest/v1/')) {
     if (!/^Bearer tok/.test(req.headers.authorization || '')) return j(401, { message: 'JWT' });
     if (u.pathname === '/rest/v1/rpc/wis_mijn_account') { rijen.delete(GEBRUIKER.id); return j(204); }
+    if (u.pathname === '/rest/v1/rpc/haal_geschenk') {
+      const adres = GEBRUIKER.email.toLowerCase();
+      let g = gekregen.get(adres), nieuw = false;
+      if (!g) {
+        const d = ontwikkelaars[GEBRUIKER.email.toLowerCase()];
+        g = !geschenkenAan ? { soort: 'welkom', goud: 0, diamanten: 0, alles_gehaald: false } : d ? { soort: 'ontwikkelaar', ...d } : { soort: 'welkom', goud: 20000, diamanten: 350, alles_gehaald: false };
+        gekregen.set(adres, g); nieuw = true; if (geschenkenAan) nieuweGeschenken++;
+      }
+      return j(200, { nieuw, ...g });
+    }
     const uid = GEBRUIKER.id;
     if (req.method === 'GET') return j(200, rijen.has(uid) ? [rijen.get(uid)] : []);
     const b = body ? JSON.parse(body) : {};
@@ -184,6 +203,73 @@ await p.context().close();
   await m.waitForFunction(() => window.aldervaleAccount.ingelogd() && window.aldervaleAccount.syncStatus().status === 'rust', null, { timeout: 10000 }); await m.waitForTimeout(300);
   check('mailcode: goede code logt in', rijen.has('u-1'));
   await m.context().close();
+}
+
+
+// 9. Geschenk van de server (haal_geschenk): welkomstgeschenk, maar een keer, grote som en alle levels voor de ontwikkelaar.
+geschenkenAan = true;
+const stat = (pg) => pg.evaluate(() => { const g = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }; const sc = g('burcht-banier.schatkist') || {}; const ca = g('burcht-banier.campagne') || {}; return { goud: sc.goud || 0, diamanten: sc.diamanten || 0, eerste: sc.eerste || [], klaar: ca.klaar || [], marker: localStorage.getItem('burcht-banier.geschenk.server') }; });
+const logIn = async (pg) => { await pg.waitForSelector('#account:not([hidden])', { timeout: 10000 }); await pg.click('#account .acc-google'); };
+let voorN;
+{
+  GEBRUIKER = GEBRUIKERS.nieuw;
+  const n = await nieuwePagina();
+  await n.goto(basis + '/'); await wachtSpel(n);
+  voorN = await stat(n);
+  await logIn(n);
+  await n.waitForFunction((m) => localStorage.getItem('burcht-banier.geschenk.server') === m && JSON.parse(localStorage.getItem('burcht-banier.schatkist')).goud >= 30000, 'nieuw@example.com', { timeout: 30000 });
+  await wachtSpel(n);
+  await n.waitForSelector('#account-geschenk', { timeout: 20000 });
+  const na = await stat(n);
+  const tekst = await n.evaluate(() => document.getElementById('account-geschenk').innerText);
+  check('welkom: +20.000 Crowns en +350 diamanten', na.goud === voorN.goud + 20000 && na.diamanten === voorN.diamanten + 350, JSON.stringify([voorN.goud, na.goud, na.diamanten]));
+  check('welkom: melding van de game developer in het hoofdmenu', /game developer/.test(tekst) && /20,000/.test(tekst) && /350/.test(tekst) && !/All levels/.test(tekst), JSON.stringify(tekst));
+  check('welkom: geen levels cadeau', na.klaar.length === 0);
+  await n.screenshot({ path: `${map}/${naam}-geschenk.png` });
+  await n.click('#account-geschenk button');
+  await n.waitForTimeout(300);
+  check('welkom: melding weg na tikken', (await n.evaluate(() => !document.getElementById('account-geschenk') && !localStorage.getItem('aldervale.geschenkMelding'))));
+  await n.waitForTimeout(16000);   // de save met het geschenk gaat naar de server
+  const stand = rijen.get('u-3') && rijen.get('u-3').stand;
+  check('welkom: geschenk en teken staan in de cloudsave', !!stand && JSON.parse(stand['burcht-banier.schatkist']).goud === na.goud && stand['burcht-banier.geschenk.server'] === 'nieuw@example.com');
+  check('welkom: server gaf een keer', nieuweGeschenken === 1, String(nieuweGeschenken));
+  // Opnieuw installeren: alles wissen en weer inloggen. Het geschenk komt niet nog eens.
+  await n.evaluate(() => { localStorage.clear(); localStorage.setItem('aldervale.accountTest', '1'); localStorage.setItem('burcht-banier.onlineUrl', location.origin); });
+  await n.goto(basis + '/?x=' + Date.now()); await wachtSpel(n);
+  await logIn(n);
+  await n.waitForFunction((g) => { try { return JSON.parse(localStorage.getItem('burcht-banier.schatkist')).goud === g && localStorage.getItem('burcht-banier.geschenk.server') === 'nieuw@example.com'; } catch { return false; } }, na.goud, { timeout: 30000 });
+  await wachtSpel(n); await n.waitForTimeout(2500);
+  const na2 = await stat(n);
+  check('opnieuw installeren: geen tweede geschenk', na2.goud === na.goud && na2.diamanten === na.diamanten && nieuweGeschenken === 1, JSON.stringify([na.goud, na2.goud, nieuweGeschenken]));
+  check('opnieuw installeren: geen melding meer', (await n.evaluate(() => !document.getElementById('account-geschenk'))));
+  await n.context().close();
+}
+{
+  GEBRUIKER = GEBRUIKERS.dev;
+  const d = await nieuwePagina();
+  await d.goto(basis + '/'); await wachtSpel(d);
+  const voor = await stat(d);
+  await logIn(d);
+  await d.waitForFunction((m) => localStorage.getItem('burcht-banier.geschenk.server') === m && JSON.parse(localStorage.getItem('burcht-banier.schatkist')).goud >= 100000, 'dev@example.com', { timeout: 30000 });
+  await wachtSpel(d);
+  await d.waitForSelector('#account-geschenk', { timeout: 20000 });
+  const na = await stat(d);
+  const tekst = await d.evaluate(() => document.getElementById('account-geschenk').innerText);
+  check('ontwikkelaar: +100.000 Crowns en +100.000 diamanten', na.goud === voor.goud + 100000 && na.diamanten === voor.diamanten + 100000, JSON.stringify([voor.goud, na.goud, na.diamanten]));
+  check('ontwikkelaar: proloog en level 1 t/m 10 gehaald', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every((i) => na.klaar.includes(i)) && [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every((i) => na.eerste.includes(i)));
+  check('ontwikkelaar: melding noemt de levels', /100,000/.test(tekst) && /All levels/.test(tekst), JSON.stringify(tekst));
+  check('ontwikkelaar: server gaf een keer extra', nieuweGeschenken === 2, String(nieuweGeschenken));
+  // Het level-10-slot en het menu: alle levels open op de kaart (geen "Win level N first").
+  await d.screenshot({ path: `${map}/${naam}-ontwikkelaar.png` });
+  await d.context().close();
+}
+{
+  // Het adres van de ontwikkelaar staat nergens in de code of de repo (alleen in de serverdatabase).
+  const { execSync } = await import('child_process');
+  const naald = 'karel' + '.s.zwart';
+  let hit = '';
+  try { hit = execSync(`grep -rIl -i --exclude-dir=.git --exclude-dir=node_modules -e '${naald}' . || true`, { cwd: wortel }).toString().trim(); } catch { hit = ''; }
+  check('adres ontwikkelaar staat niet in de repo', hit === '', hit);
 }
 
 console.log('fouten', fouten.length, fouten.slice(0, 5).join(' | '));
