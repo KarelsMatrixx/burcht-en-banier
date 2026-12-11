@@ -1,4 +1,4 @@
-## 0.194.0 (11 december 2026): Ottgers grote aanval in Mournkeep drie keer zo groot
+## 0.195.0 (11 december 2026): Ottgers grote aanval in Mournkeep drie keer zo groot
 - Wens Karel: de eerste keer dat Ottger zijn hele leger stuurt (waarna de hulp komt) mag dat leger ongeveer drie keer zo groot en sterk zijn.
 - De aanval is nu 120 tot 240 man (was 40 tot 80): jouw soldaten x 4,2 + 60 (was x 1,4 + 20). Latere aanvallen en het hulpleger blijven gelijk.
 - Het garnizoen heeft maar ongeveer 110 vrije mannen. De rest komt als verse Zwarte Garde uit de poort, aan jouw kant van de burcht (zwaardvechters, ridders, bijlridders, kruisbogen, hellebaardiers; hulp.aanval.aanvulling in data/campagne.json). Deze aanval mag boven de gewone grens van 130 aanvallers (stuurLeger, optie boven).

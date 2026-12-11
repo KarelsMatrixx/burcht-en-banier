@@ -58,7 +58,7 @@ const w1 = await p.evaluate(() => window.spel.hulp.wieKomt());
 check('zonder gekochte held komen alle drie: Rutger, Mechteld en Aleid', w1.join() === 'rutger,mechteld,aleid', w1.join());
 const g = await p.evaluate(() => { const s = window.spel; const al = new Set(s.strijd.alleVijanden()); const voor = s.strijd.garnizoen().length; const n = s.hulp.lanceer(); const na = s.strijd.garnizoen().length;
   const uit = s.strijd.alleVijanden().filter((e) => e.aanvalGestuurd && !e.dood).length; window.__vers = s.strijd.alleVijanden().filter((e) => !al.has(e)); return { voor, na, n, uit, vers: window.__vers.length, stand: s.hulp.stand() }; });
-check('de grote aanval (0.194.0: drie keer zo groot): 120 tot 240 man, het kasteel wordt dunner', g.n >= 120 && g.n <= 240 && g.voor - g.na >= 100 && g.uit + g.vers === g.n && g.stand.gestuurd && g.stand.aantal === g.n, JSON.stringify(g));
+check('de grote aanval (0.195.0: drie keer zo groot): 120 tot 240 man, het kasteel wordt dunner', g.n >= 120 && g.n <= 240 && g.voor - g.na >= 100 && g.uit + g.vers === g.n && g.stand.gestuurd && g.stand.aantal === g.n, JSON.stringify(g));
 // Je hebt Rutger al gekocht (heldenzaal): dan komen alleen Mechteld en Aleid. Rutger blijft jouw held.
 const k = await p.evaluate(() => { const s = window.spel; const st = s.kaart.start[0]; const plek = st.y * s.kaart.breedte + st.x;
   s.leger.geef('rutger', plek, 6);   // geeft hij als gekochte held (zoals de heldenzaal)
