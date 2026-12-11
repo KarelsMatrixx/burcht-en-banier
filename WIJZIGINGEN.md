@@ -1,10 +1,17 @@
-## 0.192.0 (11 december 2026): Ottgers grote aanval in Mournkeep drie keer zo groot
+## 0.194.0 (11 december 2026): Ottgers grote aanval in Mournkeep drie keer zo groot
 - Wens Karel: de eerste keer dat Ottger zijn hele leger stuurt (waarna de hulp komt) mag dat leger ongeveer drie keer zo groot en sterk zijn.
 - De aanval is nu 120 tot 240 man (was 40 tot 80): jouw soldaten x 4,2 + 60 (was x 1,4 + 20). Latere aanvallen en het hulpleger blijven gelijk.
 - Het garnizoen heeft maar ongeveer 110 vrije mannen. De rest komt als verse Zwarte Garde uit de poort, aan jouw kant van de burcht (zwaardvechters, ridders, bijlridders, kruisbogen, hellebaardiers; hulp.aanval.aanvulling in data/campagne.json). Deze aanval mag boven de gewone grens van 130 aanvallers (stuurLeger, optie boven).
 - Losse soldaten zijn niet sterker gemaakt: drie keer zoveel man is samen al drie keer zo sterk.
 - Bij een heel grote aanval waren alle plekken naast je burcht bezet en bleven de laatsten bij de poort staan. Ze wachten nu tot 8 tegels van je burcht (breekDoor in js/strijd.js).
 - Test: tests/hulp10.mjs (20 checks).
+
+## 0.193.0 (11 december 2026): de taak rechtsboven vervaagt na een paar seconden
+- Wens Karel: de taak rechtsboven (bijvoorbeeld "Break through the rings and defeat Duke Ottger" in level 10) hoeft niet de hele tijd in beeld te staan.
+- Nu: bij een nieuwe taak staat hij 8 seconden in beeld en vervaagt dan. Een andere zin haalt hem terug (nieuwe fase, nieuwe les, golf begint of is voorbij); alleen andere cijfers (klok, aantallen) niet.
+- Besluit Karel (11 dec): een melding met een lopende klok of teller blijft wel staan: level 5 (hut van Gesina, wachters van Brandt), level 7 (loodsen over), level 9 (golven van Rutger) en Endless. Vaste zinnen vervagen: proloog (lessen), level 7 "Now defeat Lambrecht", level 9 "Defeat Rutger", level 10 (Ottger). De andere levels hadden zo'n taak niet.
+- De taak van nu staat ook in de rol (doelknop), onderaan als "Now: ...", met de actuele cijfers.
+- Code: toonTaak in js/ui.js (TAAK_ZICHTBAAR), #taak.vervaagd en #doel-nu in css/stijl.css. Test: tests/taak191.mjs.
 
 ## 0.190.0 (10 december 2026): hoofdmenu Single player en Multiplayer
 - De knoppen Battle en Modes heten nu Multiplayer en Single player (wens Karel). Volgorde: Campaign, Single player, Multiplayer (onderaan).

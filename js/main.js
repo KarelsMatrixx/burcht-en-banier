@@ -2494,7 +2494,7 @@ async function start() {
     stopBouw: () => stopBouw(),
     kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
     toonVerhaal: (b) => ui.toonVerhaal(b),
-    toonTaak: (t) => ui.toonTaak(t),
+    toonTaak: (t, o) => ui.toonTaak(t, o),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     logMelding: (t) => ui.toonMelding(t, { soort: 'economie', toon: false, wie: 'Bartholt' }),
     kaartGewijzigd,
@@ -2520,7 +2520,7 @@ async function start() {
   doel = missie && missie.doel ? (missie.doel.soort === 'loodsen' ? maakLoodsen : (missie.doel.soort === 'bevrijden' || missie.doel.soort === 'koning') ? maakBevrijding : missie.doel.soort === 'golven' ? maakGolven : maakDoel)({
     missie, kaart, bouwer: bouwerS, strijd, wegvinder,
     toonVerhaal: (b) => ui.toonVerhaal(b),
-    toonTaak: (t) => ui.toonTaak(t),
+    toonTaak: (t, o) => ui.toonTaak(t, o),
     toonAanvalKlok: (k) => ui.toonAanvalKlok(k),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     leger: legerS,
@@ -2533,7 +2533,7 @@ async function start() {
   if (endless) {
     doel = maakEndless({
       slagveld, instellingen: missies.endless, kaart, strijd, wegvinder,
-      toonTaak: (t) => ui.toonTaak(t),
+      toonTaak: (t, o) => ui.toonTaak(t, o),
       toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
       kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
     });
@@ -2946,7 +2946,7 @@ async function start() {
       staat.kader = null;
     },
   };
-  koppelInvoer(canvas, acties);
+  const aanraak = koppelInvoer(canvas, acties);
   ui.opNaarStart(naarStart);
 
   // De testfiguren en de knoppen van de prestatietest.
@@ -3073,7 +3073,7 @@ async function start() {
     const y = Math.floor(i / kaart.breedte) + 0.5;
     return eenheden.lijst.some((e) => e.team === 1 && !e.dood && Math.abs(e.x - x) < 1.8 && Math.abs(e.y - y) < 1.8) ? 1 : 0;
   });
-  window.spel = { get netwerk() { return netwerk; }, get duelStijl() { return duelStijl; }, bond, economieS, bouwerS, legerS, mijnEigenaar, gastKant, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economieS, bond.economie] : [economieS] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
+  window.spel = { aanraak, get netwerk() { return netwerk; }, get duelStijl() { return duelStijl; }, bond, economieS, bouwerS, legerS, mijnEigenaar, gastKant, bevelen, zetOnline, vingerafdruk: () => vingerafdruk({ eenheden, kaart, economieen: bond ? [economieS, bond.economie] : [economieS] }), stapVoorTest: (n = 1) => { const dt = 1 / CONFIG.spel.stappenPerSeconde; for (let i = 0; i < n; i++) spelStap(dt); }, mag, gilde, hulp, heerRoep, heldenLes, bouwLes, legerLes, zeeleven, haven, havenLes, visserij, visLes, handelLes, gids, hinderlaag, reserve, sluipers, veld, rood, regels, modus, missies, CONFIG, kaart, camera, staat, tekenaar, wegvinder, eenheden, meting, bouwer, bouwwerken, bouw, opslag, economie, leger, strijd, ui, proloog, doel, figuranten, slachting, poortwacht, assets, landschap: landschapProfiel, geluid,
     // voor tests: Hugo's tunnel kiezen zonder op het scherm te zoeken (0.175.0)
     tunnelTikVoorTest: (x, y) => { if (tunnelKeuze) tunnelTik(x, y); return !!tunnelKeuze; },
     // voor tests: welk bouwwerk ligt onder een punt op het scherm

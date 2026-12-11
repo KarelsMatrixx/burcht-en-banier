@@ -15,7 +15,7 @@
 // In data/campagne.json bij het level:
 //   hulp: { eerste: seconden tot de aanval, aanval: { min, max, keer, extra, aanvulling } (aantal = soldaten van jou x keer + extra, tussen min en max;
 //           aanvulling = { soort: aandeel }: heeft het garnizoen te weinig vrije mannen, dan komt de rest als verse Zwarte Garde
-//           uit de poort, in deze verhouding. 0.192.0: de aanval is drie keer zo groot als eerst, meer dan het garnizoen kan missen),
+//           uit de poort, in deze verhouding. 0.194.0: de aanval is drie keer zo groot als eerst, meer dan het garnizoen kan missen),
 //           helden: [sleutels], leger: { soort: aantal } (het leger dat met de helden meekomt), max: (hoogstens zoveel helden, optioneel),
 //           rand: [x, y] (deel van de kaart waar ze binnenkomen),
 //           teksten: { waarschuwing, ottger, aankomst, melding, hulp, komst: { held: { naam, portret, tekst } } } }
