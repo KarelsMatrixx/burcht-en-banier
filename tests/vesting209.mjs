@@ -1,8 +1,8 @@
-// 0.208.0: Fortifications af (Hoarding, Drawbridge, Iron Portcullis, Sally Port, Beacon Fire) en de Moat Digger bij Units.
+// 0.209.0: Fortifications af (Hoarding, Drawbridge, Iron Portcullis, Sally Port, Beacon Fire) en de Moat Digger bij Units.
 // node tests/vesting208.mjs   (screenshots in UIT, standaard /home/claude/shots)
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
-const POORT = 8408;
+const POORT = 8409;
 const UIT = process.env.UIT || '/home/claude/shots';
 const srv = spawn('python3', ['-m', 'http.server', String(POORT)], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
@@ -34,7 +34,7 @@ const digger = units.find((u) => u.n === 'Moat Digger');
 check('Moat Digger staat bij Units, rode Siege-kaart', digger && /soort-kaart-siege/.test(digger.c), JSON.stringify(digger));
 await p.evaluate(() => { const k = [...document.querySelectorAll('#winkel .winkel-inhoud > .winkel-kaart')].find((x) => x.querySelector('.winkel-naam').textContent === 'Moat Digger'); k.scrollIntoView({ inline: 'center' }); });
 await p.waitForTimeout(400);
-await p.screenshot({ path: `${UIT}/208-units-moat-digger.png` });
+await p.screenshot({ path: `${UIT}/209-units-moat-digger.png` });
 await p.evaluate(() => document.querySelector('#winkel .winkel-tab[data-tab="vesting"]').click());
 await p.waitForFunction(() => document.querySelectorAll('#winkel .winkel-kaart.vesting').length >= 9, null, { timeout: 8000 });
 await p.waitForTimeout(500);
@@ -43,10 +43,10 @@ const kaartNamen = await p.evaluate(() => [...document.querySelectorAll('#winkel
 check('Fortifications: 9 kaarten, geen Moat Digger, geen Coming soon', kaartNamen.length === 9 && !kaartNamen.includes('Moat Digger') && !/Coming soon/.test(tekst), kaartNamen.join(','));
 const maten = await p.evaluate(() => [...document.querySelectorAll('#winkel .winkel-inhoud .winkel-kaart')].map((k) => Math.round(k.getBoundingClientRect().width)));
 check('alle kaarten even groot', new Set(maten).size === 1, maten.join(','));
-await p.screenshot({ path: `${UIT}/208-fortifications-links.png` });
+await p.screenshot({ path: `${UIT}/209-fortifications-links.png` });
 await p.evaluate(() => { const k = [...document.querySelectorAll('#winkel .winkel-inhoud .winkel-kaart')]; k[k.length - 1].scrollIntoView({ block: 'nearest', inline: 'end' }); });
 await p.waitForTimeout(400);
-await p.screenshot({ path: `${UIT}/208-fortifications-rechts.png` });
+await p.screenshot({ path: `${UIT}/209-fortifications-rechts.png` });
 const s0 = await p.evaluate(() => JSON.parse(localStorage.getItem('burcht-banier.schatkist')));
 const koop = (naam) => p.evaluate((n) => { const k = [...document.querySelectorAll('#winkel .winkel-inhoud .winkel-kaart')].find((x) => (x.querySelector('.draai-voor .winkel-naam') || {}).textContent === n); k.querySelector('.winkel-koop').click(); }, naam);
 await koop('Hoarding'); await p.waitForTimeout(150); await koop('Hoarding'); await p.waitForTimeout(300);
@@ -172,7 +172,7 @@ await p.evaluate(async (r) => {
   camera.zetZoom(2.2); camera.kijkNaar(w.x, w.y);
 }, r);
 await p.waitForTimeout(1200);
-await p.screenshot({ path: `${UIT}/208-spel-onderdelen.png` });
+await p.screenshot({ path: `${UIT}/209-spel-onderdelen.png` });
 check('geen foutmeldingen', fouten.length === 0, fouten.slice(0, 3).join(' | '));
 console.log(`\n${goed} goed, ${fout} fout`);
 await b.close();

@@ -1672,6 +1672,32 @@ function schietgat(ctx, x, y) {
   blok(ctx, x - 2.6, y + 3.2, 5.2, 1.6, '#1f1810');
 }
 
+// 0.209.0 Walls & Gates (Store): def.uitvoering maakt van een gewone muur, toren of poort een andere soort.
+// Ijzeren banden om een romp (op de twee voorste vlakken), met klinknagels.
+function ijzerBanden(ctx, cx, cy, H, hoogtes, kleur = '#3b3a3c') {
+  for (const z of hoogtes) {
+    lijn(ctx, cx - HB - 1, cy - z, cx, cy + HH + 0.5 - z, kleur, 2.2);
+    lijn(ctx, cx, cy + HH + 0.5 - z, cx + HB + 1, cy - z, kleur, 2.2);
+    for (const d of [0.25, 0.75]) {
+      ovaal(ctx, cx - HB + d * HB, cy - z + d * HH, 0.9, 0.7, '#9a9a9a');
+      ovaal(ctx, cx + d * HB, cy + HH - z - d * HH, 0.9, 0.7, '#9a9a9a');
+    }
+  }
+}
+// Een spits van ijzer of hout, punt omhoog.
+function spits(ctx, x, y, hoogte, breedte, kleur) {
+  vlak(ctx, [[x - breedte / 2, y], [x + breedte / 2, y], [x, y - hoogte]], kleur);
+  lijn(ctx, x, y, x, y - hoogte, 'rgba(255,255,255,0.25)', 0.6);
+}
+// Op elke vrije rand van een bovenvlak een rij spitsen (zelfde plekken als kantelen).
+function spitsenRand(ctx, tx, ty, masker, hoogte, kleur, delen = [0.2, 0.5, 0.8]) {
+  const T = [0, -HH], R = [HB, 0], B = [0, HH], L = [-HB, 0];
+  for (const [bit, P, Q] of [[1, T, R], [8, L, T], [2, R, B], [4, B, L]]) {
+    if (masker & bit) continue;
+    for (const deel of delen) { const [x, y] = tussen(P, Q, deel); spits(ctx, tx + x * 0.9, ty + y * 0.9, hoogte, 3.4, kleur); }
+  }
+}
+
 function muurTegel(naam, def, masker) {
   const H = def.hoogte;
   const b = TB + 2;
@@ -1680,7 +1706,20 @@ function muurTegel(naam, def, masker) {
   const cx = b / 2;
   const cy = h - 1 - HH;
   steenBlok(ctx, cx, cy, HB + 1, HH + 0.5, H, def.kleur, toevalVoor(naam + masker));
+  if (def.uitvoering === 'palissade') {
+    // Houten palen naast elkaar, boven spits.
+    for (let k = 1; k < 6; k++) {
+      lijn(ctx, cx - HB + (k * HB) / 6, cy + (k * HH) / 6, cx - HB + (k * HB) / 6, cy + (k * HH) / 6 - H, 'rgba(40,25,10,0.45)', 0.8);
+      lijn(ctx, cx + (k * HB) / 6, cy + HH - (k * HH) / 6, cx + (k * HB) / 6, cy + HH - (k * HH) / 6 - H, 'rgba(40,25,10,0.45)', 0.8);
+    }
+    lijn(ctx, cx - HB, cy - H * 0.35, cx, cy + HH - H * 0.35, '#5a3f1f', 1.6);
+    lijn(ctx, cx, cy + HH - H * 0.35, cx + HB, cy - H * 0.35, '#5a3f1f', 1.6);
+    spitsenRand(ctx, cx, cy - H, masker, 9, tint(def.kleur, 0.1), [0.15, 0.4, 0.65, 0.9]);
+    return { beeld: doek, b, h, ax: cx, ay: h - 1 };
+  }
+  if (def.uitvoering === 'versterkt') ijzerBanden(ctx, cx, cy, H, [H * 0.3, H * 0.7]);
   kantelen(ctx, cx, cy - H, masker, def.kleur);
+  if (def.uitvoering === 'spijkers') spitsenRand(ctx, cx, cy - H - 7, masker, 8, '#8d8d92', [0.35, 0.65]);
   return { beeld: doek, b, h, ax: cx, ay: h - 1 };
 }
 
@@ -1704,7 +1743,24 @@ export function tekenWachttoren(naam, def) {
   schietgat(ctx, cx + 16, top + 8 + 16);
   schietgat(ctx, cx - 16, top + 8 + 16);
   schietgat(ctx, cx + 16, top + 8 + 36);
+  if (def.uitvoering === 'hout') {
+    // Houten toren: planken en dwarsbalken, een dak van platte planken.
+    for (let k = 1; k < 5; k++) {
+      lijn(ctx, cx - HB + (k * HB) / 5, cy + (k * HH) / 5, cx - HB + (k * HB) / 5, cy + (k * HH) / 5 - H, 'rgba(40,25,10,0.4)', 0.8);
+      lijn(ctx, cx + (k * HB) / 5, cy + HH - (k * HH) / 5, cx + (k * HB) / 5, cy + HH - (k * HH) / 5 - H, 'rgba(40,25,10,0.4)', 0.8);
+    }
+    ijzerBanden(ctx, cx, cy, H, [H * 0.25, H * 0.6], '#4a331a');
+    kantelen(ctx, cx, top, 0, def.kleur);
+    return { beeld: doek, b, h, ax: cx, ay: h - 1 };
+  }
+  if (def.uitvoering === 'bastion') ijzerBanden(ctx, cx, cy, H, [H * 0.2, H * 0.5, H * 0.8]);
   kantelen(ctx, cx, top, 0, def.kleur);
+  if (def.uitvoering === 'uitkijk') {
+    // Hoge uitkijk: een puntdak op vier palen boven de kantelen, met een wimpel.
+    for (const dx of [-HB * 0.7, HB * 0.7]) blok(ctx, cx + dx - 1, top - 20, 2, 20, '#4a331a');
+    dakPiramide(ctx, cx, top - 20, HB + 4, HH + 2, 18, DAK_ROOD);
+    vlaggetje(ctx, cx, top - 38, '#e3c04a');
+  }
   return { beeld: doek, b, h, ax: cx, ay: h - 1 };
 }
 
@@ -1918,7 +1974,14 @@ function poortTegel(naam, def, links, op_ = 0) {
   }
   ctx.restore();
   schietgat(ctx, links ? cx + 16 : cx - 16, top + 8 + 14);
+  if (def.uitvoering === 'versterkt') ijzerBanden(ctx, cx, cy, H, [H * 0.82]);
   kantelen(ctx, cx, top, 0, def.kleur);
+  if (def.uitvoering === 'poortgebouw') {
+    // Poortgebouw: ijzerbeslag, twee wimpels en spitsen op de bovenrand.
+    ijzerBanden(ctx, cx, cy, H, [H * 0.82, H * 0.12]);
+    spitsenRand(ctx, cx, top - 7, 0, 7, '#8d8d92', [0.5]);
+    vlaggetje(ctx, cx - HB * 0.55, top + 2, '#c23a2e');
+  }
   return { beeld: doek, b, h, ax: cx, ay: h - 1 };
 }
 
@@ -5373,7 +5436,7 @@ export function tekenAlarmklok(naam, def) {
   return { beeld: doek, b, h, ax: cx, ay: h };
 }
 
-// ---------------------------------------------------------------- Fortifications, ronde 2 (0.208.0)
+// ---------------------------------------------------------------- Fortifications, ronde 2 (0.209.0)
 // Deze vijf zitten op een muur, poort of toren (laag kaart.opbouw): het plaatje staat boven de voet van de tegel
 // en wordt vlak na dat bouwwerk getekend.
 const OPH = 96;

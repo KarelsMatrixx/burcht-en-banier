@@ -25,8 +25,9 @@ export async function laadBouwwerken() {
   for (const [sleutel, werk] of Object.entries(lijst)) {
     werk.sleutel = sleutel;
     werk.soort = soortVan(werk.object, sleutel);
+    werk.stijl = werk.stijl || 0;   // 0.209.0 Walls & Gates: 0 = het gewone bouwwerk, 1+ = een soort uit de Store
     if (werk.dichtbij) werk.dichtbij.soort = soortVan(werk.dichtbij.object, sleutel);
-    if (werk.basis) werk.basisSoort = soortVan(werk.basis, sleutel);   // 0.208.0: een onderdeel op een muur, poort of toren
+    if (werk.basis) werk.basisSoort = soortVan(werk.basis, sleutel);   // 0.209.0: een onderdeel op een muur, poort of toren
     if (werk.wordt) werk.wordtSoort = soortVan(werk.wordt, sleutel);
     if (!gegevens.groepen[werk.groep]) throw new Error(`bouwwerken.json: onbekende groep "${werk.groep}" bij ${sleutel}`);
   }
@@ -41,18 +42,21 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   // zodat je eroverheen kunt lopen. kaart.val = de soort (OBJECT-nummer), kaart.valVan = de eigenaar.
   vestingLagen(kaart);
   const isVal = (werk) => !!(werk && werk.laag === 'val');
-  const isOp = (werk) => !!(werk && werk.laag === 'op');   // 0.208.0: Hoarding, Drawbridge, Iron Portcullis, Sally Port, Beacon Fire
+  const isOp = (werk) => !!(werk && werk.laag === 'op');   // 0.209.0: Hoarding, Drawbridge, Iron Portcullis, Sally Port, Beacon Fire
   // Hoeveel heeft deze speler er al van (voor werk.max)?
   function telEigen(werk) {
     let n = 0;
     if (isVal(werk)) { for (let i = 0; i < kaart.val.length; i++) if (kaart.val[i] === werk.soort && kaart.valVan[i] === SPELER) n++; return n; }
     if (isOp(werk)) { for (let i = 0; i < kaart.opbouw.length; i++) if (kaart.opbouw[i] === werk.soort && kaart.opbouwVan[i] === SPELER) n++; return n; }
-    for (let i = 0; i < kaart.object.length; i++) if (kaart.object[i] === werk.soort && kaart.eigenaar[i] === SPELER) n++;
+    for (let i = 0; i < kaart.object.length; i++) if (kaart.object[i] === werk.soort && kaart.eigenaar[i] === SPELER && (kaart.stijl[i] || 0) === (werk.stijl || 0)) n++;
     return n;
   }
 
   // Bij elke soort op de kaart het bouwwerk uit bouwwerken.json.
-  const werkVan = new Map(Object.values(bouwwerken).map((werk) => [werk.soort, werk]));
+  // 0.209.0: een muur, toren of poort uit de Store heeft dezelfde soort maar een eigen stijl (kaart.stijl).
+  const werkVan = new Map(Object.values(bouwwerken).filter((werk) => !werk.stijl).map((werk) => [werk.soort, werk]));
+  const stijlWerk = new Map(Object.values(bouwwerken).filter((werk) => werk.stijl).map((werk) => [`${werk.soort}:${werk.stijl}`, werk]));
+  const werkBij = (i) => (kaart.stijl[i] && stijlWerk.get(`${kaart.object[i]}:${kaart.stijl[i]}`)) || werkVan.get(kaart.object[i]);
 
   const isVanSpeler = (x, y) => binnenKaart(kaart, x, y) && kaart.eigenaar[y * B + x] === SPELER;
 
@@ -179,7 +183,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     if (isOp(werk)) {
       for (const i of vakken) {
         kaart.opbouw[i] = werk.soort; kaart.opbouwVan[i] = SPELER;
-        if (werk.wordtSoort !== undefined) kaart.object[i] = werk.wordtSoort;   // Sally Port: de muur wordt een deurtje
+        if (werk.wordtSoort !== undefined) { kaart.object[i] = werk.wordtSoort; kaart.stijl[i] = 0; }   // Sally Port: de muur wordt een deurtje
       }
       naVerandering(vakken);
       return;
@@ -192,6 +196,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     for (const i of vakken) {
       kaart.object[i] = werk.soort;
       kaart.eigenaar[i] = SPELER;
+      kaart.stijl[i] = werk.stijl || 0;
     }
     naVerandering(vakken);
     if (werk.woont) economie.plekErbij(werk.woont * vakken.size);
@@ -244,7 +249,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   const beschermd = new Set();
   function sloop(x, y) {
     const i = y * B + x;
-    // 0.208.0: eerst het onderdeel eraf (je krijgt de kosten terug), daarna pas muur, poort of toren.
+    // 0.209.0: eerst het onderdeel eraf (je krijgt de kosten terug), daarna pas muur, poort of toren.
     if (isVanSpeler(x, y) && kaart.opbouw[i] && kaart.opbouwVan[i] === SPELER && !beschermd.has(i)) {
       const op = Object.values(bouwwerken).find((w) => isOp(w) && w.soort === kaart.opbouw[i]);
       kaart.opbouw[i] = 0; kaart.opbouwVan[i] = 0;
@@ -271,9 +276,10 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
       return true;
     }
     if (!isVanSpeler(x, y) || beschermd.has(i)) return false;
-    const werk = werkVan.get(kaart.object[i]);
+    const werk = werkBij(i);
     kaart.object[i] = OBJECT.GEEN;
     kaart.eigenaar[i] = 0;
+    kaart.stijl[i] = 0;
     naVerandering(new Set([i]));
     // Pas nu de looproutes kloppen: de werker van dit gebouw kan elders verder.
     if (werk && werk.werker) economie.werkplaatsWeg(i);
@@ -291,10 +297,11 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     const i = y * B + x;
     const van = kaart.eigenaar[i];
     if (!van) return null;
-    if (kaart.opbouw[i]) { kaart.opbouw[i] = 0; kaart.opbouwVan[i] = 0; }   // 0.208.0: het onderdeel valt mee
-    const werk = werkVan.get(kaart.object[i]) || null;
+    if (kaart.opbouw[i]) { kaart.opbouw[i] = 0; kaart.opbouwVan[i] = 0; }   // 0.209.0: het onderdeel valt mee
+    const werk = werkBij(i) || null;
     kaart.object[i] = OBJECT.GEEN;
     kaart.eigenaar[i] = 0;
+    kaart.stijl[i] = 0;
     naVerandering(new Set([i]));
     if (van === SPELER && werk && werk.werker) economie.werkplaatsWeg(i);
     if (van === SPELER && werk && werk.woont) economie.plekErbij(-werk.woont);
@@ -308,7 +315,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     const lijst = {};
     for (let i = 0; i < kaart.eigenaar.length; i++) {
       if (kaart.eigenaar[i] !== SPELER) continue;
-      const werk = werkVan.get(kaart.object[i]);
+      const werk = werkBij(i);
       if (!werk) continue;
       (lijst[werk.sleutel] = lijst[werk.sleutel] || []).push(i % B, Math.floor(i / B));
     }
@@ -317,7 +324,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
       const werk = valWerk(i);
       if (werk) (lijst[werk.sleutel] = lijst[werk.sleutel] || []).push(i % B, Math.floor(i / B));
     }
-    // 0.208.0: onderdelen op muren, poorten en torens, als laatste (bij terugzetten staat de ondergrond er dan al).
+    // 0.209.0: onderdelen op muren, poorten en torens, als laatste (bij terugzetten staat de ondergrond er dan al).
     for (let i = 0; i < kaart.opbouw.length; i++) {
       if (!kaart.opbouw[i] || kaart.opbouwVan[i] !== SPELER) continue;
       const werk = Object.values(bouwwerken).find((w) => isOp(w) && w.soort === kaart.opbouw[i]);
@@ -383,7 +390,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
       if (vakken.size) zetNeer(werk, vakken, false);
       aantal += vakken.size;
     }
-    // 0.208.0: de onderdelen op muren, poorten en torens, nu de ondergrond er staat.
+    // 0.209.0: de onderdelen op muren, poorten en torens, nu de ondergrond er staat.
     for (const [werk, plekken] of opLijst) {
       const vakken = new Set();
       const onder = werk.wordtSoort !== undefined ? werk.wordtSoort : werk.basisSoort;
@@ -414,10 +421,11 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
     }
     for (let i = 0; i < kaart.eigenaar.length; i++) {
       if (kaart.eigenaar[i] !== SPELER) continue;
-      const werk = werkVan.get(kaart.object[i]);
+      const werk = werkBij(i);
       if (werk && werk.werker) economie.werkplaatsWeg(i);
       kaart.object[i] = OBJECT.GEEN;
       kaart.eigenaar[i] = 0;
+      kaart.stijl[i] = 0;
       vakken.add(i);
     }
     // Het gesloopte decor komt terug (net als de bomen bij Start over).
@@ -432,7 +440,7 @@ export function maakBouwer({ eigenaar: SPELER = 1, startNr = 0, kaart, wegvinder
   }
 
   // Het bouwwerk van de speler op deze tegel, of null.
-  const werkOp = (x, y) => (isVanSpeler(x, y) ? werkVan.get(kaart.object[y * B + x]) || null : isEigenVal(x, y) ? valWerk(y * B + x) : null);
+  const werkOp = (x, y) => (isVanSpeler(x, y) ? werkBij(y * B + x) || null : isEigenVal(x, y) ? valWerk(y * B + x) : null);
 
   // Een vast bouwwerk van de speler dat niet in het bouwmenu zit (de hut van
   // Gesina): neerzetten zonder te betalen, en niet te slopen.

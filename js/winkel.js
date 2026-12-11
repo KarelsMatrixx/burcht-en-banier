@@ -7,7 +7,7 @@
 // Ontwerp: claude/winkelhelden-ontwerp.md en claude/plan-winkel-goud-diamanten.md.
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
-import { tekenWonder, tekenToren, tekenPoort, tekenKuil, tekenKraaienpoot, tekenRegenbak, tekenAlarmklok, tekenDak, tekenOphaalbrug, tekenValhek, tekenUitval, tekenBaken } from './kunst.js';
+import { tekenWonder, tekenToren, tekenMuur, tekenWachttoren, tekenPoort, tekenKuil, tekenKraaienpoot, tekenRegenbak, tekenAlarmklok, tekenDak, tekenOphaalbrug, tekenValhek, tekenUitval, tekenBaken } from './kunst.js';
 import { maakHeer } from './heren.js';
 import { teken as tekenSoldaat } from './soldaten.js';
 import { MACHINES } from './machines.js';
@@ -121,6 +121,7 @@ const TABS = [
   { sleutel: 'helden', naam: 'Heroes' },
   { sleutel: 'troepen', naam: 'Units' },
   { sleutel: 'vesting', naam: 'Fortifications' },   // 0.205.0
+  { sleutel: 'muren', naam: 'Walls' },   // 0.208.0 Walls & Gates
   { sleutel: 'wonders', naam: 'Wonders' },
   { sleutel: 'skins', naam: 'Skins' },
   { sleutel: 'banieren', naam: 'Banners' },
@@ -508,7 +509,7 @@ function troepKaart(t) {
 // (een troep uit data/economie.json) en daarna wat nog komt.
 const VESTING_TEKEN = { kuil: tekenKuil, kraaienpoot: tekenKraaienpoot, regenbak: tekenRegenbak, alarmklok: tekenAlarmklok, dak: tekenDak, ophaalbrug: tekenOphaalbrug, valhek: tekenValhek, uitval: tekenUitval, baken: tekenBaken };
 const VESTING_ROL = { kuil: 'Trap', kraaienpoot: 'Trap', regenbak: 'Against fire', alarmklok: 'Warning', dak: 'Cover', ophaalbrug: 'Gate', valhek: 'Gate', uitval: 'Door', baken: 'Lookout' };
-// 0.208.0: de onderdelen die op een muur, poort of toren zitten hebben een groot leeg doek: snij bij en vergroot ze voor de kaart.
+// 0.209.0: de onderdelen die op een muur, poort of toren zitten hebben een groot leeg doek: snij bij en vergroot ze voor de kaart.
 const OP_TEKEN = new Set(['dak', 'ophaalbrug', 'valhek', 'uitval', 'baken']);
 function bijsnijden(doek) {
   const d = doek.getContext('2d').getImageData(0, 0, doek.width, doek.height).data;
@@ -556,6 +557,62 @@ function tekenVesting(inhoud) {
     if (w.klok) stats.append(statRij('Sees', `${w.klok.zicht} tiles`), statRij('Calls', `soldiers within ${w.klok.roep} tiles`));
     stats.append(statRij('Hidden', sleutel === 'kuil' ? 'yes, until it catches someone' : 'no'));
     const achter = [vestingBeeld(sleutel, def), maak('strong', 'winkel-naam', w.naam), stats];
+    const kaart = draaiKaart(sl, voor, achter, 'wonder vesting');
+    if (heeft) kaart.classList.add('bezit');
+    const knop = maak('button', 'winkel-koop');
+    knop.type = 'button';
+    if (heeft) {
+      knop.textContent = 'Owned';
+      knop.disabled = true;
+    } else {
+      const munt = w.winkelPrijs.diamanten ? 'diamant' : 'goud', prijs = w.winkelPrijs.diamanten || w.winkelPrijs.goud;
+      prijsKnop(knop, sl, munt, prijs);
+      knop.addEventListener('click', () => {
+        const klaar = () => melding(`${w.naam} is yours. Build it from your build bar, under Castle.`);
+        if (munt === 'goud') koopKronen(sl, prijs, w.naam, klaar);
+        else koopDiamanten(sl, prijs, w.naam, klaar);
+      });
+    }
+    kaart.append(knop);
+    inhoud.append(kaart);
+  }
+}
+// ---------------------------------------------------------------- WALLS, TOWERS EN GATES (0.208.0)
+// Andere soorten muur, toren en poort. De gegevens staan in data/bouwwerken.json: elk bouwwerk met winkel "muren:..."
+// en een winkelPrijs. Gekocht = voor altijd in je bouwbalk (Castle), in elk level en elke modus.
+const MUREN_TEKEN = { MUUR: tekenMuur, WACHTTOREN: tekenWachttoren, POORT: tekenPoort };
+const MUREN_ROL = { MUUR: 'Wall', WACHTTOREN: 'Tower', POORT: 'Gate' };
+function murenBeeld(w) {
+  const vak = maak('div', 'winkel-beeld wonder-spel vesting-beeld');
+  try {
+    const def = spelData.assets[w.beeld];
+    const a = MUREN_TEKEN[w.object](w.beeld, def);
+    const v = a.varianten ? a.varianten[a.kies === 'masker' ? 5 : 0] : a;   // een muurstuk met twee buren
+    const c = v.beeld;
+    c.className = 'winkel-wonder-beeld';
+    vak.append(c);
+  } catch { /* zonder plaatje */ }
+  return vak;
+}
+function tekenMuren(inhoud) {
+  if (!spelData) {
+    inhoud.append(maak('div', 'winkel-leeg', 'Loading...'));
+    laadSpelData().then(() => { if (scherm && !scherm.hidden && tab === 'muren') teken(); });
+    return;
+  }
+  for (const w of Object.values(spelData.bouwwerken).filter((b) => b.winkel && b.winkel.startsWith('muren:'))) {
+    const sl = w.winkel;
+    const heeft = schatkist.heeft(sl);
+    const tekst = maak('div', 'winkel-tekst');
+    tekst.append(maak('strong', 'winkel-naam', w.naam), maak('small', 'winkel-bij', `${MUREN_ROL[w.object]} · Castle`), maak('p', 'winkel-passief', w.tip || ''));
+    const voor = [murenBeeld(w), tekst];
+    if (heeft) voor.push(maak('div', 'winkel-later', 'In your build bar under Castle.'));
+    const stats = maak('div', 'winkel-stats');
+    stats.append(statRij('Build cost', kostTekst(w.kosten) + (w.lijn ? ' a tile' : '')), statRij('Life', String(w.leven)));
+    if (w.demping) stats.append(statRij('Damage taken', `${Math.round(w.demping * 100)}%`));
+    if (w.weerslag) stats.append(statRij('Hits back', `${w.weerslag} damage`));
+    if (w.bereik) stats.append(statRij('Archers on top', `+${w.bereik} range`));
+    const achter = [murenBeeld(w), maak('strong', 'winkel-naam', w.naam), stats];
     const kaart = draaiKaart(sl, voor, achter, 'wonder vesting');
     if (heeft) kaart.classList.add('bezit');
     const knop = maak('button', 'winkel-koop');
@@ -903,6 +960,7 @@ function teken() {
   else if (tab === 'wonders') tekenWonderen(inhoud);
   else if (tab === 'troepen') tekenTroepen(inhoud);
   else if (tab === 'vesting') tekenVesting(inhoud);
+  else if (tab === 'muren') tekenMuren(inhoud);
   else if (tab === 'schatkamer') tekenSchatkamer(inhoud);
   else if (tab === 'skins') tekenSkins(inhoud);
   else if (tab === 'koning') tekenKoning(inhoud);
@@ -915,6 +973,7 @@ function teken() {
     helden: 'New heroes for diamonds. Tap a card to see the hero in battle.',
     troepen: 'New soldiers for your barracks. Tap a card to see him in battle.',
     vesting: 'Traps and defences for your castle. Once bought, they are in your build bar under Castle.',
+    muren: 'New walls, towers and gates. Once bought, find them under Castle.',
     wonders: 'Wonders for your Architect Guild. Tap a card to see it in your town.',
     skins: 'Looks for your king, your army and your castle.',
     koning: 'Armour for your king. Only his figure in battle changes.',
