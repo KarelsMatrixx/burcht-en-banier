@@ -24,7 +24,24 @@ export function koppelInvoer(element, acties) {
     return { x: p.x - doos.left, y: p.y - doos.top };
   };
 
+  // Vergeet alle vingers. Nodig als de telefoon een 'los' nooit doorgeeft
+  // (veeg naar het berichtencentrum, app wisselen, beltoon, menu over het spel).
+  // Bleef zo'n spookvinger staan, dan telde een echte vinger als tweede vinger
+  // (één vinger zoomde) en deden twee vingers samen niets meer (0.192.0).
+  const herstel = () => {
+    vingers.clear();
+    begin = null;
+    verschoven = false;
+    if (kader) {
+      kader = false;
+      acties.kaderWeg();
+    }
+  };
+
   element.addEventListener('pointerdown', (e) => {
+    // De eerste vinger van een nieuwe aanraking (isPrimary) betekent: er staat
+    // verder niets op het scherm. Onthouden vingers zijn dan spoken.
+    if (e.isPrimary && vingers.size > 0) herstel();
     if (element.setPointerCapture) {
       try { element.setPointerCapture(e.pointerId); } catch (fout) { /* niet erg */ }
     }
@@ -97,6 +114,26 @@ export function koppelInvoer(element, acties) {
   };
   element.addEventListener('pointerup', los);
   element.addEventListener('pointercancel', los);
+  // Raakt het spel een vinger kwijt zonder 'los', dan telt dat als afbreken.
+  element.addEventListener('lostpointercapture', (e) => {
+    if (vingers.has(e.pointerId)) los({ type: 'pointercancel', pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  });
+
+  // Vangnet: liggen er volgens het scherm geen vingers meer, maar onthouden wij
+  // er nog, ruim dan op. Even wachten, want 'los' kan net na touchend komen.
+  let naKijk = null;
+  const kijkVingers = (e) => {
+    if (e.touches && e.touches.length > 0) return;
+    clearTimeout(naKijk);
+    naKijk = setTimeout(() => { if (vingers.size > 0) herstel(); }, 120);
+  };
+  document.addEventListener('touchend', kijkVingers, { capture: true, passive: true });
+  document.addEventListener('touchcancel', kijkVingers, { capture: true, passive: true });
+  document.addEventListener('touchstart', () => clearTimeout(naKijk), { capture: true, passive: true });
+  // App weg of scherm uit: alle vingers zijn dan sowieso los.
+  window.addEventListener('blur', herstel);
+  window.addEventListener('pagehide', herstel);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) herstel(); });
 
   // Muiswiel, zodat testen op een computer ook kan.
   element.addEventListener(
@@ -113,4 +150,6 @@ export function koppelInvoer(element, acties) {
   for (const soort of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick']) {
     document.addEventListener(soort, (e) => e.preventDefault(), { passive: false });
   }
+
+  return { herstel, aantalVingers: () => vingers.size };
 }
