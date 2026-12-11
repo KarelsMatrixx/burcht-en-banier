@@ -74,6 +74,58 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
   // --- Een golf --------------------------------------------------------------------------------
   // Golf 0 is de eerste. Elke zwaarElke golven is een zware golf.
   const isZwaar = (nr) => !!d.zwaarElke && (nr + 1) % d.zwaarElke === 0;
+  // 0.212.0: betaalde Store-troepen, nieuwe machines en helden als baas (data/endless.json winkel).
+  // Alles draait rond op het golfnummer (geen toeval): online rekenen beide telefoons hetzelfde uit.
+  const W = d.winkel || null;
+  function winkelGroepen(nr) {
+    if (!W || !W.troepen) return [];
+    return (W.troepen.groepen || []).filter((g) => nr + 1 >= g.vanaf);
+  }
+  function winkelErbij(nr, n, inhoud) {
+    if (!W) return;
+    const w = nr + 1;
+    const T = W.troepen;
+    const pool = T ? winkelGroepen(nr).flatMap((g) => g.soorten) : [];
+    if (pool.length) {
+      const eerste = Math.min(...winkelGroepen(nr).map((g) => g.vanaf));
+      const aandeel = Math.min(T.aandeelMax || 0.5, (T.aandeelBegin || 0.25) + (T.aandeelErbij || 0) * (w - eerste));
+      // Alleen de gewone mannen gaan over: het totaal blijft gelijk.
+      let wissel = Math.min(Math.round(n * aandeel), Object.values(inhoud).reduce((a, b) => a + b, 0));
+      const kies = Math.min(W.drie || 3, pool.length);
+      const gekozen = Array.from({ length: kies }, (_, i) => pool[(nr * 2 + i) % pool.length]);
+      const vol = [...new Set(gekozen)];
+      const namen = Object.keys(inhoud).sort((a, b) => inhoud[b] - inhoud[a]);
+      const nieuwe = {};
+      for (let i = 0; i < wissel; i++) {
+        const uit = namen.find((k) => inhoud[k] > 0);
+        if (!uit) break;
+        inhoud[uit]--;
+        const naar = vol[i % vol.length];
+        nieuwe[naar] = (nieuwe[naar] || 0) + 1;
+      }
+      for (const [k, a] of Object.entries(nieuwe)) inhoud[k] = (inhoud[k] || 0) + a;
+    }
+    const B2 = W.belegering;
+    if (B2) {
+      const open = (B2.soorten || []).filter((b) => w >= b.vanaf);
+      if (open.length) {
+        const aantal = Math.min(B2.max || 3, 1 + Math.floor((w - open[0].vanaf) / (B2.extraPer || 10)));
+        const kies = Math.min(B2.perGolf || 2, open.length);
+        for (let i = 0; i < kies; i++) { const b = open[(nr + i) % open.length]; inhoud[b.soort] = (inhoud[b.soort] || 0) + aantal; }
+      }
+    }
+    const h = heldenVan(nr);
+    for (const k of h) inhoud[k] = (inhoud[k] || 0) + 1;
+  }
+  // Een baas op elke zware golf vanaf de eerste heldengolf.
+  function heldenVan(nr) {
+    const H = W && W.helden;
+    if (!H || !isZwaar(nr) || nr + 1 < H.vanaf) return [];
+    const nrBaas = Math.floor((nr + 1 - H.vanaf) / (d.zwaarElke || 10));
+    const aantal = Math.min(H.maxAantal || 3, 1 + Math.floor((nr + 1 - H.vanaf) / (H.extraPer || 30)));
+    const lijst = H.volgorde || [];
+    return Array.from({ length: aantal }, (_, i) => lijst[(nrBaas * aantal + i) % lijst.length]).filter(Boolean);
+  }
   function inhoudVan(nr) {
     let n = Math.min(d.max || 70, Math.round((d.begin || 6) + (d.erbij || 2) * nr));
     if (isZwaar(nr)) n = Math.round(n * (d.zwaarFactor || 1.5));
@@ -92,6 +144,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
       inhoud[k] = Math.max(0, Math.min(over, hier));
       over -= inhoud[k];
     });
+    winkelErbij(nr, n, inhoud);
     for (const [k, b] of Object.entries(d.belegering || {})) {
       if (nr < (b.vanaf || 0)) continue;
       const aantal = Math.min(b.max || 99, Math.round((b.begin || 1) + (b.erbij || 0) * (nr - (b.vanaf || 0))));
@@ -100,6 +153,19 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
     return inhoud;
   }
   const totaalVan = (inhoud) => Object.values(inhoud).reduce((a, b) => a + b, 0);
+
+  // Nieuwe soorten worden een keer aangekondigd (bewaard in s.gemeld).
+  function kondigAan(nr) {
+    if (!W) return;
+    const w = nr + 1;
+    const nieuw = [];
+    for (const g of (W.troepen && W.troepen.groepen) || []) if (w >= g.vanaf && !s.gemeld['t' + g.vanaf]) { s.gemeld['t' + g.vanaf] = true; nieuw.push(g.naam); }
+    for (const b of (W.belegering && W.belegering.soorten) || []) if (w >= b.vanaf && !s.gemeld['b' + b.soort]) { s.gemeld['b' + b.soort] = true; nieuw.push(b.naam || b.soort); }
+    const bazen = heldenVan(nr);
+    if (bazen.length && !s.gemeld.held) { s.gemeld.held = true; nieuw.push('enemy heroes'); }
+    if (nieuw.length) toonMelding(`New enemy types: ${nieuw.join(', ')}!`);
+    if (bazen.length) toonTaak(`Boss wave! ${bazen.length > 1 ? 'Enemy heroes lead' : 'An enemy hero leads'} the attack.`);
+  }
 
   function stuurGolf() {
     const nr = s.golven;   // 0 = de eerste
@@ -117,6 +183,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
     });
     for (const e of strijd.alleVijanden()) if (!voor.has(e)) golfMannen.push(e);
     zwaar = isZwaar(nr);
+    kondigAan(nr);
     s.golven++;
     s.golfBezig = golfMannen.length > 0;
     s.aftel = d.tussen || 75;
@@ -197,6 +264,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
     mannenOver,
     plekken: () => plekken.map((p) => ({ x: p.x, y: p.y })),
     inhoudVan,                                          // voor de tests
+    heldenVan,
     zetTijd(t) { s.tijd = t; s.aftel = 0; s.golfBezig = false; golfMannen = []; },   // voor tests: de volgende golf komt nu
     golfMannen: () => golfMannen,                       // voor de tests
   };
