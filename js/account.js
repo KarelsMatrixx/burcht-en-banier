@@ -22,7 +22,7 @@ const GAST = 'aldervale.gast';               // '1': speler koos "Play as guest"
 const TEST = 'aldervale.accountTest';
 const MELDING = 'aldervale.geschenkMelding'; // { soort, goud, diamanten, alles }: moet nog getoond worden in het hoofdmenu
 const MARKER = 'burcht-banier.geschenk.server'; // e-mailadres (klein) waarvoor het servergeschenk al in deze stand zit; gaat mee met de save
-const NIET_MEE = new Set([SESSIE, MERK, GAST, TEST, MELDING, 'burcht-banier.onlineUrl', 'burcht-banier.zoekWeer', 'burcht-banier.toonBeeld', 'burcht-banier.geenTitel']);
+const NIET_MEE = new Set([SESSIE, 'aldervale.loginStart', MERK, GAST, TEST, MELDING, 'burcht-banier.onlineUrl', 'burcht-banier.zoekWeer', 'burcht-banier.toonBeeld', 'burcht-banier.geenTitel']);
 const PAUZE_MS = 15000;                      // zo lang na de laatste wijziging gaat de stand naar de server
 
 export const hoortErbij = (k) => typeof k === 'string' && !NIET_MEE.has(k) && (k.startsWith('burcht-banier.') || k.startsWith('aldervale.') || k === 'tipGesloten');
@@ -114,18 +114,37 @@ async function auth(pad, body, token) {
   return data;
 }
 
-// Geeft een geldig toegangsbewijs, of null als de sessie verlopen is (dan ben je uitgelogd).
+// Geeft een geldig toegangsbewijs, of null als de sessie echt verlopen is (dan ben je uitgelogd).
+// 0.210.0: je blijft ingelogd tot de server het vernieuwsleutel zelf afwijst. Eerder wiste elke 4xx (ook "te druk",
+// of een tweede gelijktijdige vernieuwing) de sessie, en moest je na het sluiten van de app opnieuw inloggen.
+// - Een vernieuwing tegelijk (singleflight): twee aanvragen met hetzelfde vernieuwsleutel maken er een ongeldig.
+// - Alleen wissen bij 400/401/403 en alleen als er intussen geen nieuwere sessie is opgeslagen.
+// - Niet vernieuwen als de app naar de achtergrond gaat: iOS kan het antwoord dan afkappen, en het oude
+//   vernieuwsleutel is na de vernieuwing ongeldig.
+let verversLoopt = null;
+const ONGELDIG = new Set([400, 401, 403]);
+function ververs() {
+  if (verversLoopt) return verversLoopt;
+  verversLoopt = (async () => {
+    const gebruikt = sessie.refresh_token;
+    try {
+      const antw = await auth('token?grant_type=refresh_token', { refresh_token: gebruikt });
+      zetSessie(sessieUit(antw));
+      return sessie.access_token;
+    } catch (f) {
+      const opgeslagen = lees(SESSIE);
+      if (opgeslagen && opgeslagen.refresh_token && opgeslagen.refresh_token !== gebruikt) { sessie = opgeslagen; return sessie.access_token; }   // een ander venster was ons voor
+      if (ONGELDIG.has(f.status)) { zetSessie(null); return null; }   // ingetrokken of verlopen
+      throw f;   // geen net, te druk of serverfout: sessie houden en later opnieuw
+    }
+  })().finally(() => { verversLoopt = null; });
+  return verversLoopt;
+}
 async function token() {
   if (!sessie) return null;
   if (sessie.expires_at - 60 > Date.now() / 1000) return sessie.access_token;
-  try {
-    const antw = await auth('token?grant_type=refresh_token', { refresh_token: sessie.refresh_token });
-    zetSessie(sessieUit(antw));
-    return sessie.access_token;
-  } catch (f) {
-    if (f.status >= 400 && f.status < 500) { zetSessie(null); return null; }   // ingetrokken of verlopen
-    throw f;   // geen net: later opnieuw
-  }
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') throw Object.assign(new Error('app in background'), { status: 0 });
+  return ververs();
 }
 
 async function rest(pad, { methode = 'GET', body, prefer, keepalive = false } = {}) {
@@ -334,7 +353,9 @@ if (aan) {
 
 // ---------- Inloggen ----------
 const terugAdres = () => `${location.origin}${location.pathname}`;
+const START = 'aldervale.loginStart';   // gezet net voor we naar Google gaan; ontbreekt het bij terugkomst, dan is dit een ander venster dan de app
 export function loginGoogle() {
+  try { echtZet.call(opslag, START, String(Date.now())); } catch { /* niet erg */ }
   window.location.href = `${server()}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(terugAdres())}`;
 }
 export async function vraagCode(email) {
@@ -382,8 +403,11 @@ async function verwerkTerugkeer() {
   const fout = (h && (h.get('error_description') || h.get('error'))) || q.get('error_description') || q.get('error');
   if (h && h.get('access_token')) {
     history.replaceState(null, '', terugAdres());
+    let anderVenster = false;
+    try { anderVenster = !opslag.getItem(START); opslag.removeItem(START); } catch { /* niet erg */ }
     try {
       await naInloggen(sessieUit({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: h.get('expires_at'), expires_in: h.get('expires_in') }));
+      if (anderVenster) console.warn('[account] sign-in finished in a different window than where it started: storage is not shared with the app');
     } catch (f) { verbergBezig(); toonScherm(`Signing in did not work: ${f.message}`); }
     return true;
   }
