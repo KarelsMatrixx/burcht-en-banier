@@ -1,3 +1,13 @@
+## 0.194.0 (11 december 2026): installatiepagina voor vrienden (install.html)
+- Wens Karel: een pagina waar vrienden op een knop tikken en Aldervale op hun beginscherm komt, zonder App Store of Play Store.
+- Link: https://karelsmatrixx.github.io/burcht-en-banier/install.html (ook als QR-code, icons/install-qr.svg).
+- Android (Chrome, Edge, Samsung): knop "Installeer Aldervale" opent de installeervraag van de telefoon. Komt die vraag niet, dan staan er drie stappen met de hand (drie puntjes, App installeren).
+- iPhone: een knop kan daar niet, Apple staat dat niet toe. De pagina zegt dat eerlijk en toont vier stappen met plaatjes (deelknop of •••, Zet op beginscherm, Open als webapp, Voeg toe), met een pijl naar onderen.
+- In de browser van WhatsApp, Instagram, Facebook e.d.: melding "open eerst in je echte browser", op Android met knop Open in Chrome; iPhone in Chrome/Firefox: open in Safari. Overal Kopieer de link en (waar het kan) Deel.
+- Computer: scan de QR-code met je telefoon. Al geopend vanaf het beginscherm: "staat er al" met knop Speel.
+- Nederlands, met knop English (ook ?lang=en). Alles in één bestand, geen verzoeken naar andere diensten.
+- manifest.webmanifest kreeg "id": "./" (zelfde app als eerder geïnstalleerd). Test: tests/install194.mjs.
+
 ## 0.193.0 (11 december 2026): de taak rechtsboven vervaagt na een paar seconden
 - Wens Karel: de taak rechtsboven (bijvoorbeeld "Break through the rings and defeat Duke Ottger" in level 10) hoeft niet de hele tijd in beeld te staan.
 - Nu: bij een nieuwe taak staat hij 8 seconden in beeld en vervaagt dan. Een andere zin haalt hem terug (nieuwe fase, nieuwe les, golf begint of is voorbij); alleen andere cijfers (klok, aantallen) niet.
