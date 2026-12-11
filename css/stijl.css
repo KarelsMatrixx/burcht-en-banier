@@ -2302,3 +2302,67 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-kaart.draai .draai-kant { padding-bottom: 50px; }
 .winkel-kaart.draai > .winkel-koop { position: relative; z-index: 1; margin: auto 8px 10px; }
 .winkel-kaart.draai > .draai-hint { z-index: 1; }
+
+/* 0.197.0: het informatiescherm van een level op de levelkaart.
+   Donker waas over de kaart, een houten paneel met gouden rand, perkament binnenin,
+   het blauwe lint met de naam bovenop. Links de vijand, midden moeilijkheid en verhaal,
+   rechts de minikaart en de beloning. Onderin Back en Play. */
+#level-info {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(36px, calc(var(--sa-top) + 32px)) max(10px, var(--sa-right)) max(6px, var(--sa-bottom)) max(10px, var(--sa-left));
+  background: radial-gradient(ellipse at center, rgba(10, 6, 2, 0.55), rgba(10, 6, 2, 0.82));
+}
+#level-info[hidden] { display: none; }
+#li-paneel {
+  position: relative;
+  width: min(760px, 100%); max-height: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 26px 12px 10px;
+  background: linear-gradient(180deg, #4a3019, #2a1a0c);
+  border: 3px solid #c9a24a; border-radius: 10px;
+  box-shadow: 0 0 0 2px #1f1207, inset 0 0 0 2px #1f1207, 0 10px 28px #000d;
+}
+#li-kop { top: -34px; width: 330px; aspect-ratio: 1024 / 187; background-image: url('../beelden/hud/lint_blauw_lang.webp'); }
+#li-kop strong { font-size: 12px; }
+#titel-kaart:has(#level-info:not([hidden])) #kaart-kop { visibility: hidden; }
+#li-midden {
+  display: flex; gap: 10px; min-height: 0; flex: 1 1 auto;
+  padding: 10px 12px;
+  background: linear-gradient(160deg, #f1e5c9, #e0cca2);
+  border: 2px solid #c9a24a; border-radius: 8px;
+  box-shadow: inset 0 0 26px rgba(120, 80, 30, 0.35);
+  color: #3a2614;
+}
+.li-kopje { font: 700 10.5px/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.12em; text-transform: uppercase; color: #7a4f1e; margin: 2px 0 4px; }
+#li-vijand { flex: 0 0 132px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+#li-portret {
+  width: 112px; height: 112px; border-radius: 50%;
+  background: #3a2a12 center / cover no-repeat;
+  border: 4px solid #8b1f18; box-shadow: 0 0 0 2px #2a1d0b, 0 0 0 4px #c9a24a, 0 4px 8px #0007;
+}
+#li-heer { font: 700 12.5px/1.2 Georgia, 'Times New Roman', serif; margin-top: 4px; }
+#li-kasteel { font: italic 11px/1.2 Georgia, 'Times New Roman', serif; opacity: 0.8; }
+#li-tekst { flex: 1 1 auto; min-width: 0; overflow-y: auto; border-left: 1px solid #c9a24a80; border-right: 1px solid #c9a24a80; padding: 0 12px; }
+#li-moeite { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.li-zwaarden { display: flex; gap: 3px; }
+.li-zwaarden i { display: block; width: 18px; height: 18px; background: url('../beelden/hud/zwaard.webp') center / contain no-repeat; filter: drop-shadow(0 1px 0 #0008); }
+.li-zwaarden i.uit { opacity: 0.22; filter: grayscale(1) brightness(0.5); }
+.li-moeite-naam { font: 700 13px/1 Georgia, 'Times New Roman', serif; color: #8b1f18; }
+#li-lore { margin: 0; font: 13px/1.38 Georgia, 'Times New Roman', serif; }
+#li-lore.dicht { font-style: italic; opacity: 0.75; }
+#li-zij { flex: 0 0 150px; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+#li-kaart { height: 84px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.li-mini { width: 92px; height: 92px; image-rendering: pixelated; transform: scaleY(0.55) rotate(45deg); box-shadow: 0 0 0 2px #7a5a1c, 0 0 0 3px #2a1d0b; }
+#li-kaart.dicht .li-mini { filter: sepia(0.4) brightness(0.85); }
+#li-buit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 700 14px/1 Georgia, 'Times New Roman', serif; margin-bottom: 5px; }
+#li-buit .bedrag { display: inline-flex; align-items: center; gap: 4px; }
+#li-buit .munt { width: 20px; height: 20px; }
+#li-buit small { font: italic 11px/1 Georgia, 'Times New Roman', serif; opacity: 0.75; }
+#li-ontgrendel { display: flex; flex-wrap: wrap; gap: 4px; }
+.li-kopje-ontgrendel { margin-top: 12px; }
+#li-ontgrendel:empty, .li-kopje-ontgrendel:has(+ #li-ontgrendel:empty) { display: none; }
+.li-chip { font: 700 10.5px/1 Georgia, 'Times New Roman', serif; padding: 4px 7px; border-radius: 10px; background: #3a2614; color: #f3d37a; border: 1px solid #c9a24a; white-space: nowrap; }
+#li-knoppen { display: flex; justify-content: center; gap: 14px; }
+#li-knoppen .slag-plank { width: 170px; }
+#li-speel:disabled { filter: grayscale(0.9) brightness(0.7); }

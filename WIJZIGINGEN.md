@@ -1,3 +1,10 @@
+## 0.197.0 (11 december 2026): informatiescherm per level op de campagnekaart
+- Wens Karel: tik je op de levelkaart op een level, dan eerst een scherm met de beloning, de moeilijkheid, een stukje verhaal, de vijand en een plaatje van de plattegrond. Daaronder Back en Play.
+- Links het portret van de heer met zijn naam en kasteel (kastelen.json). Midden de moeilijkheid (1 tot 5 zwaarden: Easy, Fair, Tough, Hard, Brutal), het verhaal (de intro uit campagne.json) en wat je ontgrendelt. Rechts de minikaart (zelfde tekening als bij Standard) en de Crowns en diamanten (schatkist.berekenBeloning, dus na winst het kleinere bedrag voor opnieuw winnen).
+- Op slot (wens Karel): het scherm opent wel en toont alles behalve het verhaal ("Locked. Win level N first."); Play heet Locked en doet niets.
+- Moeilijkheid: nieuw veld "moeite" per level in campagne.json, voorstel van Claude (proloog 1, level 1 1, 2-3 2, 4-6 3, 7-8 4, 9-10 5). Karel kan het daar aanpassen.
+- Play: hetzelfde als vroeger een tik op het punt (Continue bij het level dat loopt, Play again bij een gewonnen level). Back of naast het paneel tikken: terug naar de kaart. Test: tests/levelinfo197.mjs (menu19 en campagne30 bijgewerkt).
+
 ## 0.194.0 (11 december 2026): installatiepagina voor vrienden (install.html)
 - Wens Karel: een pagina waar vrienden op een knop tikken en Aldervale op hun beginscherm komt, zonder App Store of Play Store.
 - Link: https://karelsmatrixx.github.io/burcht-en-banier/install.html (ook als QR-code, icons/install-qr.svg).

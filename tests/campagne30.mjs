@@ -25,15 +25,16 @@ check('alle portretten te laden', geladen.every(Boolean));
 await p.screenshot({ path: '/home/claude/stap30-kaart.png' });
 const bx = async (i) => { const r = await (await p.$$('#kaart-doek .punt .tikvlak'))[i].boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
 let [x, y] = await bx(7); await p.touchscreen.tap(x, y);
-check('level 7: coming later', /coming later/.test(await p.textContent('#kaart-tekst')), await p.textContent('#kaart-tekst'));
+await p.waitForTimeout(300); check('level 7: coming later', /coming later|first/.test(await p.textContent('#li-lore')), await p.textContent('#li-lore')); await p.tap('#li-terug');
 [x, y] = await bx(2); await p.touchscreen.tap(x, y);
-check('level 2: win level 1 first', /win level 1 first/.test(await p.textContent('#kaart-tekst')));
+await p.waitForTimeout(300); check('level 2: win level 1 first', /Win level 1 first/.test(await p.textContent('#li-lore'))); await p.tap('#li-terug');
 [x, y] = await bx(1); await p.touchscreen.tap(x, y);
-check('level 1: finish the prologue first', /finish the prologue first/.test(await p.textContent('#kaart-tekst')), await p.textContent('#kaart-tekst'));
+await p.waitForTimeout(300); check('level 1: finish the prologue first', /Finish the prologue first/.test(await p.textContent('#li-lore')), await p.textContent('#li-lore')); await p.tap('#li-terug');
 await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] }))); await p.reload(); await wacht(); await p.tap('#titel-campagne'); await p.waitForTimeout(500);
 check('na de proloog is level 1 open', (await p.$$eval('#kaart-doek .punt', (g) => g.map((x) => x.getAttribute('class'))))[1].includes('open'));
 [x, y] = await bx(1);
 await p.touchscreen.tap(x, y);
+await p.waitForTimeout(300); await p.tap('#li-speel');   // 0.197.0: Play op het informatiescherm
 await p.waitForFunction(() => !document.getElementById('missie').hidden, null, { timeout: 40000 });   // 0.145.4: eerst beeld en briefing, dan pas herladen
 await Promise.all([p.waitForNavigation(), p.tap('#missie-begin')]); await wacht();
 const m = await p.evaluate(() => window.spel.modus);
