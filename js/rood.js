@@ -127,6 +127,10 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     let e = 0;
     basis.forEach((p, i) => { uit.push(p); if (i > kz && (i - kz) % 3 === 0 && e < extra.length) uit.push({ soort: extra[e++] }); });
     while (e < extra.length) uit.push({ soort: extra[e++] });
+    // 0.210.0: wat hij uit de Store heeft (data/tegenstanders.json uitrusting): eerst zijn vesting, dan zijn wonderen.
+    const U = bouwt.uitrusting || {};
+    for (const naam of U.vesting || []) uit.push({ vest: naam });
+    for (const w of U.wonders || []) if (Number.isInteger(w)) uit.push({ soort: w, wonder: true });
     return uit;
   })();
   const geplaatst = [];   // [vak, soort]: wat de bot heeft gebouwd (bewaard)
@@ -164,9 +168,12 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     return beste;
   }
   // Zet één stuk neer (ook bij het terugzetten van een bewaard spel: dan gratis en zonder melding).
-  function zetNeer(vak, soort) {
-    if (!strijd.zetRoodBouw(vak, soort)) return false;
-    geplaatst.push([vak, soort]);
+  // 0.210.0: stijl = een Store-muur, -toren of -poort (kaart.stijl); laag 'op' = een onderdeel op een muur, poort of toren; laag 'val' = een val op de grond.
+  function zetNeer(vak, soort, stijl = 0, laag = '') {
+    if (laag === 'op') { if (!strijd.zetRoodOp(vak, soort)) return false; geplaatst.push([vak, soort, 0, 'op']); return true; }
+    if (laag === 'val') { if (!strijd.zetRoodVal(vak, soort)) return false; geplaatst.push([vak, soort, 0, 'val']); return true; }
+    if (!strijd.zetRoodBouw(vak, soort, stijl)) return false;
+    geplaatst.push(stijl ? [vak, soort, stijl] : [vak, soort]);
     const naam = Object.keys(OBJECT).find((k) => OBJECT[k] === soort);
     if (H.werken[naam]) werken.push({ vak, soort, geeft: H.werken[naam] });
     return true;
@@ -179,11 +186,58 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       if (tekort > 0 && voorraad.goud >= tekort * 2) { voorraad.goud -= tekort * 2; voorraad[k] += tekort; }
     }
   }
+  // Zijn vesting uit de Store (0.210.0): vallen in de weg naar zijn poort, onderdelen op zijn muur, poort en toren, en losse gebouwen.
+  const WONDER_KORTING = 0.4;   // een bot betaalt 40% van de prijs van een wonder (hij heeft maar een kleine schatkist)
+  // Een wonder kost de bot 40% van de gewone prijs, en nooit meer dan zijn schatkist kan houden (anders spaart hij eeuwig).
+  function wonderKosten(soort) {
+    let f = WONDER_KORTING;
+    const maak = () => Object.fromEntries(Object.entries(bouwKosten(soort)).map(([k, n]) => [k, Math.ceil(n * f)]));
+    for (let i = 0; i < 40 && Object.values(omzet(maak())).some((n) => n > H.voorraadMax * 0.85); i++) f *= 0.9;
+    return maak();
+  }
+  function vestStap(naam) {
+    const werk = bouwwerken[naam];
+    if (!werk) { planStap++; return true; }
+    const kosten = werk.kosten || {};
+    ruil(kosten);
+    if (!kanBetalen(kosten)) return false;   // sparen
+    const aantal = naam === 'kraaienpoot' ? 5 : naam === 'kuil' ? 3 : naam === 'dak' ? 3 : naam === 'valhek' ? 1 : naam === 'ophaalbrug' ? 1 : naam === 'baken' ? 2 : 1;
+    let gezet = 0;
+    const betaalEn = (vak, soort, laag) => { if (!kanBetalen(kosten)) return false; if (!zetNeer(vak, soort, 0, laag)) return false; betaal(kosten); gezet++; return true; };
+    if (werk.laag === 'val') {
+      // op de weg uit zijn poort, een stukje voor zijn muur
+      const rij = [];
+      for (let k = RING + 2; k <= RING + 9; k++) for (const dy of naam === 'kuil' ? [0, 1, -1] : [0]) rij.push(ringVak(-k, dy));
+      for (const v of rij) { if (gezet >= aantal) break; if (kaart.object[v] === OBJECT.GEEN && kaart.grond[v] !== GROND.WATER && !kaart.val[v]) betaalEn(v, werk.soort, 'val'); }
+    } else if (werk.laag === 'op') {
+      const basis = Number.isInteger(werk.basis) ? werk.basis : OBJECT[werk.basis];
+      const kand = [];
+      for (let dy = -RING; dy <= RING; dy++) for (let dx = -RING; dx <= RING; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== RING) continue;
+        const v = ringVak(dx, dy);
+        if (kaart.object[v] === basis && kaart.eigenaar[v] === 2 && !kaart.opbouw[v]) kand.push([dx, v]);
+      }
+      kand.sort((a, b) => a[0] - b[0]);   // de kant naar jou toe eerst
+      for (const [, v] of kand) { if (gezet >= aantal) break; betaalEn(v, werk.soort, 'op'); }
+    } else {
+      for (let t = 0; t < aantal; t++) {
+        const vak = kiesPlek();
+        if (vak < 0) break;
+        if (kanBetalen(kosten) && zetNeer(vak, werk.soort)) { betaal(kosten); gezet++; }
+      }
+    }
+    planStap++;
+    return true;
+  }
   function bouwStap() {
     if (planStap >= PLAN.length) return true;   // klaar: niets meer te doen
     const p = PLAN[planStap];
+    if (p.vest) return vestStap(p.vest);
     const plaats = p.ring && p.soort === OBJECT.TOREN ? HOEK : p.soort;   // de hoektorens in zijn eigen stijl
-    const kosten = bouwKosten(plaats);
+    // 0.210.0: een muur, wachttoren of poort uit de Store (bouwt.uitrusting.muur: stijlnummers), met de kosten en het leven van dat bouwwerk.
+    const stijl = p.ring ? ((bouwt.uitrusting && bouwt.uitrusting.muur) || {})[plaats === OBJECT.MUUR ? 'muur' : plaats === OBJECT.WACHTTOREN ? 'wacht' : plaats === OBJECT.POORT ? 'poort' : ''] || 0 : 0;
+    const stijlWerk = stijl ? Object.values(bouwwerken).find((w) => w.stijl === stijl && w.soort === plaats) : null;
+    const kosten = stijlWerk ? stijlWerk.kosten : p.wonder ? wonderKosten(plaats) : bouwKosten(plaats);
     ruil(p.ring && p.soort === OBJECT.MUUR ? Object.fromEntries(Object.entries(kosten).map(([k, n]) => [k, n * 4])) : kosten);
     if (!kanBetalen(kosten)) return false;   // sparen
     let vakken;
@@ -194,7 +248,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
       if (!vakken.length) { planStap++; return true; }
       // betaal per stuk wat hij kan
       let gezet = 0;
-      for (const v of vakken) { if (!kanBetalen(kosten)) break; if (zetNeer(v, plaats)) { betaal(kosten); gezet++; } }
+      for (const v of vakken) { if (!kanBetalen(kosten)) break; if (zetNeer(v, plaats, stijlWerk ? stijl : 0)) { betaal(kosten); gezet++; } }
       if (gezet === vakken.length || !vrij.length) planStap++;
       return gezet > 0;
     }
@@ -533,7 +587,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     a: aanvallen,
     g: groei ? groei.stappen() : 0,
     k: RO ? Math.round(roosterKlok) : undefined,   // seconden tot de volgende aanval (rooster)
-    b: bouwt ? { p: planStap, g: geplaatst.map(([v, s]) => [v, s]) } : undefined,   // de bot: zijn plan en wat hij bouwde
+    b: bouwt ? { p: planStap, g: geplaatst.map((r) => r.slice()) } : undefined,   // de bot: zijn plan en wat hij bouwde
   });
 
   function zet(s) {
@@ -552,7 +606,7 @@ export function maakRood({ regels, kaart, bouwwerken, leger, strijd, eenheden, w
     if (groei && Number.isInteger(s.g) && s.g > 0) groei.herstelNaar(s.g);
     if (RO && Number.isFinite(s.k) && s.k >= 0) roosterKlok = Math.min(s.k, 3600);
     if (bouwt && s.b && Array.isArray(s.b.g)) {
-      for (const r of s.b.g) if (Array.isArray(r) && Number.isInteger(r[0]) && Number.isInteger(r[1]) && kaart.object[r[0]] === OBJECT.GEEN) zetNeer(r[0], r[1]);
+      for (const r of s.b.g) if (Array.isArray(r) && Number.isInteger(r[0]) && Number.isInteger(r[1]) && (kaart.object[r[0]] === OBJECT.GEEN || r[3] === 'op')) zetNeer(r[0], r[1], r[2] || 0, r[3] === 'op' || r[3] === 'val' ? r[3] : '');
       if (Number.isInteger(s.b.p) && s.b.p >= 0) planStap = Math.min(s.b.p, PLAN.length);
     }
   }

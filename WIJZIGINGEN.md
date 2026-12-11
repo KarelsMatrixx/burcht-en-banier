@@ -1,3 +1,11 @@
+## 0.211.0 (11 december 2026): elke bot in Standard heeft eigen Store-spullen
+- Wens Karel: buiten de campagne speel je tegen de betaalde dingen. Alleen Standard (tegen een bot); de campagne, Endless en online duel zijn ongewijzigd.
+- Per tegenstander (data/tegenstanders.json, veld uitrusting): Store-troepen in zijn leger, Store-muren en poort, vallen (Spike Pit, Caltrops), onderdelen op muur, poort en toren (Hoarding, Drawbridge, Portcullis, Beacon), Cistern en Alarm Bell, wonderen en belegeringswagens.
+- Moeilijkheid: Easy 40% van de lijst en gewone muren, Normal 70%, Hard alles (slagvelden.json bot.uitrusting).
+- Techniek: strijd.zetRoodBouw met stijl, zetRoodOp, zetRoodVal; bouwplan van de bot in js/rood.js (vestStap); wonderen kosten de bot 40% en nooit meer dan zijn schatkist.
+- Niet gedaan: Sally Port en Moat Digger door de bot, Mortar/Trebuchet/Ballista (losse bouwwerken), economische wonderen (die geven de bot niets).
+- Test: tests/botwinkel211.mjs.
+
 ## 0.205.0 (11 december 2026): Store-tab Fortifications en de Moat Digger
 - Wens Karel: nieuwe Store-tab met kasteelonderdelen, alleen verdediging. Ontwerp: knowledge/claude/store-fortifications-ontwerp.md (alle 9 onderdelen goedgekeurd).
 - Ronde 1 gebouwd: Spike Pit (val, 1500), Caltrops Field (lijn tot 18 tegels, remt ruiters, 2000), Cistern (blust branden in straal 6, 2000), Alarm Bell (luidt bij vijand in zicht, rustende soldaten lopen naar de poort, 1500). Na kopen staan ze in het bouwmenu; in een potje kosten ze gewoon grondstoffen.

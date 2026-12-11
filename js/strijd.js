@@ -680,6 +680,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Het kasteel van rood zoals het er aan het begin staat, om het bij
   // opnieuw beginnen terug te kunnen zetten. roodWeg = wat er vernield is.
   const roodOrigineel = new Map();
+  const roodStijl = new Map();   // 0.210.0: de Store-stijl van een muur, toren of poort van de bot (vak -> stijl), zodat hij die houdt als hij terugkomt
   for (let i = 0; i < B * H; i++) if (kaart.eigenaar[i] === ROOD) roodOrigineel.set(i, kaart.object[i]);
   const roodWeg = new Set();
   const isRodeMuur = (vak) => {
@@ -5270,6 +5271,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       for (const vak of roodWeg) {
         kaart.object[vak] = roodOrigineel.get(vak);
         kaart.eigenaar[vak] = ROOD;
+        kaart.stijl[vak] = roodStijl.get(vak) || 0;
       }
       const terug = new Set(roodWeg);
       roodWeg.clear();
@@ -5419,10 +5421,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     origineelVan: (vak) => roodOrigineel.get(vak),
     // Rood zet een stuk van zijn kasteel terug. Lukt niet als er iets staat.
     // Rood bouwt erbij (groei): een nieuw gebouw van rood op een lege tegel, dat hij later ook herbouwt.
-    zetRoodBouw(vak, soort) {
+    zetRoodBouw(vak, soort, stijl = 0) {
       if (!Number.isInteger(vak) || vak < 0 || vak >= B * H || kaart.object[vak] !== OBJECT.GEEN || kaart.grond[vak] === GROND.WATER) return false;
       kaart.object[vak] = soort;
       kaart.eigenaar[vak] = ROOD;
+      kaart.stijl[vak] = stijl;
+      if (stijl) roodStijl.set(vak, stijl); else roodStijl.delete(vak);
       roodOrigineel.set(vak, soort);
       opKaart(new Set([vak]));
       alleLegers().forEach((l) => l.kaartVeranderd());
@@ -5430,8 +5434,28 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       return true;
     },
     // En weg bij opnieuw beginnen.
+    // 0.210.0: de bot legt een Store-onderdeel op zijn eigen muur, poort of toren (Hoarding, Drawbridge, Portcullis, Beacon).
+    zetRoodOp(vak, soort) {
+      if (!Number.isInteger(vak) || vak < 0 || vak >= B * H || kaart.eigenaar[vak] !== ROOD || kaart.opbouw[vak]) return false;
+      kaart.opbouw[vak] = soort; kaart.opbouwVan[vak] = ROOD;
+      opKaart(new Set([vak]));
+      alleLegers().forEach((l) => l.kaartVeranderd());
+      kaartVeranderd();
+      return true;
+    },
+    // 0.210.0: de bot legt een Spike Pit of Caltrops Field op een lege tegel.
+    zetRoodVal(vak, soort) {
+      if (!Number.isInteger(vak) || vak < 0 || vak >= B * H || kaart.object[vak] !== OBJECT.GEEN || kaart.grond[vak] === GROND.WATER || kaart.val[vak]) return false;
+      kaart.val[vak] = soort; kaart.valVan[vak] = ROOD;
+      opKaart(new Set([vak]));
+      return true;
+    },
     haalRoodBouwWeg(vak) {
       roodOrigineel.delete(vak);
+      roodStijl.delete(vak);
+      kaart.stijl[vak] = 0;
+      if (kaart.opbouwVan[vak] === ROOD) { kaart.opbouw[vak] = 0; kaart.opbouwVan[vak] = 0; }
+      if (kaart.valVan[vak] === ROOD) { kaart.val[vak] = 0; kaart.valVan[vak] = 0; kaart.valZien[vak] = 0; }
       roodWeg.delete(vak);
       if (kaart.eigenaar[vak] === ROOD && kaart.object[vak] !== OBJECT.GEEN) {
         kaart.object[vak] = OBJECT.GEEN;
@@ -5453,6 +5477,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     herbouwVak(vak) {
       if (!roodWeg.has(vak) || inBurcht(vak, rood) || kaart.object[vak] !== OBJECT.GEEN || roodOrigineel.get(vak) === OBJECT.VALKENTOREN) return false;   // de valken komen niet terug
       kaart.object[vak] = roodOrigineel.get(vak);
+      kaart.stijl[vak] = roodStijl.get(vak) || 0;
       kaart.eigenaar[vak] = ROOD;
       roodWeg.delete(vak);
       schade.delete(vak);

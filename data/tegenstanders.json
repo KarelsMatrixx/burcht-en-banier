@@ -9,6 +9,7 @@
    "koning": 2,
    "held": null,
    "plan": "muren",
+   "uitrusting": {"leger":{"langboog":{"aandeel":3},"pavese":{"aandeel":1,"vanaf":1},"speerwerper":{"aandeel":1,"vanaf":2}},"muur":{"muur":2,"wacht":2,"poort":1},"wonders":["VALKENSPITS"],"vesting":["dak","kuil","kraaienpoot"]},
    "elke": 1,
    "stijl": "Walls first, then a storm of arrows. Her archers outshoot yours.",
    "rood": {
@@ -45,6 +46,7 @@
    "koning": 4,
    "held": null,
    "plan": "snel",
+   "uitrusting": {"leger":{"slinger":{"aandeel":2},"speerwerper":{"aandeel":1},"hondenmeester":{"aandeel":1,"vanaf":1}},"muur":{"muur":1,"wacht":1},"wonders":[],"vesting":["kuil","kraaienpoot"]},
    "elke": 0.95,
    "stijl": "The huntmaster. Early, small raids with assassins and archers.",
    "rood": {
@@ -82,6 +84,7 @@
    "koning": 5,
    "held": null,
    "plan": "evenwicht",
+   "uitrusting": {"leger":{"trommelaar":{"aandeel":1,"vanaf":1},"pavese":{"aandeel":1},"duelist":{"aandeel":1,"vanaf":2}},"muur":{"muur":2,"wacht":2,"poort":1},"wonders":["GENEZINGSTEMPEL"],"vesting":["alarmklok","regenbak"]},
    "elke": 1,
    "stijl": "The commander. Disciplined swordsmen with banners, healers and riders.",
    "rood": {
@@ -127,6 +130,7 @@
    "koning": 6,
    "held": null,
    "plan": "bouwer",
+   "uitrusting": {"leger":{"pavese":{"aandeel":1},"speerwerper":{"aandeel":1,"vanaf":1}},"muur":{"muur":2,"wacht":3,"poort":2},"wonders":["SCHILDOBELISK"],"vesting":["regenbak","valhek","ophaalbrug"],"extra_soorten":{"brugwagen":{"vanaf":2,"max":1},"veldsmidse":{"vanaf":4,"max":1},"schichtwagen":{"vanaf":5,"max":1}}},
    "elke": 0.75,
    "stijl": "The master builder. Builds fast and strong, then comes with rams and catapults.",
    "rood": {
@@ -177,6 +181,7 @@
    "koning": 8,
    "held": null,
    "plan": "snel",
+   "uitrusting": {"leger":{"huurling":{"aandeel":2},"duelist":{"aandeel":2,"vanaf":1},"hondenmeester":{"aandeel":1,"vanaf":2}},"muur":{"muur":1,"wacht":1},"wonders":["HELDENBANIER"],"vesting":["kuil","kraaienpoot"]},
    "elke": 0.9,
    "stijl": "No patience at all. Berserkers and axes, attack after attack.",
    "rood": {
@@ -219,6 +224,7 @@
    "koning": null,
    "held": "beul",
    "plan": "evenwicht",
+   "uitrusting": {"leger":{"pavese":{"aandeel":2},"huurling":{"aandeel":1,"vanaf":1},"speerwerper":{"aandeel":1,"vanaf":2}},"muur":{"muur":3,"wacht":3,"poort":2},"wonders":["SCHILDOBELISK"],"vesting":["valhek","kuil","dak"],"extra_soorten":{"rookwagen":{"vanaf":3,"max":1},"schichtwagen":{"vanaf":5,"max":1}}},
    "elke": 1,
    "stijl": "Heavy steel: axes, halberds and swords. He waits at the keep himself.",
    "rood": {
@@ -258,6 +264,7 @@
    "koning": null,
    "held": "ravenmagier",
    "plan": "muren",
+   "uitrusting": {"leger":{"ijsmaagd":{"aandeel":2},"gifpop":{"aandeel":1,"vanaf":1},"illusionist":{"aandeel":1,"vanaf":2},"doornheks":{"aandeel":1,"vanaf":3},"schildweefster":{"aandeel":1,"vanaf":4},"geestroeper":{"aandeel":1,"vanaf":5}},"muur":{"muur":3,"wacht":3,"poort":2},"wonders":["GENEZINGSTEMPEL","VALKENSPITS"],"vesting":["baken","kraaienpoot","alarmklok"]},
    "elke": 0.9,
    "stijl": "Behind high walls with fire and wind. His lightning guards the keep.",
    "rood": {
@@ -301,6 +308,7 @@
    "held": null,
    "winkel": "held:odila",
    "plan": "evenwicht",
+   "uitrusting": {"leger":{"schildweefster":{"aandeel":2},"ijsmaagd":{"aandeel":1,"vanaf":1},"trommelaar":{"aandeel":1,"vanaf":2}},"muur":{"muur":2,"wacht":2,"poort":1},"wonders":["GENEZINGSTEMPEL"],"vesting":["regenbak","alarmklok"]},
    "elke": 1,
    "stijl": "The healer. Slow, steady armies that keep each other alive.",
    "rood": {
@@ -337,6 +345,7 @@
    "held": null,
    "winkel": "held:dirk",
    "plan": "snel",
+   "uitrusting": {"leger":{"boogruiter":{"aandeel":2},"duelist":{"aandeel":2,"vanaf":1},"hondenmeester":{"aandeel":1,"vanaf":2}},"muur":{"muur":1,"wacht":1},"wonders":["HELDENBANIER"],"vesting":["kraaienpoot","kuil"]},
    "elke": 0.9,
    "stijl": "The storm rider. Fast cavalry, early and often.",
    "rood": {
@@ -374,6 +383,7 @@
    "held": null,
    "winkel": "held:morwen",
    "plan": "muren",
+   "uitrusting": {"leger":{"ijsmaagd":{"aandeel":2},"gifpop":{"aandeel":1,"vanaf":1},"doornheks":{"aandeel":1,"vanaf":2}},"muur":{"muur":2,"wacht":2,"poort":1},"wonders":["VALKENSPITS"],"vesting":["baken","regenbak"]},
    "elke": 1.05,
    "stijl": "The moon witch. Walls first, then fire and long range.",
    "rood": {
@@ -414,6 +424,7 @@
    "held": null,
    "winkel": "held:hugo",
    "plan": "bouwer",
+   "uitrusting": {"leger":{"speerwerper":{"aandeel":2},"pavese":{"aandeel":1,"vanaf":1},"slinger":{"aandeel":1}},"muur":{"muur":3,"wacht":3,"poort":2},"wonders":["SCHILDOBELISK"],"vesting":["regenbak","valhek","ophaalbrug"],"extra_soorten":{"brugwagen":{"vanaf":2,"max":1},"veldsmidse":{"vanaf":4,"max":1}}},
    "elke": 0.8,
    "stijl": "The tunnel digger. Builds big, then breaks your walls with rams and catapults.",
    "rood": {
@@ -457,6 +468,7 @@
    "held": null,
    "winkel": "held:lysbet",
    "plan": "snel",
+   "uitrusting": {"leger":{"illusionist":{"aandeel":2},"gifpop":{"aandeel":1,"vanaf":1},"slinger":{"aandeel":1}},"muur":{"muur":1,"wacht":1},"wonders":[],"vesting":["kuil","baken"]},
    "elke": 0.95,
    "stijl": "The spy. Small, sharp raids with assassins and archers.",
    "rood": {
@@ -493,6 +505,7 @@
    "held": null,
    "winkel": "held:amara",
    "plan": "evenwicht",
+   "uitrusting": {"leger":{"hondenmeester":{"aandeel":2},"duelist":{"aandeel":2,"vanaf":1},"trommelaar":{"aandeel":1,"vanaf":2}},"muur":{"muur":2,"wacht":2,"poort":1},"wonders":["HELDENBANIER"],"vesting":["kraaienpoot","dak"]},
    "elke": 1,
    "stijl": "The lion tamer. Brave fighters in big waves, led from the front.",
    "rood": {
@@ -531,6 +544,7 @@
    "koning": null,
    "held": null,
    "plan": "evenwicht",
+   "uitrusting": {"leger":{"pavese":{"aandeel":2},"langboog":{"aandeel":2},"duelist":{"aandeel":1,"vanaf":1},"huurling":{"aandeel":1,"vanaf":2}},"muur":{"muur":3,"wacht":3,"poort":2},"wonders":["SCHILDOBELISK","VALKENSPITS","GENEZINGSTEMPEL"],"vesting":["valhek","baken","kuil","dak"],"extra_soorten":{"brugwagen":{"vanaf":3,"max":1}}},
    "elke": 1,
    "stijl": "The young lord himself. A bit of everything, no big weakness.",
    "rood": {

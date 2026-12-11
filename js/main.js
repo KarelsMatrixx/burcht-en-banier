@@ -263,12 +263,28 @@ async function start() {
   // 0.157.0: in Standard is rood een bot met een lijfwacht rond zijn koning (zonder muren is hij anders in het begin te makkelijk).
   const botCfg = slagveld && !endless && !duel ? (missies.slagveldBot[modus.profiel] || missies.slagveldBot.normaal || { inkomen: 1, elke: 24, lijfwacht: 4 }) : null;
   // De tegenstander (0.158.0) legt zijn eigen stijl over het slagveld heen: sterkte en tempo vermenigvuldigen.
+  // 0.210.0: de Store-spullen van deze bot (tegenstanders.json uitrusting), minder op Easy (botCfg.uitrusting = het deel dat hij krijgt).
+  const deel = (lijst) => (lijst || []).slice(0, Math.max(0, Math.ceil((lijst || []).length * ((botCfg && botCfg.uitrusting) ?? 1))));
+  const botUit = tegenstander && tegenstander.uitrusting ? tegenstander.uitrusting : null;
+  const uitLeger = () => {
+    if (!botUit) return {};
+    const uit = {};
+    for (const k of deel(Object.keys(botUit.leger || {}))) uit[k] = botUit.leger[k];
+    return uit;
+  };
+  const uitBeleg = () => {
+    if (!botUit) return {};
+    const uit = {};
+    for (const k of deel(Object.keys(botUit.extra_soorten || {}))) uit[k] = botUit.extra_soorten[k];
+    return uit;
+  };
   const standaardRood = () => {
     const v = slagveld.rood || {}, t = (tegenstander && tegenstander.rood) || {};
     const keer = (a, b) => (Number.isFinite(a) || Number.isFinite(b) ? Math.round(((a ?? 100) * (b ?? 100)) / 100) : undefined);
     const eerste = [v.eersteAanval, t.eersteAanval].filter(Number.isFinite);
     return {
       ...v, ...t,
+      ...(botUit ? { leger: { ...(t.leger || v.leger || {}), ...uitLeger() }, extra_soorten: { ...(t.extra_soorten || v.extra_soorten || {}), ...uitBeleg() } } : {}),
       sterkte: keer(v.sterkte, t.sterkte), tempo: keer(v.tempo, t.tempo), eersteAanval: eerste.length ? Math.min(...eerste) : undefined,
       lijfwacht: { soort: 'ridder', aantal: botCfg.lijfwacht },
       ...(tegenKoning ? { koning: tegenKoning } : {}),
@@ -430,6 +446,7 @@ async function start() {
       // 0.158.1: zijn eigen architectuur en de held die hij uit zijn heldenzaal kiest
       extra: ((tegenstander && tegenstander.bouwstijl && tegenstander.bouwstijl.extra) || []).map((n) => OBJECT[n]).filter(Number.isInteger),
       hoektoren: tegenstander && tegenstander.bouwstijl && OBJECT[tegenstander.bouwstijl.hoektoren],
+      uitrusting: botUit ? { muur: botCfg.uitrusting >= 0.5 ? botUit.muur || {} : {}, vesting: deel(botUit.vesting), wonders: deel(botUit.wonders).map((n) => OBJECT[n]).filter(Number.isInteger) } : null,
       helden: ((tegenstander && tegenstander.kiestHelden) || []).slice(0, botCfg.helden || 2), begin: Object.fromEntries(['hout', 'steen', 'goud'].map((k) => [k, (regels.grondstoffen[k] && regels.grondstoffen[k].begin) || 0])) } : null,
     perSeconde: CONFIG.spel.stappenPerSeconde,
     opMelding: (tekst) => ui.toonMelding(tekst, { soort: 'vijand' }),
