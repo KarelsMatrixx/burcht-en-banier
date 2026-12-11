@@ -1275,6 +1275,8 @@ export function maakUi() {
     //   knoppen = [{ sleutel, naam, kost, kan }]
     // Het bouw- of legerpaneel rechtsonder dicht (de havenles, na het bouwen).
     sluitPaneel() { zetPaneel(null); },
+    // 0.211.0: een tik op een soldaat sluit het bouwmenu (ook een bouwwerk dat klaarstaat) en opent het legermenu.
+    naarLegerMenu() { resetBouw(); legerBegin(); el('leger-groepen').scrollLeft = 0; zetPaneel('leger'); },
     // Staat de bouwbalk open (of zet je net iets neer)? Dan stuur je geen soldaten (0.202.0, Karel).
     bouwMenuOpen() { return paneel === 'bouw' || bouwtNu; },
     toonHandel({ open, regels = [], knoppen = [], haven = false }, opVerkoop) {

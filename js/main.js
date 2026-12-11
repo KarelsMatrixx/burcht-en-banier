@@ -2787,12 +2787,9 @@ async function start() {
         return;
       }
       if (soldaat && !erachter(soldaat) && inBouwMenu) {
-        if (proloog && proloog.magTikKiezen(soldaat)) {
-          ui.sluitPaneel();
-        } else {
-          ui.toonMelding('Close the build menu to command your soldiers.', { soort: 'leger' });
-          return;
-        }
+        if (proloog && !proloog.magTikKiezen(soldaat)) return;
+        // 0.211.0: bouwmenu dicht, legermenu open, deze soldaat gekozen.
+        ui.naarLegerMenu();
       }
       if (soldaat && !erachter(soldaat) && (!proloog || proloog.magTikKiezen(soldaat))) {
         kaderAan = false;
