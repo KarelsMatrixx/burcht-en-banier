@@ -376,6 +376,37 @@
       <div id="kaart-kop" class="lint-kop"><strong>The Search for Wessel</strong></div>
       <div id="kaart-doek"></div>
       <div id="kaart-tekst"></div>
+      <!-- 0.197.0: het informatiescherm van een level, tussen de levelkaart en het spel -->
+      <div id="level-info" hidden role="dialog" aria-modal="true" aria-labelledby="li-titel">
+        <div id="li-paneel">
+          <div id="li-kop" class="lint-kop"><strong id="li-titel"></strong></div>
+          <div id="li-midden">
+            <div id="li-vijand">
+              <div id="li-portret"></div>
+              <div id="li-heer"></div>
+              <div id="li-kasteel"></div>
+            </div>
+            <div id="li-tekst">
+              <div class="li-kopje">Difficulty</div>
+              <div id="li-moeite"></div>
+              <div class="li-kopje">Story</div>
+              <p id="li-lore"></p>
+              <div class="li-kopje li-kopje-ontgrendel">Unlocks</div>
+              <div id="li-ontgrendel"></div>
+            </div>
+            <div id="li-zij">
+              <div class="li-kopje">Battlefield</div>
+              <div id="li-kaart"></div>
+              <div class="li-kopje">Rewards</div>
+              <div id="li-buit"></div>
+            </div>
+          </div>
+          <div id="li-knoppen">
+            <button id="li-terug" class="slag-plank" type="button">Back</button>
+            <button id="li-speel" class="slag-plank start" type="button">Play</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
