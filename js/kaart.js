@@ -52,6 +52,8 @@ export const OBJECT = {
   VALKENSPITS: 68, HELDENBANIER: 69, SCHILDOBELISK: 70, GENEZINGSTEMPEL: 71, VERZAMELHAL: 72,
   // 0.205.0 Fortifications (Store): KUIL en KRAAIENPOOT liggen in de laag kaart.val (je loopt erover), de andere zijn gewone bouwwerken.
   KUIL: 73, KRAAIENPOOT: 74, REGENBAK: 75, ALARMKLOK: 76,
+  // 0.208.0: onderdelen die op een eigen muur, poort of toren zitten (laag kaart.opbouw, nooit in kaart.object).
+  DAK: 77, OPHAALBRUG: 78, VALHEK: 79, UITVAL: 80, BAKEN: 81,
 };
 
 // Namen waarmee de tekenlaag het juiste plaatje opzoekt in data/assets.json.
@@ -67,6 +69,7 @@ export const OBJECT_ASSET = [
   'dorp.gilde', 'wonder.haardhal', 'wonder.houtkathedraal', 'wonder.steencolossus', 'wonder.korenschuur', 'wonder.beurs',
   'wonder.valkenspits', 'wonder.heldenbanier', 'wonder.schildobelisk', 'wonder.genezingstempel', 'wonder.verzamelhal',
   'vesting.kuil', 'vesting.kraaienpoot', 'vesting.regenbak', 'vesting.alarmklok',
+  'vesting.dak', 'vesting.ophaalbrug', 'vesting.valhek', 'vesting.uitval', 'vesting.baken',
 ];
 
 const GROND_TEKST = ['grass', 'grass', 'sand', 'water', 'earth', 'farmland'];
@@ -1886,8 +1889,9 @@ export function beschrijfTegel(kaart, x, y) {
 //   valZien: 1 = deze kuil is gezien (hij heeft iemand gevangen), dan ziet de tegenstander hem ook.
 //   greppel / greppelVan: 1 = droge gracht, 2 = gracht vol water, 3 = dam (blijft droog, zie strijd.js); van wie.
 //   grondVoor: de grond van voor het water (+ 1), om bij Start over terug te zetten.
+//   opbouw / opbouwVan (0.208.0): een onderdeel op een muur, poort of toren (OBJECT.DAK .. BAKEN) en van wie.
 export function vestingLagen(kaart) {
   const N = kaart.breedte * kaart.hoogte;
-  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
+  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor', 'opbouw', 'opbouwVan']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
   return kaart;
 }

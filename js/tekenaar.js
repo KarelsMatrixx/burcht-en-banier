@@ -1820,6 +1820,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           if (o.rook) sfeer.tekenRook(ctx, wx + dx + o.rook[0], wy + TEGEL_HOOGTE + dy + o.rook[1], t, tegelToeval(x, y, 7), kaart.object[y * kaart.breedte + x] === OBJECT.MIJNGANG);
           else if (kaart.object[y * kaart.breedte + x] === OBJECT.STEENHOUWER && !sfeerLicht) sfeer.tekenHamer(ctx, wx + dx, wy + TEGEL_HOOGTE / 2 + dy, t, tegelToeval(x, y, 5));
         } else ctx.drawImage(o.beeld, wx - o.ax + dx, wy + TEGEL_HOOGTE - o.ay + dy, o.b, o.h);
+        // 0.208.0: een onderdeel op deze muur, poort of toren (Hoarding, Drawbridge, Portcullis, Sally Port, Beacon Fire)
+        if (kaart.opbouw && kaart.opbouw[y * kaart.breedte + x] && !doorzicht) {
+          const op = objecten[kaart.opbouw[y * kaart.breedte + x]];
+          if (op && op.beeld) ctx.drawImage(op.beeld, wx - op.ax + dx, wy + TEGEL_HOOGTE - op.ay + dy, op.b, op.h);
+        }
         if (!doorzicht && kaart._zegels) {
           const ti = y * kaart.breedte + x;
           if (kaart._zegels.has(ti) && kaart.object[ti] === OBJECT.POORT) tekenZegel(wx + dx, wy + dy, o.hoogte || 50, true);
