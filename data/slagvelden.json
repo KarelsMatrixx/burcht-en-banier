@@ -5,19 +5,22 @@
       "helden": 1,
       "inkomen": 0.75,
       "elke": 34,
-      "lijfwacht": 3
+      "lijfwacht": 3,
+      "uitrusting": 0.4
     },
     "normaal": {
       "helden": 2,
       "inkomen": 1,
       "elke": 24,
-      "lijfwacht": 4
+      "lijfwacht": 4,
+      "uitrusting": 0.7
     },
     "zwaar": {
       "helden": 3,
       "inkomen": 2,
       "elke": 14,
-      "lijfwacht": 6
+      "lijfwacht": 6,
+      "uitrusting": 1
     }
   },
   "slagvelden": [
