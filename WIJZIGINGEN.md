@@ -1,4 +1,4 @@
-## 0.197.0 (11 december 2026): informatiescherm per level op de campagnekaart
+## 0.200.0 (11 december 2026, gebouwd als 0.197.0): informatiescherm per level op de campagnekaart
 - Wens Karel: tik je op de levelkaart op een level, dan eerst een scherm met de beloning, de moeilijkheid, een stukje verhaal, de vijand en een plaatje van de plattegrond. Daaronder Back en Play.
 - Links het portret van de heer met zijn naam en kasteel (kastelen.json). Midden de moeilijkheid (1 tot 5 zwaarden: Easy, Fair, Tough, Hard, Brutal), het verhaal (de intro uit campagne.json) en wat je ontgrendelt. Rechts de minikaart (zelfde tekening als bij Standard) en de Crowns en diamanten (schatkist.berekenBeloning, dus na winst het kleinere bedrag voor opnieuw winnen).
 - Op slot (wens Karel): het scherm opent wel en toont alles behalve het verhaal ("Locked. Win level N first."); Play heet Locked en doet niets.
