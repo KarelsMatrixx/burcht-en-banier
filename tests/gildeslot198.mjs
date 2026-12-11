@@ -1,6 +1,6 @@
-// 0.197.0: Store-helden pas te koop met de Hall of Heroes (level 8 gewonnen), Store-wonderen pas met het
+// 0.198.0: Store-helden pas te koop met de Hall of Heroes (level 8 gewonnen), Store-wonderen pas met het
 // Architect Guild (level 10 gewonnen). Op slot: kruis op de kaart, dichte knop, kopen doet niets.
-// Wat je al hebt blijft Owned. Units blijven gewoon te koop. node tests/gildeslot197.mjs  (screenshots in UIT)
+// Wat je al hebt blijft Owned. Units blijven gewoon te koop. node tests/gildeslot198.mjs  (screenshots in UIT)
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import { spawn } from 'child_process';
 const POORT = 8397;
@@ -50,7 +50,7 @@ check('zonder Hall of Heroes: gekochte held blijft Owned', odila && !odila.dicht
 const dichtH = h.filter((k) => k.naam !== 'Sister Odila');
 check('zonder Hall of Heroes: andere helden dicht met kruis', dichtH.length > 0 && dichtH.every((k) => k.dicht && k.slot && k.uit && /Locked/.test(k.knop)), JSON.stringify(dichtH.map((k) => k.knop)));
 check('helden: alle kaarten zelfde maat', new Set(h.map((k) => k.maat)).size === 1, [...new Set(h.map((k) => k.maat))].join(' | '));
-await p.screenshot({ path: `${UIT}/197-helden-dicht.png` });
+await p.screenshot({ path: `${UIT}/198-helden-dicht.png` });
 const voor = await bezit();
 await tikKnop(h.indexOf(dichtH[0]));
 check('dichte held kopen doet niets', (await bezit()).length === voor.length);
@@ -58,7 +58,7 @@ await naarTab('wonders');
 let w = await kaarten();
 check('zonder Architect Guild: wonderen dicht met kruis', w.length > 0 && w.every((k) => k.dicht && k.slot && k.uit), w.length);
 check('wonders: alle kaarten zelfde maat', new Set(w.map((k) => k.maat)).size === 1);
-await p.screenshot({ path: `${UIT}/197-wonders-dicht.png` });
+await p.screenshot({ path: `${UIT}/198-wonders-dicht.png` });
 await p.evaluate(() => document.querySelectorAll('#winkel .draai-binnen')[0].click());
 await p.waitForTimeout(800);
 const om = await kaarten();
@@ -86,7 +86,7 @@ await stand([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], []);
 await naarTab('wonders');
 w = await kaarten();
 check('met Architect Guild: wonderen te koop', w.every((k) => !k.dicht && !k.uit));
-await p.screenshot({ path: `${UIT}/197-wonders-open.png` });
+await p.screenshot({ path: `${UIT}/198-wonders-open.png` });
 await tikKnop(0);
 check('met Architect Guild: wonder kopen werkt', (await bezit()).some((s) => s.startsWith('wonder:')));
 

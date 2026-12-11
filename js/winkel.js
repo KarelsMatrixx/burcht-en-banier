@@ -161,7 +161,7 @@ function heldBeeld(h) {
   return vak;
 }
 
-// 0.197.0 (Karel 11 dec): Store-helden en Store-wonderen zijn pas te koop als je het gilde hebt dat ze nodig heeft.
+// 0.198.0 (Karel 11 dec): Store-helden en Store-wonderen zijn pas te koop als je het gilde hebt dat ze nodig heeft.
 // Helden: de Hall of Heroes (beloning level 8). Wonderen: het Architect Guild (beloning level 10).
 // "Hebben" = het level gewonnen (voortgang), in elke modus hetzelfde. Bewust niet via een gekochte held
 // (main.js opent de Hall of Heroes buiten de campagne ook bij een gekochte held): anders kun je nooit beginnen.
