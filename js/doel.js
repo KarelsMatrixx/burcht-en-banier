@@ -237,7 +237,7 @@ export function maakDoel({ missie, kaart, bouwer, strijd, wegvinder, leger, kijk
         if (kijk < 0.5) return;
         kijk = 0;
         if (strijd.stand().vrede) { toonTaak(''); return; }   // gewonnen en verder gespeeld
-        toonTaak(`Defeat Huntmaster Brandt: ${strijd.garnizoen().length} guards left`);
+        toonTaak(`Defeat Huntmaster Brandt: ${strijd.garnizoen().length} guards left`, { blijf: true });
         return;
       }
       s.tijd += dt;
@@ -245,7 +245,7 @@ export function maakDoel({ missie, kaart, bouwer, strijd, wegvinder, leger, kijk
       if (kijk < 0.5) return;
       kijk = 0;
       const over = Math.max(0, (d.duur || 480) - s.tijd);
-      toonTaak(`Hold Gesina's hut: ${klok(over)} left`);
+      toonTaak(`Hold Gesina's hut: ${klok(over)} left`, { blijf: true });
       // De vorige golf is verslagen: nu pas begint de klok naar de volgende.
       if (golfBezig() && strijd.golfOver()) {
         s.volgende = s.tijd + tussenGolf;

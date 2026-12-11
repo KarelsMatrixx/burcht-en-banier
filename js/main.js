@@ -2494,7 +2494,7 @@ async function start() {
     stopBouw: () => stopBouw(),
     kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
     toonVerhaal: (b) => ui.toonVerhaal(b),
-    toonTaak: (t) => ui.toonTaak(t),
+    toonTaak: (t, o) => ui.toonTaak(t, o),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     logMelding: (t) => ui.toonMelding(t, { soort: 'economie', toon: false, wie: 'Bartholt' }),
     kaartGewijzigd,
@@ -2520,7 +2520,7 @@ async function start() {
   doel = missie && missie.doel ? (missie.doel.soort === 'loodsen' ? maakLoodsen : (missie.doel.soort === 'bevrijden' || missie.doel.soort === 'koning') ? maakBevrijding : missie.doel.soort === 'golven' ? maakGolven : maakDoel)({
     missie, kaart, bouwer: bouwerS, strijd, wegvinder,
     toonVerhaal: (b) => ui.toonVerhaal(b),
-    toonTaak: (t) => ui.toonTaak(t),
+    toonTaak: (t, o) => ui.toonTaak(t, o),
     toonAanvalKlok: (k) => ui.toonAanvalKlok(k),
     toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
     leger: legerS,
@@ -2533,7 +2533,7 @@ async function start() {
   if (endless) {
     doel = maakEndless({
       slagveld, instellingen: missies.endless, kaart, strijd, wegvinder,
-      toonTaak: (t) => ui.toonTaak(t),
+      toonTaak: (t, o) => ui.toonTaak(t, o),
       toonMelding: (t) => ui.toonMelding(t, { soort: 'vijand' }),
       kijkNaar: (x, y) => { const w = rasterNaarWereld(x + 0.5, y + 0.5); camera.kijkNaar(w.x, w.y); },
     });

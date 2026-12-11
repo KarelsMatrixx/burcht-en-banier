@@ -243,7 +243,7 @@ export function maakLoodsen({ missie, kaart, strijd, wegvinder, toonVerhaal, too
         try { localStorage.removeItem(geheugen); } catch (e) { /* niet erg */ }
         return;
       }
-      toonTaak(tekst(T.taak));
+      toonTaak(tekst(T.taak), { blijf: /\{over\}/.test(T.taak) });   // 0.193.0: een teller blijft staan
       if (nieuwGevallen && !s.gemeld.eerste) {
         s.gemeld.eerste = true;
         lambrecht(T.eerste);

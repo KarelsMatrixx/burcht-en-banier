@@ -1,3 +1,10 @@
+## 0.193.0 (11 december 2026): de taak rechtsboven vervaagt na een paar seconden
+- Wens Karel: de taak rechtsboven (bijvoorbeeld "Break through the rings and defeat Duke Ottger" in level 10) hoeft niet de hele tijd in beeld te staan.
+- Nu: bij een nieuwe taak staat hij 8 seconden in beeld en vervaagt dan. Een andere zin haalt hem terug (nieuwe fase, nieuwe les, golf begint of is voorbij); alleen andere cijfers (klok, aantallen) niet.
+- Besluit Karel (11 dec): een melding met een lopende klok of teller blijft wel staan: level 5 (hut van Gesina, wachters van Brandt), level 7 (loodsen over), level 9 (golven van Rutger) en Endless. Vaste zinnen vervagen: proloog (lessen), level 7 "Now defeat Lambrecht", level 9 "Defeat Rutger", level 10 (Ottger). De andere levels hadden zo'n taak niet.
+- De taak van nu staat ook in de rol (doelknop), onderaan als "Now: ...", met de actuele cijfers.
+- Code: toonTaak in js/ui.js (TAAK_ZICHTBAAR), #taak.vervaagd en #doel-nu in css/stijl.css. Test: tests/taak191.mjs.
+
 ## 0.190.0 (10 december 2026): hoofdmenu Single player en Multiplayer
 - De knoppen Battle en Modes heten nu Multiplayer en Single player (wens Karel). Volgorde: Campaign, Single player, Multiplayer (onderaan).
 - Single player = offline tegen de bot (Standard, Endless). Multiplayer = online (Standard of Endless, dan Play a friend, Join a friend of Random player).
