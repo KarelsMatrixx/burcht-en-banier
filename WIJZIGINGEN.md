@@ -2316,3 +2316,10 @@ Aanleiding: Karel vroeg of de kruisboog te sterk was. Ja: 9,5 schade per seconde
 - Geen eikenblad op de vlag: dat blijft voor de banier van de hoofdpersonen.
 - iPhone houdt het oude icoon vast: wie de game al op het beginscherm heeft, moet het icoon verwijderen en opnieuw toevoegen.
 - Test: tests/icoon199.mjs.
+
+## 0.208.0 (11 december 2026): Store-tab Walls, acht nieuwe muren, torens en poorten
+- Nieuwe Store-tab **Walls** (na Fortifications): acht bouwwerken, eenmalig te koop met goud of diamanten, daarna in de bouwbalk onder Castle (elk level, elke modus). Zelfde kaartmaat en draaikaart als Fortifications.
+- Muren: Palisade (90 leven, 2 hout, 1000 goud), Spiked Wall (260, prikt melee-aanvallers 6 terug, 2000 goud), Reinforced Wall (420, 15% minder schade, 2500 goud). Torens: Timber Tower (180, 1000 goud), Lookout Tower (340, schutters erop +2 bereik, 3000 goud), Bastion Tower (700, 25% minder schade, 30 diamanten). Poorten: Reinforced Gate (500, 2500 goud), Fortified Gatehouse (850, 30% minder schade, 35 diamanten). Prijzen, levens en kosten zijn een voorstel van Claude, na te lezen.
+- Techniek: een nieuwe laag `kaart.stijl` (0 = gewoon, 1-3 = soort uit de Store) naast `kaart.object`. Het object blijft MUUR, WACHTTOREN of POORT, dus wegvinden, klimmen op de muur, instorten en de AI van rood werken ongewijzigd. data/bouwwerken.json: veld `stijl`, `beeld`, `demping`, `weerslag`, `bereik`. bouwen.js (werkBij, opslag, slopen) en strijd.js (maxLeven, raakBouw, torenBonus) kennen de stijl; plaatjes via `STIJL_ASSET` (kaart.js) en `uitvoering` in data/assets.json (kunst.js). Bouwen werkt online via het gewone bouwbevel (`werk` + vakken).
+- Niet gedaan: brandbaarheid van Palisade en Timber Tower, torenbezetting per stijl (alle drie 3 soldaten, zoals de gewone Tower).
+- Test: tests/muren208.mjs (22).

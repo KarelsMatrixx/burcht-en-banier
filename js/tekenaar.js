@@ -12,7 +12,7 @@
 // "Diepte" is x + y in rastermaat: hoe groter, hoe verder naar voren.
 
 import { CONFIG } from './config.js';
-import { GROND_ASSET, OBJECT_ASSET, OBJECT, GROND, aansluiting, dijkSleutel } from './kaart.js';
+import { GROND_ASSET, OBJECT_ASSET, STIJL_ASSET, OBJECT, GROND, aansluiting, dijkSleutel } from './kaart.js';
 import { maakNabewerking } from './nabewerking.js';
 import { maakSfeer, tekenSchaduw } from './sfeer.js';
 import { maakLandschap } from './landschap.js';
@@ -173,7 +173,8 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // 0.185.0: samen Endless: objecten van de bondgenoot (eigenaar 3) met een eigen plaatje, zoals zijn banier ('kasteel.banier_bond').
   const maakObjectenBond = () => OBJECT_ASSET.map((naam) => (naam && naam.endsWith('_blauw') && assets.heeft(naam.replace(/_blauw$/, '_bond')) ? assets.haal(naam.replace(/_blauw$/, '_bond')) : null));
   let objectenBond = maakObjectenBond();
-  const objectOp = (i) => (kaart.eigenaar[i] === 3 && objectenBond[kaart.object[i]]) || ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
+  const stijlBeeld = (i) => { const n = kaart.stijl && kaart.stijl[i] && STIJL_ASSET[kaart.object[i]] && STIJL_ASSET[kaart.object[i]][kaart.stijl[i]]; return n ? assets.haal(n) : null; };   // 0.208.0 Walls & Gates
+  const objectOp = (i) => (kaart.stijl && kaart.stijl[i] && stijlBeeld(i)) || (kaart.eigenaar[i] === 3 && objectenBond[kaart.object[i]]) || ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
   // soldaten[soort][team]. 0.138.2: pas getekend als een soort voor het eerst in beeld komt (canvasgeheugen iPhone).
   const soldaten = [
     ['eenheid.ridder_blauw', 'eenheid.ridder_rood'],

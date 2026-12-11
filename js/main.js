@@ -1158,7 +1158,7 @@ async function start() {
   const wonderReden = (w) => (wonderDicht(w) ? wonderDicht(w) : gilde.gebouwd(w.sleutel) ? 'it is already built' : economie.tekort(w.kosten) ? `you lack ${economie.tekort(w.kosten)}` : '');
   const wonderKaart = (w) => {
     let figuur = null;
-    try { figuur = assets.haal(OBJECT_ASSET[w.soort]).beeld; } catch (fout) { figuur = null; }
+    try { figuur = assets.haal(w.beeld || OBJECT_ASSET[w.soort]).beeld; } catch (fout) { figuur = null; }
     const reden = wonderReden(w);
     const gebouwd = gilde.gebouwd(w.sleutel);
     return {
@@ -2462,7 +2462,7 @@ async function start() {
     const verdiend = (sl) => { const c = levelVan.get(sl); return !c || voortgang().includes(c.id); };
     const waarom = (sl) => { const c = levelVan.get(sl); return c ? `Win ${c.naam}` : ''; };
     const figuurSoort = (def) => { try { return tekenaar.figuurVan(SOORT[def.soort]); } catch (fout) { return null; } };
-    const figuurWerk = (w) => { try { return assets.haal(OBJECT_ASSET[w.soort]).beeld; } catch (fout) { return null; } };
+    const figuurWerk = (w) => { try { return assets.haal(w.beeld || OBJECT_ASSET[w.soort]).beeld; } catch (fout) { return null; } };
     // Muur en poort hebben geen los plaatje (ze worden per stuk getekend): een eenvoudig icoon.
     const muurIcoon = (sl) => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
