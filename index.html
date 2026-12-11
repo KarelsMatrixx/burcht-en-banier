@@ -188,6 +188,7 @@
         <p id="doel-tegen"></p>
         <p id="doel-tekst"></p>
         <p id="doel-taak"></p>
+        <p id="doel-nu" hidden></p>
         <button id="doel-sluit" type="button">Close</button>
       </div>
     </div>
@@ -197,7 +198,7 @@
       <b id="aanvalklok-tijd"></b>
       <small id="aanvalklok-golf"></small>
     </div>
-    <!-- Proloog: de taak van nu (js/proloog.js) -->
+    <!-- De taak van nu (proloog en doel-levels); vervaagt na een paar seconden (js/ui.js toonTaak) -->
     <div class="plaat" id="taak" hidden></div>
     <!-- Proloog: de scène aan het eind, kaart voor kaart -->
     <div class="plaat" id="scene" hidden>

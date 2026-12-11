@@ -1261,6 +1261,11 @@ body:has(#handelpaneel:not([hidden])) #legerhint, body:has(#havenpaneel:not([hid
   z-index: 20;
 }
 #taak[hidden] { display: none; }
+/* 0.191.0: na een paar seconden vervaagt de taak; in de rol (#doel-nu) staat hij nog. */
+#taak { transition: opacity 1.2s ease; }
+#taak.vervaagd { opacity: 0; }
+#doel-nu { font-weight: 700; }
+#doel-nu[hidden] { display: none; }
 
 /* De aanvalsklok: linksboven, direct onder de adviseur (58 breed, 68 hoog). Smal gehouden zodat de
    meldingslinten rechts van de adviseur er niet overheen komen. */

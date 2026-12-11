@@ -73,6 +73,10 @@ export function maakUi() {
   // staan zolang je nodig hebt om het te lezen (minstens 6 seconden).
   const verhaalRij = [];
   let verhaalKlok = null;
+  // De taak rechtsboven (toonTaak): hoe lang hij in beeld staat, en welke zin er nu staat (cijfers weg).
+  const TAAK_ZICHTBAAR = 8000;
+  let taakKern = '';
+  let taakKlok = null;
   function volgendVerhaal() {
     clearTimeout(verhaalKlok);
     const b = verhaalRij.shift();
@@ -997,6 +1001,10 @@ export function maakUi() {
         el('doel-tegen').hidden = !d.tegen;
         el('doel-tekst').textContent = d.tekst || '';
         el('doel-taak').textContent = d.taak || '';
+        // 0.191.0: de taak van rechtsboven (die na een paar seconden vervaagt) staat hier ook.
+        const nu = el('taak').hidden ? '' : el('taak').textContent;
+        el('doel-nu').textContent = nu ? `Now: ${nu}` : '';
+        el('doel-nu').hidden = !nu;
         el('doel-portret').hidden = !d.portret;
         if (d.portret) el('doel-portret').src = `beelden/portretten/${d.portret}.jpg`;
         klapInstellingen(false);
@@ -1027,10 +1035,20 @@ export function maakUi() {
       vak.classList.toggle('dichtbij', klok.seconden <= 15);
       vak.hidden = false;
     },
-    // Proloog: de taak van nu (leeg = weg).
+    // De taak van nu, rechtsboven (leeg = weg). 0.191.0: hij blijft niet de hele tijd staan. Bij een
+    // nieuwe taak komt hij in beeld en na TAAK_ZICHTBAAR ms vervaagt hij. Alleen tellers die oplopen
+    // of aftellen (cijfers) halen hem niet terug; een andere zin wel. De taak van nu staat ook in de rol.
     toonTaak(tekst) {
-      el('taak').textContent = tekst || '';
-      el('taak').hidden = !tekst;
+      const vak = el('taak');
+      vak.textContent = tekst || '';
+      if (!tekst) { vak.hidden = true; taakKern = ''; clearTimeout(taakKlok); return; }
+      const kern = tekst.replace(/\d+/g, '#');
+      if (kern === taakKern && !vak.hidden) return;
+      taakKern = kern;
+      vak.hidden = false;
+      vak.classList.remove('vervaagd');
+      clearTimeout(taakKlok);
+      taakKlok = setTimeout(() => vak.classList.add('vervaagd'), TAAK_ZICHTBAAR);
     },
     // Proloog: een scène van een paar kaarten [{ naam, portret, tekst }].
     // Tik Next voor de volgende; na de laatste roept hij klaar() aan.
