@@ -1228,7 +1228,7 @@ export function maakUi() {
     //   knoppen = [{ sleutel, naam, kost, kan }]
     // Het bouw- of legerpaneel rechtsonder dicht (de havenles, na het bouwen).
     sluitPaneel() { zetPaneel(null); },
-    // Staat de bouwbalk open (of zet je net iets neer)? Dan stuur je geen soldaten (0.194.0, Karel).
+    // Staat de bouwbalk open (of zet je net iets neer)? Dan stuur je geen soldaten (0.200.0, Karel).
     bouwMenuOpen() { return paneel === 'bouw' || bouwtNu; },
     toonHandel({ open, regels = [], knoppen = [], haven = false }, opVerkoop) {
       // Net geopend door een tik op de kaart? Dan geen 'spooktik': de klik die de browser na

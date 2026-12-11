@@ -2671,7 +2671,7 @@ async function start() {
         return;
       }
       if (tunnelKeuze) { tunnelTik(x, y); return; }
-      // Bouwmenu open: dan bestuur je geen soldaten (0.194.0, Karel). Wie toch
+      // Bouwmenu open: dan bestuur je geen soldaten (0.200.0, Karel). Wie toch
       // nog gekozen is, laat je los, zodat een tik op de grond of een vijand
       // geen bevel wordt. Tikt de proloog-les je juist naar een soldaat, dan
       // gaat het bouwmenu dicht en kies je hem.

@@ -2302,3 +2302,12 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .winkel-kaart.draai .draai-kant { padding-bottom: 50px; }
 .winkel-kaart.draai > .winkel-koop { position: relative; z-index: 1; margin: auto 8px 10px; }
 .winkel-kaart.draai > .draai-hint { z-index: 1; }
+
+/* 0.198.0: Store-kaart op slot tot je het gilde hebt (Hall of Heroes, Architect Guild). Zelfde maat, knop op dezelfde plek. */
+.winkel-kaart.draai.dicht .draai-voor > :not(.winkel-slot) { filter: grayscale(0.75) brightness(0.55); }
+.winkel-slot { position: absolute; left: 0; right: 0; top: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px 10px;
+  text-align: center; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(16, 10, 5, 0.82) 22%, rgba(16, 10, 5, 0.82) 78%, transparent); }
+.winkel-slot .winkel-kruis { font: 700 58px/1 Georgia, serif; color: #d2412f; text-shadow: 0 0 2px #000, 0 3px 6px #000; }
+.winkel-slot strong { font-size: 14px; color: #f3d37a; text-shadow: 0 1px 3px #000; }
+.winkel-slot small { font: italic 11.5px/1.25 Georgia, serif; color: #e8dcc0; }
+.winkel-kaart .winkel-koop.dicht:disabled { color: #c9b89a; background: rgba(40, 30, 22, 0.92); border-color: #6d5a3e; }
