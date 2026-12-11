@@ -1,4 +1,4 @@
-// 0.191.0: de taak rechtsboven (#taak) vervaagt na een paar seconden en staat ook in de rol.
+// 0.193.0: de taak rechtsboven (#taak) vervaagt na een paar seconden en staat ook in de rol.
 // Level 10 (Mournkeep): na 3 s staat hij in beeld, na 12 s is hij vervaagd, in de rol staat "Now: ...".
 // Gebruik: node tests/taak191.mjs [map van het spel] [voorvoegsel screenshots]
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';

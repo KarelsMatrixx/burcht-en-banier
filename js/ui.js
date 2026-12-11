@@ -1001,7 +1001,7 @@ export function maakUi() {
         el('doel-tegen').hidden = !d.tegen;
         el('doel-tekst').textContent = d.tekst || '';
         el('doel-taak').textContent = d.taak || '';
-        // 0.191.0: de taak van rechtsboven (die na een paar seconden vervaagt) staat hier ook.
+        // 0.193.0: de taak van rechtsboven (die na een paar seconden vervaagt) staat hier ook.
         const nu = el('taak').hidden ? '' : el('taak').textContent;
         el('doel-nu').textContent = nu ? `Now: ${nu}` : '';
         el('doel-nu').hidden = !nu;
@@ -1035,7 +1035,7 @@ export function maakUi() {
       vak.classList.toggle('dichtbij', klok.seconden <= 15);
       vak.hidden = false;
     },
-    // De taak van nu, rechtsboven (leeg = weg). 0.191.0: een vaste zin blijft niet de hele tijd staan.
+    // De taak van nu, rechtsboven (leeg = weg). 0.193.0: een vaste zin blijft niet de hele tijd staan.
     // Bij een nieuwe taak komt hij in beeld en na TAAK_ZICHTBAAR ms vervaagt hij. Alleen andere cijfers
     // halen hem niet terug; een andere zin wel. Met { blijf: true } (een lopende klok of teller: hut,
     // golven, Endless, loodsen) blijft hij staan (besluit Karel 11 dec). De taak staat ook in de rol.
