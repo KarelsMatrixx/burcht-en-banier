@@ -1672,7 +1672,7 @@ function schietgat(ctx, x, y) {
   blok(ctx, x - 2.6, y + 3.2, 5.2, 1.6, '#1f1810');
 }
 
-// 0.208.0 Walls & Gates (Store): def.uitvoering maakt van een gewone muur, toren of poort een andere soort.
+// 0.209.0 Walls & Gates (Store): def.uitvoering maakt van een gewone muur, toren of poort een andere soort.
 // Ijzeren banden om een romp (op de twee voorste vlakken), met klinknagels.
 function ijzerBanden(ctx, cx, cy, H, hoogtes, kleur = '#3b3a3c') {
   for (const z of hoogtes) {
@@ -5433,5 +5433,76 @@ export function tekenAlarmklok(naam, def) {
   ovaal(ctx, cx, voet - 28, 8, 1.8, tint(def.kleur, -0.35));
   ovaal(ctx, cx, voet - 26.5, 1.6, 1.6, '#3a2a14');   // klepel
   lijn(ctx, cx + 1, voet - 27, cx + 5, voet - 8, '#c9b98f', 0.8);   // touw
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}
+
+// ---------------------------------------------------------------- Fortifications, ronde 2 (0.209.0)
+// Deze vijf zitten op een muur, poort of toren (laag kaart.opbouw): het plaatje staat boven de voet van de tegel
+// en wordt vlak na dat bouwwerk getekend.
+const OPH = 96;
+
+// Hoarding: een houten dak op palen boven de kantelen van de muur.
+export function tekenDak(naam, def) {
+  const b = TB, h = OPH;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2, voet = h - HH, z = 40;
+  for (const dx of [-14, -4, 6, 14]) blok(ctx, cx + dx - 1, voet - z - 12, 2.2, 13, '#5a4028');
+  vlak(ctx, [[cx - 20, voet - z - 11], [cx, voet - z - 22], [cx + 20, voet - z - 11], [cx, voet - z]], def.kleur);
+  vlak(ctx, [[cx - 20, voet - z - 11], [cx, voet - z - 22], [cx, voet - z]], 'rgba(0,0,0,0.2)');
+  for (let k = -3; k <= 3; k++) lijn(ctx, cx + k * 5, voet - z - 11 - (12 - Math.abs(k) * 1.6), cx + k * 5, voet - z - 1 + (k < 0 ? 0 : 0), 'rgba(40,24,10,0.35)', 0.7);
+  lijn(ctx, cx - 20, voet - z - 11, cx, voet - z, '#3d2a14', 1);
+  lijn(ctx, cx + 20, voet - z - 11, cx, voet - z, '#3d2a14', 1);
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}
+
+// Drawbridge: houten brugdek dat neerligt voor de poort, met twee kettingen omhoog.
+export function tekenOphaalbrug(naam, def) {
+  const b = TB, h = OPH;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2, voet = h - HH;
+  vlak(ctx, [[cx - 14, voet + 4], [cx, voet - 3], [cx + 14, voet + 4], [cx, voet + 11]], def.kleur);
+  vlak(ctx, [[cx - 14, voet + 4], [cx, voet + 11], [cx, voet + 14], [cx - 14, voet + 7]], tint(def.kleur, -0.3));
+  vlak(ctx, [[cx, voet + 11], [cx + 14, voet + 4], [cx + 14, voet + 7], [cx, voet + 14]], tint(def.kleur, -0.15));
+  for (let k = -2; k <= 2; k++) lijn(ctx, cx + k * 4.5 - 4, voet + 5 + k * 0.5 + 4, cx + k * 4.5 + 4, voet + 5 + k * 0.5 - 4, 'rgba(30,18,6,0.4)', 0.7);
+  for (const dx of [-12, 12]) lijn(ctx, cx + dx, voet + 4, cx + dx * 0.55, voet - 52, '#8d939b', 1.2);
+  ovaal(ctx, cx - 6.6, voet - 52, 1.8, 1.8, '#5b6068');
+  ovaal(ctx, cx + 6.6, voet - 52, 1.8, 1.8, '#5b6068');
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}
+
+// Iron Portcullis: een ijzeren rooster voor de poort.
+export function tekenValhek(naam, def) {
+  const b = TB, h = OPH;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2, voet = h - HH;
+  for (let k = -3; k <= 3; k++) { lijn(ctx, cx + k * 3.2, voet - 3, cx + k * 3.2, voet - 40, def.kleur, 1.4); lijn(ctx, cx + k * 3.2, voet - 3, cx + k * 3.2, voet + 1, tint(def.kleur, 0.4), 1); }
+  for (const z of [10, 20, 30]) lijn(ctx, cx - 10, voet - z, cx + 10, voet - z, tint(def.kleur, -0.15), 1.2);
+  lijn(ctx, cx - 10, voet - 40, cx + 10, voet - 40, tint(def.kleur, -0.3), 2);
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}
+
+// Sally Port: een klein houten deurtje met ijzerbeslag in de muur.
+export function tekenUitval(naam, def) {
+  const b = TB, h = OPH;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2, voet = h - HH;
+  ctx.fillStyle = def.kleur;
+  ctx.beginPath(); ctx.moveTo(cx - 6, voet - 1); ctx.lineTo(cx - 6, voet - 18); ctx.quadraticCurveTo(cx, voet - 27, cx + 6, voet - 18); ctx.lineTo(cx + 6, voet - 1); ctx.closePath(); ctx.fill();
+  lijn(ctx, cx, voet - 24, cx, voet - 1, 'rgba(30,18,6,0.5)', 0.8);
+  for (const z of [7, 15]) lijn(ctx, cx - 6, voet - z, cx + 6, voet - z, '#4a4f56', 1.4);
+  ovaal(ctx, cx + 3, voet - 10, 1.2, 1.2, '#c9a75a');
+  return { beeld: doek, b, h, ax: cx, ay: h };
+}
+
+// Beacon Fire: een ijzeren vuurmand met vlammen bovenop de toren.
+export function tekenBaken(naam, def) {
+  const b = TB, h = 130;
+  const { doek, ctx } = nieuwDoek(b, h);
+  const cx = b / 2, voet = h - HH, z = 78;
+  ovaal(ctx, cx, voet - z, 8, 3.6, '#3a3d42');
+  blok(ctx, cx - 6, voet - z - 6, 12, 6, '#4a4f56');
+  ovaal(ctx, cx, voet - z - 6, 7, 3, '#2a2c30');
+  vlak(ctx, [[cx - 6, voet - z - 6], [cx - 3, voet - z - 20], [cx, voet - z - 11], [cx + 3, voet - z - 24], [cx + 6, voet - z - 6]], def.kleur);
+  vlak(ctx, [[cx - 3, voet - z - 6], [cx, voet - z - 16], [cx + 3, voet - z - 6]], '#f5d04a');
   return { beeld: doek, b, h, ax: cx, ay: h };
 }

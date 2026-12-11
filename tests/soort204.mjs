@@ -25,8 +25,8 @@ const rij = () => p.evaluate(() => [...document.querySelectorAll('#winkel .winke
   lint: [...k.querySelectorAll('.soort-lint')].map((l) => l.textContent), bg: getComputedStyle(k.querySelector('.draai-voor')).backgroundImage,
   bezit: k.classList.contains('bezit') })));
 const kaarten = await rij();
-const verwacht = { Mortar: 'siege', 'Bridge Cart': 'siege', 'Smoke Wagon': 'siege', 'Bolt Wagon': 'siege', 'Field Forge': 'siege', 'Frost Maiden': 'magic', 'Venom Doll': 'magic', Illusionist: 'magic', 'Thorn Witch': 'magic', Wardweaver: 'magic', 'Spirit Caller': 'magic', Drummer: 'normal', 'Horse Archer': 'normal', Longbowman: 'normal', Duelist: 'normal' };
-check('20 troepen', kaarten.length === 20, String(kaarten.length));
+const verwacht = { Mortar: 'siege', 'Moat Digger': 'siege', 'Bridge Cart': 'siege', 'Smoke Wagon': 'siege', 'Bolt Wagon': 'siege', 'Field Forge': 'siege', 'Frost Maiden': 'magic', 'Venom Doll': 'magic', Illusionist: 'magic', 'Thorn Witch': 'magic', Wardweaver: 'magic', 'Spirit Caller': 'magic', Drummer: 'normal', 'Horse Archer': 'normal', Longbowman: 'normal', Duelist: 'normal' };
+check('21 troepen (met de Moat Digger)', kaarten.length === 21, String(kaarten.length));
 for (const [n, s] of Object.entries(verwacht)) { const k = kaarten.find((x) => x.naam === n); check(`${n} = ${s}`, k && k.soort === s, k && k.soort); }
 check('label voor en achter, juiste woord', kaarten.every((k) => k.lint.length === 2 && k.lint.every((t) => t.toLowerCase() === k.soort)));
 const kl = (s) => { const k = kaarten.find((x) => x.soort === s); const m = k.bg.match(/rgba\((\d+), (\d+), (\d+)/); return m.slice(1).map(Number); };

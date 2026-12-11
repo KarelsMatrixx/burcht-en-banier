@@ -7,7 +7,7 @@
 // Ontwerp: claude/winkelhelden-ontwerp.md en claude/plan-winkel-goud-diamanten.md.
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
-import { tekenWonder, tekenToren, tekenMuur, tekenWachttoren, tekenPoort, tekenKuil, tekenKraaienpoot, tekenRegenbak, tekenAlarmklok } from './kunst.js';
+import { tekenWonder, tekenToren, tekenMuur, tekenWachttoren, tekenPoort, tekenKuil, tekenKraaienpoot, tekenRegenbak, tekenAlarmklok, tekenDak, tekenOphaalbrug, tekenValhek, tekenUitval, tekenBaken } from './kunst.js';
 import { maakHeer } from './heren.js';
 import { teken as tekenSoldaat } from './soldaten.js';
 import { MACHINES } from './machines.js';
@@ -507,18 +507,26 @@ function troepKaart(t) {
 // Verdediging voor je kasteel. De gegevens staan in data/bouwwerken.json: elk bouwwerk met winkel "vesting:..."
 // en een winkelPrijs. Gekocht = voor altijd in je bouwbalk (Castle), in elk level en elke modus. Daarvoor de Moat Digger
 // (een troep uit data/economie.json) en daarna wat nog komt.
-const VESTING_TEKEN = { kuil: tekenKuil, kraaienpoot: tekenKraaienpoot, regenbak: tekenRegenbak, alarmklok: tekenAlarmklok };
-const VESTING_ROL = { kuil: 'Trap', kraaienpoot: 'Trap', regenbak: 'Against fire', alarmklok: 'Warning' };
-const VESTING_LATER = [
-  { naam: 'Hoarding', tekst: 'A wooden roof on your wall: archers under it take 40% less arrow damage. It can burn.', goud: 2500 },
-  { naam: 'Drawbridge', tekst: 'A gate over your moat that you pull up: rams cannot reach it.', goud: 3000 },
-  { naam: 'Iron Portcullis', tekst: 'A second gate behind your gate: enemies who break through are trapped for 8 seconds.', diamanten: 35 },
-  { naam: 'Sally Port', tekst: 'A small door in your wall: your soldiers can go out, enemies cannot come in.', goud: 3000 },
-  { naam: 'Beacon Fire', tekst: 'A fire on your tower that shows hidden enemies, like Assassins and Lysbet, within 8 tiles.', diamanten: 30 },
-];
+const VESTING_TEKEN = { kuil: tekenKuil, kraaienpoot: tekenKraaienpoot, regenbak: tekenRegenbak, alarmklok: tekenAlarmklok, dak: tekenDak, ophaalbrug: tekenOphaalbrug, valhek: tekenValhek, uitval: tekenUitval, baken: tekenBaken };
+const VESTING_ROL = { kuil: 'Trap', kraaienpoot: 'Trap', regenbak: 'Against fire', alarmklok: 'Warning', dak: 'Cover', ophaalbrug: 'Gate', valhek: 'Gate', uitval: 'Door', baken: 'Lookout' };
+// 0.209.0: de onderdelen die op een muur, poort of toren zitten hebben een groot leeg doek: snij bij en vergroot ze voor de kaart.
+const OP_TEKEN = new Set(['dak', 'ophaalbrug', 'valhek', 'uitval', 'baken']);
+function bijsnijden(doek) {
+  const d = doek.getContext('2d').getImageData(0, 0, doek.width, doek.height).data;
+  let x0 = doek.width, y0 = doek.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < doek.height; y++) for (let x = 0; x < doek.width; x++) if (d[(y * doek.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) return doek;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, f = Math.min(3, 110 / h, 150 / w);
+  const nieuw = document.createElement('canvas');
+  nieuw.width = Math.round(w * f); nieuw.height = Math.round(h * f);
+  const c = nieuw.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(doek, x0, y0, w, h, 0, 0, nieuw.width, nieuw.height);
+  return nieuw;
+}
 function vestingBeeld(sleutel, def) {
   const vak = maak('div', 'winkel-beeld wonder-spel vesting-beeld');
-  try { if (def && VESTING_TEKEN[sleutel]) { const t = VESTING_TEKEN[sleutel](sleutel, def).beeld; t.className = 'winkel-wonder-beeld'; vak.append(t); } } catch { /* zonder plaatje */ }
+  try { if (def && VESTING_TEKEN[sleutel]) { let t = VESTING_TEKEN[sleutel](sleutel, def).beeld; if (OP_TEKEN.has(sleutel)) t = bijsnijden(t); t.className = 'winkel-wonder-beeld'; vak.append(t); } } catch { /* zonder plaatje */ }
   return vak;
 }
 function tekenVesting(inhoud) {
@@ -541,6 +549,10 @@ function tekenVesting(inhoud) {
     if (w.leven) stats.append(statRij('Life', String(w.leven)));
     if (w.val && w.val.vast) stats.append(statRij('Stuck', `${w.val.vast} s, ${w.val.schade} damage, ${w.val.keer} enemies`));
     if (w.val && w.val.ruiterTraag) stats.append(statRij('Riders', `${Math.round((1 - w.val.ruiterTraag) * 100)}% slower, ${w.val.schade} damage a second`));
+    if (w.laag === 'op') stats.append(statRij('Goes on', w.opTekst.replace(/^(a piece of |one of )?your own /, '')));
+    if (w.dak) stats.append(statRij('Arrow damage', `${Math.round(w.dak.minder * 100)}% less`));
+    if (w.sterker) stats.append(statRij('Damage taken', `${Math.round(w.sterker * 100)}%`));
+    if (w.baken) stats.append(statRij('Shows hidden enemies', `${w.baken.straal} tiles`));
     if (w.blus) stats.append(statRij('Reach', `${w.blus.straal} tiles`));
     if (w.klok) stats.append(statRij('Sees', `${w.klok.zicht} tiles`), statRij('Calls', `soldiers within ${w.klok.roep} tiles`));
     stats.append(statRij('Hidden', sleutel === 'kuil' ? 'yes, until it catches someone' : 'no'));
@@ -562,17 +574,6 @@ function tekenVesting(inhoud) {
       });
     }
     kaart.append(knop);
-    inhoud.append(kaart);
-  }
-  // De Moat Digger is een soldaat (Siege Workshop), maar hoort bij je verdediging: hier ook te koop.
-  const graver = troepData.find((t) => t.sleutel === 'grachtgraver');
-  if (graver) inhoud.append(troepKaart(graver));
-  for (const w of VESTING_LATER) {
-    const kaart = maak('div', 'winkel-kaart klein binnenkort');
-    kaart.append(maak('strong', 'winkel-naam', w.naam), maak('p', 'winkel-passief', w.tekst));
-    const prijs = maak('div', 'winkel-prijs');
-    prijs.append(w.diamanten ? bedrag('diamant', w.diamanten) : bedrag('goud', w.goud));
-    kaart.append(prijs, maak('div', 'winkel-lint', 'Coming soon'));
     inhoud.append(kaart);
   }
 }

@@ -693,7 +693,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const wachterSoort = soorten[R.wachter] ? R.wachter : null;
 
   // Hoeveel een bouwwerk kan hebben.
-  // 0.208.0 Walls & Gates: een muur, toren of poort uit de Store heeft dezelfde soort maar een eigen stijl (kaart.stijl).
+  // 0.209.0 Walls & Gates: een muur, toren of poort uit de Store heeft dezelfde soort maar een eigen stijl (kaart.stijl).
   const werkVan = new Map(Object.values(bouwwerken).filter((werk) => !werk.stijl).map((werk) => [werk.soort, werk]));
   const stijlWerk = new Map(Object.values(bouwwerken).filter((werk) => werk.stijl).map((werk) => [`${werk.soort}:${werk.stijl}`, werk]));
   const werkBij = (soort, vak) => (vak !== undefined && kaart.stijl && kaart.stijl[vak] && stijlWerk.get(`${soort}:${kaart.stijl[vak]}`)) || werkVan.get(soort);
@@ -723,7 +723,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Hoe ver iemand raakt: een schutter op de muur komt verder.
   // Een ballista op een rode toren reikt korter dan die van jou (R.torens.bereik, schatting van Claude, na te lezen): anders bestrijken 15 ballista's heel de omgeving van het kasteel.
   // Smoke Wagon (Store, 0.182.0): wie in de rook staat, schiet niet verder dan hij ziet.
-  // 0.208.0 Lookout Tower (Store): wie erop staat schiet verder.
+  // 0.209.0 Lookout Tower (Store): wie erop staat schiet verder.
   const torenBonus = (e) => { const v = Math.floor(e.y) * B + Math.floor(e.x); const w = kaart.stijl && kaart.stijl[v] ? werkBij(kaart.object[v], v) : null; return (w && w.bereik) || 0; };
   const bereikVan = (e, k) => (e.rookTot > stapNr && isSchutter(k) ? Math.min(e.rookZicht || 2, bereikVan0(e, k)) : bereikVan0(e, k));
   const bereikVan0 = (e, k) => (e.bereikKeer && isSchutter(k) ? e.bereikKeer : 1) * (e.torenPost && k.def.geschut && R.torens && Number.isFinite(R.torens.bereik) ? Math.min(k.def.bereik, R.torens.bereik) : k.def.bereik) + ((e.opMuur || e.hinderlaag) && isSchutter(k) ? R.muurBereik : 0) + (e.opMuur && isSchutter(k) ? torenBonus(e) : 0);   // hoog in de rotsen schiet ook verder
@@ -749,6 +749,11 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     let f = d > 0 && d < 1 ? d : 1;
     // Pavise Bearer (Store, 0.182.0): wie vlak bij hem staat, krijgt maar een deel van een pijl. Stapelt niet met een eigen schild.
     if (doel.paveseTot > stapNr) f = Math.min(f, doel.paveseDeel || 0.5);
+    // 0.209.0 Hoarding: een houten dak op de muur, schutters eronder krijgen minder pijlschade.
+    if (doel.opMuur && kaart.opbouw) {
+      const hv = vakVan(doel);
+      if (kaart.opbouw[hv] === OBJECT.DAK && teamVanEigenaar(kaart.opbouwVan[hv]) === doel.team) f *= 1 - ((bouwwerken && bouwwerken.dak && bouwwerken.dak.dak && bouwwerken.dak.dak.minder) || 0.4);
+    }
     const t = doel.team === VIJAND && doel.krijg && doel.krijg.tak;
     if (schildDeel < 1 && t && (t.mars || t.verzamel >= 0 || t.rem)) f *= schildDeel;
     return f;
@@ -757,6 +762,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   const verborgenVoor = (a, d) => {
     if (a.onzichtbaar) return true;   // de verborgen reserve van rood (level 9)
     if (a.onderGrond) return true;   // in Hugo's tunnel (0.175.0)
+    if (a.gezienBaken > stapNr) return false;   // 0.209.0: het Beacon Fire van de andere kant laat hem zien
     if (a.vermomdTot > stapNr) return true;   // Lysbet (Store, 0.159.0): vermomd als soldaat van de tegenstander
     if (a.stormVerborgen && d > 1.6) return true;   // in de sneeuwstorm (level 9): niet gezien, alleen van vlakbij te raken
     if (a.gezienDoorZiener) return false;   // een ziener van de andere kant ziet hem
@@ -1109,6 +1115,12 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   }
   function raakBouw(b, hoeveel, door = null) {
     if (door && door.soldaat && soorten[door.soldaat.sleutel] && soorten[door.soldaat.sleutel].geenSchade) return;
+    // 0.209.0: Drawbridge (rammen kunnen er niet bij), Iron Portcullis en Sally Port (de helft van de schade).
+    if (!b.burcht && kaart.opbouw && hoeveel > 0 && kaart.opbouw[b.vak] && kaart.opbouwVan[b.vak] === kaart.eigenaar[b.vak]) {
+      const op = kaart.opbouw[b.vak];
+      if (op === OBJECT.OPHAALBRUG && door && door.krijg && door.krijg.def && door.krijg.def.soort === 'RAM') return;
+      if (op === OBJECT.VALHEK || op === OBJECT.UITVAL) hoeveel = Math.max(1, Math.round(hoeveel * 0.5));
+    }
     // Bulwark Obelisk: bouwwerken van jou dichtbij het wonder krijgen minder schade.
     if (gilde && !b.burcht && b.van === SPELER && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * gilde.bouw(b.x, b.y)));
     // Otgers Bulwark Obelisk beschermt zijn muren en torens (alleen de burcht zelf niet; die valt niet door schade).
@@ -1134,7 +1146,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       opStand();
       return;
     }
-    // 0.208.0 Walls & Gates: sterke muren en poorten dempen de klap, een muur met spijkers prikt terug.
+    // 0.209.0 Walls & Gates: sterke muren en poorten dempen de klap, een muur met spijkers prikt terug.
     const stijlDef = !b.burcht && b.vak !== undefined && kaart.stijl && kaart.stijl[b.vak] ? werkBij(b.soort, b.vak) : null;
     if (stijlDef && stijlDef.stijl) {
       if (stijlDef.demping && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * stijlDef.demping));
@@ -4214,13 +4226,45 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   let heeftVesting = false;   // staat er iets van Fortifications of een gracht? Anders slaan we de stappen over.
   function zoekVesting() {
     zoekBakken();
-    heeftVesting = graafKlussen.length > 0 || bakken.length > 0 || kaart.val.some((v) => v > 0) || kaart.greppel.some((v) => v > 0) || kaart.object.includes(OBJECT.ALARMKLOK);
+    heeftVesting = graafKlussen.length > 0 || bakken.length > 0 || kaart.val.some((v) => v > 0) || kaart.greppel.some((v) => v > 0) || kaart.opbouw.some((v) => v > 0) || kaart.object.includes(OBJECT.ALARMKLOK);
+  }
+  // 0.209.0 Beacon Fire: wie binnen 8 tegels van een baken op een eigen toren staat, is te zien, ook een sluipmoordenaar of Lysbet.
+  function bakenStap() {
+    const straal = (bouwwerken && bouwwerken.baken && bouwwerken.baken.baken && bouwwerken.baken.baken.straal) || 8;
+    for (let i = 0; i < N; i++) {
+      if (kaart.opbouw[i] !== OBJECT.BAKEN || kaart.object[i] !== OBJECT.TOREN) continue;
+      const team = teamVanEigenaar(kaart.opbouwVan[i]);
+      const bx = (i % B) + 0.5, by = Math.floor(i / B) + 0.5;
+      for (const v of vijandenBinnen(bx, by, straal, team)) v.gezienBaken = stapNr + stappen(1.5);
+    }
+  }
+  // 0.209.0 Drawbridge: de gracht in een rechte lijn van de ophaalbrug af (tot 4 tegels) blijft een droge dam, zodat je erover kunt.
+  function brugStap() {
+    const veranderd = new Set();
+    for (let i = 0; i < N; i++) {
+      if (kaart.opbouw[i] !== OBJECT.OPHAALBRUG || kaart.object[i] !== OBJECT.POORT) continue;
+      const x = i % B, y = (i - x) / B;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (let k = 1; k <= 4; k++) {
+          const nx = x + dx * k, ny = y + dy * k;
+          if (nx < 0 || ny < 0 || nx >= B || ny >= H) break;
+          const v = ny * B + nx;
+          if (!kaart.greppel[v]) break;
+          if (kaart.greppel[v] === 3) continue;
+          if (kaart.greppel[v] === 2 && kaart.grondVoor[v]) kaart.grond[v] = kaart.grondVoor[v] - 1;
+          kaart.grondVoor[v] = 0;
+          kaart.greppel[v] = 3;
+          veranderd.add(v);
+        }
+      }
+    }
+    if (veranderd.size) { opKaart(veranderd); opVerandering(); }
   }
   function vestingStap() {
     if (stapNr % stappen(0.5) === 0) zoekVesting();
     if (!heeftVesting) return;
     if (stapNr % stappen(0.25) === 0) valStap();
-    if (stapNr % stappen(0.5) === 0) { klokStap(); waterStap(); }
+    if (stapNr % stappen(0.5) === 0) { klokStap(); brugStap(); waterStap(); bakenStap(); }
   }
   // Smoke Wagon (Store, 0.182.0): een rookwolk op de dichtstbijzijnde vijandelijke schutters. Wie erin staat, ziet en schiet niet ver.
   const wolken = [];   // { x, y, straal, tot, team, zicht }
@@ -5320,7 +5364,10 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     },
     bewaarStand, zetStand, herstel,
     bouwMortier, mortierPlekOk,
-    brandVoorTest: (vak, duur = 10, per = 5) => { zetBrand(bouwDoel(vak), { duur, perSeconde: per }); return branden.has(vak); }, isBrand: (vak) => branden.has(vak),   // 0.205.0: voor tests (Cistern)
+    brandVoorTest: (vak, duur = 10, per = 5) => { zetBrand(bouwDoel(vak), { duur, perSeconde: per }); return branden.has(vak); }, isBrand: (vak) => branden.has(vak),
+    // 0.209.0: voor tests (Hoarding, Drawbridge, Portcullis, Sally Port)
+    dekkingTest: (a) => dekkingVan(a),
+    bouwSchadeTest: (vak, hoeveel, door) => { raakBouw(bouwDoel(vak), hoeveel, door); const s = schade.get(vak); return s ? s.leven : -1; },   // 0.205.0: voor tests (Cistern)
     graafGracht, stopGraaf, grachtVoorbeeld: (van, naar) => grachtVoorbeeld(van, naar), grachtAantal: (eigenaar = 1) => grachtTelling(eigenaar),   // 0.205.0 Moat Digger
     mortierBereik: () => (soorten.mortier ? soorten.mortier.bereik - 1 : 11),
     uitslag: () => uitslag,

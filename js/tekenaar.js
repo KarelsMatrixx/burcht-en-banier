@@ -173,7 +173,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // 0.185.0: samen Endless: objecten van de bondgenoot (eigenaar 3) met een eigen plaatje, zoals zijn banier ('kasteel.banier_bond').
   const maakObjectenBond = () => OBJECT_ASSET.map((naam) => (naam && naam.endsWith('_blauw') && assets.heeft(naam.replace(/_blauw$/, '_bond')) ? assets.haal(naam.replace(/_blauw$/, '_bond')) : null));
   let objectenBond = maakObjectenBond();
-  const stijlBeeld = (i) => { const n = kaart.stijl && kaart.stijl[i] && STIJL_ASSET[kaart.object[i]] && STIJL_ASSET[kaart.object[i]][kaart.stijl[i]]; return n ? assets.haal(n) : null; };   // 0.208.0 Walls & Gates
+  const stijlBeeld = (i) => { const n = kaart.stijl && kaart.stijl[i] && STIJL_ASSET[kaart.object[i]] && STIJL_ASSET[kaart.object[i]][kaart.stijl[i]]; return n ? assets.haal(n) : null; };   // 0.209.0 Walls & Gates
   const objectOp = (i) => (kaart.stijl && kaart.stijl[i] && stijlBeeld(i)) || (kaart.eigenaar[i] === 3 && objectenBond[kaart.object[i]]) || ((kaart.eigenaar[i] === 2 || (kaart.object[i] === OBJECT.HAVEN && !kaart.eigenaar[i])) && objectenRood[kaart.object[i]]) || objecten[kaart.object[i]];   // de rode haven is decor zonder eigenaar
   // soldaten[soort][team]. 0.138.2: pas getekend als een soort voor het eerst in beeld komt (canvasgeheugen iPhone).
   const soldaten = [
@@ -1821,6 +1821,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           if (o.rook) sfeer.tekenRook(ctx, wx + dx + o.rook[0], wy + TEGEL_HOOGTE + dy + o.rook[1], t, tegelToeval(x, y, 7), kaart.object[y * kaart.breedte + x] === OBJECT.MIJNGANG);
           else if (kaart.object[y * kaart.breedte + x] === OBJECT.STEENHOUWER && !sfeerLicht) sfeer.tekenHamer(ctx, wx + dx, wy + TEGEL_HOOGTE / 2 + dy, t, tegelToeval(x, y, 5));
         } else ctx.drawImage(o.beeld, wx - o.ax + dx, wy + TEGEL_HOOGTE - o.ay + dy, o.b, o.h);
+        // 0.209.0: een onderdeel op deze muur, poort of toren (Hoarding, Drawbridge, Portcullis, Sally Port, Beacon Fire)
+        if (kaart.opbouw && kaart.opbouw[y * kaart.breedte + x] && !doorzicht) {
+          const op = objecten[kaart.opbouw[y * kaart.breedte + x]];
+          if (op && op.beeld) ctx.drawImage(op.beeld, wx - op.ax + dx, wy + TEGEL_HOOGTE - op.ay + dy, op.b, op.h);
+        }
         if (!doorzicht && kaart._zegels) {
           const ti = y * kaart.breedte + x;
           if (kaart._zegels.has(ti) && kaart.object[ti] === OBJECT.POORT) tekenZegel(wx + dx, wy + dy, o.hoogte || 50, true);

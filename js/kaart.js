@@ -52,6 +52,8 @@ export const OBJECT = {
   VALKENSPITS: 68, HELDENBANIER: 69, SCHILDOBELISK: 70, GENEZINGSTEMPEL: 71, VERZAMELHAL: 72,
   // 0.205.0 Fortifications (Store): KUIL en KRAAIENPOOT liggen in de laag kaart.val (je loopt erover), de andere zijn gewone bouwwerken.
   KUIL: 73, KRAAIENPOOT: 74, REGENBAK: 75, ALARMKLOK: 76,
+  // 0.209.0: onderdelen die op een eigen muur, poort of toren zitten (laag kaart.opbouw, nooit in kaart.object).
+  DAK: 77, OPHAALBRUG: 78, VALHEK: 79, UITVAL: 80, BAKEN: 81,
 };
 
 // Namen waarmee de tekenlaag het juiste plaatje opzoekt in data/assets.json.
@@ -67,6 +69,7 @@ export const OBJECT_ASSET = [
   'dorp.gilde', 'wonder.haardhal', 'wonder.houtkathedraal', 'wonder.steencolossus', 'wonder.korenschuur', 'wonder.beurs',
   'wonder.valkenspits', 'wonder.heldenbanier', 'wonder.schildobelisk', 'wonder.genezingstempel', 'wonder.verzamelhal',
   'vesting.kuil', 'vesting.kraaienpoot', 'vesting.regenbak', 'vesting.alarmklok',
+  'vesting.dak', 'vesting.ophaalbrug', 'vesting.valhek', 'vesting.uitval', 'vesting.baken',
 ];
 
 // 0.208.0 Walls & Gates (Store): per soort en stijl het plaatje (data/assets.json). De stijl staat in kaart.stijl.
@@ -1894,8 +1897,9 @@ export function beschrijfTegel(kaart, x, y) {
 //   greppel / greppelVan: 1 = droge gracht, 2 = gracht vol water, 3 = dam (blijft droog, zie strijd.js); van wie.
 //   grondVoor: de grond van voor het water (+ 1), om bij Start over terug te zetten.
 //   stijl (0.208.0 Walls & Gates): 0 = gewone muur, toren of poort; 1, 2, 3 = een soort uit de Store (zie STIJL_ASSET).
+//   opbouw / opbouwVan (0.209.0): een onderdeel op een muur, poort of toren (OBJECT.DAK .. BAKEN) en van wie.
 export function vestingLagen(kaart) {
   const N = kaart.breedte * kaart.hoogte;
-  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor', 'stijl']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
+  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor', 'stijl', 'opbouw', 'opbouwVan']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
   return kaart;
 }
