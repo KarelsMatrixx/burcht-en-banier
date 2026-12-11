@@ -179,7 +179,7 @@ export function maakEndless({ slagveld, instellingen, kaart, strijd, wegvinder, 
       if (s.golfBezig && mannenOver() === 0) golfVoorbij();
       if (!s.golfBezig && s.aftel <= 0) stuurGolf();
       if (!s.gemeld.waarschuw && s.golven === 0 && s.aftel < 30) { s.gemeld.waarschuw = true; toonMelding('The first wave is almost here. Man your walls!'); }
-      toonTaak(`Endless: wave ${s.golven}${s.golfBezig ? `, ${mannenOver()} enemies left` : `, next in ${klok(Math.max(0, s.aftel))}`}. Record: ${Math.max(record(), s.verslagen)}.`);
+      toonTaak(`Endless: wave ${s.golven}${s.golfBezig ? `, ${mannenOver()} enemies left` : `, next in ${klok(Math.max(0, s.aftel))}`}. Record: ${Math.max(record(), s.verslagen)}.`, { blijf: true });
       if (Math.round(s.tijd) % 5 === 0) bewaar();
     },
     wis() {

@@ -1,9 +1,16 @@
-## 0.192.0 (11 december 2026): bouwmenu open = geen soldaten besturen
+## 0.194.0 (11 december 2026): bouwmenu open = geen soldaten besturen
 - Melding Karel: met soldaten gekozen en het bouwmenu open stuurde een tik op de kaart nog steeds je soldaten. Sinds 0.121.0 liet de hamer je keuze wel los, maar een tik op een soldaat koos hem daarna gewoon weer (ook in een groep zoals Resources of na Back), en een dubbeltik of kader ook.
 - Nu: zolang het bouwmenu open staat (ook in een groep en tijdens het neerzetten) kiest een tik op een eigen soldaat niemand ("Close the build menu to command your soldiers."), een dubbeltik en het kader ook niet, en is iemand toch gekozen dan laat een tik op de kaart hem los in plaats van een bevel te geven. Een tik op een vijand toont alleen zijn leven. Hamer open zet ook het kader uit.
 - Uitzondering: vraagt de proloog-les je een soldaat aan te tikken, dan gaat het bouwmenu dicht en kies je hem.
 - Het legermenu (zwaard) houdt de keuze, zoals eerder afgesproken. Geldt in elk level en elke modus (ook online, want bevelen komen van dezelfde tik).
-- Code: ui.bouwMenuOpen() (js/ui.js), tik/dubbeltik/kaderActief in js/main.js. Test: tests/bouwmenu192.mjs (16, op main 6 fout).
+- Code: ui.bouwMenuOpen() (js/ui.js), tik/dubbeltik/kaderActief in js/main.js. Test: tests/bouwmenu194.mjs (16, op main 6 fout).
+
+## 0.193.0 (11 december 2026): de taak rechtsboven vervaagt na een paar seconden
+- Wens Karel: de taak rechtsboven (bijvoorbeeld "Break through the rings and defeat Duke Ottger" in level 10) hoeft niet de hele tijd in beeld te staan.
+- Nu: bij een nieuwe taak staat hij 8 seconden in beeld en vervaagt dan. Een andere zin haalt hem terug (nieuwe fase, nieuwe les, golf begint of is voorbij); alleen andere cijfers (klok, aantallen) niet.
+- Besluit Karel (11 dec): een melding met een lopende klok of teller blijft wel staan: level 5 (hut van Gesina, wachters van Brandt), level 7 (loodsen over), level 9 (golven van Rutger) en Endless. Vaste zinnen vervagen: proloog (lessen), level 7 "Now defeat Lambrecht", level 9 "Defeat Rutger", level 10 (Ottger). De andere levels hadden zo'n taak niet.
+- De taak van nu staat ook in de rol (doelknop), onderaan als "Now: ...", met de actuele cijfers.
+- Code: toonTaak in js/ui.js (TAAK_ZICHTBAAR), #taak.vervaagd en #doel-nu in css/stijl.css. Test: tests/taak191.mjs.
 
 ## 0.190.0 (10 december 2026): hoofdmenu Single player en Multiplayer
 - De knoppen Battle en Modes heten nu Multiplayer en Single player (wens Karel). Volgorde: Campaign, Single player, Multiplayer (onderaan).
