@@ -39,6 +39,7 @@ const knoppenVrij = await p.evaluate(() => { const a = document.getElementById('
 check('tellers liggen niet over logo of knoppen', knoppenVrij);
 await p.screenshot({ path: `${UIT}/winkel150_begin.png` });
 
+await p.evaluate(() => localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1, 2, 3, 4, 5, 6, 7, 8] })));   // 0.198.0: helden pas met de Hall of Heroes
 await p.tap('#titel-winkel');
 await p.waitForTimeout(300);
 check('Store open', await zichtbaar('#winkel'));
