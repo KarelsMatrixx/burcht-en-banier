@@ -18,13 +18,13 @@
   --sa-top: env(safe-area-inset-top);
   --sa-right: env(safe-area-inset-right);
   --sa-bottom: env(safe-area-inset-bottom);
-  --sa-left: env(safe-area-inset-left);
+  --sa-left: min(env(safe-area-inset-left), 12px);   /* 0.207.0: notch links zo klein mogelijk */
 }
 html.gedraaid {
   --sa-top: env(safe-area-inset-right);
   --sa-right: env(safe-area-inset-bottom);
   --sa-bottom: env(safe-area-inset-left);
-  --sa-left: env(safe-area-inset-top);
+  --sa-left: min(env(safe-area-inset-top), 12px);
 }
 
 html,
@@ -2421,3 +2421,17 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 #account-geschenk { position: fixed; z-index: 70; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90vw); padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; background: #1b1a15; color: #f7ecd0; border: 2px solid #f3d37a; border-radius: 10px; box-shadow: 0 10px 30px #000c; }
 #account-geschenk strong { font: 700 20px Georgia, serif; color: #f3d37a; }
 #account-geschenk p { margin: 0; font-size: 15px; line-height: 1.35; }
+
+/* Eigen toetsenbord op een staande telefoon (js/toetsenbord.js, 0.207.0). */
+#toetsenbord { position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; background: #1b1a15; border-top: 2px solid #f3d37a; padding: 4px max(8px, var(--sa-right)) max(4px, var(--sa-bottom)) max(8px, var(--sa-left)); box-shadow: 0 -6px 18px #000a; }
+#toetsenbord[hidden] { display: none; }
+.tb-voorbeeld { height: 26px; line-height: 26px; padding: 0 10px; margin-bottom: 4px; background: #0d0c09; border: 1px solid #7a5a1c; border-radius: 6px; color: #f7ecd0; font: 700 16px Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-voorbeeld.leeg { color: #8a7d5c; font-weight: 400; }
+.tb-toetsen { display: flex; flex-direction: column; gap: 4px; }
+.tb-rij { display: flex; justify-content: center; gap: 4px; }
+.tb-toets { flex: 0 0 auto; min-width: 0; width: calc((100% - 36px) / 10); max-width: 52px; height: 34px; padding: 0; border: 1px solid #7a5a1c; border-radius: 6px; background: linear-gradient(#5b4222, #3a2a14); color: #f7ecd0; font: 700 17px Georgia, serif; touch-action: manipulation; }
+.tb-toets:active { background: #8a6a2c; }
+.tb-toets.tb-breed { max-width: 64px; width: 14%; background: #2b2417; }
+.tb-toets.aan { background: #f3d37a; color: #2a1d0b; }
+.tb-toets.tb-spatie { max-width: none; width: 40%; font-size: 13px; font-weight: 400; }
+.tb-toets.tb-klaar { max-width: 90px; width: 18%; background: #8a6a1c; font-size: 15px; }
