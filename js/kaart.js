@@ -69,6 +69,13 @@ export const OBJECT_ASSET = [
   'vesting.kuil', 'vesting.kraaienpoot', 'vesting.regenbak', 'vesting.alarmklok',
 ];
 
+// 0.208.0 Walls & Gates (Store): per soort en stijl het plaatje (data/assets.json). De stijl staat in kaart.stijl.
+export const STIJL_ASSET = {
+  [OBJECT.MUUR]: { 1: 'kasteel.muur_palissade', 2: 'kasteel.muur_spijkers', 3: 'kasteel.muur_versterkt' },
+  [OBJECT.WACHTTOREN]: { 1: 'kasteel.wachttoren_hout', 2: 'kasteel.wachttoren_uitkijk', 3: 'kasteel.wachttoren_bastion' },
+  [OBJECT.POORT]: { 1: 'kasteel.poort_versterkt', 2: 'kasteel.poort_poortgebouw' },
+};
+
 const GROND_TEKST = ['grass', 'grass', 'sand', 'water', 'earth', 'farmland'];
 const OBJECT_TEKST = [
   '', 'forest', 'rock', 'copper ore', 'wall', 'watchtower', 'gate', 'keep', 'keep', 'keep', 'tower',
@@ -1886,8 +1893,9 @@ export function beschrijfTegel(kaart, x, y) {
 //   valZien: 1 = deze kuil is gezien (hij heeft iemand gevangen), dan ziet de tegenstander hem ook.
 //   greppel / greppelVan: 1 = droge gracht, 2 = gracht vol water, 3 = dam (blijft droog, zie strijd.js); van wie.
 //   grondVoor: de grond van voor het water (+ 1), om bij Start over terug te zetten.
+//   stijl (0.208.0 Walls & Gates): 0 = gewone muur, toren of poort; 1, 2, 3 = een soort uit de Store (zie STIJL_ASSET).
 export function vestingLagen(kaart) {
   const N = kaart.breedte * kaart.hoogte;
-  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
+  for (const naam of ['val', 'valVan', 'valZien', 'greppel', 'greppelVan', 'grondVoor', 'stijl']) if (!kaart[naam]) kaart[naam] = new Uint8Array(N);
   return kaart;
 }
