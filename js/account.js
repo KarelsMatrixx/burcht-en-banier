@@ -1,4 +1,4 @@
-// ACCOUNT EN CLOUDSAVE (0.204.0)
+// ACCOUNT EN CLOUDSAVE (0.206.0)
 // Karel (11 dec 2026): het icoon van het beginscherm weghalen wiste alles. Nu log je in met Google (of als
 // reserve met een code per mail) en staat je hele stand ook op de server (Supabase, project aldervale).
 // Plan: claude Doc "Plan: accounts met Google en voortgang in de cloud".

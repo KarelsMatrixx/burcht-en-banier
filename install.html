@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- 0.194.0: installatiepagina. Vrienden zetten Aldervale hiermee op hun beginscherm.
+       0.203.0: je kiest zelf Android of iPhone; welke browser je gebruikt maakt niet uit (Karel).
        Alles staat in dit ene bestand; er gaat niets naar andere diensten. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Aldervale installeren</title>
@@ -64,14 +65,16 @@
     .link { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; color: var(--goud); }
     footer { text-align: center; color: var(--zacht); font-size: 13px; margin-top: 22px; }
     footer a { color: var(--goud); }
-    #pijl {
-      position: fixed; z-index: 5; bottom: calc(6px + env(safe-area-inset-bottom)); right: 14px; width: 64px; text-align: center;
-      color: var(--goud); font-weight: 800; font-size: 13px; animation: wip 1.1s ease-in-out infinite; pointer-events: none;
-      text-shadow: 0 1px 4px #000;
-    }
-    #pijl svg { width: 44px; height: 54px; display: block; margin: 0 auto; filter: drop-shadow(0 2px 4px #000); }
-    @keyframes wip { 50% { transform: translateY(10px); } }
     section.blok.gelukt { border-color: #5f8a3a; background: #18210f; }
+    .keuze { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .keuze button {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+      background: #2a261e; color: var(--tekst); border: 2px solid #4a4334; border-radius: 14px;
+      font: 700 18px/1.1 -apple-system, system-ui, sans-serif; padding: 14px 8px;
+    }
+    .keuze button svg { width: 34px; height: 34px; }
+    .keuze button[aria-pressed="true"] { border-color: var(--goud); background: #3a2f17; color: var(--goud); box-shadow: 0 0 0 3px #e0b25c33; }
+    .tip { background: #2a1913; border: 1px solid var(--rood); border-radius: 12px; padding: 10px 12px; font-size: 15px; margin: 12px 0 0; }
   </style>
 </head>
 <body>
@@ -100,29 +103,35 @@
     <p data-t="klaar_tekst"></p>
   </section>
 
-  <!-- In de browser van WhatsApp, Instagram, Facebook enz. -->
-  <section class="blok waarschuwing" id="blok-inapp" hidden>
-    <h2 data-t="inapp_titel"></h2>
-    <p data-t="inapp_tekst"></p>
-    <p id="inapp-ios" data-t="inapp_ios" hidden></p>
-    <a class="knop" id="open-chrome" href="#" hidden data-t="open_chrome"></a>
-    <button class="knop licht" type="button" data-kopieer data-t="kopieer"></button>
-  </section>
-
-  <!-- iPhone, maar niet in Safari -->
-  <section class="blok waarschuwing" id="blok-ios-ander" hidden>
-    <h2 data-t="iosander_titel"></h2>
-    <p data-t="iosander_tekst"></p>
-    <button class="knop licht" type="button" data-kopieer data-t="kopieer"></button>
+  <!-- Kies je telefoon: zelf te kiezen, vooraf ingevuld als we het apparaat herkennen -->
+  <section class="blok" id="blok-kies" hidden>
+    <h2 data-t="kies_titel"></h2>
+    <div class="keuze" role="group">
+      <button type="button" data-kies="android" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M6 10h12v7.5a1.5 1.5 0 0 1-1.5 1.5H16v2.5a1.2 1.2 0 0 1-2.4 0V19h-3.2v2.5a1.2 1.2 0 0 1-2.4 0V19h-.5A1.5 1.5 0 0 1 6 17.5zM3.8 10a1.2 1.2 0 0 1 1.2 1.2v4.6a1.2 1.2 0 0 1-2.4 0v-4.6A1.2 1.2 0 0 1 3.8 10zm16.4 0a1.2 1.2 0 0 1 1.2 1.2v4.6a1.2 1.2 0 0 1-2.4 0v-4.6a1.2 1.2 0 0 1 1.2-1.2zM6.2 9a5.9 5.9 0 0 1 3.1-4.7l-.9-1.6a.3.3 0 0 1 .5-.3l.9 1.6a6.4 6.4 0 0 1 4.4 0l.9-1.6a.3.3 0 0 1 .5.3l-.9 1.6A5.9 5.9 0 0 1 17.8 9zm3.3-2.2a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2zm5 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2z"/></svg>
+        <span>Android</span>
+      </button>
+      <button type="button" data-kies="ios" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f1e9d8" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-1.9c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9a4.8 4.8 0 0 0-4.1 2.5c-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.4-2.8 4.3 4.3 0 0 1-2.6-4.2zM14 5.5A4.3 4.3 0 0 0 15 2.3a4.4 4.4 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3.1A3.7 3.7 0 0 0 14 5.5z"/></svg>
+        <span data-t="iphone"></span>
+      </button>
+    </div>
+    <!-- Alleen in de browser van WhatsApp, Instagram, Facebook enz.: daar werken de stappen niet -->
+    <div class="tip" id="tip-inapp" hidden>
+      <span data-t="inapp_tip"></span>
+      <a class="knop licht" id="open-chrome" href="#" hidden data-t="open_chrome" style="margin-top:10px"></a>
+    </div>
   </section>
 
   <!-- Android -->
   <section class="blok" id="blok-android" hidden>
     <h2 data-t="android_titel"></h2>
-    <button class="knop" type="button" id="installeer" data-t="installeer"></button>
-    <p class="klein" id="android-wacht" data-t="android_wacht"></p>
-    <div id="android-hand" hidden>
-      <p class="eerlijk" data-t="android_hand_intro"></p>
+    <div id="android-knop" hidden>
+      <button class="knop" type="button" id="installeer" data-t="installeer"></button>
+      <p class="klein" data-t="android_wacht"></p>
+    </div>
+    <div id="android-hand">
+      <p class="eerlijk" id="android-hand-intro" data-t="android_hand_intro"></p>
       <ol class="stappen">
         <li><span class="ikoon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" fill="#333"/><circle cx="12" cy="12" r="2.2" fill="#333"/><circle cx="12" cy="19" r="2.2" fill="#333"/></svg></span><span class="stap-tekst" data-t="android_s1"></span></li>
         <li><span class="ikoon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="#333" stroke-width="2"/><path d="M12 7v8m-3.5-3.5L12 15l3.5-3.5" fill="none" stroke="#1a73e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="stap-tekst" data-t="android_s2"></span></li>
@@ -131,7 +140,7 @@
     </div>
   </section>
 
-  <!-- iPhone en iPad in Safari -->
+  <!-- iPhone en iPad, in Safari, Chrome of een andere browser -->
   <section class="blok" id="blok-ios" hidden>
     <h2 data-t="ios_titel"></h2>
     <p class="eerlijk" data-t="ios_eerlijk"></p>
@@ -183,11 +192,6 @@
   </footer>
 </main>
 
-<div id="pijl" hidden aria-hidden="true">
-  <span data-t="pijl"></span>
-  <svg viewBox="0 0 44 54"><path d="M22 2v42M8 30l14 16 14-16" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-</div>
-
 <script>
 (function () {
   'use strict';
@@ -202,36 +206,34 @@
       spelen: 'Speel Aldervale',
       klaar_titel: 'Gelukt!',
       klaar_tekst: 'Aldervale staat nu bij je apps of op je startscherm. Open hem voortaan via het icoon.',
-      inapp_titel: 'Open deze link eerst in je echte browser',
-      inapp_tekst: 'Je bekijkt deze pagina in WhatsApp, Instagram, Facebook of een andere app. Daarin kun je Aldervale niet op je beginscherm zetten.',
-      inapp_ios: 'Op iPhone: tik op <b class="ui">•••</b> of het kompas-icoon en kies <b class="ui">Open in Safari</b>. Of kopieer de link en plak hem in Safari.',
+      kies_titel: 'Welke telefoon heb je?',
+      iphone: 'iPhone / iPad',
+      inapp_tip: 'Je zit nu in WhatsApp, Instagram of een andere app. Open de link eerst in je browser: tik op <b class="ui">•••</b> en kies <b class="ui">Open in browser</b>. Daarna werken de stappen hieronder.',
       open_chrome: 'Open in Chrome',
       kopieer: 'Kopieer de link',
       gekopieerd: 'Link gekopieerd ✓',
-      iosander_titel: 'Open deze pagina in Safari',
-      iosander_tekst: 'Op iPhone werkt installeren het best vanuit Safari. Kopieer de link, open Safari en plak hem in de adresbalk.',
       android_titel: 'Installeren op Android',
       installeer: 'Installeer Aldervale',
       android_wacht: 'Eén tik, dan vraagt je telefoon of je de app wilt toevoegen.',
-      android_hand_intro: 'Werkt de knop niet? Het kan ook met de hand, in Chrome:',
-      android_s1: 'Tik rechtsboven op de <b class="ui">⋮</b> (drie puntjes).',
+      android_hand_intro: 'Drie tikjes in je browser:',
+      android_hand_ook: 'Werkt de knop niet? Het kan ook met de hand:',
+      android_s1: 'Open het menu van je browser: <b class="ui">⋮</b> rechtsboven (Chrome) of <b class="ui">☰</b> onderaan (Samsung).',
       android_s2: 'Kies <b class="ui">App installeren</b> of <b class="ui">Toevoegen aan startscherm</b>.',
       android_s3: 'Tik op <b class="ui">Installeren</b>. Klaar!',
       ios_titel: 'Op je iPhone zetten',
       ios_eerlijk: 'Eerlijk is eerlijk: op iPhone kan dit niet met één knop. Apple staat dat niet toe. Het zijn vier tikjes:',
-      ios_s1: 'Tik onderaan op de <b class="ui">deelknop</b> (vierkant met pijl). Zie je die niet? Tik eerst op <b class="ui">•••</b> rechtsonder.',
-      ios_s2: 'Scrol omlaag en kies <b class="ui">Zet op beginscherm</b>. Staat het er niet bij? Tik op <b class="ui">Meer</b>.',
+      ios_s1: 'Tik op de <b class="ui">deelknop</b> (vierkant met pijl). In Safari zit die onderaan, soms eerst achter <b class="ui">•••</b>. In Chrome zit hij bovenin, naast het adres.',
+      ios_s2: 'Scrol omlaag en kies <b class="ui">Zet op beginscherm</b>. Staat het er niet bij? Tik op <b class="ui">Meer</b> of <b class="ui">Bewerk acties</b>.',
       ios_s3: 'Laat <b class="ui">Open als webapp</b> aan staan (als je die schakelaar ziet).',
       ios_s4: 'Tik rechtsboven op <b class="ui">Voeg toe</b>. Aldervale staat nu tussen je apps.',
       pc_titel: 'Pak je telefoon erbij',
-      pc_tekst: 'Aldervale installeer je op je telefoon. Scan de QR-code hieronder met de camera van je telefoon.',
+      pc_tekst: 'Aldervale installeer je op je telefoon. Scan de QR-code hieronder met de camera van je telefoon. Of kies hierboven je telefoon om de stappen te zien.',
       installeer_pc: 'Of installeer op deze computer',
       delen_titel: 'Deel met een vriend',
       delen_tekst: 'Laat iemand deze code scannen, of stuur de link:',
       deel: 'Deel de link',
       voet: 'Aldervale is nog in ontwikkeling. Je voortgang blijft op je eigen telefoon.',
-      direct: 'Liever meteen spelen in de browser?',
-      pijl: 'hier'
+      direct: 'Liever meteen spelen in de browser?'
     },
     en: {
       ondertitel: 'Free on your phone. No App Store, no account.',
@@ -240,36 +242,34 @@
       spelen: 'Play Aldervale',
       klaar_titel: 'Done!',
       klaar_tekst: 'Aldervale is now in your apps or on your home screen. From now on, open it with the icon.',
-      inapp_titel: 'Open this link in your real browser first',
-      inapp_tekst: 'You are viewing this page inside WhatsApp, Instagram, Facebook or another app. From there you cannot add Aldervale to your home screen.',
-      inapp_ios: 'On iPhone: tap <b class="ui">•••</b> or the compass icon and choose <b class="ui">Open in Safari</b>. Or copy the link and paste it into Safari.',
+      kies_titel: 'Which phone do you have?',
+      iphone: 'iPhone / iPad',
+      inapp_tip: 'You are inside WhatsApp, Instagram or another app. Open the link in your browser first: tap <b class="ui">•••</b> and choose <b class="ui">Open in browser</b>. Then the steps below work.',
       open_chrome: 'Open in Chrome',
       kopieer: 'Copy the link',
       gekopieerd: 'Link copied ✓',
-      iosander_titel: 'Open this page in Safari',
-      iosander_tekst: 'On iPhone, installing works best from Safari. Copy the link, open Safari and paste it into the address bar.',
       android_titel: 'Install on Android',
       installeer: 'Install Aldervale',
       android_wacht: 'One tap, then your phone asks if you want to add the app.',
-      android_hand_intro: 'Button not working? You can also do it by hand, in Chrome:',
-      android_s1: 'Tap the <b class="ui">⋮</b> (three dots) at the top right.',
+      android_hand_intro: 'Three taps in your browser:',
+      android_hand_ook: 'Button not working? You can also do it by hand:',
+      android_s1: 'Open your browser menu: <b class="ui">⋮</b> at the top right (Chrome) or <b class="ui">☰</b> at the bottom (Samsung).',
       android_s2: 'Choose <b class="ui">Install app</b> or <b class="ui">Add to Home screen</b>.',
       android_s3: 'Tap <b class="ui">Install</b>. Done!',
       ios_titel: 'Put it on your iPhone',
       ios_eerlijk: 'To be honest: on iPhone this cannot be done with one button. Apple does not allow it. It takes four taps:',
-      ios_s1: 'Tap the <b class="ui">Share</b> button at the bottom (square with arrow). Don\'t see it? First tap <b class="ui">•••</b> at the bottom right.',
-      ios_s2: 'Scroll down and choose <b class="ui">Add to Home Screen</b>. Not there? Tap <b class="ui">More</b>.',
+      ios_s1: 'Tap the <b class="ui">Share</b> button (square with arrow). In Safari it is at the bottom, sometimes behind <b class="ui">•••</b> first. In Chrome it is at the top, next to the address.',
+      ios_s2: 'Scroll down and choose <b class="ui">Add to Home Screen</b>. Not there? Tap <b class="ui">More</b> or <b class="ui">Edit Actions</b>.',
       ios_s3: 'Leave <b class="ui">Open as Web App</b> switched on (if you see that switch).',
       ios_s4: 'Tap <b class="ui">Add</b> at the top right. Aldervale is now with your apps.',
       pc_titel: 'Grab your phone',
-      pc_tekst: 'You install Aldervale on your phone. Scan the QR code below with your phone\'s camera.',
+      pc_tekst: 'You install Aldervale on your phone. Scan the QR code below with your phone\'s camera. Or pick your phone above to see the steps.',
       installeer_pc: 'Or install on this computer',
       delen_titel: 'Share with a friend',
       delen_tekst: 'Let someone scan this code, or send the link:',
       deel: 'Share the link',
       voet: 'Aldervale is still in development. Your progress stays on your own phone.',
-      direct: 'Rather play right away in the browser?',
-      pijl: 'here'
+      direct: 'Rather play right away in the browser?'
     }
   };
 
@@ -305,7 +305,6 @@
   var android = /Android/i.test(ua);
   // Browsers binnen apps (WhatsApp, Instagram, Facebook, Messenger, TikTok, Snapchat, LinkedIn, Google-app, Android-webview).
   var inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|WhatsApp|Messenger|Snapchat|TikTok|musical_ly|Bytedance|LinkedInApp|Line\/|Twitter|Pinterest|GSA\/|; wv\)/i.test(ua);
-  var iosAndereBrowser = iOS && !inApp && /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser/.test(ua);
   var alGeinstalleerd = window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 
@@ -314,59 +313,68 @@
 
   document.getElementById('deellink').textContent = DEEL_URL;
 
+  // ---- Zelf kiezen: Android of iPhone. Welke browser maakt niet uit (0.203.0, Karel). ----
+  var gekozen = null;
+  function kies(wat) {
+    gekozen = wat;
+    document.querySelectorAll('[data-kies]').forEach(function (k) {
+      k.setAttribute('aria-pressed', String(k.getAttribute('data-kies') === wat));
+    });
+    document.getElementById('blok-android').hidden = wat !== 'android';
+    document.getElementById('blok-ios').hidden = wat !== 'ios';
+    verberg('blok-computer');
+  }
+  document.querySelectorAll('[data-kies]').forEach(function (k) {
+    k.addEventListener('click', function () { kies(k.getAttribute('data-kies')); });
+  });
+
   if (alGeinstalleerd) {
     toon('blok-al');
-  } else if (inApp) {
-    toon('blok-inapp');
-    if (iOS) toon('inapp-ios');
-    if (android) {
-      // Chrome openen met dezelfde pagina (Android-intent, gaat niet via een andere dienst).
-      var u = new URL(location.href);
-      var chrome = document.getElementById('open-chrome');
-      chrome.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end';
-      chrome.hidden = false;
-    }
-  } else if (iosAndereBrowser) {
-    toon('blok-ios-ander');
-  } else if (iOS) {
-    toon('blok-ios');
-    toon('pijl');
-  } else if (android) {
-    toon('blok-android');
   } else {
-    toon('blok-computer');
+    toon('blok-kies');
+    if (iOS) kies('ios');
+    else if (android) kies('android');
+    else toon('blok-computer');
+    if (inApp) {
+      // In WhatsApp, Instagram enz. kun je niets op je beginscherm zetten: korte tip, de keuze blijft staan.
+      toon('tip-inapp');
+      if (android) {
+        // Chrome openen met dezelfde pagina (Android-intent, gaat niet via een andere dienst).
+        var u = new URL(location.href);
+        var chrome = document.getElementById('open-chrome');
+        chrome.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end';
+        chrome.hidden = false;
+      }
+    }
   }
 
-  // ---- Android (en Chrome/Edge op de computer): de echte installeerknop ----
+  // ---- Android (en Chrome/Edge op de computer): de echte installeerknop, alleen als de browser hem aanbiedt ----
   var uitgesteld = null;
   var knop = document.getElementById('installeer');
   var knopPc = document.getElementById('installeer-pc');
-  knop.disabled = true;
+  var intro = document.getElementById('android-hand-intro');
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     uitgesteld = e;
-    knop.disabled = false;
-    verberg('android-wacht');
+    toon('android-knop');
+    intro.setAttribute('data-t', 'android_hand_ook');
+    intro.innerHTML = T[taal].android_hand_ook;
     if (!iOS && !android && !alGeinstalleerd) knopPc.hidden = false;
   });
   function installeer() {
-    if (!uitgesteld) { toon('android-hand'); return; }
+    if (!uitgesteld) return;
     uitgesteld.prompt();
     uitgesteld.userChoice.then(function (keuze) {
-      if (keuze && keuze.outcome === 'accepted') { verberg('blok-android'); toon('blok-klaar'); }
+      if (keuze && keuze.outcome === 'accepted') { verberg('blok-android'); verberg('blok-kies'); toon('blok-klaar'); }
       uitgesteld = null;
-      knop.disabled = true;
+      verberg('android-knop');
     });
   }
   knop.addEventListener('click', installeer);
   knopPc.addEventListener('click', installeer);
   window.addEventListener('appinstalled', function () {
-    verberg('blok-android'); knopPc.hidden = true; toon('blok-klaar');
+    verberg('blok-android'); verberg('blok-kies'); knopPc.hidden = true; toon('blok-klaar');
   });
-  // Komt de knop niet binnen een paar seconden (Firefox, Samsung, al geïnstalleerd, ...): stappen met de hand tonen.
-  setTimeout(function () {
-    if (!uitgesteld) { knop.disabled = false; verberg('android-wacht'); toon('android-hand'); }
-  }, 3500);
 
   // ---- Link kopiëren en delen (alleen het eigen deelmenu van de telefoon) ----
   document.querySelectorAll('[data-kopieer]').forEach(function (k) {

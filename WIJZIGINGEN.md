@@ -1,3 +1,9 @@
+## 0.204.0 (11 december 2026): troepen in de Store per soort gekleurd
+- Wens Karel: in Store, tab Units, zie je in een oogopslag welk soort troep het is. Normal groen, Magic paars, Siege rood.
+- De hele kaart (voor- en achterkant) krijgt die kleur, met een label Normal, Magic of Siege linksboven, zodat het niet alleen op kleur steunt. Gouden rand, naam, stats, slot en Owned-knop blijven zoals ze waren.
+- Indeling (TROEP_SOORT in js/winkel.js): Siege = belegeringswagens en Mortar; Magic = alles uit de Mystic Lodge (ook Illusionist, Wardweaver, Spirit Caller); Normal = de rest, ook Drummer en Horse Archer.
+- Test: tests/soort204.mjs. Kaartmaat blijft gelijk (winkelmaat187).
+
 ## 0.202.0 (11 december 2026): bouwmenu open = geen soldaten besturen
 - Melding Karel: met soldaten gekozen en het bouwmenu open stuurde een tik op de kaart nog steeds je soldaten. Sinds 0.121.0 liet de hamer je keuze wel los, maar een tik op een soldaat koos hem daarna gewoon weer (ook in een groep zoals Resources of na Back), en een dubbeltik of kader ook.
 - Nu: zolang het bouwmenu open staat (ook in een groep en tijdens het neerzetten) kiest een tik op een eigen soldaat niemand ("Close the build menu to command your soldiers."), een dubbeltik en het kader ook niet, en is iemand toch gekozen dan laat een tik op de kaart hem los in plaats van een bevel te geven. Een tik op een vijand toont alleen zijn leven. Hamer open zet ook het kader uit.

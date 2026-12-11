@@ -1,13 +1,13 @@
-// 0.204.0: accounts en cloudsave (js/account.js) tegen een nagebootste Supabase (Auth + tabel spelerstand).
+// 0.206.0: accounts en cloudsave (js/account.js) tegen een nagebootste Supabase (Auth + tabel spelerstand).
 // Eerste start toont het inlogscherm; Google-inlog maakt de rij; opnieuw installeren (alles wissen) zet de
 // stand terug; twee verschillende standen geven het keuzescherm; gast; account wissen.
-// Gebruik: node tests/account204.mjs [map van het spel] [voorvoegsel screenshots]
+// Gebruik: node tests/account206.mjs [map van het spel] [voorvoegsel screenshots]
 import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
 import http from 'http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'fs';
 import { join, extname } from 'path';
 const wortel = process.argv[2] || '/home/claude/burcht-en-banier';
-const naam = process.argv[3] || 'account204';
+const naam = process.argv[3] || 'account206';
 const map = '/home/claude/shots';
 mkdirSync(map, { recursive: true });
 const poort = 8500 + Math.floor(Math.random() * 50);

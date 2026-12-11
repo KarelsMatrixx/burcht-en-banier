@@ -268,7 +268,7 @@ function tekenProfiel(inhoud) {
   const lijst = maak('dl', 'prof-stats');
   for (const s of bron.stats()) { lijst.append(maak('dt', '', s.naam), maak('dd', '', s.waarde)); }
   rechts.append(lijst);
-  rechts.append(profielBlok());   // 0.204.0: account en cloudsave (js/account.js)
+  rechts.append(profielBlok());   // 0.206.0: account en cloudsave (js/account.js)
   const inv = maak('button', 'prof-bewerk', 'Inventory');
   inv.type = 'button';
   inv.addEventListener('click', () => { geluid.speel('ui_click'); tab = 'inventaris'; teken(); });
