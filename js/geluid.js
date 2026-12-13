@@ -78,7 +78,10 @@ function maakGeluid() {
         if (!AC) return;
         // 0.147.2: iPhone (iOS 16.4+): behandel dit als afspelen van media. Anders zwijgt Web Audio (de muziek)
         // bij de stilteschakelaar of als de film met geluid start, terwijl de stem in de film wel klinkt.
-        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* niet erg */ }
+        // 0.218.0: 'ambient' i.p.v. 'playback'. Met 'playback' meldt iOS het spel als mediaspeler: het Dynamic Island
+        // klapt dan open met een luidsprekericoon (en Bluetooth) en een geluidsgolfje. 'ambient' doet dat niet,
+        // maar dan volgt het geluid de stilteschakelaar (op stil hoor je niets). Terug naar 'playback' als dat nodig is.
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* niet erg */ }
         ctx = new AC();
         ctx.onstatechange = () => { huidigSleutel = null; };
         hoofd = ctx.createGain();
