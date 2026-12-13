@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#14130f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Aldervale">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -44,7 +44,12 @@
           var lang = Math.max(sw, sh), kort = Math.min(sw, sh);
           var liggend = w >= h;
           // Alleen als de gemeten maat in dezelfde stand zit: anders wacht hij op de draai.
+          // 0.216.0: de statusbalk is nu effen zwart (black, niet black-translucent) en het venster begint er
+          // onder: staand is het venster dan hooguit 80 px korter dan het scherm. Dan nemen we het venster,
+          // anders (opstartfout van iOS) blijft de schermmaat.
+          var vw0 = w, vh0 = h;
           if (liggend) { w = lang; h = kort; } else { w = kort; h = lang; }
+          if (!liggend && Math.abs(vw0 - kort) <= 2 && vh0 < lang && vh0 >= lang - 80) { w = vw0; h = vh0; }
         }
         // Staand (0.77.0): een iPhone laat een webapp niet vastzetten in liggende stand, dus draaien
         // we het spel zelf 90 graden. De opmaak rekent dan in de liggende maat (--app-w lang, --app-h kort).
