@@ -135,7 +135,7 @@ console.log(JSON.stringify(uit));
 check('Drummer: ridder loopt 25% sneller', Math.abs((uit.snel || 0) - 1.25) < 1e-6, String(uit.snel));
 check('Pavise beschermt de ridder ernaast', uit.pavese === true);
 check('Sellsword vertrekt na 3 minuten', !uit.huurDood0 && uit.huurWeg === true);
-check('maximum 4 per leger', /at most 4/.test(uit.maxReden || ''), uit.maxReden);
+check('0.219.0: geen limiet van 4 meer (5e Slinger kan)', !/at most/.test(uit.maxReden || ''), uit.maxReden);
 // --- Ronde 2: Horse Archer, Javelineer, Houndmaster (+ honden), Frost Maiden, Duelist ---
 await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('burcht-banier.kasteel')).forEach((k) => localStorage.removeItem(k)));
 await p.reload();

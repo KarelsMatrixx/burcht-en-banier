@@ -635,7 +635,7 @@
      "boogschutter": 18,
      "ridder": 12
     },
-    "legerMax": 250,
+    "legerMax": 1000,
     "aanval": {
      "niveau": 3,
      "max": 3,
@@ -759,7 +759,7 @@
     "ruiter"
    ],
    "rood": {
-    "legerMax": 150,
+    "legerMax": 1000,
     "sterkte": 110,
     "leger": {
      "zwaardvechter": {
@@ -986,7 +986,7 @@
     "windzanger"
    ],
    "rood": {
-    "legerMax": 150,
+    "legerMax": 1000,
     "sterkte": 100,
     "leger": {
      "ridder": {
@@ -1230,7 +1230,7 @@
     "vissershut"
    ],
    "rood": {
-    "legerMax": 150,
+    "legerMax": 1000,
     "sterkte": 120,
     "tempo": 80,
     "leger": {
@@ -1455,7 +1455,7 @@
     "brandt"
    ],
    "rood": {
-    "legerMax": 240,
+    "legerMax": 1000,
     "sterkte": 110,
     "tempo": 70,
     "leger": {
@@ -1588,7 +1588,7 @@
     "ziener"
    ],
    "rood": {
-    "legerMax": 180,
+    "legerMax": 1000,
     "sterkte": 130,
     "leger": {
      "ridder": {
@@ -1809,7 +1809,7 @@
     "wesseljong"
    ],
    "rood": {
-    "legerMax": 100,
+    "legerMax": 1000,
     "sterkte": 100,
     "tempo": 110,
     "leger": {
