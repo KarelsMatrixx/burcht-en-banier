@@ -1,3 +1,12 @@
+## 0.220.0 (13 december 2026): drie nieuwe Store-ruiters
+- Wens Karel (voorstel 1, 2 en 5): Heavy Lancer, Scout Rider en Shadow Rider. Alle getallen zijn startwaarden voor een testronde en nog niet gespeeld.
+- Alle drie komen uit de stal (paardenboer, 5 paardenplaatsen per stal, tarwe als voer, kunnen niet klimmen) en hebben maxPerLeger 1000 (zoals PR 44, 0.219.0).
+- Heavy Lancer (3.500 Crowns, 3 legerplekken, 40 goud, 6 koper, 8 tarwe): snelheid 2,6, leven 100, charge 400% (Mounted Knight 250%). Na een charge-klap 4 s kwetsbaar (1,5x schade) en traag (0,4x snelheid): veld naKlap in economie.json, strijd.js raak en loopKeer.
+- Scout Rider (2.500 Crowns, 1 legerplek, 18 goud, 2 koper, 4 tarwe): snelheid 4,8, leven 32, zicht 14. Veld doorzien 9: binnen 9 tegels kunnen Assassin, Saboteur en een vermomde Lysbet zich niet meer verbergen voor jouw leger (hergebruikt de ziener-logica, zienerZicht in strijd.js); Lysbets vermomming valt dan weg.
+- Shadow Rider (55 diamanten, kaart Magic/paars via winkelSoort, 2 legerplekken, 34 goud, 4 koper, 6 tarwe): leven 48, eerste klap op een nieuw doelwit 300% (eersteSlag, zoals de Assassin). Verborgen (3 tegels) alleen in het bos: op of naast een boom (veld schaduw, strijd.js inBosVak). Stal gekozen, niet de Mystic Lodge: alleen de stal heeft paardenplaatsen, paardenboer en tarwe.
+- Niet gebouwd: onzichtbaar bij nacht (alleen de proloog kent een nacht, daar zijn geen Store-troepen); eerste klap specifiek vanuit de rug (het spel kent geen rug, het is de eerste klap op een nieuw doelwit); rood leert de nieuwe ruiters niet.
+- Test: tests/ruiters220.mjs (17 controles). tests/soort204.mjs telt nu 24 troepen.
+
 ## 0.211.0 (11 december 2026): elke bot in Standard heeft eigen Store-spullen
 - Wens Karel: buiten de campagne speel je tegen de betaalde dingen. Alleen Standard (tegen een bot); de campagne, Endless en online duel zijn ongewijzigd.
 - Per tegenstander (data/tegenstanders.json, veld uitrusting): Store-troepen in zijn leger, Store-muren en poort, vallen (Spike Pit, Caltrops), onderdelen op muur, poort en toren (Hoarding, Drawbridge, Portcullis, Beacon), Cistern en Alarm Bell, wonderen en belegeringswagens.
