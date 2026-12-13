@@ -83,6 +83,27 @@
           document.addEventListener('pointerdown', vergrendel, { once: true });
         }
       } catch (fout) {}
+      // 0.214.0: Android toont in een app of tab de statusbalk, de navigatiebalk en een zwarte rand bij de
+      // camera-uitsnede, en het spel vult alleen wat overblijft. Op de eerste tik vragen we daarom volledig
+      // scherm (kan alleen na een tik). Valt het volledig scherm weg, dan vragen we het bij de volgende tik
+      // opnieuw. Niet op iOS (bestaat daar niet voor de pagina) en niet als het spel ingesloten draait.
+      try {
+        var iosApp = typeof window.navigator.standalone !== 'undefined' || /iPhone|iPad|iPod/.test(window.navigator.userAgent || '');
+        var el = document.documentElement;
+        var vraag = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!ingesloten && !iosApp && vraag) {
+          var volledig = function () {
+            if (document.fullscreenElement || document.webkitFullscreenElement) return;
+            try {
+              var pr = vraag.call(el, { navigationUI: 'hide' });
+              if (pr && pr.then) pr.then(function () { setTimeout(meet, 100); }, function () {});
+            } catch (fout) {}
+          };
+          document.addEventListener('pointerup', volledig, true);
+          document.addEventListener('fullscreenchange', function () { [0, 150, 400].forEach(function (t) { setTimeout(meet, t); }); });
+          window.__volledigScherm = volledig;
+        }
+      } catch (fout) {}
       window.addEventListener('resize', meet);
       window.addEventListener('orientationchange', function () { [0, 150, 400, 900].forEach(function (t) { setTimeout(meet, t); }); });
       window.addEventListener('pageshow', meet);
