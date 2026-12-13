@@ -759,17 +759,21 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (schildDeel < 1 && t && (t.mars || t.verzamel >= 0 || t.rem)) f *= schildDeel;
     return f;
   };
-  // Een sluipmoordenaar die al even niet heeft geslagen, zie je pas van dichtbij.
+  // 0.221.0: een sluipmoordenaar, saboteur of Shadow Rider (in het bos) is echt onzichtbaar voor de tegenstander
+  // tot hij zelf slaat (dan 3 seconden zichtbaar, gezienTot), of tot een ziener, Scout Rider of baken hem ziet.
+  const sluiperWeg = (a) => {
+    if (a.gezienBaken > stapNr) return false;   // 0.209.0: het Beacon Fire van de andere kant laat hem zien
+    if (a.gezienDoorZiener) return false;       // een ziener of Scout Rider van de andere kant ziet hem
+    const ka = krijgVan(a);
+    return !!(ka && ka.def.verborgen && (!ka.def.schaduw || a.inBos) && stapNr >= (ka.gezienTot || 0));
+  };
   const verborgenVoor = (a, d) => {
     if (a.onzichtbaar) return true;   // de verborgen reserve van rood (level 9)
     if (a.onderGrond) return true;   // in Hugo's tunnel (0.175.0)
-    if (a.gezienBaken > stapNr) return false;   // 0.209.0: het Beacon Fire van de andere kant laat hem zien
-    if (a.gezienDoorZiener) return false;   // een ziener of Scout Rider van de andere kant ziet hem (ook Lysbet in vermomming, 0.220.0)
-    if (a.vermomdTot > stapNr) return true;   // Lysbet (Store, 0.159.0): vermomd als soldaat van de tegenstander
+    if (sluiperWeg(a)) return true;
+    if (a.vermomdTot > stapNr && !a.gezienDoorZiener) return true;   // Lysbet (Store, 0.159.0): vermomd als soldaat van de tegenstander
     if (a.stormVerborgen && d > 1.6) return true;   // in de sneeuwstorm (level 9): niet gezien, alleen van vlakbij te raken
-    if (a.gezienDoorZiener) return false;   // een ziener van de andere kant ziet hem
-    const ka = krijgVan(a);
-    return !!(ka && ka.def.verborgen && (!ka.def.schaduw || a.inBos) && stapNr >= (ka.gezienTot || 0) && d > ka.def.verborgen);
+    return false;
   };
   // Shadow Rider (Store, 0.220.0): in het bos, dus op of naast een boom, valt hij weg tussen de stammen.
   const inBosVak = (e) => {
@@ -1224,7 +1228,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // de muur staat, blijft daar ook.
     const blijft = !!e.opMuur || !!e.hinderlaag || (!isBot(e) && schutter);
     if (k.bevel) {
-      if (k.bevel.dood || (!kanRaken(e, k, k.bevel) && !klimtNaar(e, k, k.bevel))) k.bevel = null;
+      if (k.bevel.dood || verborgenVoor(k.bevel, vastHypot(k.bevel.x - e.x, k.bevel.y - e.y)) || (!kanRaken(e, k, k.bevel) && !klimtNaar(e, k, k.bevel))) k.bevel = null;
       else if (!e.opMuur || vastHypot(k.bevel.x - e.x, k.bevel.y - e.y) <= bereik) return k.bevel;
     }
     if (e.vermomdTot > stapNr) return null;   // vermomd valt Lysbet alleen aan wat jij haar opdraagt
@@ -1253,7 +1257,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (beste) return beste;
     if (k.wraak) {
       const w = k.wraak;
-      const d = w.dood || !kanRaken(e, k, w) ? Infinity : vastHypot(w.x - e.x, w.y - e.y);
+      const d = w.dood || !kanRaken(e, k, w) || verborgenVoor(w, Infinity) ? Infinity : vastHypot(w.x - e.x, w.y - e.y);
       if (d <= bereik || (!blijft && d <= WRAAK_VER && !(w === k.negeer && stapNr < k.negeerTot) && kanBij(e, w))) return w;
       k.wraak = null;
     }
@@ -1391,7 +1395,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (doel.opMuur) schade = Math.max(1, Math.round(schade * R.muurDekking));
       raak(doel, schade, e);
       for (const a of lijstVan(doel.team)) {
-        if (a.dood || vastHypot(a.x - doel.x, a.y - doel.y) > ij.straal) continue;
+        if (a.dood || sluiperWeg(a) || vastHypot(a.x - doel.x, a.y - doel.y) > ij.straal) continue;
         a.traagTot = stapNr + stappen(ij.duur);
         a.traagKeer = Math.min(a.traagTot > stapNr ? (a.traagKeer || 1) : 1, ij.keer);
         effect({ soort: 'heel', x: a.x, y: a.y, h: a.hoogte || 0, duur: 500 });
@@ -1430,7 +1434,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       raak(doel, schade, e);
       steekAan(doel, k.def);
       for (const a of lijstVan(doel.team)) {
-        if (a === doel || a.dood || vastHypot(a.x - doel.x, a.y - doel.y) > 1.5) continue;
+        if (a === doel || a.dood || sluiperWeg(a) || vastHypot(a.x - doel.x, a.y - doel.y) > 1.5) continue;
         raak(a, Math.max(1, Math.round(k.def.schade * k.def.gebied)), e);
         steekAan(a, k.def);
       }
@@ -1446,7 +1450,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       raak(doel, doel.opMuur ? Math.max(1, Math.round(schade * R.muurDekking)) : schade, e);
       const rest = Math.max(1, Math.round(schade * m.deel));
       for (const a of lijstVan(doel.team)) {
-        if (a === doel || a.dood || a.klimt || vastHypot(a.x - doel.x, a.y - doel.y) > m.straal) continue;
+        if (a === doel || a.dood || a.klimt || sluiperWeg(a) || vastHypot(a.x - doel.x, a.y - doel.y) > m.straal) continue;
         raak(a, a.opMuur ? Math.max(1, Math.round(rest * R.muurDekking)) : rest, e);
       }
       return;
@@ -1454,7 +1458,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (k.def.waaier) {
       // Bolt Wagon (Store, 0.182.0): een waaier van schichten op het doel en wie er vlak bij staat.
       const w = k.def.waaier;
-      const naast = lijstVan(doel.team).filter((a) => a !== doel && !a.dood && !a.klimt && !a.onderGrond && vastHypot(a.x - doel.x, a.y - doel.y) <= w.straal)
+      const naast = lijstVan(doel.team).filter((a) => a !== doel && !a.dood && !a.klimt && !a.onderGrond && !sluiperWeg(a) && vastHypot(a.x - doel.x, a.y - doel.y) <= w.straal)
         .sort((p, q) => vastHypot(p.x - doel.x, p.y - doel.y) - vastHypot(q.x - doel.x, q.y - doel.y));
       for (const a of [doel, ...naast.slice(0, w.aantal - 1)]) {
         pijl(e.x, e.y, 18 + (e.hoogte || 0), a.x, a.y, 16 + (a.hoogte || 0));
@@ -1617,7 +1621,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       const doelen = kaart.eigenaar[vak] === ROOD ? spelers() : roden();
       let gebruikt = false;
       for (const d of doelen) {
-        if (d.dood || d.opMuur) continue;
+        if (d.dood || d.opMuur || sluiperWeg(d)) continue;
         if (vastHypot(d.x - tx, d.y - ty) > MG.straal + 0.5) continue;
         const kd = krijgVan(d);
         const zwaar = kd.def.alleenBouw || kd.def.soort === 'LADDER' || kd.def.soort === 'TOREN';
@@ -3202,6 +3206,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     // Lysbet: vermomd (de tekenaar laat dan een soldaat van de tegenstander zien). Staat ze binnen bereik van
     // haar doel, dan valt de vermomming: drie tellen stil, dan de Backstab.
     e.vermomd = e.vermomdTot > stapNr;
+    // (voor de vroege returns hieronder, zodat ook wie stilstaat of gevangen zit goed verborgen blijft)
+    if (k.def.schaduw) e.inBos = inBosVak(e);   // 0.220.0: de Shadow Rider
+    if (k.def.verborgen) e.verborgen = sluiperWeg(e);   // 0.221.0: ook de tekenaar gebruikt dit (de tegenstander ziet hem niet)
     if (e.vermomd && k.doelwit && !k.doelwit.dood && vastHypot(k.doelwit.x - e.x, k.doelwit.y - e.y) <= bereikVan(e, k) + 0.3) ontmasker(e, true);
     if (e.stilTot > stapNr) {
       if (e.pad) zetPad(e, null);
@@ -3242,8 +3249,6 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       zetHouding(e, null);
       return;
     }
-    if (k.def.schaduw) e.inBos = inBosVak(e);   // 0.220.0: de Shadow Rider
-    if (k.def.verborgen) e.verborgen = stapNr >= (k.gezienTot || 0) && (!k.def.schaduw || e.inBos);
     if (k.ladder >= 0) {
       // In de opmars (veldheer) wacht ook een ladderdrager op de rest; hij is zijn plek niet kwijt.
       if (e.team === VIJAND && k.tak && (k.tak.rem || k.tak.verzamel >= 0) && !e.klimt) {
@@ -3783,7 +3788,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Een held is een soldaat met def.held. Hij heeft een passief effect (aura) en een ability
   // met een wachttijd (e.heldKlaar, in stappen). Je kunt er meer tegelijk hebben (leger.js).
   const heldVan = (team = SPELER) => lijstVan(team).find((e) => !e.dood && krijgVan(e).def.held && !e.verslagen) || null;
-  const vijandenBinnen = (x, y, r, team = SPELER) => lijstVan(team === SPELER ? VIJAND : SPELER).filter((a) => !a.dood && !a.verslagen && vastHypot(a.x - x, a.y - y) <= r);
+  const vijandenBinnen = (x, y, r, team = SPELER, metVerborgen = false) => lijstVan(team === SPELER ? VIJAND : SPELER).filter((a) => !a.dood && !a.verslagen && (metVerborgen || !sluiperWeg(a)) && vastHypot(a.x - x, a.y - y) <= r);
   // Alle bouwwerken van eigenaar van (1 = speler, ROOD = rood; geen burcht) met schade binnen r tegels.
   function beschadigdBinnen(x, y, r, van) {
     const uit = [];
@@ -4265,7 +4270,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       if (kaart.opbouw[i] !== OBJECT.BAKEN || kaart.object[i] !== OBJECT.TOREN) continue;
       const team = teamVanEigenaar(kaart.opbouwVan[i]);
       const bx = (i % B) + 0.5, by = Math.floor(i / B) + 0.5;
-      for (const v of vijandenBinnen(bx, by, straal, team)) v.gezienBaken = stapNr + stappen(1.5);
+      for (const v of vijandenBinnen(bx, by, straal, team, true)) v.gezienBaken = stapNr + stappen(1.5);
     }
   }
   // 0.209.0 Drawbridge: de gracht in een rechte lijn van de ophaalbrug af (tot 4 tegels) blijft een droge dam, zodat je erover kunt.
@@ -5016,7 +5021,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     let beste = null;
     let afstand = Infinity;
     for (const e of lijstVan(1 - team)) {
-      if (e.stormVerborgen) continue;   // in de storm niet te zien, dus ook niet aan te tikken
+      if (e.stormVerborgen || sluiperWeg(e)) continue;   // in de storm of verborgen: niet te zien, dus ook niet aan te tikken
       const dx = Math.abs(wx - (e.x - e.y) * HB);
       const dy = wy - ((e.x + e.y) * HH - 16 - (e.hoogte || 0));
       if (dx > 12 + marge || dy < -22 - marge || dy > 20 + marge) continue;
@@ -5361,7 +5366,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     reserve: () => vijanden.filter((e) => e.reserveWacht && !e.dood),
     koningBeschermd: () => koningBeschermd,
     stap, stand, effecten, balken, kaartVeranderd, bloed, vermoord, rook, ruiter, laatOpmarsLos, opmarsDirect, opmarsStand, hinderlaag, duikOp,
-    projectenAantal: () => projecten.length, vindVijand, valAan, valBouwAan, isVanRood, isVanTegen, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak, team = SPELER) => vak >= 0 && vak < N && vrijVoor(vak, team) && !staandOp(vak), ballistaPlekOk: (vak, team = SPELER) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), team) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
+    projectenAantal: () => projecten.length, onzichtbaarVoorTegen: (a) => !!a && verborgenVoor(a, Infinity), vindVijand, valAan, valBouwAan, isVanRood, isVanTegen, levenOp, gaVerder, bemanTrebuchet, bouwTrebuchet, bouwBallista, ontkoppel, trebuchetDoelen, trebuchetPlekOk: (vak, team = SPELER) => vak >= 0 && vak < N && vrijVoor(vak, team) && !staandOp(vak), ballistaPlekOk: (vak, team = SPELER) => vak >= 0 && vak < N && wegvinder.isMuur(vak % B, Math.floor(vak / B), team) && !geschutOp(vak), ballistaBereik: () => soorten.ballista.bereik + R.muurBereik, geschutStand: (team = SPELER) => ({ n: aantalGeschut(team), max: GESCHUT_MAX() }), trebuchetStand,
     // Voor de tests: hoeveel harder deze soldaat slaat (vaandel van koning of banierdrager).
     sterkteVan: (e) => sterkteVan(e, krijgVan(e)),
     heldDaad, heldStand, raakVoorTest: (doel, n, door) => raak(doel, n, door), tunnels: () => tunnels.map((t) => ({ ...t, gaten: undefined, lijn: undefined })), graafBijnaKlaar: (e) => { if (e && e.graaf && e.graaf.fase === 'graaf') e.graaf.deel = e.graaf.vakken.length - 1.05; }, graafVan: (e) => (e && e.graaf ? { fase: e.graaf.fase, deel: e.graaf.deel, vakken: e.graaf.vakken.length } : null), tunnelKeur: (e, begin, eind) => tunnelKeur(e, begin, eind, krijgVan(e).def.ability), tunnelsDicht: () => { for (const t of tunnels) t.tot = 0; }, heldVan: () => heldVan(SPELER), beschadig: (vak, n, door) => raakBouw(bouwDoel(vak), n, door),   // beschadig: voor de tests

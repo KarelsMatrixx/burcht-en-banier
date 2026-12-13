@@ -763,6 +763,8 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
 
   // 0.205.0 Fortifications: wie kijkt er (eigenaar 1, of 2 voor de gast in een duel)? Verborgen kuilen van de ander zie je niet.
   let kijker = 1;
+  // 0.221.0: een verborgen sluipmoordenaar, saboteur of Shadow Rider van de tegenstander teken je niet; je eigen zie je half doorzichtig.
+  const vreemdVerborgen = (e) => !!e.verborgen && e.team !== (kijker === 2 ? 1 : 0);
   let landschapOud = 0;   // na nieuw water in een gracht: het landschap even later opnieuw (dan stroomt het water mooi rond)
   const vestingRuit = (wx, wy, f = 1) => {
     ctx.beginPath();
@@ -1401,7 +1403,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
       for (let k = 0; k < aantal; k++) {
         const i = rij[k];
         const e = eenheden[i];
-        if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar || e.onderGrond) continue;
+        if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar || e.onderGrond || vreemdVerborgen(e)) continue;
         const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.eigenaar === 3 ? 2 : e.team];   // Lysbet vermomd (0.159.0)
         tekenSchaduw(ctx, basis, kiesBeeld(e, i, s), s.b, s.h, plekX[i] - s.ax, plekY[i] - s.ay, plekY[i]);
       }
@@ -1458,13 +1460,12 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
           ctx.ellipse(plekX[i], plekY[i], 11, 5.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (e.onzichtbaar || e.onderGrond || (e.stormVerborgen && e.team !== 0)) continue;   // onderGrond: in Hugo's tunnel (0.175.0); de verborgen reserve van rood en wie in de sneeuwstorm niet te zien is (level 9)
+        if (e.onzichtbaar || e.onderGrond || (e.stormVerborgen && e.team !== 0) || vreemdVerborgen(e)) continue;   // onderGrond: in Hugo's tunnel (0.175.0); de verborgen reserve van rood en wie in de sneeuwstorm niet te zien is (level 9)
         const plaatje = kiesBeeld(e, i, s);
         // Een houthakker sleept zijn boom achter zich aan.
         const sleep = sleeptBoom(e) && !(e.werk.wacht > 0) ? sleepRichting(e) : null;
         if (sleep !== null && Math.sin(sleep) >= 0) tekenSleepboom(e, i, plekX[i], plekY[i], sleep, nu);
-        // Een verborgen sluipmoordenaar: van jou half doorzichtig, van rood
-        // alleen van dichtbij te zien (dat bepaalt strijd.js; hier vaag).
+        // Een verborgen sluipmoordenaar: van jou half doorzichtig; die van de tegenstander tekenen we niet (vreemdVerborgen).
         if (sleep !== null && Math.sin(sleep) < 0) tekenSleepboom(e, i, plekX[i], plekY[i], sleep, nu);
         if (e.verborgen) ctx.globalAlpha = 0.5;
         if (e.schijn || e.geest) ctx.globalAlpha = e.geest ? 0.55 : 0.7;   // 0.182.0: Illusionist en Spirit Caller
