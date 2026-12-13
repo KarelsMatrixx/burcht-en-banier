@@ -428,7 +428,7 @@ async function laadTroepData() {
 const KAZERNE_NAAM = { klassiek: 'Barracks', mystiek: 'Mystic Lodge', belegering: 'Siege Workshop', stal: 'Stable' };
 const ROL = (d) => (d.belegering || d.geschut || d.alleenBouw || d.ladder || d.bouwt ? 'Siege' : d.steun ? 'Support' : d.bereik > 2 ? 'Ranged' : 'Melee');
 // 0.204.0: soort voor de kleur van de kaart. Mystiek = Magic (paars), belegering/geschut/bouwen = Siege (rood), de rest Normal (groen).
-export const TROEP_SOORT = (d) => (d.belegering || d.geschut || d.alleenBouw || d.ladder || d.bouwt ? 'siege' : d.kazerne === 'mystiek' ? 'magic' : 'normal');
+export const TROEP_SOORT = (d) => (d.belegering || d.geschut || d.alleenBouw || d.ladder || d.bouwt ? 'siege' : d.winkelSoort || (d.kazerne === 'mystiek' ? 'magic' : 'normal'));
 const SOORT_NAAM = { normal: 'Normal', magic: 'Magic', siege: 'Siege' };
 const WAAR = (d) => d.winkelNoot || KAZERNE_NAAM[d.kazerne] || 'Barracks';
 const troepBeelden = new Map();
