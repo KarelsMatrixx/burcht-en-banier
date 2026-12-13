@@ -11,7 +11,7 @@ const b = await chromium.launch({ args: ['--no-sandbox'] });
 let fout = 0;
 const check = (n, ok, x = '') => { console.log((ok ? 'OK  ' : 'FOUT') + ' ' + n + (ok ? '' : ' ' + x)); if (!ok) fout++; };
 const man = JSON.parse(readFileSync(wortel + '/manifest.webmanifest', 'utf8'));
-check('manifest: fullscreen met standalone als reserve', man.display === 'fullscreen' && man.display_override.join() === 'fullscreen,standalone', JSON.stringify(man.display_override));
+check('manifest: display standalone (iOS leest alleen dit), Android krijgt fullscreen via display_override', man.display === 'standalone' && man.display_override.join() === 'fullscreen,standalone', JSON.stringify(man.display_override));
 const UA_A = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
 const UA_I = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 for (const [naam, ua, verwacht] of [['Android', UA_A, 1], ['iPhone', UA_I, 0]]) {
