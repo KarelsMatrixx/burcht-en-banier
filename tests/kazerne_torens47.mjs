@@ -61,7 +61,7 @@ check('Watchtower: soldaten staan niet op elkaar', d.watchtower && d.watchtower.
 check('Tower: precies 3 van de 5', d.tower && d.tower.op === 3, JSON.stringify(d.tower));
 check('Tower: soldaten staan niet op elkaar', d.tower && d.tower.min > 0.15, d.tower && d.tower.min);
 
-// ---- Deel 2: level 5 (legerMax 150): 40 per kazerne, nooit meer dan het level toestaat ----
+// ---- Deel 2: level 5 (legerMax 1000, sinds 0.219.0): 40 per kazerne, nooit meer dan het level toestaat ----
 await p.evaluate(() => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1, 2, 3, 4] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 5 })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); localStorage.setItem('tipGesloten', '1'); });
 await p.reload(); await wacht(); await p.waitForTimeout(300);
 const k = await p.evaluate(() => {
@@ -92,7 +92,7 @@ const k = await p.evaluate(() => {
   return uit;
 });
 console.log(JSON.stringify(k));
-check('level 5 heeft legerMax 150 en 40 per kazerne', k.levelMax === 150 && k.perKazerne === 40, JSON.stringify([k.levelMax, k.perKazerne]));
+check('level 5 heeft legerMax 1000 (0.219.0) en 40 per kazerne', k.levelMax === 1000 && k.perKazerne === 40, JSON.stringify([k.levelMax, k.perKazerne]));
 check('zonder kazerne: 0 plekken', k.max0 === 0, k.max0);
 check('1 kazerne: 40 plekken', k.max1 === 40, k.max1);
 check('2 kazernes: 80 plekken', k.max2 === 80, k.max2);
