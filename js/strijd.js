@@ -764,11 +764,21 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (a.onzichtbaar) return true;   // de verborgen reserve van rood (level 9)
     if (a.onderGrond) return true;   // in Hugo's tunnel (0.175.0)
     if (a.gezienBaken > stapNr) return false;   // 0.209.0: het Beacon Fire van de andere kant laat hem zien
+    if (a.gezienDoorZiener) return false;   // een ziener of Scout Rider van de andere kant ziet hem (ook Lysbet in vermomming, 0.220.0)
     if (a.vermomdTot > stapNr) return true;   // Lysbet (Store, 0.159.0): vermomd als soldaat van de tegenstander
     if (a.stormVerborgen && d > 1.6) return true;   // in de sneeuwstorm (level 9): niet gezien, alleen van vlakbij te raken
     if (a.gezienDoorZiener) return false;   // een ziener van de andere kant ziet hem
     const ka = krijgVan(a);
-    return !!(ka && ka.def.verborgen && stapNr >= (ka.gezienTot || 0) && d > ka.def.verborgen);
+    return !!(ka && ka.def.verborgen && (!ka.def.schaduw || a.inBos) && stapNr >= (ka.gezienTot || 0) && d > ka.def.verborgen);
+  };
+  // Shadow Rider (Store, 0.220.0): in het bos, dus op of naast een boom, valt hij weg tussen de stammen.
+  const inBosVak = (e) => {
+    const x = Math.floor(e.x), y = Math.floor(e.y);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < B && ny < H && kaart.object[ny * B + nx] === OBJECT.BOOM) return true;
+    }
+    return false;
   };
   const N = B * H;
   const knoopVan = (e) => vakVan(e) + (e.opMuur ? N : 0);
@@ -1060,6 +1070,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       effect({ soort: 'heldtekst', e: doel, h: doel.hoogte || 0, tekst: 'Dodge', kleur: '#e8ecf0', duur: 700 });
       return;
     }
+    if (doel.kwetsbaarTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (doel.kwetsbaarKeer || 1)));   // 0.220.0: Heavy Lancer na zijn klap
     if (doel.schildTot > stapNr) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.schildMinder || 0.9))));
     else if (doel.auraTot > stapNr && hoeveel > 0) hoeveel = Math.max(1, Math.round(hoeveel * (1 - (doel.auraMinder || 0.2))));
     // Wardweaver (0.182.0): het schild vangt de klap eerst op.
@@ -1338,6 +1349,13 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
         schade *= k.def.charge.keer;
         rook(doel.x, doel.y);
         geluid.speel('cavalry_charge', { x: e.x, y: e.y });
+        // Heavy Lancer (0.220.0): na de klap zit hij vast in het gedrang, kwetsbaar en traag.
+        if (k.def.naKlap) {
+          e.kwetsbaarTot = stapNr + stappen(k.def.naKlap.tijd);
+          e.kwetsbaarKeer = k.def.naKlap.kwetsbaar;
+          e.kwetsbaarTraag = k.def.naKlap.traag;
+          effect({ soort: 'heldtekst', e, h: e.hoogte || 0, tekst: 'Lance spent!', kleur: '#ffd27a', duur: 900 });
+        }
       }
       k.afgelegd = 0;
     }
@@ -3195,7 +3213,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (e.graaf) { graafBeurt(e); return; }
     if (e.onderGrond) { k.doelwit = null; return; }
     // Winkelhelden (0.156.0): Morwen maakt vijanden trager, Dirk zijn ruiters sneller (gelezen in eenheden.js).
-    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1) * (e.tromTot > stapNr ? (e.tromKeer || 1) : 1);   // 0.182.0: de Drummer
+    e.loopKeer = (e.traagTot > stapNr ? (e.traagKeer || 1) : 1) * (e.snelTot > stapNr ? (e.snelKeer || 1) : 1) * (e.tromTot > stapNr ? (e.tromKeer || 1) : 1) * (e.kwetsbaarTot > stapNr ? (e.kwetsbaarTraag || 1) : 1);   // 0.182.0: de Drummer; 0.220.0: de Heavy Lancer na zijn klap
     if (heeftVesting) e.loopKeer *= vestingTraag(e);   // 0.205.0: droge gracht en kraaienpoten
     if (k.gracht && graverDenk(e, k)) return;   // 0.205.0: de Moat Digger graaft
     // Een ruiter telt hoeveel tegels hij loopt: na genoeg tegels doet zijn eerste klap veel meer schade (charge).
@@ -3224,7 +3242,8 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
       zetHouding(e, null);
       return;
     }
-    if (k.def.verborgen) e.verborgen = stapNr >= (k.gezienTot || 0);
+    if (k.def.schaduw) e.inBos = inBosVak(e);   // 0.220.0: de Shadow Rider
+    if (k.def.verborgen) e.verborgen = stapNr >= (k.gezienTot || 0) && (!k.def.schaduw || e.inBos);
     if (k.ladder >= 0) {
       // In de opmars (veldheer) wacht ook een ladderdrager op de rest; hij is zijn plek niet kwijt.
       if (e.team === VIJAND && k.tak && (k.tak.rem || k.tak.verzamel >= 0) && !e.klimt) {
@@ -3602,10 +3621,20 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
 
   function zienerZicht() {
     for (const [mijn, ander] of [[spelers(), roden()], [roden(), spelers()]]) {
-      const zieners = mijn.filter((a) => !a.dood && krijgVan(a).def.ziener);
+      // Een ziener (level 9) of Scout Rider (Store, 0.220.0, 'doorzien') maakt wie zich verbergt zichtbaar in zijn bereik.
+      // Alleen de Scout Rider ontmaskert ook een vermomde Lysbet.
+      const zieners = mijn.filter((a) => { if (a.dood) return false; const d = krijgVan(a).def; return d.ziener || d.doorzien; });
       for (const e of ander) {
-        if (e.dood || !krijgVan(e).def.verborgen) continue;
-        e.gezienDoorZiener = zieners.some((z) => vastHypot(z.x - e.x, z.y - e.y) <= krijgVan(z).def.ziener);
+        if (e.dood) continue;
+        const verbergt = !!krijgVan(e).def.verborgen;
+        const vermomd = e.vermomdTot > stapNr;
+        if (!verbergt && !vermomd) { if (e.gezienDoorZiener) e.gezienDoorZiener = false; continue; }
+        e.gezienDoorZiener = zieners.some((z) => {
+          const d = krijgVan(z).def;
+          const r = vermomd && !verbergt ? (d.doorzien || 0) : (d.ziener || d.doorzien || 0);
+          return r > 0 && vastHypot(z.x - e.x, z.y - e.y) <= r;
+        });
+        if (vermomd && e.gezienDoorZiener) ontmasker(e, false);   // de verkenner doorziet de vermomming
       }
     }
   }

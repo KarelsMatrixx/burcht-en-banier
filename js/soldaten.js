@@ -874,8 +874,8 @@ function ruiter(def, zonder = false) {
 }
 // 0.156.0: dezelfde tekening voor held Dirk Stormhoof (Store): appelgrauw paard, blootshoofds met koperrood haar, lans.
 export function tekenRuiterHeld(ctx, houding, beeld, kleur) { ruiterTeken(kleur, { held: true })(ctx, houding, beeld); }
-function ruiterTeken(K, { zonder = false, held = false, boog = false } = {}) {
-  const VACHT = held ? '#9aa0a6' : '#7a4e2c', VD = held ? '#6f747a' : '#4e3018', MAAN = held ? '#d8dade' : '#2a1a10', HOEF = '#1c130b';
+function ruiterTeken(K, { zonder = false, held = false, boog = false, lans = false, verken = false, schaduw = false } = {}) {
+  const VACHT = held ? '#9aa0a6' : lans ? '#4a3a2e' : verken ? '#b08a56' : schaduw ? '#262a38' : '#7a4e2c', VD = held ? '#6f747a' : lans ? '#2e2218' : verken ? '#8a6a3c' : schaduw ? '#14161f' : '#4e3018', MAAN = held ? '#d8dade' : lans ? '#1a120c' : verken ? '#e8d8b0' : schaduw ? '#7c88c8' : '#2a1a10', HOEF = '#1c130b';
   return (ctx, houding, beeld) => {
     const vecht = houding !== 'lopen';
     const slag = houding === 'slag';
@@ -942,6 +942,81 @@ function ruiterTeken(K, { zonder = false, held = false, boog = false } = {}) {
       vlak(ctx, [[lx + ux * 7, ly + uy * 7], [lx + ux * 10, ly + uy * 10], [lx + ux * 8.5 - uy * 2.6, ly + uy * 8.5 + ux * 2.6]], '#8a9098');
       lijn(ctx, mx + 2.6, 12.6 + wip, lx, ly, STAALD, 2);
       hand(ctx, lx, ly, '#8a9098', 1.3);
+      return;
+    }
+    if (lans) {
+      // 0.220.0 Heavy Lancer: volledig harnas, kruisvormige helm met pluim, brede lans voor zich uit, paard met pantserdek.
+      const PLAAT = '#8d949c';
+      blok(ctx, mx - 6.4, 22 + wip, 13.6, 5.4, tint(PLAAT, -0.25));
+      blok(ctx, mx - 6.4, 22 + wip, 13.6, 1, K);
+      lijn(ctx, mx - 0.6, 19 + wip, mx + 2.4, 26 + wip, PLAAT, 2.6);
+      ovaal(ctx, mx + 2.8, 26.6 + wip, 1.6, 0.9, '#3a3a3a');
+      lichtBlok(ctx, mx - 4, 10 + wip, 8, 10.4, PLAAT, 0.3);
+      blok(ctx, mx - 4, 17.6 + wip, 8, 1.2, K);
+      ovaal(ctx, mx - 3.8, 11 + wip, 2.4, 1.8, '#a4abb3');
+      ovaal(ctx, mx + 3.8, 11 + wip, 2.4, 1.8, '#b4bbc3');
+      const hx = mx + 0.2, hy = 6.4 + wip;
+      ovaal(ctx, hx, hy, 3.6, 4, PLAAT);
+      blok(ctx, hx - 0.5, hy - 3.6, 1, 7.4, '#4a4f56');
+      blok(ctx, hx - 0.4, hy - 0.6, 4, 0.9, '#23262b');
+      vlak(ctx, [[hx - 1.4, hy - 3.8], [hx + 0.6, hy - 7.6], [hx + 2.6, hy - 3.8]], K);
+      let lx, ly, px, py;
+      if (!vecht) { lx = mx + 4; ly = 14.6 + wip; px = mx + 9; py = -6 + wip; }
+      else if (slag) { lx = mx + 4.6; ly = 15.6; px = mx + 31; py = 17.6; }
+      else { lx = mx + 4.4; ly = 13.6; px = mx + 17; py = 2; }
+      const d = Math.hypot(px - lx, py - ly), ux = (px - lx) / d, uy = (py - ly) / d;
+      lijn(ctx, lx - ux * 7, ly - uy * 7, px, py, '#6a4a2a', 1.8);
+      vlak(ctx, [[px + ux * 3.4, py + uy * 3.4], [px - uy * 1.3, py + ux * 1.3], [px + uy * 1.3, py - ux * 1.3]], '#e3e7ec');
+      vlak(ctx, [[lx + ux * 9, ly + uy * 9], [lx + ux * 14, ly + uy * 14], [lx + ux * 11.5 - uy * 3.4, ly + uy * 11.5 + ux * 3.4]], K);
+      lijn(ctx, mx + 2.6, 12.6 + wip, lx, ly, PLAAT, 2.2);
+      hand(ctx, lx, ly, '#6e757d', 1.5);
+      return;
+    }
+    if (verken) {
+      // 0.220.0 Scout Rider: lichte ruiter in leer, kap in teamkleur, wimpel aan een korte lans, kijker in de hand.
+      const LEERJ = '#6e5a3a';
+      lijn(ctx, mx - 0.6, 19 + wip, mx + 2.4, 26 + wip, '#4a3c28', 2);
+      ovaal(ctx, mx + 2.8, 26.6 + wip, 1.4, 0.8, '#3a2a1a');
+      lichtBlok(ctx, mx - 3.2, 11.6 + wip, 6.4, 8.6, LEERJ, 0.25);
+      blok(ctx, mx - 3.2, 17.8 + wip, 6.4, 1, '#3a2a1a');
+      const hx = mx + 0.6, hy = 8 + wip;
+      ovaal(ctx, hx, hy, 2.8, 3.1, HUID);
+      ovaal(ctx, hx + 1.2, hy - 0.2, 0.45, 0.45, '#2a1b12');
+      vlak(ctx, [[hx - 3.2, hy + 1.8], [hx - 3.4, hy - 2.4], [hx, hy - 4.4], [hx + 3, hy - 3], [hx + 3.2, hy - 1], [hx - 1.6, hy - 1.2], [hx - 1.9, hy + 2.4]], K);
+      vlak(ctx, [[hx - 3.4, hy - 2.4], [hx - 8, hy - 3.4 + pas * 0.3], [hx - 3.2, hy - 0.2]], tint(K, -0.15));
+      // korte speer met wimpel
+      const sx = mx + 3.4, sy = 21 + wip;
+      lijn(ctx, sx, sy, sx + (vecht ? 12 : 3), vecht ? 12 : -4 + wip, '#7a5532', 1);
+      const wx = sx + (vecht ? 12 : 3), wy = vecht ? 12 : -4 + wip;
+      vlak(ctx, [[wx, wy], [wx - 6, wy + 1 + pas * 0.4], [wx - 5.4, wy + 3], [wx, wy + 2]], K);
+      // kijker
+      if (houding === 'hoog' || houding === 'lopen' && beeld === 1) lijn(ctx, mx + 2.4, 12.8 + wip, mx + 5, 9.4 + wip, '#c9a24a', 1.5);
+      lijn(ctx, mx + 2.2, 13.2 + wip, mx + 4.4, 17 + wip, LEERJ, 1.8);
+      hand(ctx, mx + 4.4, 17 + wip, HUID, 1.2);
+      return;
+    }
+    if (schaduw) {
+      // 0.220.0 Shadow Rider: donker paard met bleke manen en gloeiende ogen, ruiter in zwarte mantel met kap, kromzwaard.
+      ovaal(ctx, mx + 17, 14.9 + wip, 0.9, 0.9, 'rgba(160,220,255,0.9)');
+      ctx.globalAlpha = (ctx.globalAlpha || 1) * 0.94;
+      const MANT = '#1a1c28';
+      vlak(ctx, [[mx - 5, 13 + wip], [mx + 4.4, 13 + wip], [mx + 5.6, 24 + wip], [mx - 10, 27 + wip + pas * 0.5], [mx - 7, 19 + wip]], MANT);
+      vlak(ctx, [[mx - 5, 13 + wip], [mx - 1, 13.6 + wip], [mx - 3, 25 + wip], [mx - 10, 27 + wip + pas * 0.5]], '#262a3c');
+      blok(ctx, mx - 3.6, 17.8 + wip, 7.2, 1, K);
+      const hx = mx + 0.2, hy = 7.4 + wip;
+      vlak(ctx, [[hx - 4, hy + 4], [hx - 3.8, hy - 2.6], [hx, hy - 5.4], [hx + 3.8, hy - 2.4], [hx + 3.6, hy + 4]], MANT);
+      ovaal(ctx, hx + 0.8, hy + 0.6, 2.1, 2.4, '#0c0d14');
+      ovaal(ctx, hx + 1.6, hy + 0.2, 0.55, 0.45, 'rgba(160,220,255,0.95)');
+      ovaal(ctx, hx - 0.2, hy + 0.2, 0.55, 0.45, 'rgba(160,220,255,0.95)');
+      lijn(ctx, hx - 3.6, hy - 2.4, hx - 3.4, hy + 3.6, K, 0.9);
+      let hxs, hys, txs, tys;
+      if (!vecht) { hxs = mx + 5; hys = 12.6 + wip; txs = mx + 7; tys = 3 + wip; }
+      else if (slag) { hxs = mx + 8.6; hys = 14.6; txs = mx + 18.4; tys = 21.4; }
+      else { hxs = mx + 5.6; hys = 7; txs = mx + 8; tys = -1.5; }
+      lijn(ctx, mx + 2.6, 12.6 + wip, hxs, hys, MANT, 2.2);
+      lijn(ctx, hxs, hys, txs, tys, '#c9d6ea', 1.5);
+      lijn(ctx, txs, tys, txs + (txs - hxs) * 0.15 + 1.6, tys + (tys - hys) * 0.15, '#c9d6ea', 1.1);
+      hand(ctx, hxs, hys, '#2a2e40', 1.3);
       return;
     }
     if (boog) {
@@ -1659,6 +1734,11 @@ function boogruiter(def) {
   return pakket(ruiterTeken(def.kleur, { boog: true }), { schiet: [['aan', 0], ['los', 0]] });
 }
 
+// ------------------------------------------------- zware lansier, verkenner, schaduwruiter (0.220.0, Store)
+function zwarelansier(def) { return pakket(ruiterTeken(def.kleur, { lans: true }), { sla: [['hoog', 0], ['slag', 0]] }); }
+function verkenner(def) { return pakket(ruiterTeken(def.kleur, { verken: true }), { sla: [['hoog', 0], ['slag', 0]] }); }
+function schaduwruiter(def) { return pakket(ruiterTeken(def.kleur, { schaduw: true }), { sla: [['hoog', 0], ['slag', 0]] }); }
+
 // ---------------------------------------------------------- speerwerper (0.182.0, Store)
 // Lichte krijger met ronde lederen helm, een bundel speren op de rug en een speer in de hand.
 function speerwerper(def) {
@@ -2004,6 +2084,7 @@ export const SOLDATEN = {
   hellebaardier, vuurboogschutter, zwaardvechter, banierdrager, heler, steenwachter, ingenieur, windzanger, saboteur, ziener, ruiter, paard: (def) => ruiter(def, true),
   pavese, langboog, trommelaar, huurling, slinger, boogruiter, speerwerper, hondenmeester, hond, ijsmaagd, duelist,
   gifpop, illusionist, doornheks, schildweefster, geestroeper, grachtgraver,
+  zwarelansier, verkenner, schaduwruiter,
 };
 
 export const heeftSoldaat = (vorm) => vorm === 'werker' || Object.prototype.hasOwnProperty.call(SOLDATEN, vorm);
