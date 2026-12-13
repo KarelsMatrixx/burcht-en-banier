@@ -36,7 +36,11 @@
         var app = window.navigator.standalone === true ||
           (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
         var sw = window.screen && window.screen.width, sh = window.screen && window.screen.height;
-        if (app && sw && sh) {
+        // 0.213.0: alleen op iOS. Op Android is screen.width/height de hele schermmaat inclusief status- en
+        // navigatiebalk (en kan ook de staande maat zijn); dan klopt het venster zelf (visualViewport) wel en
+        // werd het spel te groot gemaakt: onderkant en zijkant vielen buiten beeld.
+        var ios = typeof window.navigator.standalone !== 'undefined' || /iPhone|iPad|iPod/.test(window.navigator.userAgent || '');
+        if (app && ios && sw && sh) {
           var lang = Math.max(sw, sh), kort = Math.min(sw, sh);
           var liggend = w >= h;
           // Alleen als de gemeten maat in dezelfde stand zit: anders wacht hij op de draai.
