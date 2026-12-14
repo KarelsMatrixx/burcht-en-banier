@@ -9,6 +9,7 @@ import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
 import { maakTellers } from './winkel.js';
 import { profielBlok } from './account.js';
+import { tekenVrienden, opVerandering2 as opVriendenVerandering } from './vrienden.js';
 
 const SLEUTEL = 'burcht-banier.profiel';
 const NS = 'http://www.w3.org/2000/svg';
@@ -241,6 +242,7 @@ const TABS = [
   { sleutel: 'profiel', naam: 'Profile', uitleg: 'Your name, your banner and how far you have come.' },
   { sleutel: 'banier', naam: 'Banner', uitleg: 'Design your banner. Basic parts are free; the rest you buy here.' },
   { sleutel: 'inventaris', naam: 'Inventory', uitleg: 'Everything you have: soldiers, heroes, castle, buildings and more.' },
+  { sleutel: 'vrienden', naam: 'Friends', uitleg: 'Find friends, see who is online and invite them to a duel.' },
 ];
 
 function tekenProfiel(inhoud) {
@@ -398,14 +400,15 @@ function teken() {
   scherm.querySelector('.winkel-titel').textContent = t.naam;
   scherm.querySelector('.winkel-uitleg').textContent = t.uitleg;
   const inhoud = scherm.querySelector('.prof-inhoud');
-  const scroll = inhoud.querySelector('.ban-keuzes, .inv-lijst');
+  const scroll = inhoud.querySelector('.ban-keuzes, .inv-lijst, .vriend-rijen');
   const pos = scroll ? scroll.scrollTop : 0;
   inhoud.replaceChildren();
   inhoud.dataset.tab = tab;
   if (tab === 'profiel') tekenProfiel(inhoud);
   else if (tab === 'banier') tekenBanier(inhoud);
+  else if (tab === 'vrienden') tekenVrienden(inhoud, teken);   // 0.223.0
   else tekenInventaris(inhoud);
-  const nieuw = inhoud.querySelector('.ban-keuzes, .inv-lijst');
+  const nieuw = inhoud.querySelector('.ban-keuzes, .inv-lijst, .vriend-rijen');
   if (nieuw && scroll && scroll.className === nieuw.className) nieuw.scrollTop = pos;
 }
 
@@ -431,6 +434,8 @@ function bouwScherm() {
   scherm.append(terug, kop, maakTellers(), tabs, maak('div', 'prof-inhoud'), maak('div', 'winkel-melding'));
   document.body.append(scherm);
   schatkist.opVerandering(() => { if (!scherm.hidden) teken(); });
+  // 0.223.0: nieuwe vriendenlijst van de server. Niet tekenen terwijl iemand typt (dan zou het invoerveld verspringen).
+  opVriendenVerandering(() => { if (!scherm.hidden && tab === 'vrienden' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.vriend-toevoegen'))) teken(); });
 }
 
 export function open(tabNaam = 'profiel', opSluit = null) {

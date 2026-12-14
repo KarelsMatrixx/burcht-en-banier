@@ -59,6 +59,8 @@ import { maakSporen } from './sporen.js';
 import { beloonLevel, berekenBeloning, beloonStandard, heeft as inKist, gekozen as gekozenUit, geef as geefSchat } from './schatkist.js';
 import * as winkel from './winkel.js';
 import * as profielScherm from './profiel.js';
+import * as vrienden from './vrienden.js';
+import { rpc } from './account.js';
 import { standardGewonnen } from './schatkist.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld, verdiendBuiten } from './modus.js';
 
@@ -2522,6 +2524,30 @@ async function start() {
       },
     });
     profielScherm.zetOpBeginscherm();
+    // 0.223.0: vrienden. Knop op het beginscherm, online-status (wat doe je nu) en uitnodigen via een gewone duelkamer.
+    vrienden.zetOpBeginscherm(() => profielScherm.open('vrienden'));
+    vrienden.koppel({
+      bezig: () => (titelOpen ? '' : modus.online ? 'duel' : 'spel'),
+      opTitel: () => titelOpen,
+      magOnline: () => battleOpen(),
+      nodigUit: async (code) => {
+        if (!battleOpen()) return 'dicht';
+        const kamer = maakKamerCode();
+        const open = missies.slagvelden.filter((v) => !veldDicht(v));
+        const veld = keuzeOnlineVeld && open.some((v) => v.id === keuzeOnlineVeld) ? keuzeOnlineVeld : (open[0] || missies.slagvelden[0]).id;
+        const ok = await rpc('vriend_nodig_uit', { code, kamer, duel: true });
+        if (!ok) return 'fout';
+        profielScherm.sluit();
+        startOnline('host', kamer, true, false, veld, { wacht: true });
+        return 'ok';
+      },
+      doeMee: (kamer, duel) => {
+        if (!battleOpen()) { geluid.speel('ui_denied'); ui.toonTitelMelding('Win the first three levels of The Search for Wessel to unlock Multiplayer.'); return; }
+        if (!kamerCodeOk(kamer)) return;
+        profielScherm.sluit();
+        startOnline('gast', kamer, duel, false, ONLINE_VELD(), { wacht: true });
+      },
+    });
   }
   if (!geenTitel) toonTitel();
   // F: de vorige koppeling lukte niet (de ander kwam niet): meteen weer zoeken.

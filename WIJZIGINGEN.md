@@ -1,3 +1,14 @@
+## 0.223.0 (14 december 2026): vrienden, online-status en uitnodigen voor een duel
+- Wens Karel: vrienden toevoegen en zien wanneer ze online zijn. Karel koos de ruimste variant: ook zoeken op profielnaam.
+- Nieuwe knop Friends op het beginscherm (met een rood getal voor verzoeken en uitnodigingen) en een tab Friends in het profielscherm.
+- Vinden: op profielnaam (minstens 2 tekens, 10 treffers) of met je vriendcode van 6 tekens (Share code). Je ziet alleen profielnaam en banier, nooit Google-naam of e-mail.
+- Verzoek: Accept / Decline; je eigen verzoek kun je intrekken (Cancel), een vriend verwijderen met twee tikken (Remove, Tap again).
+- Online-status: elke minuut een seintje naar de server zolang het spel open is. Online = laatste 150 s, met "Online", "Online, playing" of "Online, in a battle"; anders "Last seen 5 min ago".
+- Privacy: "Show friends when I am online" en "Let others find me by name" (beide standaard aan). Uit = vrienden zien geen status; niet meer op naam te vinden, wel met je code.
+- Invite to duel: maakt een gewone duelkamer (wachtruimte, laatst gekozen of eerste open slagveld); je vriend krijgt in het hoofdmenu een melding met Join of Not now (10 minuten geldig). Multiplayer moet open zijn (eerste drie levels).
+- Alleen voor ingelogde spelers. Server: tools/vrienden.sql (tabellen vriendkaart, vriendschap, uitnodiging achter RLS; alles via vriend_* functies). NOG NIET toegepast op Supabase: wacht op Karels OK.
+- Test: tests/vrienden223.mjs.
+
 ## 0.220.0 (13 december 2026): drie nieuwe Store-ruiters
 - Wens Karel (voorstel 1, 2 en 5): Heavy Lancer, Scout Rider en Shadow Rider. Alle getallen zijn startwaarden voor een testronde en nog niet gespeeld.
 - Alle drie komen uit de stal (paardenboer, 5 paardenplaatsen per stal, tarwe als voer, kunnen niet klimmen) en hebben maxPerLeger 1000 (zoals PR 44, 0.219.0).
