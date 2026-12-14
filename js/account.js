@@ -592,6 +592,22 @@ export function profielBlok() {
   return vak;
 }
 
+// ---------- Scorebord (0.222.0) ----------
+// De server rekent de punten uit ieders bewaarde stand (tools/scorebord.sql). Ingelogd: met je eigen token, dan
+// staat jouw rij erbij (ik = true), ook als je buiten de top valt. Gast: alleen met de openbare sleutel.
+// Eerst je stand bewaren, anders loopt het bord achter op wat je net gewonnen hebt.
+export async function haalScorebord(aantal = 50) {
+  if (ingelogd()) {
+    if (vuil) { try { await bewaarNu(); } catch { /* dan de vorige stand */ } }
+    return rest('rpc/scorebord', { methode: 'POST', body: { aantal } });
+  }
+  const r = await fetch(`${server()}/rest/v1/rpc/scorebord`, { method: 'POST', headers: { apikey: sleutel, 'Content-Type': 'application/json' }, body: JSON.stringify({ aantal }) });
+  const tekst = await r.text();
+  let data = null; try { data = tekst ? JSON.parse(tekst) : null; } catch { data = null; }
+  if (!r.ok) throw Object.assign(new Error((data && data.message) || `HTTP ${r.status}`), { status: r.status });
+  return data;
+}
+
 // ---------- Start ----------
 async function start() {
   if (!aan) return;

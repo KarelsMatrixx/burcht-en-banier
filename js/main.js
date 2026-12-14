@@ -62,6 +62,7 @@ import * as profielScherm from './profiel.js';
 import * as vrienden from './vrienden.js';
 import { rpc } from './account.js';
 import { standardGewonnen } from './schatkist.js';
+import { duelGewonnen } from './punten.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld, verdiendBuiten } from './modus.js';
 
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
@@ -580,6 +581,7 @@ async function start() {
   // Het paneel staat over het spel heen tot het zover is, en bij een fout (andere versie, uit de pas gelopen).
   let netwerk = null;
   let opgegeven = 0;
+  let duelGeteld = false;   // 0.222.0: een gewonnen duel telt een keer (een Rematch is een nieuw spel)
   let inhalen = null;     // 0.186.0: terug in een lopend online potje: { tot } zolang we narekenen
   let inhaalStand = '';   // de tekst op het paneel tijdens het inhalen   // 0.186.0: wie in een duel opgaf (eigenaar), anders 0
   let duelStijl = null;   // duel: { hostKleur, gastKleur, hostNaam, gastNaam } zodra beide er zijn
@@ -1988,6 +1990,7 @@ async function start() {
     const s = strijd.stand();
     if (duel) {   // E6: de uitslag van de strijd is vanuit team 0 (de host); voor de gast is het omgekeerd
       const ik = mijnTeam === 0 ? wat : wat === 'gewonnen' ? 'verloren' : 'gewonnen';
+      if (ik === 'gewonnen' && netwerk && !herladen && !duelGeteld) { duelGeteld = true; duelGewonnen(); }   // 0.222.0: punten voor het scorebord (js/punten.js)
       ui.verbergVerhaal();
       const ikGaf = opgegeven && opgegeven === mijnEigenaar, zijGaf = opgegeven && opgegeven !== mijnEigenaar;
       const knoppen = { verder: !!netwerk, verderNaam: 'Rematch', opnieuwNaam: 'Leave' };
