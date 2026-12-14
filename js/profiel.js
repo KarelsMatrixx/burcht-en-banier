@@ -8,7 +8,8 @@
 import * as schatkist from './schatkist.js';
 import { geluid } from './geluid.js';
 import { maakTellers } from './winkel.js';
-import { profielBlok } from './account.js';
+import { profielBlok, haalScorebord, ingelogd, loginGoogle, inAppBrowser } from './account.js';
+import { mijnPunten, PUNTEN } from './punten.js';
 
 const SLEUTEL = 'burcht-banier.profiel';
 const NS = 'http://www.w3.org/2000/svg';
@@ -215,6 +216,14 @@ export function zetOpBeginscherm(opInventaris) {
   inv.textContent = 'Inventory';
   inv.addEventListener('click', () => { geluid.speel('ui_click'); open('inventaris'); });
   document.getElementById('titelscherm').append(inv);
+  // 0.222.0: Scoreboard, onder Inventory.
+  const sb = document.createElement('button');
+  sb.type = 'button';
+  sb.id = 'titel-scorebord';
+  sb.className = 'winkel-open';
+  sb.textContent = 'Scoreboard';
+  sb.addEventListener('click', () => { geluid.speel('ui_click'); open('scorebord'); });
+  document.getElementById('titelscherm').append(sb);
   void opInventaris;
 }
 
@@ -241,6 +250,7 @@ const TABS = [
   { sleutel: 'profiel', naam: 'Profile', uitleg: 'Your name, your banner and how far you have come.' },
   { sleutel: 'banier', naam: 'Banner', uitleg: 'Design your banner. Basic parts are free; the rest you buy here.' },
   { sleutel: 'inventaris', naam: 'Inventory', uitleg: 'Everything you have: soldiers, heroes, castle, buildings and more.' },
+  { sleutel: 'scorebord', naam: 'Scoreboard', uitleg: 'Who has the most points? Win battles to climb.' },
 ];
 
 function tekenProfiel(inhoud) {
@@ -391,6 +401,66 @@ function tekenInventaris(inhoud) {
   inhoud.append(lijst);
 }
 
+// ---------- Scorebord (0.222.0) ----------
+// Links je eigen punten (van deze telefoon), rechts het bord van de server (js/punten.js, tools/scorebord.sql).
+let bord = { rijen: null, fout: '', tijd: 0, laadt: false };
+function laadBord(dwing = false) {
+  if (bord.laadt || (!dwing && bord.rijen && performance.now() - bord.tijd < 30000)) return;
+  bord.laadt = true;
+  haalScorebord(50)
+    .then((rijen) => { bord = { rijen: Array.isArray(rijen) ? rijen : [], fout: '', tijd: performance.now(), laadt: false }; })
+    .catch(() => { bord = { ...bord, fout: 'Could not reach the scoreboard. Check your internet and try again.', laadt: false }; })
+    .finally(() => { if (scherm && !scherm.hidden && tab === 'scorebord') teken(); });
+}
+function tekenScorebord(inhoud) {
+  const mijn = mijnPunten();
+  const links = maak('div', 'score-mijn');
+  links.append(maak('small', '', 'Your points'), maak('strong', 'score-totaal', getal(mijn.totaal)));
+  const lijst = maak('dl', 'score-delen');
+  for (const d of mijn.delen) {
+    const regel = maak('dt', '', d.naam);
+    regel.append(maak('small', '', ` ${getal(d.aantal)} x ${PUNTEN[d.sleutel]}`));
+    lijst.append(regel, maak('dd', '', getal(d.punten)));
+  }
+  links.append(lijst);
+  if (!ingelogd()) {
+    links.append(maak('p', 'score-let', 'Guests are not on the scoreboard. Sign in to join with your name and banner.'));
+    if (!inAppBrowser()) links.append(knop('Sign in with Google', () => loginGoogle()));
+  } else if (!lees().naam) {
+    const k = knop('Choose your name', () => { tab = 'profiel'; teken(); });
+    links.append(maak('p', 'score-let', 'You are on the board as "Nameless knight". Choose a name in your profile.'), k);
+  }
+  const rechts = maak('div', 'score-bord');
+  const kop = maak('div', 'score-kop');
+  kop.append(maak('span', '', '#'), maak('span', '', 'Player'), maak('span', '', 'Points'));
+  rechts.append(kop);
+  const rijen = maak('ol', 'score-rijen');
+  if (bord.rijen) {
+    for (const r of bord.rijen) {
+      const li = maak('li', `score-rij${r.ik ? ' ik' : ''}${r.plaats <= 3 ? ` top${r.plaats}` : ''}`);
+      const ban = maak('span', 'score-banier');
+      ban.append(banierSvg({ ...STANDAARD_BANIER, ...(r.banier && typeof r.banier === 'object' ? r.banier : {}) }, { maat: 30, effect: false }));
+      const naam = maak('span', 'score-naam', r.ik ? `${r.naam} (you)` : r.naam);
+      li.append(maak('span', 'score-plaats', String(r.plaats)), ban, naam, maak('span', 'score-punten', getal(r.punten || 0)));
+      rijen.append(li);
+    }
+    if (!bord.rijen.length) rijen.append(maak('li', 'score-leeg', 'Nobody has points yet. Be the first!'));
+  } else if (!bord.fout) rijen.append(maak('li', 'score-leeg', 'Loading the scoreboard...'));
+  if (bord.fout) rijen.append(maak('li', 'score-leeg score-fout', bord.fout));
+  rechts.append(rijen);
+  const ververs = knop('Refresh', () => { bord.fout = ''; laadBord(true); teken(); });
+  ververs.classList.add('score-ververs');
+  rechts.append(ververs);
+  inhoud.append(links, rechts);
+  laadBord();
+}
+function knop(tekst, f) {
+  const k = maak('button', 'prof-bewerk', tekst);
+  k.type = 'button';
+  k.addEventListener('click', () => { geluid.speel('ui_click'); f(); });
+  return k;
+}
+
 function teken() {
   if (!scherm) return;
   for (const k of scherm.querySelectorAll('.winkel-tab')) k.classList.toggle('actief', k.dataset.tab === tab);
@@ -398,14 +468,15 @@ function teken() {
   scherm.querySelector('.winkel-titel').textContent = t.naam;
   scherm.querySelector('.winkel-uitleg').textContent = t.uitleg;
   const inhoud = scherm.querySelector('.prof-inhoud');
-  const scroll = inhoud.querySelector('.ban-keuzes, .inv-lijst');
+  const scroll = inhoud.querySelector('.ban-keuzes, .inv-lijst, .score-rijen');
   const pos = scroll ? scroll.scrollTop : 0;
   inhoud.replaceChildren();
   inhoud.dataset.tab = tab;
   if (tab === 'profiel') tekenProfiel(inhoud);
   else if (tab === 'banier') tekenBanier(inhoud);
+  else if (tab === 'scorebord') tekenScorebord(inhoud);
   else tekenInventaris(inhoud);
-  const nieuw = inhoud.querySelector('.ban-keuzes, .inv-lijst');
+  const nieuw = inhoud.querySelector('.ban-keuzes, .inv-lijst, .score-rijen');
   if (nieuw && scroll && scroll.className === nieuw.className) nieuw.scrollTop = pos;
 }
 

@@ -1,3 +1,12 @@
+## 0.222.0 (14 december 2026): punten en scorebord
+- Wens Karel: een scorebord met de speler met de meeste punten, plus een puntensysteem.
+- Punten komen uit wat je al gehaald hebt, dus ze gaan alleen omhoog: campagnelevel (proloog t/m 10) 100, Standard-slagveld 50, Endless 10 per golf van je beste record per slagveld, online duel gewonnen 30 (nieuw bijgehouden in burcht-banier.duelWinst, telt vanaf deze versie). Plafonds: max 300 golven per veld, max 1000 duels.
+- Knop Scoreboard op het beginscherm (onder Inventory) en tab Scoreboard in het profiel: links je eigen punten met uitsplitsing, rechts de top 50 met plaats, banier, naam en punten; jouw rij is gemarkeerd.
+- Op het bord staan alleen spelers met een account. Naam en banier komen uit het profiel (zelf gekozen), nooit de Google-naam. Zonder naam: Nameless knight. Gasten zien het bord wel.
+- Server: functie scorebord() in Supabase rekent de punten zelf uit de bewaarde stand (tools/scorebord.sql); de telefoon stuurt geen score. Zelfde regels als js/punten.js.
+- Restrisico: wie het spel ombouwt kan zijn eigen stand vervalsen; de plafonds beperken dat. Duelwinst kan de server niet nagaan.
+- Test: tests/scorebord222.mjs (met PG_SCOREBORD ook de echte SQL tegen js/punten.js).
+
 ## 0.220.0 (13 december 2026): drie nieuwe Store-ruiters
 - Wens Karel (voorstel 1, 2 en 5): Heavy Lancer, Scout Rider en Shadow Rider. Alle getallen zijn startwaarden voor een testronde en nog niet gespeeld.
 - Alle drie komen uit de stal (paardenboer, 5 paardenplaatsen per stal, tarwe als voer, kunnen niet klimmen) en hebben maxPerLeger 1000 (zoals PR 44, 0.219.0).
