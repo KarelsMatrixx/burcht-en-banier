@@ -81,6 +81,7 @@ const srv = http.createServer(async (req, res) => {
     }
     if (!metToken) return j(401, { message: 'JWT' });
     if (u.pathname === '/rest/v1/rpc/haal_geschenk') return j(200, { nieuw: false, soort: 'welkom', goud: 0, diamanten: 0, alles_gehaald: false });
+    if (u.pathname.startsWith('/rest/v1/rpc/')) return j(404, { message: 'onbekende functie' });   // 0.223.0: o.a. vriend_* (vrienden), geen save
     if (req.method === 'GET') return j(200, ik && ik.stand ? [ik] : []);
     const b = body ? JSON.parse(body) : {};
     if (req.method === 'POST') { ik = { stand: b.stand, reserve: null, versie: b.versie, bijgewerkt: tijd() }; return j(201, [ik]); }
