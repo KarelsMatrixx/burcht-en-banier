@@ -439,7 +439,8 @@ function maakGeluid() {
     // soundtrack doorloopt op het verhaalbeeld. Lukt dat zonder tik niet (iPhone), dan bij de eerste tik.
     let wasAan = false;
     try { wasAan = window.sessionStorage.getItem('aldervale.geluidAan') === '1'; } catch (e) { /* nee */ }
-    if (wasAan) setTimeout(ontgrendel, 0);
+    // 0.224.0: een tik op "Tap to begin" vóór dit moment (opstart.js) telt alsnog.
+    if (wasAan || window.__opstartGetikt) setTimeout(ontgrendel, 0);
     const eerste = () => ontgrendel();
     window.addEventListener('pointerdown', eerste, { capture: true, passive: true });
     window.addEventListener('touchend', eerste, { capture: true, passive: true });
