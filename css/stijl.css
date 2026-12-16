@@ -2143,9 +2143,9 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .profiel-knop { min-height: 44px; padding: 0 14px 0 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; border-radius: 22px; max-width: 190px; }
 .profiel-knop svg { flex: none; margin-top: -4px; filter: drop-shadow(0 2px 2px #0008); }
 .profiel-knop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#titel-inventaris { position: absolute; z-index: 3; top: calc(max(10px, var(--sa-top)) + 54px); right: max(12px, var(--sa-right)); min-height: 40px; padding: 0 16px; font-size: 15px; border-radius: 20px; }
-#titel-scorebord { position: absolute; z-index: 3; top: calc(max(10px, var(--sa-top)) + 102px); right: max(12px, var(--sa-right)); min-height: 40px; padding: 0 16px; font-size: 15px; border-radius: 20px; }
-#titelscherm.op-kaart #titel-inventaris, #titel-voorpagina[hidden] ~ #titel-inventaris, #titelscherm.op-kaart #titel-scorebord, #titel-voorpagina[hidden] ~ #titel-scorebord, #titel-voorpagina[hidden] ~ #titel-schat #titel-profiel { display: none; }
+#titel-voorpagina[hidden] ~ #titel-schat #titel-profiel { display: none; }
+.profiel-knop .vriend-teller, .winkel-tab .vriend-teller { margin-left: 6px; }
+.vriend-teller { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #c0392b; color: #fff; font: 700 13px/22px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #f3d37a; }
 
 #profiel { position: fixed; inset: 0; z-index: 82; color: #f7ecd0; font-family: Georgia, 'Times New Roman', serif; pointer-events: auto; overflow: hidden;
   background: linear-gradient(90deg, rgba(10, 9, 7, 0.9), rgba(10, 9, 7, 0.76)), #14130f url(../beelden/menu/slotshot.webp) 50% 40% / cover no-repeat; }
@@ -2465,3 +2465,44 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .tb-toets.aan { background: #f3d37a; color: #2a1d0b; }
 .tb-toets.tb-spatie { max-width: none; width: 40%; font-size: 13px; font-weight: 400; }
 .tb-toets.tb-klaar { max-width: 90px; width: 18%; background: #8a6a1c; font-size: 15px; }
+
+/* 0.223.0: vrienden (tab Friends in het profiel, js/vrienden.js). */
+.vriend-mij { flex: none; width: 240px; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
+.vriend-mij > small, .vriend-toevoegen > small { font: italic 13px/1 Georgia, serif; opacity: 0.85; }
+.vriend-code { font: 700 30px/1 ui-monospace, Menlo, monospace; letter-spacing: 4px; color: #f3d37a; text-shadow: 0 2px 6px #000; }
+.vriend-mij .prof-bewerk { align-self: flex-start; }
+.vriend-toevoegen { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+.vriend-invoer-rij { display: flex; gap: 6px; }
+.vriend-invoer-rij input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px; border: 2px solid #8a6a2c; background: rgba(20, 14, 8, 0.75); color: #f7ecd0; font: 16px Georgia, serif; }
+.vriend-invoer-rij .prof-bewerk { flex: none; }
+.vriend-melding { color: #f3d37a; }
+.vriend-zicht { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.vriend-zicht input { width: 20px; height: 20px; accent-color: #c9a24a; }
+.vriend-bord { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; background: rgba(20, 14, 8, 0.55); border: 2px solid #8a6a2c; border-radius: 10px; padding: 8px 10px; }
+.vriend-kop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: italic 13px/1.2 Georgia, serif; padding: 0 4px 6px; border-bottom: 1px solid #8a6a2c; }
+.vriend-kop .prof-bewerk { min-height: 30px; font-size: 13px; }
+.vriend-rijen { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 2px 0 0; list-style: none; -webkit-overflow-scrolling: touch; }
+.vriend-rij { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; min-height: 46px; padding: 3px 8px; border-radius: 6px; }
+.vriend-rij:nth-child(odd) { background: rgba(255, 230, 170, 0.05); }
+.vriend-rij.verzoek { background: rgba(243, 211, 122, 0.16); box-shadow: inset 0 0 0 1px #f3d37a; }
+.vriend-wie { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vriend-status { font: italic 12px/1.2 Georgia, serif; opacity: 0.85; }
+.vriend-status::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #7d7466; vertical-align: 0; }
+.vriend-rij.online .vriend-status { opacity: 1; color: #9fe08a; }
+.vriend-rij.online .vriend-status::before { background: #5ad14a; box-shadow: 0 0 6px #5ad14a; }
+.vriend-rij.verzoek .vriend-status::before { background: #f3d37a; }
+.vriend-acties .vriend-status::before { display: none; }
+.vriend-acties { display: flex; gap: 6px; align-items: center; }
+.vriend-acties .prof-bewerk { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.vriend-ja { box-shadow: inset 0 0 0 2px #9fe08a; }
+.vriend-weg { opacity: 0.8; }
+.vriend-uitn { position: fixed; z-index: 95; left: 50%; top: max(12px, var(--sa-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 14px; max-width: calc(100vw - 24px);
+  background: rgba(20, 14, 8, 0.94); border: 2px solid #f3d37a; border-radius: 12px; box-shadow: 0 6px 24px #000c; color: #f7ecd0; font-family: Georgia, 'Times New Roman', serif; animation: vriend-in 0.3s ease-out; pointer-events: auto; }
+.vriend-uitn[hidden] { display: none; }
+.vriend-uitn-banier svg { display: block; filter: drop-shadow(0 1px 2px #000a); }
+.vriend-uitn-tekst { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vriend-uitn-tekst strong { color: #f3d37a; font-size: 16px; }
+.vriend-uitn-tekst span { font-size: 14px; }
+.vriend-uitn-knoppen { display: flex; gap: 8px; }
+.vriend-uitn-knoppen .prof-bewerk { min-height: 38px; }
+@keyframes vriend-in { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }

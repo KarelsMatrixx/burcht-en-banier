@@ -10,6 +10,7 @@ import { geluid } from './geluid.js';
 import { maakTellers } from './winkel.js';
 import { profielBlok, haalScorebord, ingelogd, loginGoogle, inAppBrowser } from './account.js';
 import { mijnPunten, PUNTEN } from './punten.js';
+import { tekenVrienden, wachtend as vriendenWachtend, opVerandering2 as opVriendenVerandering } from './vrienden.js';
 
 const SLEUTEL = 'burcht-banier.profiel';
 const NS = 'http://www.w3.org/2000/svg';
@@ -203,27 +204,17 @@ export function zetOpBeginscherm(opInventaris) {
   const zet = () => {
     const v = lees();
     knop.replaceChildren(banierSvg(v.banier, { maat: 38, effect: false }), Object.assign(document.createElement('span'), { textContent: v.naam || 'Profile' }));
+    const n = vriendenWachtend();
+    if (n) { const t = document.createElement('b'); t.className = 'vriend-teller'; t.textContent = String(n); knop.append(t); }
   };
   zet();
   luisteraars.add(zet);
-  knop.addEventListener('click', () => { geluid.speel('ui_click'); open('profiel'); });
+  opVriendenVerandering(zet);
+  // Wacht er een vriendverzoek of uitnodiging, dan opent het profiel meteen op Friends.
+  knop.addEventListener('click', () => { geluid.speel('ui_click'); open(vriendenWachtend() ? 'vrienden' : 'profiel'); });
   vak.prepend(knop);
-  // Inventory: een eigen knop onder de Store.
-  const inv = document.createElement('button');
-  inv.type = 'button';
-  inv.id = 'titel-inventaris';
-  inv.className = 'winkel-open';
-  inv.textContent = 'Inventory';
-  inv.addEventListener('click', () => { geluid.speel('ui_click'); open('inventaris'); });
-  document.getElementById('titelscherm').append(inv);
-  // 0.222.0: Scoreboard, onder Inventory.
-  const sb = document.createElement('button');
-  sb.type = 'button';
-  sb.id = 'titel-scorebord';
-  sb.className = 'winkel-open';
-  sb.textContent = 'Scoreboard';
-  sb.addEventListener('click', () => { geluid.speel('ui_click'); open('scorebord'); });
-  document.getElementById('titelscherm').append(sb);
+  // 0.224.0: Inventory, Scoreboard en Friends zitten als tabs in het profiel; geen eigen knoppen meer.
+  // Het rode getal (vriendverzoeken en uitnodigingen) staat nu op de Profile-knop.
   void opInventaris;
 }
 
@@ -251,6 +242,7 @@ const TABS = [
   { sleutel: 'banier', naam: 'Banner', uitleg: 'Design your banner. Basic parts are free; the rest you buy here.' },
   { sleutel: 'inventaris', naam: 'Inventory', uitleg: 'Everything you have: soldiers, heroes, castle, buildings and more.' },
   { sleutel: 'scorebord', naam: 'Scoreboard', uitleg: 'Who has the most points? Win battles to climb.' },
+  { sleutel: 'vrienden', naam: 'Friends', uitleg: 'Find friends, see who is online and invite them to a duel.' },
 ];
 
 function tekenProfiel(inhoud) {
@@ -468,15 +460,16 @@ function teken() {
   scherm.querySelector('.winkel-titel').textContent = t.naam;
   scherm.querySelector('.winkel-uitleg').textContent = t.uitleg;
   const inhoud = scherm.querySelector('.prof-inhoud');
-  const scroll = inhoud.querySelector('.ban-keuzes, .inv-lijst, .score-rijen');
+  const scroll = inhoud.querySelector('.ban-keuzes, .inv-lijst, .score-rijen, .vriend-rijen');
   const pos = scroll ? scroll.scrollTop : 0;
   inhoud.replaceChildren();
   inhoud.dataset.tab = tab;
   if (tab === 'profiel') tekenProfiel(inhoud);
   else if (tab === 'banier') tekenBanier(inhoud);
   else if (tab === 'scorebord') tekenScorebord(inhoud);
+  else if (tab === 'vrienden') tekenVrienden(inhoud, teken);   // 0.223.0
   else tekenInventaris(inhoud);
-  const nieuw = inhoud.querySelector('.ban-keuzes, .inv-lijst, .score-rijen');
+  const nieuw = inhoud.querySelector('.ban-keuzes, .inv-lijst, .score-rijen, .vriend-rijen');
   if (nieuw && scroll && scroll.className === nieuw.className) nieuw.scrollTop = pos;
 }
 
@@ -495,6 +488,7 @@ function bouwScherm() {
   for (const t of TABS) {
     const k = maak('button', 'winkel-tab', t.naam);
     k.type = 'button';
+    if (t.sleutel === 'vrienden') { const zetT = () => { const n = vriendenWachtend(); k.replaceChildren(document.createTextNode(t.naam)); if (n) k.append(maak('b', 'vriend-teller', String(n))); }; zetT(); opVriendenVerandering(zetT); }
     k.dataset.tab = t.sleutel;
     k.addEventListener('click', () => { if (tab === t.sleutel) return; geluid.speel('ui_click'); tab = t.sleutel; bevestig = null; teken(); });
     tabs.append(k);
@@ -502,6 +496,8 @@ function bouwScherm() {
   scherm.append(terug, kop, maakTellers(), tabs, maak('div', 'prof-inhoud'), maak('div', 'winkel-melding'));
   document.body.append(scherm);
   schatkist.opVerandering(() => { if (!scherm.hidden) teken(); });
+  // 0.223.0: nieuwe vriendenlijst van de server. Niet tekenen terwijl iemand typt (dan zou het invoerveld verspringen).
+  opVriendenVerandering(() => { if (!scherm.hidden && tab === 'vrienden' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.vriend-toevoegen'))) teken(); });
 }
 
 export function open(tabNaam = 'profiel', opSluit = null) {

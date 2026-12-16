@@ -162,6 +162,9 @@ async function rest(pad, { methode = 'GET', body, prefer, keepalive = false } = 
   return data;
 }
 
+// 0.223.0: een functie op de server aanroepen als ingelogde speler (vrienden, js/vrienden.js).
+export const rpc = (naam, body = {}) => rest(`rpc/${naam}`, { methode: 'POST', body });
+
 const haalRij = async () => { const rijen = await rest(`spelerstand?select=stand,reserve,bijgewerkt,versie&user_id=eq.${sessie.user.id}`); return rijen && rijen[0] ? rijen[0] : null; };
 const zetMerk = (cloudTijd, h) => schrijfRuw(MERK, { user: sessie.user.id, cloudTijd, hash: h });
 const merk = () => { const m = lees(MERK); return m && sessie && m.user === sessie.user.id ? m : null; };

@@ -81,6 +81,7 @@ const srv = http.createServer(async (req, res) => {
     }
     if (!metToken) return j(401, { message: 'JWT' });
     if (u.pathname === '/rest/v1/rpc/haal_geschenk') return j(200, { nieuw: false, soort: 'welkom', goud: 0, diamanten: 0, alles_gehaald: false });
+    if (u.pathname.startsWith('/rest/v1/rpc/')) return j(404, { message: 'onbekende functie' });   // 0.223.0: o.a. vriend_* (vrienden), geen save
     if (req.method === 'GET') return j(200, ik && ik.stand ? [ik] : []);
     const b = body ? JSON.parse(body) : {};
     if (req.method === 'POST') { ik = { stand: b.stand, reserve: null, versie: b.versie, bijgewerkt: tijd() }; return j(201, [ik]); }
@@ -106,8 +107,8 @@ async function nieuwePagina() {
 const wachtSpel = (p) => p.waitForFunction(() => window.spel && window.aldervaleAccount, null, { timeout: 60000 });
 const bordTekst = (p) => p.evaluate(() => [...document.querySelectorAll('.score-rij')].map((r) => ({ t: r.innerText.replace(/\s+/g, ' ').trim(), ik: r.classList.contains('ik'), banier: !!r.querySelector('svg.banier') })));
 const openBord = async (p) => {
-  await p.waitForSelector('#titel-scorebord', { state: 'visible', timeout: 30000 });
-  await p.click('#titel-scorebord');
+  await p.waitForSelector('#titel-profiel', { state: 'visible', timeout: 30000 });
+  await p.click('#titel-profiel'); await p.click('.winkel-tab[data-tab=scorebord]');
   await p.waitForSelector('#profiel:not([hidden]) .score-bord');
   await p.waitForFunction(() => document.querySelector('.score-rij, .score-fout, .score-leeg:not(:only-child)') && !/Loading/.test(document.querySelector('.score-rijen').innerText), null, { timeout: 10000 });
 };

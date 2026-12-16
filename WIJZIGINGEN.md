@@ -1,3 +1,14 @@
+## 0.223.0 (14 december 2026): vrienden, online-status en uitnodigen voor een duel
+- Wens Karel: vrienden toevoegen en zien wanneer ze online zijn. Karel koos de ruimste variant: ook zoeken op profielnaam.
+- Nieuwe knop Friends op het beginscherm (met een rood getal voor verzoeken en uitnodigingen) en een tab Friends in het profielscherm.
+- Vinden: op profielnaam (minstens 2 tekens, 10 treffers) of met je vriendcode van 6 tekens (Share code). Je ziet alleen profielnaam en banier, nooit Google-naam of e-mail.
+- Verzoek: Accept / Decline; je eigen verzoek kun je intrekken (Cancel), een vriend verwijderen met twee tikken (Remove, Tap again).
+- Online-status: elke minuut een seintje naar de server zolang het spel open is. Online = laatste 150 s, met "Online", "Online, playing" of "Online, in a battle"; anders "Last seen 5 min ago".
+- Privacy: "Show friends when I am online" en "Let others find me by name" (beide standaard aan). Uit = vrienden zien geen status; niet meer op naam te vinden, wel met je code.
+- Invite to duel: maakt een gewone duelkamer (wachtruimte, laatst gekozen of eerste open slagveld); je vriend krijgt in het hoofdmenu een melding met Join of Not now (10 minuten geldig). Multiplayer moet open zijn (eerste drie levels).
+- Alleen voor ingelogde spelers. Server: tools/vrienden.sql (tabellen vriendkaart, vriendschap, uitnodiging achter RLS; alles via vriend_* functies). NOG NIET toegepast op Supabase: wacht op Karels OK.
+- Test: tests/vrienden223.mjs.
+
 ## 0.222.0 (14 december 2026): punten en scorebord
 - Wens Karel: een scorebord met de speler met de meeste punten, plus een puntensysteem.
 - Punten komen uit wat je al gehaald hebt, dus ze gaan alleen omhoog: campagnelevel (proloog t/m 10) 100, Standard-slagveld 50, Endless 10 per golf van je beste record per slagveld, online duel gewonnen 30 (nieuw bijgehouden in burcht-banier.duelWinst, telt vanaf deze versie). Plafonds: max 300 golven per veld, max 1000 duels.
