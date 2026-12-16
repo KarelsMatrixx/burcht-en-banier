@@ -18,7 +18,7 @@ await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStor
 await p.reload(); await wacht(); await p.waitForTimeout(800);
 const tekst = (s) => p.evaluate((s) => (document.querySelector(s) || {}).textContent || '', s);
 check('profielknop op het beginscherm', /Profile/.test(await tekst('#titel-profiel')) && !!(await p.$('#titel-profiel svg')));
-check('Inventory-knop op het beginscherm', await p.isVisible('#titel-inventaris'));
+check('geen losse Inventory-, Scoreboard- of Friends-knop meer', !(await p.$('#titel-inventaris, #titel-scorebord, #titel-vrienden')));
 await p.screenshot({ path: `${map}/41-titel-profiel.png` });
 await p.tap('#titel-profiel');
 check('profielscherm open', await p.isVisible('#profiel'));

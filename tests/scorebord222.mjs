@@ -107,8 +107,8 @@ async function nieuwePagina() {
 const wachtSpel = (p) => p.waitForFunction(() => window.spel && window.aldervaleAccount, null, { timeout: 60000 });
 const bordTekst = (p) => p.evaluate(() => [...document.querySelectorAll('.score-rij')].map((r) => ({ t: r.innerText.replace(/\s+/g, ' ').trim(), ik: r.classList.contains('ik'), banier: !!r.querySelector('svg.banier') })));
 const openBord = async (p) => {
-  await p.waitForSelector('#titel-scorebord', { state: 'visible', timeout: 30000 });
-  await p.click('#titel-scorebord');
+  await p.waitForSelector('#titel-profiel', { state: 'visible', timeout: 30000 });
+  await p.click('#titel-profiel'); await p.click('.winkel-tab[data-tab=scorebord]');
   await p.waitForSelector('#profiel:not([hidden]) .score-bord');
   await p.waitForFunction(() => document.querySelector('.score-rij, .score-fout, .score-leeg:not(:only-child)') && !/Loading/.test(document.querySelector('.score-rijen').innerText), null, { timeout: 10000 });
 };

@@ -2143,12 +2143,8 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .profiel-knop { min-height: 44px; padding: 0 14px 0 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; border-radius: 22px; max-width: 190px; }
 .profiel-knop svg { flex: none; margin-top: -4px; filter: drop-shadow(0 2px 2px #0008); }
 .profiel-knop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#titel-inventaris { position: absolute; z-index: 3; top: calc(max(10px, var(--sa-top)) + 54px); right: max(12px, var(--sa-right)); min-height: 40px; padding: 0 16px; font-size: 15px; border-radius: 20px; }
-#titel-scorebord { position: absolute; z-index: 3; top: calc(max(10px, var(--sa-top)) + 102px); right: max(12px, var(--sa-right)); min-height: 40px; padding: 0 16px; font-size: 15px; border-radius: 20px; }
-#titelscherm.op-kaart #titel-inventaris, #titel-voorpagina[hidden] ~ #titel-inventaris, #titelscherm.op-kaart #titel-scorebord, #titel-voorpagina[hidden] ~ #titel-scorebord, #titel-voorpagina[hidden] ~ #titel-schat #titel-profiel { display: none; }
-/* 0.223.0: Friends onder Inventory onder Scoreboard. */
-#titel-vrienden { position: absolute; z-index: 3; top: calc(max(10px, var(--sa-top)) + 150px); right: max(12px, var(--sa-right)); min-height: 40px; padding: 0 16px; font-size: 15px; border-radius: 20px; display: inline-flex; align-items: center; gap: 8px; }
-#titelscherm.op-kaart #titel-vrienden, #titel-voorpagina[hidden] ~ #titel-vrienden { display: none; }
+#titel-voorpagina[hidden] ~ #titel-schat #titel-profiel { display: none; }
+.profiel-knop .vriend-teller, .winkel-tab .vriend-teller { margin-left: 6px; }
 .vriend-teller { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #c0392b; color: #fff; font: 700 13px/22px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #f3d37a; }
 
 #profiel { position: fixed; inset: 0; z-index: 82; color: #f7ecd0; font-family: Georgia, 'Times New Roman', serif; pointer-events: auto; overflow: hidden;

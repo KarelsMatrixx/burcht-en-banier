@@ -2528,7 +2528,6 @@ async function start() {
     });
     profielScherm.zetOpBeginscherm();
     // 0.223.0: vrienden. Knop op het beginscherm, online-status (wat doe je nu) en uitnodigen via een gewone duelkamer.
-    vrienden.zetOpBeginscherm(() => profielScherm.open('vrienden'));
     vrienden.koppel({
       bezig: () => (titelOpen ? '' : modus.online ? 'duel' : 'spel'),
       opTitel: () => titelOpen,

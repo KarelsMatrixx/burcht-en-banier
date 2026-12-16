@@ -100,24 +100,6 @@ function toonUitnodiging() {
   geluid.speel('unit_unlocked');
 }
 
-// ---------- Knop op het beginscherm ----------
-export function zetOpBeginscherm(opOpen) {
-  const titel = document.getElementById('titelscherm');
-  if (!titel || document.getElementById('titel-vrienden')) return;
-  const k = maak('button', 'winkel-open');
-  k.type = 'button';
-  k.id = 'titel-vrienden';
-  const zet = () => {
-    const n = wachtend();
-    k.replaceChildren(document.createTextNode('Friends'));
-    if (n) k.append(maak('b', 'vriend-teller', String(n)));
-  };
-  zet();
-  luisteraars.add(zet);
-  k.addEventListener('click', () => { geluid.speel('ui_click'); opOpen(); });
-  titel.append(k);
-}
-
 // ---------- Het tabblad Friends (in het profielscherm) ----------
 function status(v) {
   if (v.soort === 'inkomend') return { tekst: 'Wants to be your friend', klas: 'verzoek' };

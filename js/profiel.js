@@ -10,7 +10,7 @@ import { geluid } from './geluid.js';
 import { maakTellers } from './winkel.js';
 import { profielBlok, haalScorebord, ingelogd, loginGoogle, inAppBrowser } from './account.js';
 import { mijnPunten, PUNTEN } from './punten.js';
-import { tekenVrienden, opVerandering2 as opVriendenVerandering } from './vrienden.js';
+import { tekenVrienden, wachtend as vriendenWachtend, opVerandering2 as opVriendenVerandering } from './vrienden.js';
 
 const SLEUTEL = 'burcht-banier.profiel';
 const NS = 'http://www.w3.org/2000/svg';
@@ -204,27 +204,17 @@ export function zetOpBeginscherm(opInventaris) {
   const zet = () => {
     const v = lees();
     knop.replaceChildren(banierSvg(v.banier, { maat: 38, effect: false }), Object.assign(document.createElement('span'), { textContent: v.naam || 'Profile' }));
+    const n = vriendenWachtend();
+    if (n) { const t = document.createElement('b'); t.className = 'vriend-teller'; t.textContent = String(n); knop.append(t); }
   };
   zet();
   luisteraars.add(zet);
-  knop.addEventListener('click', () => { geluid.speel('ui_click'); open('profiel'); });
+  opVriendenVerandering(zet);
+  // Wacht er een vriendverzoek of uitnodiging, dan opent het profiel meteen op Friends.
+  knop.addEventListener('click', () => { geluid.speel('ui_click'); open(vriendenWachtend() ? 'vrienden' : 'profiel'); });
   vak.prepend(knop);
-  // Inventory: een eigen knop onder de Store.
-  const inv = document.createElement('button');
-  inv.type = 'button';
-  inv.id = 'titel-inventaris';
-  inv.className = 'winkel-open';
-  inv.textContent = 'Inventory';
-  inv.addEventListener('click', () => { geluid.speel('ui_click'); open('inventaris'); });
-  document.getElementById('titelscherm').append(inv);
-  // 0.222.0: Scoreboard, onder Inventory.
-  const sb = document.createElement('button');
-  sb.type = 'button';
-  sb.id = 'titel-scorebord';
-  sb.className = 'winkel-open';
-  sb.textContent = 'Scoreboard';
-  sb.addEventListener('click', () => { geluid.speel('ui_click'); open('scorebord'); });
-  document.getElementById('titelscherm').append(sb);
+  // 0.224.0: Inventory, Scoreboard en Friends zitten als tabs in het profiel; geen eigen knoppen meer.
+  // Het rode getal (vriendverzoeken en uitnodigingen) staat nu op de Profile-knop.
   void opInventaris;
 }
 
@@ -498,6 +488,7 @@ function bouwScherm() {
   for (const t of TABS) {
     const k = maak('button', 'winkel-tab', t.naam);
     k.type = 'button';
+    if (t.sleutel === 'vrienden') { const zetT = () => { const n = vriendenWachtend(); k.replaceChildren(document.createTextNode(t.naam)); if (n) k.append(maak('b', 'vriend-teller', String(n))); }; zetT(); opVriendenVerandering(zetT); }
     k.dataset.tab = t.sleutel;
     k.addEventListener('click', () => { if (tab === t.sleutel) return; geluid.speel('ui_click'); tab = t.sleutel; bevestig = null; teken(); });
     tabs.append(k);
