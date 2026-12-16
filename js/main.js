@@ -107,7 +107,9 @@ async function start() {
   const duel = !!(slagveld && modus.duel && !endless);   // E2: online 1 tegen 1, de gast speelt rood (eigenaar 2, team 1)   // 0.177.0: samen Endless, met een bondgenoot op de plek van rood (nog alleen lokaal en in tests)
   // 0.187.0: het asynchrone Battle (eigen kasteel bouwen, dat van een ander aanvallen, kasteelcodes) is weg (Karel). Battle is nu online.
   const tegenstander = slagveld && !endless && !duel ? missies.tegenstanders.find((t) => t.id === modus.tegenstander) || missies.tegenstanders[0] : null;
-  const tegenKoning = tegenstander && tegenstander.koning != null ? ((missies.campagne.find((c) => c.id === tegenstander.koning) || {}).rood || {}).koning || null : null;
+  // 0.226.0: is de tegenstander zelf een held (de Beul, de Ravenmagiër), dan IS hij de rode koning: zijn figuur op de plek van de koning, geen tweede koning ernaast.
+  const heldIsKoning = !!(tegenstander && tegenstander.koning == null && tegenstander.held);
+  const tegenKoning = heldIsKoning ? { uiterlijk: { figuur: tegenstander.held } } : tegenstander && tegenstander.koning != null ? ((missies.campagne.find((c) => c.id === tegenstander.koning) || {}).rood || {}).koning || null : null;
 
   // 0.149.0: een echt laadscherm. Kies je een level, dan staat het verhaalbeeld er meteen, en daarachter
   // wordt het level opgebouwd. De knop komt na minstens 10 seconden, en niet eerder dan dat alles klaar is.
@@ -295,7 +297,7 @@ async function start() {
       sterkte: keer(v.sterkte, t.sterkte), tempo: keer(v.tempo, t.tempo), eersteAanval: eerste.length ? Math.min(...eerste) : undefined,
       lijfwacht: { soort: 'ridder', aantal: botCfg.lijfwacht },
       ...(tegenKoning ? { koning: tegenKoning } : {}),
-      ...(tegenstander && tegenstander.held ? { helden: [tegenstander.held], ringGarnizoen: [] } : {}),
+      ...(tegenstander && tegenstander.held ? { ...(heldIsKoning ? {} : { helden: [tegenstander.held] }), ringGarnizoen: [] } : {}),
     };
   };
   pasProfielToe(regels, profielVan(missies, modus), missie ? missie.rood : slagveld ? (duel ? {} : endless ? { geenKoning: true, zonderKasteel: true } : standaardRood()) : null);
