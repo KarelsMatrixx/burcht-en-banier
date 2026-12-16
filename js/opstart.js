@@ -48,10 +48,16 @@
   } else {
     // Eerste keer: logo met "Tap to begin" eronder. De tik is nodig voor het geluid (iOS).
     fase = 'tik';
-    klok = setTimeout(function () {
+    // 0.224.0: "Tap to begin" pas tonen als het geluid klaar staat (main.js koppelt het), anders is de tik te vroeg
+    // en blijft de muziek bij het intro stil. Na 20 s toch, voor het geval het laden hapert.
+    var wachtStart = Date.now();
+    var toonTik = function () {
+      if (fase !== 'tik') return;
+      if (!window.__geluidGekoppeld && Date.now() - wachtStart < 20000) { klok = setTimeout(toonTik, 150); return; }
       tik.hidden = false;
       requestAnimationFrame(function () { tik.classList.add('aan'); });
-    }, 700);
+    };
+    klok = setTimeout(toonTik, 700);
     video.preload = 'auto';
     video.load(); // alvast laden terwijl de speler kijkt
   }
@@ -60,6 +66,7 @@
     if (fase !== 'tik') return;
     fase = 'film';
     clearTimeout(klok);
+    window.__opstartGetikt = true; // voor geluid.koppel(), mocht het nog niet klaar zijn
     tik.hidden = true;
     // Het filmpje begint met hetzelfde logo, nu met waaiende mist en een poort die dichtslaat.
     // Vanaf 1 s, want daarvoor komt het beeld uit het zwart en het stilstaande logo staat er al.

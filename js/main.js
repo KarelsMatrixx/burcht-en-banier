@@ -63,6 +63,10 @@ import { standardGewonnen } from './schatkist.js';
 import { duelGewonnen } from './punten.js';
 import { laadMissies, leesModus, zetModus, voortgang, missieGewonnen, opslagSleutel, STANDARD, STANDARD_MODUS, ENDLESS, ENDLESS_MODUS, endlessRecords, veldenGewonnen, veldGewonnen, veldDicht as veldIsDicht, profielVan, pasProfielToe, isOpen, eerstWinnen, ontgrendeld, verdiendBuiten } from './modus.js';
 
+// 0.224.0: het geluid meteen koppelen, nog voor het level wordt opgebouwd. Anders is een tik op "Tap to begin"
+// (opstart) te vroeg en blijft de muziek stil tijdens het intro.
+if (!window.__geluidGekoppeld) { window.__geluidGekoppeld = true; geluid.koppel(); }
+
 // Landschapsprofiel uit data/landschappen.json; zonder naam of bij een fout: null (gewoon groen).
 async function laadLandschap(naam) {
   if (!naam) return null;
