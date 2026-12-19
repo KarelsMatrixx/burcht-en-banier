@@ -1,3 +1,9 @@
+## 0.229.0 (19 december 2026): melding bij te weinig resources
+- Wens Karel: tik je op Place (de hamer) terwijl je het niet kunt betalen, dan komt er een melding in beeld met de reden.
+- De melding noemt welke grondstof ontbreekt en hoeveel, plus wat het kost. Voorbeeld: "Cannot place the tower: not enough resources. You are 8 stone short (it costs 14 stone)."
+- Alleen als er een geldige plek gekozen is. Zonder plek of op een plek waar het niet mag, blijft de tip boven in beeld de reden geven en sluit de hamer het bouwmenu zoals voorheen.
+- Code: tekort-melding in toonBouw (js/main.js), ui.opGeweigerd en hamerklik in js/ui.js. Test: tests/tekort229.mjs.
+
 ## 0.227.0 (17 december 2026): crashmelding
 - Wens Karel: als het spel crasht, krijgt de speler een melding en kan die naar Karel doorgestuurd worden.
 - Nieuw js/crashmelding.js (klassiek script in de head): vangt window error en unhandledrejection. Toont een scherm met uitleg en technische gegevens (fout, plek, stack, spelversie, modus, spelstap, toestel, venster, tijd; geen persoonsgegevens, geen kamercode).
