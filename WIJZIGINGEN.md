@@ -1,3 +1,8 @@
+## 0.231.0 (19 december 2026): zwaard sluit het legermenu en laat soldaten los
+- Wens Karel: als je soldaten hebt gekozen en op het zwaardje tikt, ga je uit het zwaardmenu. Dan worden alle eerder gekozen soldaten losgelaten (gelezen als "deselecteren").
+- Alleen als het legermenu open stond en het zwaard het sluit. Tik je het zwaard om het menu te openen, dan blijft je keuze staan.
+- Code: bijLegerSluit in js/ui.js, opLegerSluit in js/main.js. Test: tests/zwaardsluit231.mjs.
+
 ## 0.227.0 (17 december 2026): crashmelding
 - Wens Karel: als het spel crasht, krijgt de speler een melding en kan die naar Karel doorgestuurd worden.
 - Nieuw js/crashmelding.js (klassiek script in de head): vangt window error en unhandledrejection. Toont een scherm met uitleg en technische gegevens (fout, plek, stack, spelversie, modus, spelstap, toestel, venster, tijd; geen persoonsgegevens, geen kamercode).
