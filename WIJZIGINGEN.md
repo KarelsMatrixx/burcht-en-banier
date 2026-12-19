@@ -1,3 +1,8 @@
+## 0.228.0 (19 december 2026): koning voert opdrachten uit
+- Wens Karel: geef je de koning een opdracht (aanvallen), dan voert hij die uit en vlucht hij niet. Alleen zonder opdracht is vluchten naar het dak zijn eerste actie als hij wordt aangevallen.
+- spelerKoningDenk in js/strijd.js: heeft de koning een bevel (aanval, bouwwerk beuken, ladder, klimmen, gracht), dan geen vlucht. Is de opdracht klaar en nog gevaar, dan vlucht hij weer.
+- Test: tests/koningbevel228.mjs (zonder opdracht dak, met aanvalsbevel geen dak). koning_vlucht50, koningsdak_speler48, koning164 en beulkoning226 blijven groen.
+
 ## 0.227.0 (17 december 2026): crashmelding
 - Wens Karel: als het spel crasht, krijgt de speler een melding en kan die naar Karel doorgestuurd worden.
 - Nieuw js/crashmelding.js (klassiek script in de head): vangt window error en unhandledrejection. Toont een scherm met uitleg en technische gegevens (fout, plek, stack, spelversie, modus, spelstap, toestel, venster, tijd; geen persoonsgegevens, geen kamercode).
