@@ -1,3 +1,11 @@
+## 0.227.0 (17 december 2026): crashmelding
+- Wens Karel: als het spel crasht, krijgt de speler een melding en kan die naar Karel doorgestuurd worden.
+- Nieuw js/crashmelding.js (klassiek script in de head): vangt window error en unhandledrejection. Toont een scherm met uitleg en technische gegevens (fout, plek, stack, spelversie, modus, spelstap, toestel, venster, tijd; geen persoonsgegevens, geen kamercode).
+- Knoppen: Stuur melding door (deelmenu van het toestel, anders kopieren naar klembord), Herstart het spel, Verder spelen.
+- Niet bij elke kleine fout: ruis (ResizeObserver, netwerkfouten, geluid dat niet mag starten, fouten uit extensies of andere sites) wordt genegeerd en komt wel in het logje van de melding. Dezelfde fout verschijnt een keer; na Verder spelen hoogstens drie schermen per bezoek.
+- Vervangt het oude rode blok (#fout) uit index.html.
+- Test: tests/crash227.mjs.
+
 ## 0.223.0 (14 december 2026): vrienden, online-status en uitnodigen voor een duel
 - Wens Karel: vrienden toevoegen en zien wanneer ze online zijn. Karel koos de ruimste variant: ook zoeken op profielnaam.
 - Nieuwe knop Friends op het beginscherm (met een rood getal voor verzoeken en uitnodigingen) en een tab Friends in het profielscherm.
