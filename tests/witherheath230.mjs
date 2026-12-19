@@ -1,0 +1,27 @@
+// 0.230.0: Witherheath (level 1) is veel makkelijker. Gebruik: node tests/witherheath230.mjs
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'child_process';
+const poort = 8230;
+const srv = spawn('python3', ['-m', 'http.server', String(poort)], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+const fouten = []; p.on('pageerror', (e) => fouten.push(String(e)));
+let ok = 0, fout = 0;
+const check = (n, w, x = '') => { if (w) ok++; else { fout++; console.log('FOUT:', n, x); } };
+const wacht = () => p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 20000 });
+await p.goto(`http://localhost:${poort}/`); await wacht();
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [0] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'campagne', missie: 1 })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); sessionStorage.setItem('burcht-banier.paneel', 'bouw'); });
+await p.reload(); await wacht(); await p.waitForTimeout(400);
+const r = await p.evaluate(() => { const s = window.spel; const h = s.regels.heer; const k = s.strijd.koning(1); const g = s.regels.grondstoffen;
+  return { eerste: h.eersteAanval, tussen: h.tussen, doel: h.doelBegin, doelMax: h.doelMax, wachters: s.regels.strijd.wachters, burcht: s.strijd.stand().roodMax, koning: k ? k.levenMax : null, muur: s.regels.strijd.roodMuurFactor, hout: g.hout.begin, steen: g.steen.begin, goud: g.goud.begin, voedsel: g.voedsel.begin, aanval: h.aanval }; });
+console.log(JSON.stringify(r));
+check('eerste aanval na 420 s', r.eerste === 420, r.eerste);
+check('tempo trager (tussen > 170)', r.tussen > 170, r.tussen);
+check('2 wachters', r.wachters === 2, r.wachters);
+check('muur 70%', Math.abs(r.muur - 0.7) < 1e-6, r.muur);
+check('startgrondstoffen hoger', r.hout === 120 && r.steen === 60 && r.goud === 60 && r.voedsel === 60, JSON.stringify(r));
+check('aanvalsniveau max 1', r.aanval.max === 1, JSON.stringify(r.aanval));
+check('geen pagina-fouten', fouten.length === 0, fouten.join('|'));
+console.log(`${ok} goed, ${fout} fout`);
+await b.close(); srv.kill(); process.exit(fout ? 1 : 0);
