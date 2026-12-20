@@ -80,9 +80,9 @@ if (await bouwOpen()) { await p.tap('#knop-hamer'); await p.waitForTimeout(250);
 check('bouwmenu dicht', !(await bouwOpen()));
 await tikRidder();
 check('bouwmenu dicht: tik kiest weer', (await gekozen()) === 1, await gekozen());
-// 8. Legermenu (zwaard) houdt de keuze
+// 8. Het legermenu staat vanzelf open (soldaat gekozen); het zwaard sluit het en laat de keuze los (0.231.0)
 await p.tap('#knop-zwaard'); await p.waitForTimeout(250);
-check('legermenu houdt keuze', (await gekozen()) === 1, await gekozen());
+check('zwaard sluit legermenu: keuze los', (await gekozen()) === 0, await gekozen());
 check('geen fouten', fouten.length === 0, fouten.join(' | '));
 console.log(`bouwmenu211: ${ok} goed, ${fout} fout`);
 await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

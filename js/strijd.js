@@ -2551,6 +2551,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // zijn bereik komt. Is het gevaar weg, dan blijft hij nog even binnen.
   function spelerKoningDenk(e, k, anderen) {
     if (R.proloog) return false;
+    // 0.228.0: heeft de speler de koning een opdracht gegeven (aanvallen, bouwwerk beuken, klimmen, ladder),
+    // dan voert hij die uit en vlucht hij niet. Alleen zonder opdracht is vluchten zijn eerste actie.
+    if (k.bevel || k.bouwBevel || k.ladder >= 0 || k.klim >= 0 || k.gracht) { k.vlucht = false; return false; }
     const thuis = burchten[e.team];   // E3: ook de koning van je tegenspeler (duel)
     const alarm = k.def.alarmAfstand || 9;
     const bedreigd = anderen.some((a) => !a.dood && (vastHypot(a.x - thuis.x, a.y - thuis.y) <= alarm || vastHypot(a.x - e.x, a.y - e.y) <= alarm));

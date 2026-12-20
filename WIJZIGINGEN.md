@@ -2,6 +2,27 @@
 - Melding Karel: Wessel de held werd door vijanden aangevallen, ook al kan hij niet dood.
 - js/strijd.js: wachtBuiten() telt nu ook onkwetsbare eenheden (Wessel Young). Vijanden, de burchtpijlen en wraak kiezen hem niet meer als doelwit. Hij blijft gewoon zichtbaar, selecteerbaar en bruikbaar (aura en Plea for Peace ongewijzigd).
 - Test tests/wessel233.mjs (faalde eerst met 171 keer doelwit, nu 0). tests/wessel10.mjs: bewegingsmarge bij de stilstand van 0.05 naar 0.5 tegel (vijanden staan niet meer stil om Wessel te slaan, en lopen een stukje door voor de stilstand ingaat).
+## 0.232.0 (20 december 2026): Back-knop in het bouwmenu vrij van de iOS-statusbalk
+- Op een staande iPhone lag de iOS-statusbalk over de Back-knop van het bouwmenu. In html.gedraaid schuift nu alleen #bouwbalk op (padding-left = safe-area-inset-top, max 12px). Hoekknoppen blijven staan.
+- Niet op een echte iPhone getest. Test: tests/bouwbalk232.mjs.
+
+## 0.231.0 (19 december 2026): zwaard sluit het legermenu en laat soldaten los
+- Wens Karel: als je soldaten hebt gekozen en op het zwaardje tikt, ga je uit het zwaardmenu. Dan worden alle eerder gekozen soldaten losgelaten (gelezen als "deselecteren").
+- Alleen als het legermenu open stond en het zwaard het sluit. Tik je het zwaard om het menu te openen, dan blijft je keuze staan.
+- Code: bijLegerSluit in js/ui.js, opLegerSluit in js/main.js. Test: tests/zwaardsluit231.mjs.
+## 0.230.0 (20 december 2026): Witherheath (level 1) veel makkelijker
+- Eerste aanval 420 s (was 240), tussen aanvallen 250 s (was 170), rood op 55% sterkte, rode koning 50% leven, muren 70%, 2 wachters, aanvalsniveau max 1, meer begingrondstoffen. Alleen data/campagne.json.
+- Test: tests/witherheath230.mjs; rood32 aangepast aan level 1.
+
+## 0.229.0 (19 december 2026): melding bij te weinig resources
+- Wens Karel: tik je op Place (de hamer) terwijl je het niet kunt betalen, dan komt er een melding in beeld met de reden.
+- De melding noemt welke grondstof ontbreekt en hoeveel, plus wat het kost. Voorbeeld: "Cannot place the tower: not enough resources. You are 8 stone short (it costs 14 stone)."
+- Alleen als er een geldige plek gekozen is. Zonder plek of op een plek waar het niet mag, blijft de tip boven in beeld de reden geven en sluit de hamer het bouwmenu zoals voorheen.
+- Code: tekort-melding in toonBouw (js/main.js), ui.opGeweigerd en hamerklik in js/ui.js. Test: tests/tekort229.mjs.
+## 0.228.0 (19 december 2026): koning voert opdrachten uit
+- Wens Karel: geef je de koning een opdracht (aanvallen), dan voert hij die uit en vlucht hij niet. Alleen zonder opdracht is vluchten naar het dak zijn eerste actie als hij wordt aangevallen.
+- spelerKoningDenk in js/strijd.js: heeft de koning een bevel (aanval, bouwwerk beuken, ladder, klimmen, gracht), dan geen vlucht. Is de opdracht klaar en nog gevaar, dan vlucht hij weer.
+- Test: tests/koningbevel228.mjs (zonder opdracht dak, met aanvalsbevel geen dak). koning_vlucht50, koningsdak_speler48, koning164 en beulkoning226 blijven groen.
 
 ## 0.227.0 (17 december 2026): crashmelding
 - Wens Karel: als het spel crasht, krijgt de speler een melding en kan die naar Karel doorgestuurd worden.
