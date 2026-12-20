@@ -1,3 +1,7 @@
+## 0.230.0 (20 december 2026): Witherheath (level 1) veel makkelijker
+- Eerste aanval 420 s (was 240), tussen aanvallen 250 s (was 170), rood op 55% sterkte, rode koning 50% leven, muren 70%, 2 wachters, aanvalsniveau max 1, meer begingrondstoffen. Alleen data/campagne.json.
+- Test: tests/witherheath230.mjs; rood32 aangepast aan level 1.
+
 ## 0.229.0 (19 december 2026): melding bij te weinig resources
 - Wens Karel: tik je op Place (de hamer) terwijl je het niet kunt betalen, dan komt er een melding in beeld met de reden.
 - De melding noemt welke grondstof ontbreekt en hoeveel, plus wat het kost. Voorbeeld: "Cannot place the tower: not enough resources. You are 8 stone short (it costs 14 stone)."
