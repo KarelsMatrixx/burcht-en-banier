@@ -1733,6 +1733,7 @@ async function start() {
     leger.kiesGeen();
   });
   ui.opLegerBegin(() => { legerOpen = null; naLeger(); });
+  ui.opLegerSluit(() => { kaderAan = false; if (leger.aantalGekozen()) leger.kiesGeen(); });
   ui.opBouwOpen(() => { kaderAan = false; if (leger.aantalGekozen()) leger.kiesGeen(); });
   naLeger();
 

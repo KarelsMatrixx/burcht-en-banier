@@ -305,7 +305,10 @@ export function maakUi() {
     zetPaneel('bouw');
   });
   let legerBegin = () => {};
+  // Sluit je het legerpaneel met het zwaard, dan laat je je gekozen soldaten los (0.228.0, Karel).
+  let bijLegerSluit = () => {};
   el('knop-zwaard').addEventListener('click', () => {
+    if (paneel === 'leger') bijLegerSluit();
     resetBouw();
     legerBegin();
     if (paneel !== 'leger') el('leger-groepen').scrollLeft = 0;
@@ -1521,6 +1524,9 @@ export function maakUi() {
     // Het zwaard zet de legerbalk terug naar de groepen.
     opBouwOpen(functie) {
       bijBouwOpen = functie;
+    },
+    opLegerSluit(functie) {
+      bijLegerSluit = functie;
     },
     opLegerBegin(functie) {
       legerBegin = functie;

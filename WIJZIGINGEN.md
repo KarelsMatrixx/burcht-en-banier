@@ -1,3 +1,7 @@
+## 0.231.0 (19 december 2026): zwaard sluit het legermenu en laat soldaten los
+- Wens Karel: als je soldaten hebt gekozen en op het zwaardje tikt, ga je uit het zwaardmenu. Dan worden alle eerder gekozen soldaten losgelaten (gelezen als "deselecteren").
+- Alleen als het legermenu open stond en het zwaard het sluit. Tik je het zwaard om het menu te openen, dan blijft je keuze staan.
+- Code: bijLegerSluit in js/ui.js, opLegerSluit in js/main.js. Test: tests/zwaardsluit231.mjs.
 ## 0.230.0 (20 december 2026): Witherheath (level 1) veel makkelijker
 - Eerste aanval 420 s (was 240), tussen aanvallen 250 s (was 170), rood op 55% sterkte, rode koning 50% leven, muren 70%, 2 wachters, aanvalsniveau max 1, meer begingrondstoffen. Alleen data/campagne.json.
 - Test: tests/witherheath230.mjs; rood32 aangepast aan level 1.
