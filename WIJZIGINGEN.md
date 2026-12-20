@@ -1,3 +1,8 @@
+## 0.229.0 (19 december 2026): melding bij te weinig resources
+- Wens Karel: tik je op Place (de hamer) terwijl je het niet kunt betalen, dan komt er een melding in beeld met de reden.
+- De melding noemt welke grondstof ontbreekt en hoeveel, plus wat het kost. Voorbeeld: "Cannot place the tower: not enough resources. You are 8 stone short (it costs 14 stone)."
+- Alleen als er een geldige plek gekozen is. Zonder plek of op een plek waar het niet mag, blijft de tip boven in beeld de reden geven en sluit de hamer het bouwmenu zoals voorheen.
+- Code: tekort-melding in toonBouw (js/main.js), ui.opGeweigerd en hamerklik in js/ui.js. Test: tests/tekort229.mjs.
 ## 0.228.0 (19 december 2026): koning voert opdrachten uit
 - Wens Karel: geef je de koning een opdracht (aanvallen), dan voert hij die uit en vlucht hij niet. Alleen zonder opdracht is vluchten naar het dak zijn eerste actie als hij wordt aangevallen.
 - spelerKoningDenk in js/strijd.js: heeft de koning een bevel (aanval, bouwwerk beuken, ladder, klimmen, gracht), dan geen vlucht. Is de opdracht klaar en nog gevaar, dan vlucht hij weer.
