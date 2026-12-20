@@ -1,3 +1,7 @@
+## 0.232.0 (20 december 2026): Back-knop in het bouwmenu vrij van de iOS-statusbalk
+- Op een staande iPhone lag de iOS-statusbalk over de Back-knop van het bouwmenu. In html.gedraaid schuift nu alleen #bouwbalk op (padding-left = safe-area-inset-top, max 12px). Hoekknoppen blijven staan.
+- Niet op een echte iPhone getest. Test: tests/bouwbalk232.mjs.
+
 ## 0.231.0 (19 december 2026): zwaard sluit het legermenu en laat soldaten los
 - Wens Karel: als je soldaten hebt gekozen en op het zwaardje tikt, ga je uit het zwaardmenu. Dan worden alle eerder gekozen soldaten losgelaten (gelezen als "deselecteren").
 - Alleen als het legermenu open stond en het zwaard het sluit. Tik je het zwaard om het menu te openen, dan blijft je keuze staan.
