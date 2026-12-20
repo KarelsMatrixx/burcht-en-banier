@@ -2541,3 +2541,7 @@ canvas.schok { animation: beeld-schok 0.3s linear; }
 .vriend-uitn-knoppen { display: flex; gap: 8px; }
 .vriend-uitn-knoppen .prof-bewerk { min-height: 38px; }
 @keyframes vriend-in { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+/* 0.232.0: staande iPhone: het spel is gedraaid en de iOS-statusbalk ligt over de linkerrand, dus Back
+   (links in de bouwbalk) was niet te tikken. Alleen de onderste balk schuift op, de hoekknoppen niet. */
+html.gedraaid #bouwbalk { padding-left: max(0px, calc(env(safe-area-inset-top) - 12px)); box-sizing: border-box; }
