@@ -847,6 +847,7 @@ async function start() {
     let tegels = [];
     let hint;
     let betaalbaar = true;
+    let tekortUitleg = '';
 
     if (sloop) {
       if (bouw.begin) tegels = [{ ...bouw.begin, ok: bouwer.magSlopen(bouw.begin.x, bouw.begin.y) }];
@@ -869,6 +870,14 @@ async function start() {
       const tekort = goed ? economie.tekort(werk.kosten, goed) : '';
       const kost = economie.kostTekst(werk.kosten, goed);
       betaalbaar = !tekort;
+      // 0.229.0: wat je tekortkomt, voor de melding bij een tik op Place.
+      if (tekort) {
+        const mist = Object.entries(werk.kosten || {})
+          .map(([sl, n]) => [sl, n * goed - economie.voorraad[sl]])
+          .filter(([, d]) => d > 0)
+          .map(([sl, d]) => `${d} ${(regels.grondstoffen[sl] ? regels.grondstoffen[sl].naam : sl).toLowerCase()}`);
+        tekortUitleg = `Cannot place the ${naam.toLowerCase()}: not enough resources. You are ${mist.join(' and ')} short (it costs ${kost}).`;
+      }
       if (!bouw.begin) {
         if (werk.lijn) hint = `Tap where the ${naam} starts.`;
         else if (werk.inMuur) hint = `Tap the piece of your wall where the ${naam} should go.`;
@@ -910,6 +919,7 @@ async function start() {
       hint,
       bevestigTekst: sloop ? 'Demolish' : 'Place',
       kanBevestigen: betaalbaar && tegels.some((t) => t.ok),
+      tekort: tekortUitleg,
     });
     naLeger();
   }
@@ -975,6 +985,7 @@ async function start() {
     naVoorraad();
   }, 5000);
   ui.opBevestig(bevestigBouw);
+  ui.opGeweigerd((tekst) => { geluid.speel('ui_denied'); ui.toonMelding(tekst, { soort: 'economie', toon: true }); });
   ui.opKlaar(stopBouw);
   toonBouw();
 
