@@ -1,0 +1,42 @@
+// 0.233.0: vijanden kiezen Wessel Young niet meer als doelwit.
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'child_process';
+const POORT = 8354;
+const srv = spawn('python3', ['-m', 'http.server', String(POORT)], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+let goed = 0, fout = 0;
+const check = (naam, ok, extra = '') => { console.log(`${ok ? 'GOED' : 'FOUT'} ${naam} ${extra}`); ok ? goed++ : fout++; };
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, serviceWorkers: 'block' })).newPage();
+const fouten = [];
+p.on('pageerror', (e) => fouten.push(e.message));
+const zichtbaar = (sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && !!(e.offsetWidth || e.offsetHeight) && !e.closest('[hidden]'); }, sel);
+await p.goto(`http://localhost:${POORT}/`);
+await p.waitForFunction(() => window.spel);
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('burcht-banier.campagne', JSON.stringify({ klaar: [1,2,3,4,5,6,7,8,9,10] })); localStorage.setItem('burcht-banier.modus', JSON.stringify({ soort: 'vrij', profiel: 'normaal' })); sessionStorage.setItem('burcht-banier.geenTitel', '1'); });
+await p.reload();
+await p.waitForFunction(() => window.spel && window.spel.strijd, null, { timeout: 30000 });
+await p.waitForTimeout(1500);
+for (const sel of ['#verhaalbeeld-verder', '#missie-begin']) if (await zichtbaar(sel)) await p.click(sel);
+await p.waitForTimeout(800);
+const plaats = (sleutel, vanaf = 5) => p.evaluate(([sl, v]) => { const { kaart, bouwer, bouwwerken, economie } = window.spel; const werk = bouwwerken[sl];
+  for (const g of Object.keys(werk.kosten)) economie.voorraad[g] = Math.max(economie.voorraad[g] || 0, werk.kosten[g] + 50);
+  const s = kaart.start[0];
+  for (let d = v; d < 16; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) { const x = Math.floor(s.x) + dx, y = Math.floor(s.y) + dy;
+    if (!bouwer.waaromNiet(x, y, werk)) { const ok = bouwer.plaats(werk, [{ x, y }]); if (ok) return { x, y, vak: y * kaart.breedte + x }; } }
+  return null; }, [sleutel, vanaf]);
+const zaal = await plaats('heldenzaal', 4);
+check('Hall of Heroes staat', !!zaal, JSON.stringify(zaal));
+const t = await p.evaluate(async (z) => { const { leger, strijd, economie, kaart } = window.spel; economie.voorraad.goud = 5000;
+  leger.leidOp('wesseljong', z.vak); await new Promise((r) => setTimeout(r, 1300));
+  const h = leger.held();
+  const vak = Math.floor(h.y) * kaart.breedte + Math.floor(h.x);
+  const v = [strijd.maakVijand('ridder', vak + 2), strijd.maakVijand('boogschutter', vak + 3), strijd.maakVijand('ridder', vak + kaart.breedte + 1)];
+  let opHem = 0;
+  for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); for (const e of v) if (e.krijg && (e.krijg.doelwit === h || e.krijg.wraak === h)) opHem++; }
+  return { opHem, leeft: !h.dood, leven: h.leven, levenMax: h.levenMax, zichtbaar: h.verborgen !== true }; }, zaal);
+check('vijanden kiezen Wessel nooit als doelwit', t.opHem === 0, JSON.stringify(t));
+check('Wessel blijft in leven en zichtbaar', t.leeft && t.zichtbaar, JSON.stringify(t));
+check('geen scriptfouten', fouten.length === 0, fouten.join('|'));
+console.log(`${goed} goed, ${fout} fout`);
+await b.close(); srv.kill(); process.exit(fout ? 1 : 0);

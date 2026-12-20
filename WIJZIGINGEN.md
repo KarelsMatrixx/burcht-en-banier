@@ -1,3 +1,8 @@
+## 0.233.0 (20 december 2026): Wessel Young wordt niet meer aangevallen
+- Melding Karel: Wessel de held werd door vijanden aangevallen, ook al kan hij niet dood.
+- js/strijd.js: wachtBuiten() telt nu ook onkwetsbare eenheden (Wessel Young). Vijanden, de burchtpijlen en wraak kiezen hem niet meer als doelwit. Hij blijft gewoon zichtbaar, selecteerbaar en bruikbaar (aura en Plea for Peace ongewijzigd).
+- Test tests/wessel233.mjs (faalde eerst met 171 keer doelwit, nu 0). tests/wessel10.mjs: bewegingsmarge bij de stilstand van 0.05 naar 0.5 tegel (vijanden staan niet meer stil om Wessel te slaan, en lopen een stukje door voor de stilstand ingaat).
+
 ## 0.227.0 (17 december 2026): crashmelding
 - Wens Karel: als het spel crasht, krijgt de speler een melding en kan die naar Karel doorgestuurd worden.
 - Nieuw js/crashmelding.js (klassiek script in de head): vangt window error en unhandledrejection. Toont een scherm met uitleg en technische gegevens (fout, plek, stack, spelversie, modus, spelstap, toestel, venster, tijd; geen persoonsgegevens, geen kamercode).
