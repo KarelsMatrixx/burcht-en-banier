@@ -222,10 +222,17 @@
      "tekst": "You struck me. Good. I deserved worse."
     }
    ],
+   "begin": {
+    "hout": 120,
+    "planken": 40,
+    "steen": 60,
+    "voedsel": 60,
+    "goud": 60
+   },
    "rood": {
-    "sterkte": 100,
-    "eersteAanval": 240,
-    "tempo": 100,
+    "sterkte": 55,
+    "eersteAanval": 420,
+    "tempo": 60,
     "leger": {
      "ridder": {
       "aandeel": 3
@@ -235,7 +242,7 @@
      }
     },
     "koning": {
-     "leven": 80,
+     "leven": 50,
      "uiterlijk": {
       "figuur": "reinout",
       "tabbaard": "#8a6a44",
@@ -251,11 +258,11 @@
       "max": 1
      }
     },
-    "muur": 100,
-    "wachters": 4,
+    "muur": 70,
+    "wachters": 2,
     "aanval": {
      "niveau": 1,
-     "max": 2
+     "max": 1
     }
    },
    "kasteel": "dorre_heide"

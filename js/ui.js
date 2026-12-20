@@ -285,6 +285,9 @@ export function maakUi() {
   // tik op de hamer het neer. Anders opent en sluit hij de bouwbalk.
   let kanPlaatsen = false;
   const bijPlaatsen = [];
+  // 0.229.0: staat er een plek gekozen maar kun je het niet betalen, dan zegt een tik op de hamer waarom (tekortMelding).
+  let tekortMelding = '';
+  let bijGeweigerd = () => {};
   // Een tik op een medaillon begint dat menu altijd bij het begin (0.103.0):
   // bouwbalk terug naar de groepen, gekozen bouwwerk los, rijen naar links.
   // Sta je al aan het begin van de bouwbalk, dan sluit de hamer hem.
@@ -295,13 +298,17 @@ export function maakUi() {
   };
   el('knop-hamer').addEventListener('click', () => {
     if (bouwtNu && kanPlaatsen) { for (const f of bijPlaatsen) f(); return; }
+    if (bouwtNu && tekortMelding) { bijGeweigerd(tekortMelding); return; }
     if (paneel === 'bouw' && (openGroep !== null || bouwtNu)) { resetBouw(); return; }
     if (paneel === 'bouw') { zetPaneel(null); return; }
     resetBouw();
     zetPaneel('bouw');
   });
   let legerBegin = () => {};
+  // Sluit je het legerpaneel met het zwaard, dan laat je je gekozen soldaten los (0.228.0, Karel).
+  let bijLegerSluit = () => {};
   el('knop-zwaard').addEventListener('click', () => {
+    if (paneel === 'leger') bijLegerSluit();
     resetBouw();
     legerBegin();
     if (paneel !== 'leger') el('leger-groepen').scrollLeft = 0;
@@ -1518,6 +1525,9 @@ export function maakUi() {
     opBouwOpen(functie) {
       bijBouwOpen = functie;
     },
+    opLegerSluit(functie) {
+      bijLegerSluit = functie;
+    },
     opLegerBegin(functie) {
       legerBegin = functie;
     },
@@ -1612,7 +1622,8 @@ export function maakUi() {
     },
     // Laat zien waar je mee bezig bent: welke knop actief is, de uitleg
     // erboven, en of je kunt neerzetten.
-    zetBouwStand({ actief, hint, bevestigTekst, kanBevestigen }) {
+    zetBouwStand({ actief, hint, bevestigTekst, kanBevestigen, tekort }) {
+      tekortMelding = actief && !kanBevestigen && tekort ? tekort : '';
       for (const knop of el('bouw-knoppen').children) {
         const isActief = !!actief && knop.dataset.sleutel === actief;
         knop.classList.toggle('actief', isActief);
@@ -1682,6 +1693,8 @@ export function maakUi() {
       el('knop-hamer').disabled = false;
       el('knop-hamer').classList.remove('tut-dicht');
     },
+    // Tik op Place terwijl je het niet kunt betalen: functie(tekst) laat zien waarom.
+    opGeweigerd(functie) { bijGeweigerd = functie; },
     opBevestig(functie) {
       el('knop-bevestig').addEventListener('click', functie);
       bijPlaatsen.push(functie);
