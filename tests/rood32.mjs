@@ -37,8 +37,8 @@ const l3 = await lees({ soort: 'campagne', missie: 3 });
 console.log(JSON.stringify({ vrij, l1, l2, l3 }));
 
 check('vrij: koning gewoon', vrij.koning === vrij.gewoon, vrij.koning);
-check('level 1: eerste aanval 240', l1.eerste === 240, l1.eerste);
-check('level 1: Reinout zwakker (80%)', l1.koning === Math.round(l1.gewoon * 0.8), l1.koning);
+check('level 1: eerste aanval 420 (0.230.0)', l1.eerste === 420, l1.eerste);
+check('level 1: Reinout zwakker (50%)', l1.koning === Math.round(l1.gewoon * 0.5), l1.koning);
 check('level 1: ridders en schutters', l1.leger === 'boogschutter,ridder', l1.leger);
 check('level 2: trager (tempo 70)', l2.tussen > vrij.tussen, `${l2.tussen} vs ${vrij.tussen}`);
 check('level 2: Mechteld schiet pijlen', l2.bereik === 5.5, l2.bereik);
