@@ -1,3 +1,7 @@
+## 0.233.0 (20 december 2026): Wessel Young wordt niet meer aangevallen
+- Melding Karel: Wessel de held werd door vijanden aangevallen, ook al kan hij niet dood.
+- js/strijd.js: wachtBuiten() telt nu ook onkwetsbare eenheden (Wessel Young). Vijanden, de burchtpijlen en wraak kiezen hem niet meer als doelwit. Hij blijft gewoon zichtbaar, selecteerbaar en bruikbaar (aura en Plea for Peace ongewijzigd).
+- Test tests/wessel233.mjs (faalde eerst met 171 keer doelwit, nu 0). tests/wessel10.mjs: bewegingsmarge bij de stilstand van 0.05 naar 0.5 tegel (vijanden staan niet meer stil om Wessel te slaan, en lopen een stukje door voor de stilstand ingaat).
 ## 0.232.0 (20 december 2026): Back-knop in het bouwmenu vrij van de iOS-statusbalk
 - Op een staande iPhone lag de iOS-statusbalk over de Back-knop van het bouwmenu. In html.gedraaid schuift nu alleen #bouwbalk op (padding-left = safe-area-inset-top, max 12px). Hoekknoppen blijven staan.
 - Niet op een echte iPhone getest. Test: tests/bouwbalk232.mjs.

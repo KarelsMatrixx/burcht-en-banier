@@ -44,7 +44,7 @@ const w = await p.evaluate(async (z) => { const { leger, strijd, economie, kaart
 check('Wessel gekocht voor 800', w.f === '' && w.goud === 4200 && w.held === 'wesseljong', JSON.stringify(w));
 check('Plea for Peace zonder vijand geweigerd', /no enemy/.test(w.leeg), w.leeg);
 check('aura: vijand dichtbij doet minder schade, ver weg niet', w.aura.dichtbij && w.aura.ver, JSON.stringify(w.aura));
-check('Plea for Peace legt de vijand stil, ver weg niet', w.r === '' && w.vast && w.bewoog < 0.05 && !w.verVast, JSON.stringify(w));
+check('Plea for Peace legt de vijand stil, ver weg niet', w.r === '' && w.vast && w.bewoog < 0.5 && !w.verVast, JSON.stringify(w));
 check('wachttijd loopt', /not ready/.test(w.nog), w.nog);
 // Schade: een vijand met aura doet de helft (rechtstreeks via een gevecht met een muur van de boer is te rommelig; we meten de formule via raak op een burger)
 const dmg = await p.evaluate(async () => { const { strijd, leger } = window.spel; const h = leger.held(); const vak = Math.floor(h.y) * window.spel.kaart.breedte + Math.floor(h.x);

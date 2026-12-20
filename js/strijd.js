@@ -1212,7 +1212,9 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
   // Een vijand in de opmars (proloog) die buiten de muren wacht: hij vecht niet en niemand vecht met hem,
   // tot de opmars wordt losgelaten (laatOpmarsLos).
   // Ook een vijand op de aftocht (proloog, na de ontvoering) vecht niet meer en wordt niet meer aangevallen.
-  const wachtBuiten = (a) => !!(a.krijg && a.krijg.tak && (a.krijg.tak.houd || a.krijg.tak.aftocht >= 0));
+  // 0.228.0: wie onkwetsbaar is (Wessel Young) wordt door niemand gekozen als doelwit: geen aanval, geen pijlen, geen wraak.
+  const onkwetsbaarDoel = (a) => !!(a.soldaat && soorten[a.soldaat.sleutel] && soorten[a.soldaat.sleutel].onkwetsbaar);
+  const wachtBuiten = (a) => onkwetsbaarDoel(a) || !!(a.krijg && a.krijg.tak && (a.krijg.tak.houd || a.krijg.tak.aftocht >= 0));
   function kiesDoelwit(e, k, anderen) {
     if (vreedzaam(k)) return null;
     if (k.tak && (k.tak.houd || k.tak.aftocht >= 0)) { k.wraak = null; return null; }
@@ -1253,7 +1255,7 @@ export function maakStrijd({ regels, kaart, wegvinder, eenheden, leger, bouwer, 
     if (beste) return beste;
     if (k.wraak) {
       const w = k.wraak;
-      const d = w.dood || !kanRaken(e, k, w) ? Infinity : vastHypot(w.x - e.x, w.y - e.y);
+      const d = w.dood || onkwetsbaarDoel(w) || !kanRaken(e, k, w) ? Infinity : vastHypot(w.x - e.x, w.y - e.y);
       if (d <= bereik || (!blijft && d <= WRAAK_VER && !(w === k.negeer && stapNr < k.negeerTot) && kanBij(e, w))) return w;
       k.wraak = null;
     }
