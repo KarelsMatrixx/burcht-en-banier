@@ -12,9 +12,9 @@ const cos = Math.cos(30 * Math.PI / 180);
 const jobs = [];
 // eenheden: canvas 156x120 (Z=3), voeten op (78,108)
 for (let f = 0; f < 4; f++) {
-  const ppu = 54, kijkY = (108 - 60) / (cos * ppu);
-  jobs.push(['ridder', 90, { half: 120 / (2 * ppu), w: 156, h: 120, kijkY, args: [0x2f5fc4, f], schaal: 3 }, `ridder${f}.png`]);
-  const ppu2 = 46, kijkY2 = (108 - 60) / (cos * ppu2);
+  const ppu = 54, kijkY = (114 - 60) / (cos * ppu);
+  jobs.push(['ridder', 50, { half: 120 / (2 * ppu), w: 156, h: 120, kijkY, args: [0x2f5fc4, f], schaal: 3 }, `ridder${f}.png`]);
+  const ppu2 = 46, kijkY2 = (113 - 60) / (cos * ppu2);
   jobs.push(['ruiter', 90, { half: 120 / (2 * ppu2), w: 156, h: 120, kijkY: kijkY2, args: [0x2f5fc4, f], schaal: 3 }, `ruiter${f}.png`]);
 }
 // huizen: canvas 140x154 (Z=2), tegelcentrum op (70,120)
