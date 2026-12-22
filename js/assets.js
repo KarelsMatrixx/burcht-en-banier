@@ -19,6 +19,7 @@ import {
 import { SOLDATEN, teken as tekenNieuw } from './soldaten.js';
 import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpPakket } from './legereffect.js';
+import { stijlPas } from './stijl.js';
 
 const VORMEN = {
   wonder: tekenWonder,
@@ -143,7 +144,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
       if (def.legerEffect) effectOpPakket(a, def.legerEffect);
       a.spreiding = def.spreiding || 0;
       a.hoogte = def.hoogte || 0;
-      return a;
+      return stijlPas(naam, a);
     };
     // 0.138.2: poppetjes en machines pas tekenen als het spel ze voor het eerst nodig heeft.
     // Alles vooraf tekenen kostte ruim 150 MB canvasgeheugen; Safari op de iPhone kapt rond
