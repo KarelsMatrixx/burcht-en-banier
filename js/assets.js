@@ -144,7 +144,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
       if (def.legerEffect) effectOpPakket(a, def.legerEffect);
       a.spreiding = def.spreiding || 0;
       a.hoogte = def.hoogte || 0;
-      return stijlPas(naam, a);
+      return stijlPas(naam, a, def);
     };
     // 0.138.2: poppetjes en machines pas tekenen als het spel ze voor het eerst nodig heeft.
     // Alles vooraf tekenen kostte ruim 150 MB canvasgeheugen; Safari op de iPhone kapt rond
