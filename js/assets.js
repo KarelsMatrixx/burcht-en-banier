@@ -19,7 +19,7 @@ import {
 import { SOLDATEN, teken as tekenNieuw } from './soldaten.js';
 import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpPakket } from './legereffect.js';
-import { stijlPas } from './stijl.js';
+import { stijlPas, stijlVoorladen } from './stijl.js';
 
 const VORMEN = {
   wonder: tekenWonder,
@@ -115,6 +115,7 @@ async function laadSprite(pad) {
 // extra: nieuwe namen als kopie van een bestaande, { naam: { basis, ...velden } }
 // (stap 33: het materiaal van het kasteel van rood).
 export async function laadAssets(aanpassing = {}, extra = {}) {
+  await stijlVoorladen();
   const antwoord = await fetch('data/assets.json');
   if (!antwoord.ok) throw new Error('Kan data/assets.json niet laden');
   const lijst = { ...(await antwoord.json()).assets };

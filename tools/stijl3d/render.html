@@ -1,0 +1,25 @@
+<!doctype html><html><body style="margin:0;background:#0000"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/examples/jsm/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import * as MD from './modellen.js';
+window.renderModel = (naam, hoek, opt = {}) => {
+  const W = opt.w || 512, H = opt.h || 512;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(1);
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene();
+  const obj = MD[naam](...(opt.args || []));
+  obj.rotation.y = hoek * Math.PI / 180; scene.add(obj);
+  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x8a7550, 1.55));
+  const zon = new THREE.DirectionalLight(0xffe2b0, 2.6); zon.position.set(-6, 9, 5); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048);
+  const sc = opt.schaal || 4; Object.assign(zon.shadow.camera, { left: -sc, right: sc, top: sc, bottom: -sc, near: 1, far: 30 }); zon.shadow.bias = -0.0006; scene.add(zon);
+  const vul = new THREE.DirectionalLight(0xbfd2ff, 1.1); vul.position.set(7, 4, -3); scene.add(vul);
+  if (opt.grond) { const gr = new THREE.Mesh(new THREE.CircleGeometry(sc, 48), new THREE.ShadowMaterial({ opacity: 0.28 })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; scene.add(gr); }
+  const half = opt.half || 3.2; const asp = W / H;
+  const cam = new THREE.OrthographicCamera(-half * asp, half * asp, half, -half, 0.1, 50);
+  const el = 30 * Math.PI / 180, az = 45 * Math.PI / 180, d = 20;
+  cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); cam.lookAt(0, opt.kijkY ?? 1.4, 0);
+  r.render(scene, cam);
+  const url = r.domElement.toDataURL('image/png'); r.dispose(); return url;
+};
+window.klaar = true;
+</script></body></html>
