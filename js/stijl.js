@@ -10,10 +10,13 @@ export function gekozenStijl() { const n = param(); return NAAR[n] ? STIJL[NAAR[
 const noord = () => param() === 'noord';
 
 const BEELDEN = {};
+const LOOP = [0, 1, 2, 3], SLAG = ['_sla0', '_sla1'];
+const NAMEN = ['berk', 'dor', 'struik', 'put', 'hooiberg', 'tent', 'vaten', 'huis0', 'huis1', 'huis2', 'huis3',
+  ...['blauw', 'rood'].flatMap((t) => [`burcht_${t}`, ...LOOP.map((f) => `boer_${t}${f}`), ...['ridder', 'ruiter'].flatMap((s) => [...LOOP, ...SLAG].map((f) => `${s}_${t}${f}`))]),
+  ...[...LOOP, ...SLAG].map((f) => `koning_blauw${f}`)];
 export async function stijlVoorladen() {
   if (!noord()) return;
-  const namen = ['berk', 'dor', 'struik', 'burcht', 'huis0', 'huis1', 'huis2', ...[0, 1, 2, 3].flatMap((f) => [`ridder${f}`, `ruiter${f}`])];
-  await Promise.all(namen.map(async (n) => { const i = new Image(); i.src = `assets/stijl3d/${n}.png`; try { await i.decode(); BEELDEN[n] = i; } catch (e) { console.warn('stijl3d mist', n); } }));
+  await Promise.all(NAMEN.map(async (n) => { const i = new Image(); i.src = `assets/stijl3d/${n}.png`; try { await i.decode(); BEELDEN[n] = i; } catch (e) { console.warn('stijl3d mist', n); } }));
 }
 
 function zet(c, img, spiegel = false) {
@@ -22,23 +25,37 @@ function zet(c, img, spiegel = false) {
   ctx.drawImage(img, 0, 0, c.width, c.height);
 }
 
+// Eenheid: vier loopbeelden, en twee slagbeelden voor de vechthoudingen als die er zijn.
+function zetEenheid(asset, sleutel) {
+  const pak = (rij, spiegel, slag) => (rij || []).forEach((c, f) => {
+    const img = (slag && BEELDEN[`${sleutel}_sla${f % 2}`]) || BEELDEN[sleutel + (f % 4)];
+    if (img) zet(c, img, spiegel);
+  });
+  pak(asset.rechts, false); pak(asset.links, true);
+  for (const [naam, hd] of Object.entries(asset.houdingen || {})) { const slag = naam !== 'last'; pak(hd.rechts, false, slag); pak(hd.links, true, slag); }
+}
+
+const LOS = new Set(['put', 'hooiberg', 'tent', 'vaten']);
 function noordPas(naam, asset, def) {
-  const v = def.vorm;
-  if (v === 'huis' && asset.varianten) asset.varianten.forEach((x, i) => BEELDEN['huis' + (i % 3)] && zet(x.beeld, BEELDEN['huis' + (i % 3)]));
+  const v = def.vorm, team = /_rood$/.test(naam) ? 'rood' : 'blauw';
+  if (v === 'huis' && asset.varianten) asset.varianten.forEach((x, i) => {
+    const img = BEELDEN[naam === 'dorp.hut' ? 'huis3' : naam === 'werk.loods' ? 'huis1' : 'huis' + (i % 3)];
+    if (img) zet(x.beeld, img);
+  });
+  if (LOS.has(v) && asset.beeld && BEELDEN[v]) zet(asset.beeld, BEELDEN[v]);
   if (v === 'boom' && asset.varianten) asset.varianten.forEach((x, i) => {
     const soort = Array.isArray(def.stijl) ? def.stijl[i] : 'loof';
     const n = soort === 'dor' || soort === 'kaal' ? 'dor' : soort === 'struikdor' || soort === 'struik' || soort === 'struiksneeuw' ? 'struik' : 'berk';
     if (BEELDEN[n]) zet(x.beeld, BEELDEN[n]);
   });
-  if ((v === 'ridder' || v === 'ruiter') && asset.rechts) {
-    const pak = (rij, spiegel) => (rij || []).forEach((c, f) => { const img = BEELDEN[v + (f % 4)]; if (img) zet(c, img, spiegel); });
-    pak(asset.rechts, false); pak(asset.links, true);
-    for (const hd of Object.values(asset.houdingen || {})) { pak(hd.rechts, false); pak(hd.links, true); }
-  }
-  if (v === 'burcht' && !def.stijl && asset.varianten && BEELDEN.burcht) {
+  if ((v === 'ridder' || v === 'ruiter') && asset.rechts) zetEenheid(asset, `${v}_${team}`);
+  if (v === 'koning' && def.figuur === 'koning' && asset.rechts) zetEenheid(asset, 'koning_blauw');
+  // Alleen de gewone boer: de andere beroepen moeten hun eigen gereedschap en vracht laten zien.
+  if (v === 'werker' && /^eenheid\.boer_/.test(naam) && asset.rechts) zetEenheid(asset, `boer_${team}`);
+  if (v === 'burcht' && !def.stijl && asset.varianten && BEELDEN[`burcht_${team}`]) {
     const W = 1100, H = 900, oy = 640;
     if (def.banier) {
-      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(BEELDEN.burcht, 0, 0);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(BEELDEN[`burcht_${team}`], 0, 0);
       asset.varianten.forEach((x) => { x.beeld = c; x.b = W / 2; x.h = H / 2; x.ax = W / 4; x.ay = oy / 2 + 16; });
     } else asset.varianten.forEach((x) => { const cx = x.beeld.getContext('2d'); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, x.beeld.width, x.beeld.height); });
   }

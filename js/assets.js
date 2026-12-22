@@ -200,7 +200,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
         if (def.legerEffect) effectOpPakket(a, def.legerEffect);
         a.spreiding = def.spreiding || 0;
         a.hoogte = def.hoogte || 0;
-        return a;
+        return stijlPas(naam, a, def);
       };
       if (LUI.has(def.vorm)) { tabel.delete(naam); uitgesteld.set(naam, bouw); } else tabel.set(naam, bouw());
       return true;
