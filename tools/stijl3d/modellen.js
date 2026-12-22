@@ -27,32 +27,37 @@ const mapMat = (tex, rx, ry, o = {}) => { const t = tex.clone(); t.needsUpdate =
 
 export function burcht() {
   const g = new THREE.Group();
-  const steen = steenTex('#c0b090', 8, 22, 4);
-  const wand = mapMat(steen, 3, 2.2);
-  const wandD = mapMat(steen, 1.2, 2.2);
+  const wand = mapMat(steenTex('#c4b494', 5, 40, 4), 1.3, 1.0);
   g.add(doos(3, 2.2, 3, wand, 0, 1.1, 0, 0.05));
-  // kantelen langs de bovenrand
-  const kr = M(0xb8a888);
-  for (let i = -3; i <= 3; i++) for (const [x, z] of [[i * 0.45, 1.4], [i * 0.45, -1.4], [1.4, i * 0.45], [-1.4, i * 0.45]]) g.add(doos(0.26, 0.3, 0.26, kr, x, 2.35, z, 0.03));
-  // hoektorens
-  const toren = (x, z, r, h) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.06, h, 20), mapMat(steenTex('#bdae8e', 8, 22, 9), 4, 2.4)); t.position.set(x, h / 2, z); t.castShadow = t.receiveShadow = true; g.add(t);
-    const dak = new THREE.Mesh(new THREE.ConeGeometry(r * 1.25, r * 1.9, 20), M(0x3f5f9a, { ruw: 0.55 })); dak.position.set(x, h + r * 0.95, z); dak.castShadow = true; g.add(dak);
-    const kr2 = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.07, 8, 24), M(0x8f8268)); kr2.rotation.x = Math.PI / 2; kr2.position.set(x, h - 0.05, z); g.add(kr2); };
-  for (const [x, z] of [[1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) toren(x, z, 0.5, 2.9);
+  // sokkel
+  g.add(doos(3.12, 0.22, 3.12, M(0x8f846c), 0, 0.11, 0, 0.04));
+  // kantelen langs de bovenrand: grote blokken
+  const kr = M(0xc2b494);
+  for (let i = -2; i <= 2; i++) for (const [x, z] of [[i * 0.62, 1.42], [i * 0.62, -1.42], [1.42, i * 0.62], [-1.42, i * 0.62]]) g.add(doos(0.34, 0.36, 0.34, kr, x, 2.38, z, 0.035));
+  const toren = (x, z, r, h) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, h, 20), mapMat(steenTex('#c0b090', 5, 40, 9), 2, 1.1)); t.position.set(x, h / 2, z); t.castShadow = t.receiveShadow = true; g.add(t);
+    const dak = new THREE.Mesh(new THREE.ConeGeometry(r * 1.3, r * 2.0, 20), M(0x3f5f9a, { ruw: 0.55 })); dak.position.set(x, h + r * 1.0, z); dak.castShadow = true; g.add(dak);
+    const kr2 = new THREE.Mesh(new THREE.TorusGeometry(r * 1.04, 0.09, 8, 24), M(0x9a8d72)); kr2.rotation.x = Math.PI / 2; kr2.position.set(x, h - 0.06, z); g.add(kr2);
+    const fl = doos(0.12, 0.32, 0.1, M(0xffc860, { gloed: 0.9 }), x + (x > 0 ? 0.28 : -0.28), h * 0.62, z + (z > 0 ? 0.42 : -0.42), 0.04); fl.rotation.y = Math.atan2(x, z) * 0.7; g.add(fl); };
+  for (const [x, z] of [[1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) toren(x, z, 0.52, 2.9);
   // donjon met puntdak
-  g.add(doos(1.5, 1.5, 1.5, mapMat(steenTex('#c4b494', 8, 22, 6), 1.6, 1.6), 0, 2.95, 0, 0.04));
-  const pyr = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.3, 4), M(0x3f5f9a, { ruw: 0.55 })); pyr.rotation.y = Math.PI / 4; pyr.position.set(0, 4.35, 0); pyr.castShadow = true; g.add(pyr);
-  // poort en ramen
+  g.add(doos(1.5, 1.5, 1.5, mapMat(steenTex('#c8b898', 5, 40, 6), 0.8, 0.8), 0, 2.95, 0, 0.04));
+  const pyr = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.35, 4), M(0x3f5f9a, { ruw: 0.55 })); pyr.rotation.y = Math.PI / 4; pyr.position.set(0, 4.38, 0); pyr.castShadow = true; g.add(pyr);
+  // poort: stenen kader, donkere opening, houten deur, alles op één lijn
+  const boog = (w, h) => { const sh = new THREE.Shape(); const r = w / 2; sh.moveTo(-r, 0); sh.lineTo(-r, h - r); sh.absarc(0, h - r, r, Math.PI, 0, true); sh.lineTo(r, 0); sh.closePath(); return sh; };
+  const kader = new THREE.Mesh(new THREE.ExtrudeGeometry(boog(1.15, 1.5), { depth: 0.12, bevelEnabled: false }), M(0xd8cdb0)); kader.position.set(0, 0.2, 1.5); kader.castShadow = true; g.add(kader);
+  const gat = new THREE.Mesh(new THREE.ExtrudeGeometry(boog(0.9, 1.35), { depth: 0.14, bevelEnabled: false }), M(0x1b1410)); gat.position.set(0, 0.2, 1.54); g.add(gat);
+  const deur = new THREE.Mesh(new THREE.ExtrudeGeometry(boog(0.84, 1.28), { depth: 0.08, bevelEnabled: false }), mapMat(planken(), 1, 1)); deur.position.set(0, 0.2, 1.58); g.add(deur);
+  for (const y of [0.55, 1.0]) g.add(doos(0.84, 0.06, 0.04, M(0x2a2420, { metaal: 0.5 }), 0, y, 1.68, 0.01));
+  // ramen
   const gloed = M(0xffc860, { gloed: 0.9 });
-  const poort = doos(0.9, 1.25, 0.2, M(0x5a3b22), 0, 0.62, 1.52, 0.1); g.add(poort);
-  const boog = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 16, 1, false, 0, Math.PI), M(0x5a3b22)); boog.rotation.set(Math.PI / 2, 0, Math.PI / 2); boog.position.set(0, 1.25, 1.52); g.add(boog);
-  for (const x of [-1.0, 1.0]) g.add(doos(0.22, 0.5, 0.1, gloed, x, 1.35, 1.52, 0.1));
-  for (const z of [-0.9, 0.9, 0]) g.add(doos(0.1, 0.5, 0.22, gloed, 1.52, 1.35, z, 0.1));
+  for (const x of [-1.0, 1.0]) { g.add(doos(0.34, 0.6, 0.1, M(0xd8cdb0), x, 1.5, 1.51, 0.03)); g.add(doos(0.2, 0.46, 0.12, gloed, x, 1.5, 1.53, 0.03)); }
+  for (const z of [-0.9, 0, 0.9]) { g.add(doos(0.1, 0.6, 0.34, M(0xd8cdb0), 1.51, 1.5, z, 0.03)); g.add(doos(0.12, 0.46, 0.2, gloed, 1.53, 1.5, z, 0.03)); }
   // banier
-  const paal = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6), M(0x4a3320), 0, 5.6, 0); g.add(paal);
-  const vlag = mesh(new THREE.BoxGeometry(0.9, 0.55, 0.03), M(0x2f5fc4, { ruw: 0.6 }), 0.47, 6.15, 0); g.add(vlag);
+  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.7), M(0x4a3320), 0, 5.6, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.0, 0.6, 0.03), M(0x2f5fc4, { ruw: 0.6 }), 0.52, 6.15, 0));
   return g;
 }
+function planken() { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#6b4524' : '#5d3c1f'; g.fillRect(i * 21.4, 0, 21, 128); g.fillStyle = '#2a1a0c'; g.fillRect(i * 21.4, 0, 1.6, 128); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 export function huis(dakKleur = '#4f6fa8') {
   const g = new THREE.Group();
@@ -79,78 +84,111 @@ export function huis(dakKleur = '#4f6fa8') {
   return g;
 }
 
+
+function gevarieerd(geo, kleur, sterkte, seed, onder = 0.55) {
+  const p = geo.attributes.position, n = geo.attributes.normal; let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const k = []; const c = new THREE.Color(kleur); geo = geo.toNonIndexed(); const p2 = geo.attributes.position; const n2 = geo.attributes.normal;
+  for (let i = 0; i < p2.count; i += 3) { const j = (rnd() - 0.5) * 0.25; for (let v = 0; v < 3; v++) { const ny = n2.getY(i + v); const f = onder + (1 - onder) * Math.min(1, Math.max(0, (ny + 0.6) / 1.4)); k.push(c.r * f * (1 + j), c.g * f * (1 + j), c.b * f * (1 + j)); } }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); geo.computeVertexNormals(); return geo;
+}
+function lof(r, kleur, seed) {
+  let geo = new THREE.IcosahedronGeometry(r, 1);
+  const p = geo.attributes.position; let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const map = new Map();
+  for (let i = 0; i < p.count; i++) { const key = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3); if (!map.has(key)) map.set(key, 1 + (rnd() - 0.5) * 0.35); const f = map.get(key); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.9, p.getZ(i) * f); }
+  geo.computeVertexNormals(); return gevarieerd(geo, kleur, 0.2, seed);
+}
+const vm = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
 export function berk() {
   const g = new THREE.Group();
-  const stam = mesh(new THREE.CylinderGeometry(0.1, 0.17, 2.0, 10), M(0xeae6d8), 0, 1.0, 0); g.add(stam);
-  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.BoxGeometry(0.2, 0.05, 0.2), M(0x2b2620), 0, 0.3 + i * 0.3, 0.0));
+  g.add(mesh(new THREE.CylinderGeometry(0.13, 0.22, 2.1, 10), M(0xeae6d8), 0, 1.05, 0));
+  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.BoxGeometry(0.28, 0.06, 0.28), M(0x2b2620), 0, 0.3 + i * 0.32, 0));
   let s = 11; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const ks = [0xb6cf62, 0xa3c150, 0xc8dc78, 0x93b445];
-  for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, d = 0.2 + rnd() * 0.55; const m = mesh(new THREE.IcosahedronGeometry(0.42 + rnd() * 0.25, 2), M(ks[i % 4], { ruw: 0.9 }), Math.cos(a) * d, 1.7 + rnd() * 1.0, Math.sin(a) * d); g.add(m); }
+  const ks = [0xb6cf62, 0xa0bd4c, 0xc8dc78, 0x8fb040];
+  g.add(mesh(lof(0.75, ks[0], 3), vm(), 0, 2.4, 0));
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + rnd(), d = 0.55 + rnd() * 0.3; g.add(mesh(lof(0.45 + rnd() * 0.2, ks[i % 4], 10 + i), vm(), Math.cos(a) * d, 1.75 + rnd() * 1.1, Math.sin(a) * d)); }
+  return g;
+}
+function tak(len, r, diep, rnd) {
+  const g = new THREE.Group();
+  const c = mesh(new THREE.CylinderGeometry(r * 0.62, r, len, 7), M(0x5d4630, { ruw: 0.95 }), 0, len / 2, 0); g.add(c);
+  if (diep > 0) for (const sgn of [-1, 1]) { const k = tak(len * 0.72, r * 0.68, diep - 1, rnd); k.position.y = len * (0.82 + rnd() * 0.15); k.rotation.z = sgn * (0.5 + rnd() * 0.4); k.rotation.y = rnd() * 6.28; g.add(k); }
+  if (diep > 0) { const top = tak(len * 0.7, r * 0.66, diep - 1, rnd); top.position.y = len; top.rotation.z = (rnd() - 0.5) * 0.3; g.add(top); }
   return g;
 }
 export function dor() {
-  const g = new THREE.Group(); const bruin = M(0x5d4630, { ruw: 0.95 });
-  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.2, 1.3, 9), bruin, 0, 0.65, 0));
-  const tak = (x, y, z, rx, rz, len, r, diep) => { const t = mesh(new THREE.CylinderGeometry(r * 0.6, r, len, 7), bruin, x, y, z); t.rotation.set(rx, 0, rz); g.add(t);
-    if (diep > 0) { const ex = x + Math.sin(-rz) * len * 0.5 * 2, ey = y + Math.cos(rz) * Math.cos(rx) * len; tak(x + (-Math.sin(rz)) * len * 0.9, y + Math.cos(rz) * len * 0.9, z + Math.sin(rx) * len * 0.4, rx + 0.5, rz + 0.55, len * 0.7, r * 0.7, diep - 1); tak(x + (-Math.sin(rz)) * len * 0.9, y + Math.cos(rz) * len * 0.9, z, rx - 0.4, rz - 0.6, len * 0.65, r * 0.7, diep - 1); } };
-  tak(0, 1.35, 0, 0, 0.5, 0.9, 0.08, 2); tak(0, 1.35, 0, 0.3, -0.5, 0.85, 0.08, 2); tak(0, 1.3, 0, -0.4, 0.05, 0.8, 0.07, 2);
+  const g = new THREE.Group(); let s = 5; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const t = tak(1.35, 0.2, 3, rnd); g.add(t);
   return g;
 }
 export function struik() {
-  const g = new THREE.Group(); const ks = [0x9a8e4e, 0x8a7f42, 0xa89a58];
-  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.IcosahedronGeometry(0.3 + (i % 2) * 0.08, 2), M(ks[i % 3], { ruw: 0.95 }), (i - 2) * 0.22, 0.3 + (i % 2) * 0.12, (i % 3 - 1) * 0.2));
+  const g = new THREE.Group(); const ks = [0xa39648, 0x8e8340, 0xb2a45a];
+  for (let i = 0; i < 6; i++) g.add(mesh(lof(0.34 + (i % 2) * 0.1, ks[i % 3], 30 + i), vm(), (i - 2.5) * 0.24, 0.3 + (i % 2) * 0.14, (i % 3 - 1) * 0.22));
   return g;
 }
-export function boom(soort = 'loof') {
-  const g = new THREE.Group();
-  const stam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 1.5, 10), M(soort === 'berk' ? 0xe8e4d6 : 0x6b4a2c)); stam.position.y = 0.75; stam.castShadow = true; g.add(stam);
-  const kleuren = soort === 'berk' ? [0xa7c25a, 0x93b04b, 0xbcd36a] : [0x4f8f3a, 0x5aa044, 0x3f7f32];
-  const blob = (x, y, z, r, k) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), M(k, { ruw: 0.9, vlak: false })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); };
-  let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  blob(0, 2.0, 0, 0.95, kleuren[0]);
-  for (let i = 0; i < 7; i++) { const a = rnd() * 6.28, d = 0.5 + rnd() * 0.5; blob(Math.cos(a) * d, 1.6 + rnd() * 1.0, Math.sin(a) * d, 0.5 + rnd() * 0.3, kleuren[i % 3]); }
-  return g;
-}
+export function boom() { return berk(); }
 
 function ridderFiguur(kleur, zit = false, fase = null) {
   const g = new THREE.Group();
-  const staal = M(0xb4bfcc, { metaal: 0.55, ruw: 0.35 });
+  const staal = M(0x9aa6b6, { metaal: 0.65, ruw: 0.38 });
+  const donker = M(0x5a6475, { metaal: 0.6, ruw: 0.45 });
   const team = M(kleur, { ruw: 0.6 });
-  const leer = M(0x4a3220);
-  if (!zit) [-0.11, 0.11].forEach((x, i) => { const p = new THREE.Group(); p.position.set(x, 0.52, 0); p.rotation.x = Math.sin(fase * Math.PI / 2) * 0.55 * (i ? 1 : -1) * (fase === null ? 0 : 1); p.add(mesh(new THREE.CapsuleGeometry(0.115, 0.26, 6, 12), staal, 0, -0.25, 0)); p.add(mesh(new THREE.SphereGeometry(0.125, 12, 8), leer, 0, -0.47, 0.05)); g.add(p); });
-  const y0 = zit ? 0 : 0.52;
-  g.add(mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.42, 14), team, 0, y0 + 0.26, 0));
-  { const riem = mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 20), M(0x3a2a18), 0, y0 + 0.2, 0); riem.rotation.x = Math.PI / 2; g.add(riem); }
-  g.add(mesh(new THREE.SphereGeometry(0.24, 16, 12), staal, 0, y0 + 0.55, 0));
-  for (const x of [-0.27, 0.27]) g.add(mesh(new THREE.SphereGeometry(0.13, 12, 10), staal, x, y0 + 0.6, 0));
-  const hoofd = mesh(new THREE.SphereGeometry(0.2, 18, 14), staal, 0, y0 + 0.9, 0); g.add(hoofd);
-  g.add(mesh(new THREE.BoxGeometry(0.26, 0.05, 0.1), M(0x15181e), 0, y0 + 0.9, 0.18));
-  const pluim = mesh(new THREE.ConeGeometry(0.07, 0.34, 8), team, 0, y0 + 1.15, -0.03); pluim.rotation.x = -0.4; g.add(pluim);
-  // schild
-  const sh = new THREE.Shape(); sh.moveTo(-0.17, 0.2); sh.lineTo(0.17, 0.2); sh.lineTo(0.17, 0); sh.lineTo(0, -0.3); sh.lineTo(-0.17, 0); sh.closePath();
-  const schild = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2 }), team); schild.position.set(-0.34, y0 + 0.4, 0.1); schild.rotation.y = 0.35; g.add(schild);
-  const kruis = M(0xf4efdc); const k1 = doos(0.04, 0.3, 0.02, kruis, -0.34, y0 + 0.4, 0.17, 0.01); k1.rotation.y = 0.35; g.add(k1); const k2 = doos(0.22, 0.04, 0.02, kruis, -0.34, y0 + 0.44, 0.17, 0.01); k2.rotation.y = 0.35; g.add(k2);
-  // zwaard
-  const zw = mesh(new THREE.BoxGeometry(0.05, 0.62, 0.015), M(0xe6ecf4, { metaal: 0.7, ruw: 0.25 }), 0.36, y0 + 0.75, 0.15); g.add(zw);
-  g.add(mesh(new THREE.BoxGeometry(0.2, 0.04, 0.05), M(0xd8b24a, { metaal: 0.5 }), 0.36, y0 + 0.45, 0.15));
-  g.add(mesh(new THREE.CapsuleGeometry(0.045, 0.3, 4, 8), staal, 0.32, y0 + 0.45, 0.06));
+  const leer = M(0x3d2a1a);
+  const goud = M(0xd8b24a, { metaal: 0.6, ruw: 0.35 });
+  const y0 = zit ? 0 : 0.55;
+  if (!zit) [-0.15, 0.15].forEach((x, i) => { const p = new THREE.Group(); p.position.set(x, 0.55, 0); p.rotation.x = fase === null ? 0 : Math.sin(fase * Math.PI / 2) * 0.55 * (i ? 1 : -1);
+    p.add(mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.5, 10), staal, 0, -0.27, 0)); p.add(doos(0.26, 0.14, 0.36, leer, 0, -0.52, 0.05, 0.05)); p.add(mesh(new THREE.SphereGeometry(0.13, 10, 8), donker, 0, -0.3, 0.08)); g.add(p); });
+  // romp: borstpantser met tabberd in teamkleur
+  g.add(doos(0.56, 0.52, 0.34, staal, 0, y0 + 0.28, 0, 0.1));
+  const tab = doos(0.44, 0.56, 0.38, team, 0, y0 + 0.22, 0, 0.05); g.add(tab);
+  g.add(doos(0.46, 0.06, 0.4, M(0x3a2a18), 0, y0 + 0.17, 0, 0.02));
+  // mantel
+  const mantel = doos(0.5, 0.62, 0.05, team, 0, y0 + 0.36, -0.22, 0.02); mantel.rotation.x = 0.12; g.add(mantel);
+  // schouders: stalen schouderstukken
+  for (const x of [-0.36, 0.36]) { g.add(mesh(new THREE.SphereGeometry(0.17, 14, 10), donker, x, y0 + 0.5, 0)); g.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), staal, x, y0 + 0.58, 0)); }
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.1, 10), donker, 0, y0 + 0.6, 0));
+  // helm met vizier en kam
+  g.add(mesh(new THREE.SphereGeometry(0.25, 18, 14), staal, 0, y0 + 0.86, 0));
+  g.add(doos(0.36, 0.08, 0.12, M(0x0e1014), 0, y0 + 0.86, 0.2, 0.02));
+  g.add(doos(0.06, 0.2, 0.1, M(0x0e1014), 0, y0 + 0.75, 0.22, 0.02));
+  const kam = doos(0.07, 0.22, 0.5, team, 0, y0 + 1.1, -0.02, 0.03); kam.rotation.x = -0.15; g.add(kam);
+  g.add(mesh(new THREE.TorusGeometry(0.255, 0.025, 6, 20), goud, 0, y0 + 0.9, 0)).rotation.set(0, 0, 0);
+  // schild: groot en zichtbaar, aan de linkerarm
+  const sh = new THREE.Shape(); sh.moveTo(-0.26, 0.34); sh.lineTo(0.26, 0.34); sh.lineTo(0.26, 0.04); sh.quadraticCurveTo(0.2, -0.3, 0, -0.42); sh.quadraticCurveTo(-0.2, -0.3, -0.26, 0.04); sh.closePath();
+  const schild = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), team); schild.position.set(-0.5, y0 + 0.28, 0.14); schild.rotation.y = 0.5; g.add(schild);
+  const rand = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: false }), goud); rand.scale.set(1.06, 1.06, 1); rand.position.set(-0.5, y0 + 0.28, 0.13); rand.rotation.y = 0.5; g.add(rand);
+  const kruis = M(0xf4efdc); const a = doos(0.07, 0.46, 0.04, kruis, -0.46, y0 + 0.28, 0.27, 0.01); a.rotation.y = 0.5; g.add(a); const b2 = doos(0.3, 0.07, 0.04, kruis, -0.46, y0 + 0.36, 0.27, 0.01); b2.rotation.y = 0.5; g.add(b2);
+  // zwaardarm met lang breed zwaard, schuin omhoog
+  const arm = new THREE.Group(); arm.position.set(0.36, y0 + 0.48, 0.04); arm.rotation.set(-0.9, 0, -0.25); g.add(arm);
+  arm.add(mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.42, 9), staal, 0, -0.2, 0));
+  const zwaard = new THREE.Group(); zwaard.position.set(0, -0.44, 0); zwaard.rotation.x = 0.9; arm.add(zwaard);
+  zwaard.add(mesh(new THREE.SphereGeometry(0.085, 10, 8), donker, 0, 0, 0));
+  zwaard.add(doos(0.09, 0.9, 0.025, M(0xeef2f8, { metaal: 0.8, ruw: 0.2 }), 0, 0.55, 0, 0.01));
+  zwaard.add(doos(0.3, 0.06, 0.07, goud, 0, 0.1, 0, 0.02));
+  zwaard.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), leer, 0, -0.04, 0));
   return g;
 }
-export function ridder(kleur = 0x2f5fc4, fase = null) { const g = ridderFiguur(kleur, false, fase); g.scale.set(1.28, 1.05, 1.28); if (fase !== null) g.position.y = Math.abs(Math.sin(fase * Math.PI / 2)) * 0.04; return g; }
+export function ridder(kleur = 0x2f5fc4, fase = null) { const g = ridderFiguur(kleur, false, fase); g.scale.set(1.12, 1.0, 1.12); if (fase !== null) g.position.y = Math.abs(Math.sin(fase * Math.PI / 2)) * 0.04; return g; }
 
 export function ruiter(kleur = 0x2f5fc4, fase = null) {
   const g = new THREE.Group();
-  const huid = M(0x8a5230, { ruw: 0.7 }), donker = M(0x2a1d14);
-  const lijf = mesh(new THREE.SphereGeometry(0.5, 20, 14), huid, 0, 0.95, 0); lijf.scale.set(0.62, 0.6, 1.25); g.add(lijf);
-  [[-0.17, 0.4, 1], [0.17, 0.4, -1], [-0.17, -0.42, -1], [0.17, -0.42, 1]].forEach(([x, z, d]) => { const p = new THREE.Group(); p.position.set(x, 0.82, z); p.rotation.x = fase === null ? 0 : Math.sin(fase * Math.PI / 2) * 0.5 * d; p.add(mesh(new THREE.CylinderGeometry(0.085, 0.06, 0.78, 10), huid, 0, -0.4, 0)); p.add(mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.1, 10), donker, 0, -0.78, 0)); g.add(p); });
-  const hals = mesh(new THREE.CylinderGeometry(0.11, 0.2, 0.7, 10), huid, 0, 1.3, 0.62); hals.rotation.x = 0.5; g.add(hals);
-  const kop = mesh(new THREE.SphereGeometry(0.17, 14, 10), huid, 0, 1.55, 0.95); kop.scale.set(0.8, 0.9, 1.6); kop.rotation.x = 0.5; g.add(kop);
-  g.add(mesh(new THREE.ConeGeometry(0.05, 0.14, 6), donker, 0.08, 1.75, 0.85)); g.add(mesh(new THREE.ConeGeometry(0.05, 0.14, 6), donker, -0.08, 1.75, 0.85));
-  const manen = mesh(new THREE.BoxGeometry(0.06, 0.55, 0.12), donker, 0, 1.45, 0.48); manen.rotation.x = 0.5; g.add(manen);
-  const staart = mesh(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), donker, 0, 0.85, -0.7); staart.rotation.x = -0.4; g.add(staart);
-  const dek = mesh(new THREE.BoxGeometry(0.62, 0.05, 0.6), M(kleur), 0, 1.18, 0); g.add(dek);
-  const r = ridderFiguur(kleur, true, null); r.position.set(0, 1.2, -0.02); r.scale.set(1.05, 0.92, 1.05); g.add(r);
-  const lans = mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.8), M(0x5a3d22), 0.34, 1.9, 0.5); lans.rotation.x = 1.0; g.add(lans);
-  const wimpel = mesh(new THREE.BoxGeometry(0.02, 0.18, 0.3), M(kleur), 0.34, 2.58, 1.05); g.add(wimpel);
+  const huid = M(0x8a5230, { ruw: 0.7 }), donker = M(0x2a1d14), hoef = M(0x1e1612);
+  const lijf = mesh(new THREE.SphereGeometry(0.5, 22, 16), huid, 0, 0.98, 0); lijf.scale.set(0.74, 0.66, 1.3); g.add(lijf);
+  [[-0.22, 0.42, 1], [0.22, 0.42, -1], [-0.22, -0.44, -1], [0.22, -0.44, 1]].forEach(([x, z, d]) => { const p = new THREE.Group(); p.position.set(x, 0.86, z); p.rotation.x = fase === null ? 0 : Math.sin(fase * Math.PI / 2) * 0.5 * d;
+    p.add(mesh(new THREE.CylinderGeometry(0.14, 0.085, 0.5, 10), huid, 0, -0.25, 0)); p.add(mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.34, 10), huid, 0, -0.62, 0)); p.add(mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.12, 10), hoef, 0, -0.84, 0)); g.add(p); });
+  const hals = mesh(new THREE.CylinderGeometry(0.15, 0.27, 0.75, 12), huid, 0, 1.36, 0.66); hals.rotation.x = 0.55; g.add(hals);
+  const kop = mesh(new THREE.SphereGeometry(0.2, 16, 12), huid, 0, 1.62, 1.04); kop.scale.set(0.85, 0.95, 1.7); kop.rotation.x = 0.55; g.add(kop);
+  g.add(mesh(new THREE.ConeGeometry(0.06, 0.16, 6), donker, 0.09, 1.84, 0.92)); g.add(mesh(new THREE.ConeGeometry(0.06, 0.16, 6), donker, -0.09, 1.84, 0.92));
+  const manen = mesh(new THREE.BoxGeometry(0.08, 0.62, 0.16), donker, 0, 1.52, 0.5); manen.rotation.x = 0.55; g.add(manen);
+  const staart = mesh(new THREE.CapsuleGeometry(0.08, 0.55, 4, 8), donker, 0, 0.82, -0.82); staart.rotation.x = -0.35; g.add(staart);
+  // paardendek in teamkleur, hangt over de flanken
+  g.add(doos(0.9, 0.5, 0.78, M(kleur, { ruw: 0.65 }), 0, 1.0, 0.0, 0.05));
+  g.add(doos(0.92, 0.05, 0.8, M(0xd8b24a, { metaal: 0.4 }), 0, 0.77, 0.0, 0.02));
+  const r = ridderFiguur(kleur, true, null); r.position.set(0, 1.18, -0.02); r.scale.set(1.0, 0.92, 1.0); g.add(r);
+  // lans met wimpel
+  const lans = new THREE.Group(); lans.position.set(0.42, 1.4, 0.1); lans.rotation.x = 1.05; g.add(lans);
+  lans.add(mesh(new THREE.CylinderGeometry(0.025, 0.03, 2.0), M(0x5a3d22), 0, 0.3, 0));
+  lans.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 6), M(0xe8edf4, { metaal: 0.7 }), 0, 1.4, 0));
+  lans.add(doos(0.02, 0.2, 0.42, M(kleur), 0, 1.18, -0.22, 0.01));
   return g;
 }
