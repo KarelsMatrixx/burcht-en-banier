@@ -1,25 +1,57 @@
-<!doctype html><html><body style="margin:0;background:#0000"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/examples/jsm/":"./node_modules/three/examples/jsm/"}}</script>
+<!doctype html><html><body><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/examples/jsm/":"./node_modules/three/examples/jsm/"}}</script>
 <script type="module">
+// Tekent een model als strook beelden. Drie rondes per beeld: alles behalve de sleutelvlakken, en per sleutel hoe licht die is.
 import * as THREE from 'three';
-import * as MD from './modellen.js';
-window.renderModel = (naam, hoek, opt = {}) => {
-  const W = opt.w || 512, H = opt.h || 512;
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(1);
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
-  const scene = new THREE.Scene();
-  const obj = MD[naam](...(opt.args || []));
-  obj.rotation.y = hoek * Math.PI / 180; scene.add(obj);
-  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x8a7550, 1.55));
-  const zon = new THREE.DirectionalLight(0xffe2b0, 2.6); zon.position.set(-6, 9, 5); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048);
-  const sc = opt.schaal || 4; Object.assign(zon.shadow.camera, { left: -sc, right: sc, top: sc, bottom: -sc, near: 1, far: 30 }); zon.shadow.bias = -0.0006; scene.add(zon);
+import { SPRITES } from './catalogus.js';
+const SS = 2;   // eerst twee keer zo groot, dan verkleinen: gladde randen
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+const ZWART = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+const el = Math.PI / 6, cosE = Math.cos(el);
+const pixels = (W, H) => { const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, W, H); return x.getImageData(0, 0, W, H); };
+
+function teken(obj, s) {   // s: ppu (doekpixels per eenheid), W, H, ox, oy (waar het punt 0,0,0 komt), licht (straal van de schaduw)
+  const { W, H } = s; r.setSize(W * SS, H * SS, false);
+  const scene = new THREE.Scene(); scene.add(obj);
+  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x9a8560, 2.0));
+  const zon = new THREE.DirectionalLight(0xffe2b0, 2.6); zon.position.set(-6, 9, 5); zon.castShadow = true; zon.shadow.mapSize.set(1024, 1024);
+  const sc = s.licht; Object.assign(zon.shadow.camera, { left: -sc, right: sc, top: sc, bottom: -sc, near: 0.5, far: 30 }); zon.shadow.bias = -0.0008; zon.shadow.normalBias = 0.01; scene.add(zon);
   const vul = new THREE.DirectionalLight(0xbfd2ff, 1.1); vul.position.set(7, 4, -3); scene.add(vul);
-  if (opt.grond) { const gr = new THREE.Mesh(new THREE.CircleGeometry(sc, 48), new THREE.ShadowMaterial({ opacity: 0.28 })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; scene.add(gr); }
-  const half = opt.half || 3.2; const asp = W / H;
-  const cam = new THREE.OrthographicCamera(-half * asp, half * asp, half, -half, 0.1, 50);
-  const el = 30 * Math.PI / 180, az = 45 * Math.PI / 180, d = 20;
-  cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); cam.lookAt(0, opt.kijkY ?? 1.4, 0);
-  r.render(scene, cam);
-  const url = r.domElement.toDataURL('image/png'); r.dispose(); return url;
+  const l = -s.ox / s.ppu, b = s.oy / s.ppu;
+  const cam = new THREE.OrthographicCamera(l, l + W / s.ppu, b, b - H / s.ppu, 0.1, 60), d = 25, az = Math.PI / 4;
+  cam.position.set(Math.sin(az) * cosE * d, Math.sin(el) * d, Math.cos(az) * cosE * d); cam.lookAt(0, 0, 0);
+  const vlakken = [], sleutels = new Set();
+  obj.traverse((o) => { if (o.isMesh) { vlakken.push([o, o.material]); if (o.material.userData.key) sleutels.add(o.material.userData.key); } });
+  for (const [o, m] of vlakken) o.material = m.userData.key ? ZWART : m;
+  r.render(scene, cam); const uit = pixels(W, H);
+  for (const k of sleutels) {
+    for (const [o, m] of vlakken) o.material = m.userData.key === k ? m : ZWART;
+    r.render(scene, cam); const q = pixels(W, H).data, u = uit.data;
+    for (let i = 0; i < q.length; i += 4) { const L = q[i] * 0.35 + q[i + 1] * 0.5 + q[i + 2] * 0.15; if (k === 1) { u[i] += L; u[i + 2] += L; } else u[i + 1] += L; }
+  }
+  for (const [o, m] of vlakken) { o.geometry.dispose(); if (m.map) m.map.dispose(); m.dispose(); }
+  zon.shadow.map?.dispose(); return uit;
+}
+
+window.namen = Object.keys(SPRITES);
+window.maak = async (naam) => {
+  const s = SPRITES[naam], Z = s.z, ppu = s.ppu, straal = s.straal || 2.2;
+  // ruim doek, daarna alle beelden samen bijsnijden
+  const W = Math.ceil((s.wijd || 2.6) * ppu), H = Math.ceil(((s.hoog || 2.4) * cosE + (s.wijd || 2.6) * 0.5) * ppu), ox = Math.round(W / 2), oy = Math.round(H - (s.wijd || 2.6) * 0.25 * ppu);
+  const beelden = s.beelden.map((maak) => { const o = new THREE.Group(); const m = maak(); m.rotation.y += (s.hoek || 0) * Math.PI / 180; o.add(m); return teken(o, { ppu, W, H, ox, oy, licht: straal }); });
+  let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (const b of beelden) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b.data[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const rand = [x0 === 0, x1 === W - 1, y0 === 0, y1 === H - 1].some(Boolean);
+  // even om het midden als het beeld gespiegeld wordt; altijd op hele spelpixels
+  let l = Math.ceil((ox - x0 + 1) / Z), re = Math.ceil((x1 - ox + 2) / Z); if (s.spiegel) l = re = Math.max(l, re);
+  const boven = Math.ceil((oy - y0 + 1) / Z), onder = Math.max(s.onder ?? 1, Math.ceil((y1 - oy + 2) / Z));
+  const b = l + re, h = boven + onder, n = beelden.length, kol = Math.min(n, 8);
+  const c = document.createElement('canvas'); c.width = b * Z * kol; c.height = h * Z * Math.ceil(n / kol); const g = c.getContext('2d');
+  beelden.forEach((d, i) => { const t = new OffscreenCanvas(W, H); t.getContext('2d').putImageData(d, 0, 0); g.save(); const X = (i % kol) * b * Z, Y = Math.floor(i / kol) * h * Z; g.beginPath(); g.rect(X, Y, b * Z, h * Z); g.clip(); g.drawImage(t, X + l * Z - ox, Y + boven * Z - oy); g.restore(); });
+  const B = beelden.some((d) => { for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] > 200 && d.data[i + 1] - Math.max(d.data[i], d.data[i + 2]) > 60) return true; return false; });
+  // hoe hoog het eerste beeld is: daar komt het levensbalkje boven
+  let kop = 0; if (s.spiegel) { const d = beelden[0].data; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) { kop = Math.ceil((oy - Math.floor((i >> 2) / W)) / Z); break; } }
+  return { url: c.toDataURL('image/png'), maat: { ...(kop ? { kop } : {}), ...(B && s.sleutelB !== false && naam[0] !== 'n' ? { B: 1 } : {}), z: Z, b, h, ax: l, ay: boven, n, kol, ...(s.extra || {}) }, rand };
 };
 window.klaar = true;
 </script></body></html>
