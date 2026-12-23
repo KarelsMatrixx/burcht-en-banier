@@ -19,7 +19,7 @@ const bezig = new Map();
 let wachtrij = [];
 function haalPlaatje(naam) {
   if (!bezig.has(naam)) {
-    const i = new Image(); i.src = `assets/stijl3d/${naam}.png`;
+    const i = new Image(); i.src = `assets/stijl3d/${naam}.webp`;
     bezig.set(naam, i.decode().then(() => i));
     bezig.get(naam).catch(() => {}).finally(() => setTimeout(() => bezig.delete(naam), 8000));
   }
@@ -160,24 +160,41 @@ export function stijlAsset(naam, def) {
     const lijst = Array.isArray(def.stijl) && def.stijl.length ? def.stijl : ['loof', 'loof', 'loof', 'den', 'den', 'loof', 'struik'], teller = {};
     return { kies: 'toeval', varianten: lijst.map((soort) => { const s = MATEN['n_' + soort] ? 'n_' + soort : 'n_loof', i = teller[s] = (teller[s] ?? -1) + 1; return tegel(s, i % MATEN[s].n, { K: def.kleur }); }) };
   }
-  if (v === 'rots') return tegel(naam === 'object.ijzer' || def.accent ? 'n_ijzer' : def.sneeuw ? 'n_steen_sneeuw' : 'n_steen', 0, o);
+  if (v === 'rots') return naam === 'object.ijzer' || def.accent ? tegel('n_ijzer', 0, o) : { kies: 'toeval', varianten: reeks(3, (i) => tegel(def.sneeuw ? 'n_steen_sneeuw' : 'n_steen', i, o)) };
   if (v === 'schip' || v === 'visboot') {
     const s = v === 'visboot' ? 's_visboot' : def.draak ? 's_viking' : 's_schip', m = MATEN[s], K = def.zeil || def.kleur;
     return { varianten: reeks(m.n * 2, (i) => ({ beeld: doekVan(s, i >> 1, { K, spiegel: i % 2 === 1 }), b: m.b, h: m.h, ax: m.ax, ay: m.ay })) };
   }
   if (naam.startsWith('eenheid.')) return eenheid(naam, def);
   const s = gebouwSleutel(naam, def); if (!s) return null;
-  const m = MATEN[s], kleur = (i) => { const k = def[m.kv || 'kleur']; return Array.isArray(k) ? k[i % k.length] : k || BLAUW; }, B = v === 'haven' ? def.dak : o.B;
+  const m = MATEN[s], kleur = (i) => { const k = def[m.kv || 'kleur']; return Array.isArray(k) ? k[i % k.length] : k || (v === 'steenhouwer' ? '#7a5c40' : BLAUW); }, B = v === 'haven' ? def.dak : o.B;
   const a = m.n > 1 ? { kies: 'toeval', varianten: reeks(m.n, (i) => tegel(s, i, { K: kleur(i), B })) } : tegel(s, 0, { K: kleur(0), B });
   if (v === 'kuil' || v === 'kraaienpoot') a.geenSchaduw = true;
   return a;
 }
 
 // Voor de Store: één los plaatje van een onderdeel. beeld telt binnen de houding ('lopen', 'sla', 'schiet', ...).
-// strak: snij de lege ruimte die alleen voor geheven wapens nodig is niet weg; de maat is altijd die van het spel.
 export function stijlBeeld(naam, def, { houding = 'lopen', beeld = 0, links = false } = {}) {
   if (OUD) return null;
   const o = { K: def.kleur, B: teamKleur(naam, def), effect: def.legerEffect || (def.kleur === SLEUTEL ? def.effect : null), spiegel: links };
   if (naam.startsWith('eenheid.')) { const s = eenheidSleutel(naam, def); if (!s) return null; const m = MATEN[s], van = houding === 'lopen' ? 0 : (m.hd || {})[houding] ?? (m.hd || {}).schiet ?? 0; return doekVan(s, van + beeld, o); }
   const a = stijlAsset(naam, { ...def, legerEffect: o.effect }); return a && (a.beeld || a.varianten[beeld].beeld);
+}
+
+// Een losse kopie voor een kaart of menu, strak bijgesneden. Is het plaatje nog onderweg, dan vult de kopie zich later.
+// max: hooguit zo hoog in doekpixels. naBeeld(kopie) wordt aangeroepen als de tekening erop staat.
+export function losDoek(bron, { max = 0, naBeeld = null } = {}) {
+  const c = document.createElement('canvas'); c.width = 1; c.height = 1;
+  const zet = () => {
+    const w = bron.width || bron.naturalWidth, h = bron.height || bron.naturalHeight; if (!w || !h) return;
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(bron, 0, 0);
+    const d = x.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let i = 3, p = 0; i < d.length; i += 4, p++) if (d[i] > 12) { const px = p % w, py = (p / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+    if (x1 < x0) return;
+    const b = x1 - x0 + 1, hh = y1 - y0 + 1, f = max && hh > max ? max / hh : 1;
+    c.width = Math.max(1, Math.round(b * f)); c.height = Math.max(1, Math.round(hh * f)); const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(t, x0, y0, b, hh, 0, 0, c.width, c.height);
+    if (naBeeld) naBeeld(c);
+  };
+  if (bron.leeg && bron.klaar) bron.klaar.then(zet); else zet();
+  return c;
 }

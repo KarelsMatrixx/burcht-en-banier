@@ -51,7 +51,7 @@ window.maak = async (naam) => {
   const B = beelden.some((d) => d.metB);
   // hoe hoog het eerste beeld is: daar komt het levensbalkje boven
   let kop = 0; if (s.spiegel) { const d = beelden[0].data; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) { kop = Math.ceil((oy - Math.floor((i >> 2) / W)) / Z); break; } }
-  return { url: c.toDataURL('image/png'), maat: { ...(kop ? { kop } : {}), ...(B ? { B: 1 } : {}), z: Z, b, h, ax: l, ay: boven, n, kol, ...(s.extra || {}) }, rand };
+  return { url: c.toDataURL('image/webp', 1), maat: { ...(kop ? { kop } : {}), ...(B ? { B: 1 } : {}), z: Z, b, h, ax: l, ay: boven, n, kol, ...(s.extra || {}) }, rand };
 };
 window.klaar = true;
 </script></body></html>

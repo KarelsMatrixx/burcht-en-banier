@@ -49,10 +49,12 @@ export const BOMEN = {
   dor: [5, 14].map((s) => () => tak(0.55, 0.085, 3, toeval(s), 0x6b5236)), kaal: [23, 31].map((s) => () => tak(0.6, 0.08, 3, toeval(s), 0x7a6a56)), dood: [41, 58].map((s) => () => tak(0.6, 0.1, 2, toeval(s), 0x3a3230)),
   struik: [() => struikje('struik')], struikdor: [() => struikje('struikdor')], struiksneeuw: [() => struikje('struiksneeuw')],
 };
-export function rots({ sneeuw = false, erts = false } = {}) {
-  const g = groep(zet(klomp(0.33, 'K:0.95', 3, { ruw: 0.5, plat: 1.05 }), -0.08, 0.2, -0.04), zet(klomp(0.2, 'K:0.85', 8, { ruw: 0.5 }), 0.26, 0.1, 0.1), zet(klomp(0.14, 'K:1', 14, { ruw: 0.5 }), -0.22, 0.07, 0.27), zet(klomp(0.09, 'K:0.9', 19), 0.1, 0.05, 0.33));
-  if (sneeuw) g.add(maat(zet(klomp(0.25, SNEEUW, 4, { ruw: 0.4 }), -0.09, 0.44, -0.05), 1.05, 0.5, 1.05), maat(zet(klomp(0.15, SNEEUW, 7), 0.26, 0.24, 0.1), 1, 0.45, 1));
-  else if (!erts) g.add(mos([-0.34, 0.02, 0.2, 0.08], [0.36, 0.02, 0.25, 0.07]));
+export function rots({ sneeuw = false, erts = false, v = 0 } = {}) {
+  // drie vormen, zodat een veld rotsen geen patroon wordt
+  const z = v * 11, [a, b, c] = [[[-0.08, 0.33, -0.04], [0.26, 0.2, 0.1], [-0.22, 0.14, 0.27]], [[0.1, 0.3, 0.02], [-0.26, 0.24, -0.08], [0.02, 0.15, 0.32]], [[-0.02, 0.27, -0.14], [0.2, 0.25, 0.16], [-0.27, 0.19, 0.12]]][v];
+  const g = groep(zet(klomp(a[1], 'K:0.95', 3 + z, { ruw: 0.5, plat: 1.05 + v * 0.12 }), a[0], a[1] * 0.62, a[2]), zet(klomp(b[1], 'K:0.85', 8 + z, { ruw: 0.5 }), b[0], b[1] * 0.5, b[2]), zet(klomp(c[1], 'K:1', 14 + z, { ruw: 0.5 }), c[0], c[1] * 0.5, c[2]), zet(klomp(0.09, 'K:0.9', 19 + z), v === 1 ? -0.24 : 0.1, 0.05, 0.33));
+  if (sneeuw) g.add(maat(zet(klomp(a[1] * 0.76, SNEEUW, 4 + z, { ruw: 0.4 }), a[0], a[1] * 1.35, a[2]), 1.05, 0.5, 1.05), maat(zet(klomp(b[1] * 0.75, SNEEUW, 7 + z), b[0], b[1] * 1.2, b[2]), 1, 0.45, 1));
+  if (!sneeuw && !erts && v !== 2) g.add(mos([-0.34, 0.02, 0.2, 0.08], [0.36, 0.02, 0.25, 0.07]));
   if (erts) [[-0.02, 0.44, 0.1], [0.12, 0.3, 0.2], [-0.2, 0.32, 0.22], [-0.05, 0.16, 0.3], [0.3, 0.24, 0.2], [0.22, 0.4, -0.05]].forEach(([x, y, z], i) => g.add(zet(klomp(0.065, i % 3 === 2 ? 0x5fb09a : 0xe8813a, 20 + i), x, y, z)));
   return g;
 }
