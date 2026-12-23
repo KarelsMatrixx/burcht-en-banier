@@ -181,6 +181,9 @@ export function stijlBeeld(naam, def, { houding = 'lopen', beeld = 0, links = fa
   const a = stijlAsset(naam, { ...def, legerEffect: o.effect }); return a && (a.beeld || a.varianten[beeld].beeld);
 }
 
+// Eén plaatje uit de map met zijn maat en voetpunt, voor wat geen onderdeel in assets.json is (js/ijs.js). null in de oude stijl.
+export function stijlLos(s, beeld, links = false) { const m = MATEN[s]; return OUD || !m ? null : { beeld: doekVan(s, beeld, { spiegel: links }), b: m.b, h: m.h, ax: links ? m.b - m.ax : m.ax, ay: m.ay }; }
+
 // Een losse kopie voor een kaart of menu, strak bijgesneden. Is het plaatje nog onderweg, dan vult de kopie zich later.
 // max: hooguit zo hoog in doekpixels. naBeeld(kopie) wordt aangeroepen als de tekening erop staat.
 export function losDoek(bron, { max = 0, naBeeld = null } = {}) {

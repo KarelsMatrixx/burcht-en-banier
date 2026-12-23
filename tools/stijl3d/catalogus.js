@@ -28,6 +28,10 @@ for (const [n, o] of Object.entries(HEREN)) figuur('h_' + n, (s) => mens(o, s), 
 figuur('h_dirk', (s) => ruiter(DIRK, s), { maat: 17, hoek: 90 });
 figuur('h_leeuw', (s) => hond({ leeuw: true, vacht: 0xd89a44, schaal: 1.35 }, s), { maat: 17, hoek: 80 });
 
+// De ijsvisser en de zeehond op en rond het ijs van level 9 (js/ijs.js): per beeld een stand.
+const LOS = (beelden) => ({ z: 3, ppu: 54, spiegel: true, onder: 4, wijd: 3.6, hoog: 2.6, hoek: 80, beelden });
+SPRITES.n_ijsvisser = LOS([0, 0.12].map((op) => () => N.ijsvisser(op))); SPRITES.n_zeehond = LOS([0, 0.1].map((op) => () => N.zeehond(op)));
+
 // ---- wat op een tegel staat: 1 eenheid = 1 tegel, scherpte 2 ----
 const TEGEL = 45.2548;
 export function tegel(naam, beelden, o = {}) { SPRITES[naam] = { z: 2, ppu: 2 * TEGEL, wijd: 2.2, hoog: 3, onder: 17, straal: 2, beelden: [].concat(beelden), ...o }; }

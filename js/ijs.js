@@ -7,6 +7,7 @@
 // Tijden en straal zijn een schatting van Claude, af te stemmen in het spel.
 import { SOORT } from './eenheden.js';
 import { geluid } from './geluid.js';
+import { stijlLos } from './stijl.js';
 import { HALVE_BREEDTE as HB, HALVE_HOOGTE as HH } from './iso.js';
 
 const ZWAAR = new Set([SOORT.RAM, SOORT.KATAPULT, SOORT.TOREN, SOORT.TREBUCHET, SOORT.BALLISTA]);
@@ -32,6 +33,8 @@ const wx = (x, y) => (x - y) * HB;
 const wy = (x, y) => (x + y) * HH;
 
 export function maakIjs({ kaart, eenheden, opKaart }) {
+  const bewaard = {};   // de plaatjes van visser en zeehond, pas gemaakt als ze in beeld komen
+  const plaatje = (s, i, links) => { const k = s + i + links; return k in bewaard ? bewaard[k] : (bewaard[k] = stijlLos(s, i, links)); };
   const B = kaart.breedte;
   const H = kaart.hoogte;
   const ijsBegin = kaart.ijs ? kaart.ijs.slice() : null;   // voor Start over: het meer weer heel
@@ -118,10 +121,11 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
       if (sx < links - 40 || sx > rechts + 40 || sy < boven - 40 || sy > onder + 40) continue;
       ctx.save();
       ctx.globalAlpha = 1 - v.weg;
+      const p = plaatje('n_ijsvisser', Math.sin(t / 700 + v.fase) > 0.4 ? 1 : 0, v.kijk < 0);
       // Het wak
       ctx.fillStyle = '#25485e';
       ctx.beginPath();
-      ctx.ellipse(sx + v.kijk * 9, sy + 2, 5, 2.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx + v.kijk * (p ? 17 : 9), sy + (p ? 7 : 2), 5, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = 'rgba(240, 248, 252, 0.9)';
       ctx.lineWidth = 1;
@@ -133,6 +137,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
         ctx.ellipse(sx - v.kijk * (6 + k * 3), sy + 4 + (k % 2) * 2, 2.4, 0.9, 0.3 * v.kijk, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (p) { ctx.drawImage(p.beeld, sx - p.ax, sy - p.ay, p.b, p.h); ctx.restore(); continue; }
       // Krukje en de visser: bontmuts, bruine mantel, gebogen rug
       ctx.fillStyle = '#5a3d24';
       ctx.fillRect(sx - 2, sy - 3, 4, 3);
@@ -167,6 +172,8 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   }
 
   function tekenZeehond(ctx, ox, oy, z, t) {
+    const p = plaatje('n_zeehond', Math.sin(t / 1300 + z.fase) > 0.2 ? 1 : 0, z.kijk < 0);
+    if (p) { ctx.drawImage(p.beeld, ox - p.ax, oy - p.ay, p.b, p.h); return; }
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(1.6, 1.6);

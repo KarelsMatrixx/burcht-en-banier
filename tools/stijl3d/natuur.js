@@ -1,5 +1,6 @@
 // Bomen, struiken, rotsen en velden. Blad heeft sleutel 'K': de bladkleur van het landschap.
 import { THREE, M, HOUT, HOUTD, groep, mesh, draai, zet, maat, doos, cil, kegel, bol, staaf, klomp, toeval, mos } from './basis.js';
+import { mens } from './mensen.js';
 
 const SNEEUW = 0xf6f9ff;
 const stamK = 0x6b4a2e;
@@ -67,5 +68,17 @@ export function graf(v) {
     if (soort === 'hout') p.add(draai(groep(doos(0.045, 0.34, 0.04, HOUTD, 0, 0.17, 0), doos(0.2, 0.045, 0.04, HOUTD, 0, 0.25, 0)), 0, 0.5, 0.12)); else if (soort === 'heuvel') p.add(cil(0.025, 0.03, 0.09, 0xf2e8c8, 0.1, 0.05, 0.22, 7), kegel(0.018, 0.05, M(0xffc84a, { gloed: 1.2 }), 0.1, 0.12, 0.22, 6));
     g.add(p);
   }
+  return g;
+}
+
+// ---- level 9: visser op een krukje bij zijn wak, en een zeehond op een schots. op: hoever de hengel of kop omhoog is ----
+export function ijsvisser(op = 0) {
+  const g = groep(cil(0.2, 0.2, 0.07, 0x7a5230, 0, 0.3, -0.08, 14)); for (const x of [-0.12, 0.12]) for (const z of [-0.2, 0.04]) g.add(staaf([x, 0, z], [x * 0.8, 0.3, z], 0.025, 0x5a3d24));
+  g.add(zet(mens({ kleur: 0x6b4a2e, mouw: 0x7a5636, halsdoek: 0xb04a36, hoofd: 'muts', muts: 0xe8e0d0, haar: 0x8a8a8a, baard: 0xb8b4ac, broek: 0x4a3a2c, wapen: null, schaal: 0.92 }, { fase: null, zit: true }), 0, 0.34, -0.06));
+  g.add(staaf([0.37, 0.56, 0.12], [0.3, 1.35 + op, 1.2], 0.035, 0x4a3320), staaf([0.3, 1.35 + op, 1.2], [0.3, 0.02, 1.2], 0.012, 0xe8e8e8)); return g;
+}
+export function zeehond(op = 0) {
+  const v = M(0x7d848c, { ruw: 0.5 }), g = groep(maat(bol(0.3, v, 0, 0.24, 0), 1, 0.8, 2), maat(bol(0.2, v, 0, 0.42 + op, 0.55), 1, 0.95, 1.1), maat(bol(0.1, M(0xb4b9be), 0, 0.37 + op, 0.73), 1.1, 0.8, 0.9), bol(0.032, 0x16181a, 0, 0.4 + op, 0.82));
+  for (const k of [-1, 1]) g.add(bol(0.03, 0x16181a, k * 0.09, 0.48 + op, 0.72), maat(bol(0.14, v, k * 0.32, 0.08, 0.25), 1.3, 0.3, 0.8), draai(maat(bol(0.15, v, k * 0.1, 0.16, -0.72), 0.7, 0.25, 1.5), 0, -k * 0.4, 0));
   return g;
 }
