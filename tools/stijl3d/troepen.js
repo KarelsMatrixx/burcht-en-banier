@@ -1,6 +1,6 @@
 // Alle soldaten, werkers en helden: per figuur de keuzes voor mensen.js. 'K' is de kleur van het leger.
 import { THREE, M, groep, zet, draai, maat, doos, cil, bol, kegel, staaf, ring, plaat, mesh, goud, staal, GOUD, LEER, HOUT, HOUTD, IJZER, klomp } from './basis.js';
-import { KOP } from './mensen.js';
+import { kroon, KOP } from './mensen.js';
 
 const eikenblad = (k = GOUD) => () => plaat([[0, -0.13], [0.05, -0.05], [0.1, -0.06], [0.07, 0], [0.12, 0.03], [0.06, 0.06], [0.05, 0.11], [0, 0.15], [-0.05, 0.11], [-0.06, 0.06], [-0.12, 0.03], [-0.07, 0], [-0.1, -0.06], [-0.05, -0.05]], 0.02, M(k, { metaal: 0.2 }));
 const HARNAS = { lijf: 'harnas', schouders: true, mouw: 0x9aa6b6, hand: 0x5a6475, broek: 0x8b96a6, laars: 0x4a3a2c };
@@ -87,13 +87,13 @@ export const HEREN = {
   reinout: { kleur: 0x9a7a4c, vest: 0x7a5a34, halsdoek: 'K', haar: 0x6b4a2b, wapen: 'speer', schild: 'houtrond', mantel: 'K:0.7', mantelLang: 0.75, mantelWijd: 0.4 },
   mechteld: { kleur: 0x3f6b3a, mouw: 0x4f7c46, hoofd: 'vlecht', haar: 0xa8a8a8, mantel: 0x2f5530, mantelZoom: 'K', boog: 1.15, rug: 'koker', halsdoek: 'K', broek: 0x4a3a2c },
   hademar: { lijf: 'harnas', staal: 0x7f8894, tabberd: null, schort: 0x4a3626, schouders: 'groot', mouw: 0x7f8894, hand: 0x5a6270, broek: 0x5a6270, hoofd: 'haar', haar: 0x8a8a8a, baard: 0x9a9a9a, wapen: 'oorlogshamer', breed: 1.15, armDik: 0.1, mantel: 'K', mantelLang: 0.8 },
-  brandt: { kleur: 0x4a3c2c, bont: 0x5e4c3a, hoofd: 'kap', kap: 0x2f5a30, haar: 0x3a2e24, wapen: 'speer', mantel: 0x2f4a2a, mantelZoom: 'K', riem: 'K', kopExtra: () => draai(maat(bol(0.2, M('K'), -0.22, 0.27, -0.05), 0.2, 1, 0.35), -0.4, 0, 0.5) },
+  brandt: { kleur: 0x4a3c2c, bont: 0x5e4c3a, hoofd: 'kap', kap: 0x2f5a30, haar: 0x3a2e24, wapen: 'speer', mantel: 0x2f4a2a, mantelZoom: 'K', riem: 'K', kopExtra: () => groep(...[-1, 1].flatMap((k) => [staaf([k * 0.12, 0.2, 0], [k * 0.34, 0.42, 0], 0.026, 0xd8c8a4), staaf([k * 0.34, 0.42, 0], [k * 0.36, 0.66, 0], 0.022, 0xd8c8a4), staaf([k * 0.25, 0.33, 0], [k * 0.2, 0.52, 0], 0.02, 0xd8c8a4), staaf([k * 0.35, 0.5, 0], [k * 0.48, 0.6, 0], 0.018, 0xd8c8a4)])) },
   aleid: { ...HARNAS, hoofd: 'vleugelhelm', tabberd: 0xf2ece0, kruis: 'K', schildKleur: 0xf2ece0, kruisKleur: 'K', wapen: 'zwaard', schild: 'wapen', haar: 0x3a2e24, mantel: 'K', mantelLang: 0.9 },
   lambrecht: { kleur: 0x7a6040, mouw: 0xc8785a, hand: 0xc8785a, schort: 0x5e4228, hoofd: 'hoofdband', haar: 0x7b7468, baard: 0x8d8d88, wapen: 'moker', breed: 1.15, armDik: 0.1, riem: 'K' },
   everhard: { lijf: 'gewaad', kleur: 0x85868a, hoofd: 'haar', haar: 0xb0b0b0, bril: true, kraag: 0x707278, mantel: 'K', wapen: 'hellebaard', embleem: () => groep(draai(cil(0.075, 0.075, 0.04, 0xb8281e, 0, 0.05, 0.05), Math.PI / 2), ...[0, 1, 2].map((i) => doos(0.03, 0.13, 0.02, goud(), -0.14 + i * 0.045, -0.2, 0.1))) },
   rutger: { lijf: 'bloot', breed: 1.25, armDik: 0.11, huid: 0xdca078, mouw: 0xdca078, bont: 0x5e4630, rok: 0x4a3626, hoofd: 'viking', haar: 0x9a5a2a, baard: 0x9a5a2a, baardLang: 0.25, wapen: 'strijdbijl', dubbel: true, mantel: 'K', mantelLang: 0.8, riem: 'K' },
   valkenier: { ...HARNAS, staal: 0x34363e, staal2: 0x24252b, tabberd: null, sjerp: 'K', mouw: 0x34363e, hand: 0x24252b, broek: 0x24252b, laars: 0x18181c, hoofd: 'haar', haar: 0x9a9aa0, wapen: 'zwaard', mantel: 0x1a1a20, mantelLang: 0.9 },
-  ottger: { lijf: 'gewaad', kleur: 0x1c1c24, zoom: 0xc0c4cc, hoofd: 'langhaar', haar: 0xececec, baard: 0xf2f2f2, baardLang: 0.4, mantel: 'K', mantelWijd: 0.54, wapen: 'scepter', baan: 0x34343e },
+  ottger: { lijf: 'gewaad', kleur: 0x1c1c24, zoom: 0xc0c4cc, hoofd: 'langhaar', haar: 0xececec, baard: 0xf2f2f2, baardLang: 0.4, mantel: 'K', mantelWijd: 0.6, wapen: 'scepter', baan: 0x34343e, schouders: 'stekels', schouderKleur: 0x3a3c44, schaal: 1.1, kopExtra: () => maat(kroon(staal(0x4a4d58), 0.25, 0.11, 8), 1, 1.5, 1) },
   beul: { lijf: 'bloot', breed: 1.32, armDik: 0.12, huid: 0xd49a78, mouw: 0xd49a78, rok: 0x2a211c, broek: 0x241c18, hoofd: 'beulskap', sjerp: 'K', wapen: 'strijdbijl', wapenMaat: 1.15, schaal: 1.12 },
   ravenmagier: { lijf: 'gewaad', kleur: 0x23233f, zoom: 'K', hoofd: 'schimkap', kap: 0x1c1c34, ogen: 0xa8a4ff, wapen: 'staf', stafHout: 0x1c1a24, stafKop: KOP.raaf, mantel: 0x181828, mantelWijd: 0.55, bont: 0x20203a, schaal: 1.08 },
   odila: { lijf: 'gewaad', kleur: 0xf0e2c0, hoofd: 'sluier', sluier: 0xf4ead0, sjerp: 'K', wapen: 'lantaarn', haar: 0xb08a5a },

@@ -25,7 +25,7 @@ const kapDoek = (k, punt = 0.12) => { const m = M(k, { ruw: 0.9, dubbel: true })
 const horens = (k = 0xeadfc4, l = 1) => { const g = groep(); for (const s of [-1, 1]) { g.add(staaf([0.2 * s, 0.12, 0], [0.36 * s * l, 0.17, 0], 0.052, k, 0.04), staaf([0.36 * s * l, 0.17, 0], [0.42 * s * l, 0.38 * l, 0], 0.04, k, 0.006)); } return g; };
 const helmBol = (k) => groep(mesh(new THREE.SphereGeometry(0.245, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), k, 0, 0.03, 0));
 const vizier = (k = 0x0e1014) => groep(doos(0.36, 0.075, 0.12, k, 0, 0.02, 0.195, 0.02), doos(0.055, 0.19, 0.1, k, 0, -0.09, 0.21, 0.02));
-const kroon = (k, r = 0.236, y = 0.11, n = 7) => { const g = groep(cil(r, r - 0.004, 0.06, k, 0, y, -0.02, 20)); for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.add(kegel(0.035, 0.1, k, Math.sin(a) * (r - 0.014), y + 0.07, Math.cos(a) * (r - 0.014) - 0.02, 4)); } return g; };
+export const kroon = (k, r = 0.236, y = 0.11, n = 7) => { const g = groep(cil(r, r - 0.004, 0.06, k, 0, y, -0.02, 20)); for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.add(kegel(0.035, 0.1, k, Math.sin(a) * (r - 0.014), y + 0.07, Math.cos(a) * (r - 0.014) - 0.02, 4)); } return g; };
 
 const HOED = {
   geen: () => null,
