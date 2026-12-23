@@ -299,6 +299,6 @@ export function hond(o = {}, { fase = null, actie = null, f = 0 } = {}) {
   for (const [x, z, d] of [[-0.12, 0.28, 1], [0.12, 0.28, -1], [-0.12, -0.3, -1], [0.12, -0.3, 1]]) g.add(draai(zet(groep(cil(0.075, 0.05, 0.42, v, 0, -0.2, 0, 8), doos(0.12, 0.07, 0.16, v, 0, -0.42, 0.03)), x, 0.46, z), -zw * d));
   const k = zet(groep(bol(0.17, v), draai(cil(0.065, 0.1, 0.2, v, 0, -0.04, 0.2, 10), Math.PI / 2), bol(0.04, 0x15110e, 0, -0.02, 0.31), bol(0.026, 0x15110e, 0.08, 0.05, 0.14), bol(0.026, 0x15110e, -0.08, 0.05, 0.14)), 0, 0.82, 0.5 + hap);
   if (s) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; k.add(zet(klomp(0.12, i % 2 ? 0xa8571e : 0x8f4516, 30 + i), Math.sin(a) * 0.2, Math.cos(a) * 0.2, -0.05)); k.add(zet(klomp(0.12, 0x7c3a12, 50 + i), Math.sin(a) * 0.15, Math.cos(a) * 0.15 - 0.03, -0.18)); } k.scale.setScalar(1.05); } else for (const x of [-0.1, 0.1]) k.add(kegel(0.055, 0.15, v, x, 0.19, -0.03, 5));
-  g.add(k, draai(ring(0.15, 0.03, M('K'), 0, 0.7, 0.4), Math.PI / 2 - 0.7), staaf([0, 0.58, -0.4], [0, 0.82, -0.68], 0.04, v, 0.025)); if (s) g.add(zet(klomp(0.09, 0x8f4516, 8), 0, 0.85, -0.7));
+  g.add(k, draai(ring(0.15, 0.03, M('K'), 0, 0.7, 0.4), Math.PI / 2 - 0.7), staaf([0, 0.58, -0.4], [0, 0.82, -0.68], 0.04, v, 0.025)); if (s) g.add(zet(klomp(0.09, 0x8f4516, 8), 0, 0.85, -0.7), maat(bol(0.27, M('K', { ruw: 0.9 }), 0, 0.51, -0.06), 0.86, 0.84, 0.85));   // dekkleed in de legerkleur
   if (o.schaal) g.scale.setScalar(o.schaal); return g;
 }
