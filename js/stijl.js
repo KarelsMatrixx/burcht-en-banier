@@ -1,76 +1,183 @@
-// STIJL (proef 0.234.0): ?stijl=olie, ?stijl=zacht of ?stijl=noord.
-//  olie en zacht tekenen burcht, huis, boom, ridder en ruiter opnieuw in code (js/stijlkunst.js).
-//  noord zet voorgerenderde 3D-plaatjes (assets/stijl3d/, een gestileerde look zoals Northgard) in de plaats.
-// Zonder parameter gebeurt er niets.
-import { STIJL, burchtTegel, huis, boom, ridder, ruiter } from './stijlkunst.js';
+// STIJL (0.234.0): alle plaatjes van het spel als voorgerenderde 3D-modellen (assets/stijl3d/).
+// De modellen staan in tools/stijl3d/ en worden getekend met `node tools/stijl3d/bouw.mjs`; js/stijl3d-maten.js
+// zegt hoe groot elk plaatje is en hoeveel beelden erin zitten. Zo weten we de maat al voor het plaatje binnen is.
+// ?stijl=oud in het adres laat de oude, met code getekende plaatjes zien.
+//
+// Sleutelkleuren: in de plaatjes staat magenta waar de kleur van het onderdeel komt (leger, steen, blad, dak) en
+// groen voor de tweede kleur (de daken en vlaggen van een kasteel). kleurIn() zet daar de echte kleur neer.
+import { MATEN } from './stijl3d-maten.js';
+import { SLEUTEL, effectOpDoek } from './legereffect.js';
 
-const NAAR = { olie: 'a', zacht: 'b' };
-function param() { try { return new URLSearchParams(location.search).get('stijl'); } catch (e) { return null; } }
-export function gekozenStijl() { const n = param(); return NAAR[n] ? STIJL[NAAR[n]] : null; }
-const noord = () => param() === 'noord';
+const OUD = (() => { try { return new URLSearchParams(location.search).get('stijl') === 'oud'; } catch (e) { return false; } })();
+export const nieuweStijl = () => !OUD;
 
-const BEELDEN = {};
-const LOOP = [0, 1, 2, 3], SLAG = ['_sla0', '_sla1'];
-const NAMEN = ['berk', 'dor', 'struik', 'put', 'hooiberg', 'tent', 'vaten', 'huis0', 'huis1', 'huis2', 'huis3',
-  ...['blauw', 'rood'].flatMap((t) => [`burcht_${t}`, ...LOOP.map((f) => `boer_${t}${f}`), ...['ridder', 'ruiter'].flatMap((s) => [...LOOP, ...SLAG].map((f) => `${s}_${t}${f}`))]),
-  ...[...LOOP, ...SLAG].map((f) => `koning_blauw${f}`)];
-export async function stijlVoorladen() {
-  if (!noord()) return;
-  await Promise.all(NAMEN.map(async (n) => { const i = new Image(); i.src = `assets/stijl3d/${n}.png`; try { await i.decode(); BEELDEN[n] = i; } catch (e) { console.warn('stijl3d mist', n); } }));
-}
+const BLAUW = '#2f5fc4', ROOD = '#c23a2e';
+const rgb = (hex) => { const h = String(hex).replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
-function zet(c, img, spiegel = false) {
-  const ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
-  if (spiegel) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-}
-
-// Eenheid: vier loopbeelden, en twee slagbeelden voor de vechthoudingen als die er zijn.
-function zetEenheid(asset, sleutel) {
-  const pak = (rij, spiegel, slag) => (rij || []).forEach((c, f) => {
-    const img = (slag && BEELDEN[`${sleutel}_sla${f % 2}`]) || BEELDEN[sleutel + (f % 4)];
-    if (img) zet(c, img, spiegel);
-  });
-  pak(asset.rechts, false); pak(asset.links, true);
-  for (const [naam, hd] of Object.entries(asset.houdingen || {})) { const slag = naam !== 'last'; pak(hd.rechts, false, slag); pak(hd.links, true, slag); }
-}
-
-const LOS = new Set(['put', 'hooiberg', 'tent', 'vaten']);
-function noordPas(naam, asset, def) {
-  const v = def.vorm, team = /_rood$/.test(naam) ? 'rood' : 'blauw';
-  if (v === 'huis' && asset.varianten) asset.varianten.forEach((x, i) => {
-    const img = BEELDEN[naam === 'dorp.hut' ? 'huis3' : naam === 'werk.loods' ? 'huis1' : 'huis' + (i % 3)];
-    if (img) zet(x.beeld, img);
-  });
-  if (LOS.has(v) && asset.beeld && BEELDEN[v]) zet(asset.beeld, BEELDEN[v]);
-  if (v === 'boom' && asset.varianten) asset.varianten.forEach((x, i) => {
-    const soort = Array.isArray(def.stijl) ? def.stijl[i] : 'loof';
-    const n = soort === 'dor' || soort === 'kaal' ? 'dor' : soort === 'struikdor' || soort === 'struik' || soort === 'struiksneeuw' ? 'struik' : 'berk';
-    if (BEELDEN[n]) zet(x.beeld, BEELDEN[n]);
-  });
-  if ((v === 'ridder' || v === 'ruiter') && asset.rechts) zetEenheid(asset, `${v}_${team}`);
-  if (v === 'koning' && def.figuur === 'koning' && asset.rechts) zetEenheid(asset, 'koning_blauw');
-  // Alleen de gewone boer: de andere beroepen moeten hun eigen gereedschap en vracht laten zien.
-  if (v === 'werker' && /^eenheid\.boer_/.test(naam) && asset.rechts) zetEenheid(asset, `boer_${team}`);
-  if (v === 'burcht' && !def.stijl && asset.varianten && BEELDEN[`burcht_${team}`]) {
-    const W = 1100, H = 900, oy = 640;
-    if (def.banier) {
-      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(BEELDEN[`burcht_${team}`], 0, 0);
-      asset.varianten.forEach((x) => { x.beeld = c; x.b = W / 2; x.h = H / 2; x.ax = W / 4; x.ay = oy / 2 + 16; });
-    } else asset.varianten.forEach((x) => { const cx = x.beeld.getContext('2d'); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, x.beeld.width, x.beeld.height); });
+// ---- laden: een plaatje blijft kort bewaard (blauw en rood gebruiken hetzelfde) en mag daarna weg ----
+const bezig = new Map();
+let wachtrij = [];
+function haalPlaatje(naam) {
+  if (!bezig.has(naam)) {
+    const i = new Image(); i.src = `assets/stijl3d/${naam}.png`;
+    bezig.set(naam, i.decode().then(() => i));
+    bezig.get(naam).catch(() => {}).finally(() => setTimeout(() => bezig.delete(naam), 8000));
   }
+  return bezig.get(naam);
+}
+// Wacht tot alles wat tot nu toe gevraagd is, getekend staat (voor de schaduwen op de kaart).
+export async function stijlKlaar() { while (wachtrij.length) { const w = wachtrij; wachtrij = []; await Promise.all(w); } }
+
+const factor = (k) => { const c = rgb(k); return c.map((v) => Math.min(1, v / 255 * 1.2)); };
+function kleurIn(ctx, b, h, K, B) {
+  if (!K && !B) return;
+  const beeld = ctx.getImageData(0, 0, b, h), d = beeld.data, k = K && factor(K), g2 = B && factor(B);
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    let r = d[i], g = d[i + 1], bl = d[i + 2];
+    if (k) { const m = Math.min(r, bl) - g; if (m > 0) { r += m * (k[0] - 1); g += m * k[1]; bl += m * (k[2] - 1); } }
+    if (g2) { const m = d[i + 1] - Math.max(d[i], d[i + 2]); if (m > 0) { r += m * g2[0]; g += m * (g2[1] - 1); bl += m * g2[2]; } }
+    d[i] = r; d[i + 1] = g; d[i + 2] = bl;
+  }
+  ctx.putImageData(beeld, 0, 0);
 }
 
-export function stijlPas(naam, asset, def = {}) {
-  try {
-    if (noord()) { noordPas(naam, asset, def); return asset; }
-    const P = gekozenStijl();
-    if (!P) return asset;
-    if (def.vorm === 'burcht' && !def.stijl && asset.varianten) asset.varianten.forEach((v, masker) => burchtTegel(v.beeld, v.b, def, masker, P, naam));
-    if (def.vorm === 'huis' && asset.varianten) asset.varianten.forEach((v, i) => { const r = huis(v.beeld, v.b, def, i, P, naam); if (r.rook && v.rook) v.rook = r.rook; });
-    if (def.vorm === 'boom' && asset.varianten) asset.varianten.forEach((v, i) => boom(v.beeld, v.b, Array.isArray(def.stijl) ? def.stijl[i] : 'loof', def, i, P, naam));
-    if (def.vorm === 'ridder') ridder(asset, def, P, naam);
-    if (def.vorm === 'ruiter') ruiter(asset, def, P, naam);
-  } catch (e) { console.warn('stijl', naam, e); }
-  return asset;
+// Eén beeld van een plaatje op een eigen doek. Het doek is er meteen (leeg), de tekening volgt zodra het plaatje binnen is.
+// o: K, B (kleuren), spiegel, effect (legendarisch leger), boven (extra ruimte in spelpixels), na(ctx, z)
+function doekVan(naam, beeld, o = {}) {
+  const m = MATEN[naam], z = m.z, W = m.b * z, H = m.h * z, extra = (o.boven || 0) * z;
+  const doek = document.createElement('canvas'); doek.width = W; doek.height = H + extra; doek.leeg = true;
+  const f = beeld % m.n, sx = (f % m.kol) * W, sy = Math.floor(f / m.kol) * H;
+  doek.klaar = haalPlaatje(naam).then((img) => {
+    const ctx = doek.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, sx, sy, W, H, 0, extra, W, H);
+    // Een legendarisch leger houdt de sleutelkleur: het patroon komt er straks overheen.
+    kleurIn(ctx, W, H + extra, o.effect ? null : o.K, m.B ? o.B : null);
+    if (o.na) o.na(ctx, z);
+    if (o.effect) { const k = document.createElement('canvas'); k.width = W; k.height = H + extra; k.getContext('2d').drawImage(doek, 0, 0); const e = effectOpDoek(k, o.effect, beeld); ctx.clearRect(0, 0, W, H + extra); ctx.drawImage(e, 0, 0); }
+    if (o.spiegel) { const c = document.createElement('canvas'); c.width = W; c.height = H + extra; c.getContext('2d').drawImage(doek, 0, 0); ctx.clearRect(0, 0, W, H + extra); ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0); ctx.restore(); }
+    delete doek.leeg;
+  }).catch((e) => { console.warn('stijl3d mist', naam, e); });
+  wachtrij.push(doek.klaar); return doek;
+}
+
+// ---- welk plaatje hoort bij welk onderdeel ----
+const KONING_NAAM = /^eenheid\.(.+?)(_blauw|_rood|_bond)?$/;
+const FIGUUR = { viking: 'rutger' };
+function eenheidSleutel(naam, def) {
+  const kort = (naam.match(KONING_NAAM) || [])[1] || '';
+  if (def.vorm === 'werker') return MATEN['w_' + kort] ? 'w_' + kort : 'w_houthakker';
+  if (def.vorm === 'koning') {
+    const f = def.figuur || 'koning';
+    if (f === 'koning') return def.uitrusting && MATEN['h_koning_' + def.uitrusting] ? 'h_koning_' + def.uitrusting : naam.endsWith('_rood') ? 'h_karelrood' : 'h_koning';
+    if (f === 'hoofdpersoon') return def.stok ? 'h_bartholt' : 'h_wessel';
+    if (f === 'burger') return MATEN['h_' + kort] ? 'h_' + kort : 'h_dorp1';
+    const s = 'h_' + (FIGUUR[f] || f); return MATEN[s] ? s : null;
+  }
+  return MATEN['m_' + def.vorm] ? 'm_' + def.vorm : MATEN['e_' + def.vorm] ? 'e_' + def.vorm : null;
+}
+const GEBOUW = { pakhuis: 'voorraadkamer', belegeringswerkplaats: 'belegering' };
+function gebouwSleutel(naam, def) {
+  if (def.vorm === 'huis') return naam === 'dorp.hut' ? 'g_hut' : naam === 'werk.loods' ? 'g_loods' : 'g_huis';
+  if (def.vorm === 'wonder') return 'g_' + (def.stijl || naam.split('.')[1]);
+  if (def.vorm === 'kopermijn' && /smederij|ijzerpoort/.test(naam)) return 'g_' + naam.split('.')[1];
+  if (def.vorm === 'kazerne' && /heldenzaal/.test(naam)) return 'g_heldenzaal';
+  if (def.vorm === 'cel') return def.open ? 'g_cel_open' : 'g_cel';
+  if (def.vorm === 'graf') return 'n_graf';
+  const v = GEBOUW[def.vorm] || def.vorm;
+  return MATEN['g_' + v] ? 'g_' + v : MATEN['v_' + v] ? 'v_' + v : null;
+}
+const teamKleur = (naam, def) => (def.banier && def.banier[0] === '#' ? def.banier : /^rood\.|_rood$/.test(naam) ? ROOD : BLAUW);
+
+// Een plaatje op een tegel: het anker is de onderste punt van de tegelruit, 16 pixels onder het midden.
+function tegel(sprite, beeld, o = {}) {
+  const m = MATEN[sprite], v = { beeld: doekVan(sprite, beeld, o), b: m.b, h: m.h + (o.boven || 0), ax: m.ax, ay: m.ay + 16 + (o.boven || 0) };
+  if (m.rook) v.rook = m.rook; return v;
+}
+const reeks = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+function eenheid(naam, def) {
+  const s = eenheidSleutel(naam, def); if (!s) return null;
+  const m = MATEN[s], o = { K: def.kleur || BLAUW, B: teamKleur(naam, def), effect: def.legerEffect };
+  const set = (van, n) => ({ rechts: reeks(n, (i) => doekVan(s, van + i, o)), links: reeks(n, (i) => doekVan(s, van + i, { ...o, spiegel: true })) });
+  const uit = { ...set(0, 4), b: m.b, h: m.h, ax: m.ax, ay: m.ay, kop: m.kop, houdingen: {} };
+  const rij = Object.entries(m.hd || {}); rij.forEach(([h, van], i) => { uit.houdingen[h] = set(van, (rij[i + 1] ? rij[i + 1][1] : m.n) - van); });
+  // Wie van dichtbij en van ver vecht, mag in beide houdingen gevraagd worden.
+  if (s[0] !== 'w' && !uit.houdingen.sla && uit.houdingen.schiet) uit.houdingen.sla = uit.houdingen.schiet;
+  if (def.figuur && def.schiet && !uit.houdingen.schiet) uit.houdingen.schiet = uit.houdingen.sla;
+  return uit;
+}
+
+// De vlag of de eigen banier van de speler boven op de burcht.
+function banier(naam, def) {
+  const s = def.stijl ? 'k_banier_a' : 'k_banier', m = MATEN[s], B = teamKleur(naam, def), eigen = def.eigenBanier;
+  const boven = 60, voet = m.ay + boven - m.top;   // hoogte in het doek waar de mast begint
+  return tegel(s, 0, { K: def.kleur, B, effect: def.legerEffect, boven, na: (ctx, z) => {
+    ctx.save(); ctx.scale(z, z); const x = m.ax, h = eigen ? 52 : 40;
+    ctx.fillStyle = '#4a321e'; ctx.fillRect(x - 1.2, voet - h, 2.4, h + 3); ctx.fillStyle = '#7a5634'; ctx.fillRect(x - 1.2, voet - h, 0.9, h + 3);
+    if (eigen) { const bh = 40, bb = Math.round(bh * 100 / 140); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 3 * z; ctx.shadowOffsetY = 1.5 * z; ctx.drawImage(eigen, x - bb / 2, voet - h - 1, bb, bh); }
+    else {
+      const y = voet - h + 1, [r, g, b] = rgb(B), vlak = (f, p) => { ctx.fillStyle = `rgb(${[r, g, b].map((v) => Math.min(255, Math.round(v * f)))})`; ctx.beginPath(); p.forEach(([a, c], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a, y + c)); ctx.fill(); };
+      vlak(1.12, [[1, 0], [12, 3], [12, 18], [1, 16]]); vlak(0.88, [[12, 3], [24, 1], [19, 9], [24, 17], [12, 18]]); ctx.fillStyle = 'rgba(255,246,214,0.9)'; ctx.beginPath(); [[1, 6], [12, 9], [21.5, 7], [20, 10.5], [12, 12.5], [1, 10.5]].forEach(([a, c], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a, y + c)); ctx.fill();
+    }
+    ctx.shadowColor = 'transparent'; ctx.fillStyle = '#e6bb48'; ctx.beginPath(); ctx.arc(x, voet - h - 1, 2.1, 0, 7); ctx.fill(); ctx.restore();
+  } });
+}
+
+// De dijk: de sleutel zegt welke buren ook dijk zijn, of hij van hout is en of er een poort staat (kaart.js dijkSleutel).
+const DIJK_BUREN = [1, 2, 4, 8, 16, 32, 64, 128], DIJK_ACHT = [0, 4, 1, 5, 2, 6, 3, 7];   // windrichting 1..8 -> nummer van het stuk
+const TEKENVOLGORDE = [7, 0, 3, 4, 6, 1, 2, 5];   // van achter naar voren
+function dijk() {
+  const klaar = new Map();
+  return { kies: 'dijk', maak(sleutel) {
+    if (klaar.has(sleutel)) return klaar.get(sleutel);
+    const hout = sleutel & 4096, s = hout ? 'd_hout' : 'd_wit', p = hout ? 'd_poorthout' : 'd_poortwit', m = MATEN[s], q = MATEN[p], z = m.z;
+    const l = Math.max(m.ax, q.ax), t = Math.max(m.ay, q.ay), r = Math.max(m.b - m.ax, q.b - q.ax), o = Math.max(m.h - m.ay, q.h - q.ay), doek = document.createElement('canvas');
+    doek.width = (l + r) * z; doek.height = (t + o) * z; doek.leeg = true;
+    const stukken = [...TEKENVOLGORDE.filter((i) => i !== 5 && i !== 2 && i !== 1 && i !== 6), 8, 6, 1, 2, 5].filter((i) => i === 8 || sleutel & DIJK_BUREN[i]).map((i) => [m, doekVan(s, i, { B: ROOD })]);
+    if (sleutel & 8192) { const hi = (sleutel >> 14) & 15, wi = (sleutel >> 8) & 15; stukken.push([q, doekVan(p, DIJK_ACHT[(hi || wi || 4) - 1], { B: ROOD })]); }
+    doek.klaar = Promise.all(stukken.map(([, d]) => d.klaar)).then(() => { const ctx = doek.getContext('2d'); for (const [v, d] of stukken) { ctx.drawImage(d, (l - v.ax) * z, (t - v.ay) * z); d.width = 0; } delete doek.leeg; });
+    wachtrij.push(doek.klaar);
+    const v = { beeld: doek, b: l + r, h: t + o, ax: l, ay: t + 16, geenSchaduw: true }; klaar.set(sleutel, v); return v;
+  } };
+}
+
+// Geeft het onderdeel in de nieuwe stijl, of null als er geen model van is (dan tekent kunst.js het, zoals de grond).
+export function stijlAsset(naam, def) {
+  if (OUD || def.vorm === 'grond') return null;
+  const v = def.vorm, o = { K: def.kleur, B: teamKleur(naam, def), effect: def.legerEffect };
+  if (['muur', 'toren', 'wachttoren', 'moordgatentoren', 'poort'].includes(v)) {
+    const s = 'k_' + v + (def.uitvoering ? '_' + def.uitvoering : def.hoogteFactor > 1 ? '_hoog' : ''); if (!MATEN[s]) return null;
+    if (v === 'muur') return { kies: 'masker', varianten: reeks(16, (i) => tegel(s, i, o)) };
+    if (v === 'poort') return { kies: 'poort', varianten: [0, 9].map((van) => { const hek = reeks(9, (i) => tegel(s, van + i, o)); hek[0].hek = hek; return hek[0]; }) };
+    return tegel(s, 0, o);
+  }
+  if (v === 'burcht') { if (def.banier) return banier(naam, def); const s = def.stijl ? 'k_burcht_a' : 'k_burcht'; return { kies: 'masker', varianten: reeks(16, (i) => tegel(s, i, o)) }; }
+  if (v === 'kampvloer' || v === 'erf') return { ...tegel(v === 'erf' ? 'g_erf' : 'k_kampvloer', 0, o), geenSchaduw: true };
+  if (v === 'kampburcht') return tegel('k_kampburcht', 0, o);
+  if (v === 'dijk') return dijk();
+  if (v === 'boom') {
+    const lijst = Array.isArray(def.stijl) && def.stijl.length ? def.stijl : ['loof', 'loof', 'loof', 'den', 'den', 'loof', 'struik'], teller = {};
+    return { kies: 'toeval', varianten: lijst.map((soort) => { const s = MATEN['n_' + soort] ? 'n_' + soort : 'n_loof', i = teller[s] = (teller[s] ?? -1) + 1; return tegel(s, i % MATEN[s].n, { K: def.kleur }); }) };
+  }
+  if (v === 'rots') return tegel(naam === 'object.ijzer' || def.accent ? 'n_ijzer' : def.sneeuw ? 'n_steen_sneeuw' : 'n_steen', 0, o);
+  if (v === 'schip' || v === 'visboot') {
+    const s = v === 'visboot' ? 's_visboot' : def.draak ? 's_viking' : 's_schip', m = MATEN[s], K = def.zeil || def.kleur;
+    return { varianten: reeks(m.n * 2, (i) => ({ beeld: doekVan(s, i >> 1, { K, spiegel: i % 2 === 1 }), b: m.b, h: m.h, ax: m.ax, ay: m.ay })) };
+  }
+  if (naam.startsWith('eenheid.')) return eenheid(naam, def);
+  const s = gebouwSleutel(naam, def); if (!s) return null;
+  const m = MATEN[s], kleur = (i) => { const k = def[m.kv || 'kleur']; return Array.isArray(k) ? k[i % k.length] : k || BLAUW; }, B = v === 'haven' ? def.dak : o.B;
+  const a = m.n > 1 ? { kies: 'toeval', varianten: reeks(m.n, (i) => tegel(s, i, { K: kleur(i), B })) } : tegel(s, 0, { K: kleur(0), B });
+  if (v === 'kuil' || v === 'kraaienpoot') a.geenSchaduw = true;
+  return a;
+}
+
+// Voor de Store: één los plaatje van een onderdeel. beeld telt binnen de houding ('lopen', 'sla', 'schiet', ...).
+// strak: snij de lege ruimte die alleen voor geheven wapens nodig is niet weg; de maat is altijd die van het spel.
+export function stijlBeeld(naam, def, { houding = 'lopen', beeld = 0, links = false } = {}) {
+  if (OUD) return null;
+  const o = { K: def.kleur, B: teamKleur(naam, def), effect: def.legerEffect || (def.kleur === SLEUTEL ? def.effect : null), spiegel: links };
+  if (naam.startsWith('eenheid.')) { const s = eenheidSleutel(naam, def); if (!s) return null; const m = MATEN[s], van = houding === 'lopen' ? 0 : (m.hd || {})[houding] ?? (m.hd || {}).schiet ?? 0; return doekVan(s, van + beeld, o); }
+  const a = stijlAsset(naam, { ...def, legerEffect: o.effect }); return a && (a.beeld || a.varianten[beeld].beeld);
 }

@@ -27,7 +27,7 @@ export function silhouet(beeld, b, h) {
     c.globalCompositeOperation = 'source-in';
     c.fillStyle = '#000';
     c.fillRect(0, 0, s.width, s.height);
-    silhouetten.set(beeld, s);
+    if (!beeld.leeg) silhouetten.set(beeld, s);   // een plaatje dat nog geladen wordt, straks opnieuw
   }
   return s;
 }

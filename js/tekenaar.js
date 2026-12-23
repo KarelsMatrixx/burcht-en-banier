@@ -1473,10 +1473,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         ctx.drawImage(plaatje, plekX[i] - s.ax + stoot, plekY[i] - s.ay - (stoot ? 1 : 0), s.b, s.h);
         ctx.globalAlpha = 1;
         // Wie geraakt is, heeft een balkje boven zijn hoofd.
-        if (e.levenMax && e.leven < e.levenMax) balk(plekX[i], plekY[i] - s.ay - 5, 14, e.leven / e.levenMax);
+        if (e.levenMax && e.leven < e.levenMax) balk(plekX[i], plekY[i] - (s.kop || s.ay) - 5, 14, e.leven / e.levenMax);
         // Lysbet vermomd: voor jou een klein grijs ruitje boven haar hoofd, zodat je haar terugvindt.
         if (e.vermomd && e.team === 0) {
-          const my = plekY[i] - s.ay + 2;
+          const my = plekY[i] - (s.kop || s.ay) + (s.kop ? -2 : 2);
           ctx.fillStyle = 'rgba(210,214,222,0.95)'; ctx.strokeStyle = '#2a2c30'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(plekX[i], my - 5); ctx.lineTo(plekX[i] + 3.5, my - 1.5); ctx.lineTo(plekX[i], my + 2); ctx.lineTo(plekX[i] - 3.5, my - 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
         }

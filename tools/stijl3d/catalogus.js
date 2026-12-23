@@ -2,6 +2,8 @@
 import { groep, zet, draai, staaf } from './basis.js';
 import { mens, ruiter, paard, hond } from './mensen.js';
 import * as K from './kasteel.js';
+import * as G from './gebouwen.js';
+import * as MA from './machines.js';
 import * as N from './natuur.js';
 import { SOLDATEN, LADDERDRAGER, RUITERS, WERKERS, KONINGEN, HEREN, DIRK } from './troepen.js';
 
@@ -46,3 +48,18 @@ for (const [n, maak] of Object.entries(K.OPBOUW)) tegel('v_' + n, maak, { hoog: 
 for (const [n, rij] of Object.entries(N.BOMEN)) tegel('n_' + n, rij, { hoog: 3 });
 tegel('n_steen', () => N.rots()); tegel('n_steen_sneeuw', () => N.rots({ sneeuw: true })); tegel('n_ijzer', () => N.rots({ erts: true }));
 tegel('n_graf', [0, 1, 2, 3].map((v) => () => N.graf(v)));
+
+// Gebouwen. kv = welk veld van assets.json de sleutelkleur K geeft, bv = dat voor B.
+const KV = { tent: 'accent', houthakker: 'daken', boomgaard: 'appel', steengroeve: 'kleur', kazerne: 'kleur', heldenzaal: 'kleur', stal: 'kleur', sluis: 'accent', haven: 'vlag', vissershut: 'vlag', kroeg: 'daken', bakkerij: 'daken' };
+const HOOG = { raaftoren: 6.4, valkentoren: 6.4, archieftoren: 5, kraan: 3.4 };
+const ROOK = { huis: [0.02, 1.15, -0.2], woning: [0.02, 1.15, -0.2], bakkerij: [0, 1.25, -0.2], mijngang: [-0.2, 1.42, -0.12], smederij: [-0.12, 1.42, -0.22], kampvuur: [0, 0.6, 0], kroeg: [-0.02, 1.15, -0.24], haardhal: [0.14, 1.5, -0.16], magiertoren: [-0.2, 0.4, 0.46] };
+for (const [n, rij] of Object.entries(G.HUIZEN)) tegel('g_' + n, rij, { extra: { kv: 'daken', ...(ROOK[n] ? { rook: G.plek(...ROOK[n]) } : {}) } });
+for (const [n, maak] of Object.entries({ ...G.GEBOUWEN, ...G.WONDEREN })) tegel('g_' + n, maak, { hoog: HOOG[n] || 3.8, wijd: 2.8, straal: 3, extra: { ...(KV[n] ? { kv: KV[n] } : {}), ...(ROOK[n] ? { rook: G.plek(...ROOK[n]) } : {}) } });
+tegel('g_jarlshal', G.jarlshal, { wijd: 4.6, hoog: 3.4 }); tegel('g_erf', G.erf);
+
+// Belegeringswapens: rijden 4 beelden, dan de houding. Schepen: varianten naar rechts; links is het spiegelbeeld.
+for (const [n, [maak, houding, k, m]] of Object.entries(MA.MACHINES)) SPRITES['m_' + n] = { z: 3, ppu: 3 * m, hoek: 112, spiegel: true, onder: 4, wijd: n === 'trebuchet' ? 6.2 : 4.4, hoog: n === 'trebuchet' ? 5.2 : n === 'belegeringstoren' ? 5 : 3.4, straal: 3.6, beelden: [...[0, 1, 2, 3].map((fase) => () => maak({ fase: n === 'trebuchet' || n === 'ballista' ? 0 : fase })), ...sla(k, houding).map((s) => () => maak(s))], extra: { hd: { [houding]: 4 } } };
+const BOOT = { z: 2, hoek: 118, spiegel: true, onder: 6, wijd: 4, hoog: 3.4, straal: 2.4 };
+SPRITES.s_schip = { ...BOOT, ppu: 2 * 37, beelden: [() => MA.schip()], extra: { kv: 'zeil' } };
+SPRITES.s_viking = { ...BOOT, ppu: 2 * 37, beelden: [() => MA.schip({ draak: true, kleur: 0x7a5030, banen: ['K', 0xf4efe0, 'K', 0xf4efe0, 'K'] })], extra: { kv: 'zeil' } };
+SPRITES.s_visboot = { ...BOOT, ppu: 2 * 40, beelden: [0, 1, 2].map((i) => () => MA.visboot(i)) };
