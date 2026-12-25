@@ -236,6 +236,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   function tekenMeer(ctx, links, boven, rechts, onder, t) {
     tekenWater(ctx, links, boven, rechts, onder, t);
     // Aangevroren ijs langs de oever: een witte, grillige zoom aan de landkant van het water.
+    const zoom = [];
     for (const o of oeverIjs) {
       const cx = wx(o.x + 0.5, o.y + 0.5);
       const cy = wy(o.x + 0.5, o.y + 0.5);
@@ -247,20 +248,26 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
       const ay = o.y + 0.5 + o.dy * 0.5;
       const zx = o.dy !== 0 ? 1 : 0;   // langs de rand
       const zy = o.dx !== 0 ? 1 : 0;
-      ctx.fillStyle = 'rgba(226, 238, 246, 0.92)';
-      ctx.beginPath();
-      ctx.moveTo(wx(ax - zx * 0.55, ay - zy * 0.55), wy(ax - zx * 0.55, ay - zy * 0.55));
+      const rand = new Path2D();
+      rand.moveTo(wx(ax - zx * 0.55, ay - zy * 0.55), wy(ax - zx * 0.55, ay - zy * 0.55));
       const n = 4;
       for (let k = 0; k <= n; k++) {
         const l = -0.5 + k / n;
         const d = diep * (0.6 + g() * 0.8);
         const px = ax + zx * l - o.dx * d;
         const py = ay + zy * l - o.dy * d;
-        ctx.lineTo(wx(px, py), wy(px, py));
+        rand.lineTo(wx(px, py), wy(px, py));
       }
-      ctx.lineTo(wx(ax + zx * 0.55, ay + zy * 0.55), wy(ax + zx * 0.55, ay + zy * 0.55));
-      ctx.closePath();
-      ctx.fill();
+      rand.lineTo(wx(ax + zx * 0.55, ay + zy * 0.55), wy(ax + zx * 0.55, ay + zy * 0.55));
+      rand.closePath();
+      zoom.push(rand);
+    }
+    // De zoom heeft dikte (0.235.0): eerst alle zijkanten, dan alle bovenkanten.
+    for (const [dy, kleur] of [[6.5, 'rgba(20, 60, 92, 0.3)'], [4, '#86b0cb'], [2, '#a9cbe0'], [0, '#e6eff6']]) {
+      ctx.fillStyle = kleur;
+      ctx.translate(0, dy);
+      for (const rand of zoom) ctx.fill(rand);
+      ctx.translate(0, -dy);
     }
     // Drijvende schotsen die langzaam rondtollen en deinen
     for (const s of meerSchotsen) {
@@ -281,15 +288,12 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
         });
         ctx.closePath();
       };
-      ctx.fillStyle = 'rgba(70, 110, 135, 0.55)';   // de kant onder water
-      pad(1.6);
-      ctx.fill();
-      ctx.fillStyle = '#e9f2f8';
-      pad(0);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(160, 195, 215, 0.8)';
-      ctx.lineWidth = 0.6;
-      ctx.stroke();
+      // Schaduw in het water, de blauwe zijkant en de witte bovenkant
+      for (const [dy, kleur] of [[7, 'rgba(20, 60, 92, 0.3)'], [4.5, '#7fabc8'], [2.2, '#a3c8de'], [0, '#edf4f9']]) {
+        ctx.fillStyle = kleur;
+        pad(dy);
+        ctx.fill();
+      }
       if (s.zeehond) tekenZeehond(ctx, sx, sy + Math.sin(t / 800 + s.fase) * 0.5, s.zeehond, t);
     }
   }

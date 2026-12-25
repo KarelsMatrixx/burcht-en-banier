@@ -199,6 +199,7 @@ function bouwVeld(kaart, zaad) {
     zand: new Float32Array(LB * LH),
     aarde: new Float32Array(LB * LH),
     donker: new Float32Array(LB * LH),
+    helling: new Float32Array(LB * LH),
     diep: new Float32Array(LB * LH),
     vlek: new Float32Array(LB * LH),
   };
@@ -227,6 +228,9 @@ function bouwVeld(kaart, zaad) {
       veld.vlek[k] = ruis3(gx * 0.42 + 21, gy * 0.42 + 63, zaad + 12) + ruis3(gx * 1.6 + 5, gy * 1.6 + 2, zaad + 15) * 0.35 + 0.5;
     }
   }
+  // Glooiing: verloopt 'donker' naar rechtsonder, dan ligt deze kant in het licht (ruim een halve tegel verderop).
+  const { helling, donker: dv } = veld;
+  for (let j = 0; j < LH; j++) for (let i = 0; i < LB; i++) helling[j * LB + i] = klem((dv[j * LB + i] - dv[Math.min(LH - 1, j + 1) * LB + Math.min(LB - 1, i + 4)]) * 0.5, -0.11, 0.13);
   return veld;
 }
 
@@ -335,6 +339,7 @@ export function maakLandschap(kaart, profiel = null) {
     const vZand = veld.zand;
     const vAarde = veld.aarde;
     const vDonker = veld.donker;
+    const vHelling = veld.helling;
     const vDiep = veld.diep;
     const vVlek = veld.vlek;
     const W = 0.016;   // zachtheid van de randen
@@ -345,7 +350,7 @@ export function maakLandschap(kaart, profiel = null) {
     };
     // Verschuivingen op het scherm, omgerekend naar tegels.
     const naarG = (dx, dy) => [(dx / HB + dy / HH) * 0.5, (dy / HH - dx / HB) * 0.5];
-    const [wal1, wal2] = naarG(0, -WAL), [sch1, sch2] = naarG(-3.2, -4.6), [ond1, ond2] = naarG(1, 2.6), [hel1, hel2] = naarG(13, 9);
+    const [wal1, wal2] = naarG(0, -WAL), [sch1, sch2] = naarG(-3.2, -4.6), [ond1, ond2] = naarG(1, 2.6);
     for (let py = 0; py < bh; py++) {
       const wy = y0 + (py + 0.5) / S;
       for (let pxl = 0; pxl < bw; pxl++) {
@@ -373,7 +378,7 @@ export function maakLandschap(kaart, profiel = null) {
         let b = 0;
         if (fl < 0.5 + W) {
           // Boven dit punt land? Dan zien we hier de wal onder de waterkant, met daaronder het water.
-          const boven = lees(vLand, gx + wal1, gy + wal2) + vlek * 0.02;
+          const boven = fl < 0.22 ? fl : lees(vLand, gx + wal1, gy + wal2) + vlek * 0.02;
           const nat = Math.max(fl, boven);
           const diep = vDiep[k] * w00 + vDiep[k + 1] * w10 + vDiep[k + LB] * w01 + vDiep[k + LB + 1] * w11;
           const kust = klem((0.5 - nat) / 0.34, 0, 1);
@@ -402,8 +407,7 @@ export function maakLandschap(kaart, profiel = null) {
           const zand = vZand[k] * w00 + vZand[k + 1] * w10 + vZand[k + LB] * w01 + vZand[k + LB + 1] * w11 + vlek * 0.03;
           const aarde = vAarde[k] * w00 + vAarde[k + 1] * w10 + vAarde[k + LB] * w01 + vAarde[k + LB + 1] * w11 + vlek * 0.03;
           const donker = vDonker[k] * w00 + vDonker[k + 1] * w10 + vDonker[k + LB] * w01 + vDonker[k + LB + 1] * w11;
-          // Zachte glooiing: verloopt het veld naar rechtsonder, dan ligt deze kant in het licht.
-          const helling = klem((donker - lees(vDonker, gx + hel1, gy + hel2)) * 0.5, -0.11, 0.13);
+          const helling = vHelling[k] * w00 + vHelling[k + 1] * w10 + vHelling[k + LB] * w01 + vHelling[k + LB + 1] * w11;
           const sz = stap(0.5 - W, 0.5 + W, zand);
           const sa = stap(0.5 - W, 0.5 + W, aarde);
           const strook = 1 - stap(0.545, 0.57, fl + vlek * 0.02);   // smalle kale rand langs het water
@@ -434,7 +438,7 @@ export function maakLandschap(kaart, profiel = null) {
           }
           if (kaal > 0) {
             // Schaduw van de plagge op het pad: alleen waar linksboven gras staat.
-            const hogerop = Math.max(lees(vAarde, gx + sch1, gy + sch2), lees(vZand, gx + sch1, gy + sch2)) + vlek * 0.03;
+            const hogerop = dichtbij > 0.85 ? 1 : Math.max(lees(vAarde, gx + sch1, gy + sch2), lees(vZand, gx + sch1, gy + sch2)) + vlek * 0.03;
             const schaduw = 1 - 0.3 * stap(0.53, 0.47, hogerop) * Math.max(sa, sz);
             const lumA = (1 + 0.05 * stap(0.1, 0.4, vlek) - 0.045 * stap(-0.1, -0.4, vlek) + helling * 0.5 + stap(0.6, 0.95, aarde) * 0.05) * schaduw;
             const ma = sa * (1 - sz);
