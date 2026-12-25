@@ -2598,11 +2598,11 @@ html.gedraaid #bouwbalk { padding-left: max(0px, calc(env(safe-area-inset-top) -
 #winkel .winkel-beeld.legendarisch { --lucht: #57489a; --lucht2: #110d26; --vloer: #4a3f74; }
 #winkel .winkel-kaart { background: linear-gradient(180deg, #5a3d24, #2d1d10); border-color: #c9a24a; }
 #winkel .winkel-kaart.bezit { border-color: #8cc074; }
-#winkel .winkel-kaart.pakket { width: 178px; padding: 0 0 2px; }
+#winkel .winkel-kaart.pakket { padding: 0; }
 #winkel .winkel-kaart.pakket .winkel-beeld { align-self: stretch; height: 168px; --lucht: #8a6a34; --lucht2: #21160a; --vloer: #7a5a2c; }
 #winkel .winkel-kaart.pakket .winkel-beeld.diamant { --lucht: #4a6fa8; --lucht2: #0f1830; --vloer: #42587e; }
 #winkel .winkel-kaart.pakket .winkel-naam { margin-top: 6px; font-size: 16px; }
-#winkel .winkel-kaart.pakket .winkel-koop { margin: auto 10px 9px; }
+#winkel .winkel-kaart.pakket .winkel-koop { margin: auto 6px 8px; }
 .buit-doek { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: 86%; max-height: 88%; filter: drop-shadow(5px 4px 4px #0007); }
 .winkel-lint { z-index: 2; }
 
@@ -2615,12 +2615,12 @@ html.gedraaid #bouwbalk { padding-left: max(0px, calc(env(safe-area-inset-top) -
 .slotje::before { content: ''; position: absolute; left: 2px; top: -8px; width: 5px; height: 7px; border: 2px solid currentColor; border-bottom: 0; border-radius: 6px 6px 0 0; }
 
 /* Banieren hangen in hetzelfde licht als de rest. */
-#winkel .winkel-kaart.klein:not(.pakket) { width: 178px; padding: 0 0 2px; }
+#winkel .winkel-kaart.klein:not(.pakket) { padding: 0; }
 #winkel .winkel-kaart.klein .winkel-banier.winkel-beeld { align-self: stretch; height: 158px; align-items: center; border-bottom: 1px solid #b8913f88; }
 #winkel .winkel-kaart.klein .winkel-banier svg { max-height: 138px; width: auto; filter: drop-shadow(5px 5px 4px #0007); }
 #winkel .winkel-kaart.klein:not(.pakket) .winkel-naam { margin-top: 7px; }
 #winkel .winkel-kaart.klein:not(.pakket) .winkel-passief { padding: 0 10px; }
-#winkel .winkel-kaart.klein:not(.pakket) .winkel-koop { margin: auto 10px 9px; }
+#winkel .winkel-kaart.klein:not(.pakket) .winkel-koop { margin: auto 6px 8px; }
 
 /* Inventory: wat je nog niet hebt blijft herkenbaar. */
 .inv-item { background: linear-gradient(180deg, #5a3d24, #2d1d10); }
