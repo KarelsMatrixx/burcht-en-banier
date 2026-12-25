@@ -4,6 +4,7 @@ import { mens, ruiter, paard, hond } from './mensen.js';
 import * as K from './kasteel.js';
 import * as G from './gebouwen.js';
 import * as MA from './machines.js';
+import { BUIT } from './schat.js';
 import * as N from './natuur.js';
 import { SOLDATEN, LADDERDRAGER, RUITERS, WERKERS, KONINGEN, HEREN, DIRK } from './troepen.js';
 
@@ -68,3 +69,4 @@ const BOOT = { z: 2, hoek: 118, spiegel: true, onder: 6, wijd: 4, hoog: 3.4, str
 SPRITES.s_schip = { ...BOOT, ppu: 2 * 37, beelden: [() => MA.schip()], extra: { kv: 'zeil' } };
 SPRITES.s_viking = { ...BOOT, ppu: 2 * 37, beelden: [() => MA.schip({ draak: true, kleur: 0x7a5030, banen: ['K', 0xf4efe0, 'K', 0xf4efe0, 'K'] })], extra: { kv: 'zeil' } };
 SPRITES.s_visboot = { ...BOOT, ppu: 2 * 40, beelden: [0, 1, 2].map((i) => () => MA.visboot(i)) };
+tegel('x_buit', BUIT, { z: 3, ppu: 3 * 62, wijd: 2.4, hoog: 1.8 });   // de Treasury in de Store

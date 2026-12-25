@@ -229,5 +229,6 @@ export const MATEN = {
   "w_tarweboer": {"kop":30,"z":3,"b":38,"h":39,"ax":19,"ay":35,"n":12,"kol":8,"hd":{"last":4,"hak":8}},
   "w_visser": {"kop":29,"z":3,"b":28,"h":41,"ax":14,"ay":37,"n":12,"kol":8,"hd":{"last":4,"hak":8}},
   "w_waard": {"kop":28,"z":3,"b":22,"h":33,"ax":11,"ay":29,"n":12,"kol":8,"hd":{"last":4,"hak":8}},
-  "w_zager": {"kop":29,"z":3,"b":30,"h":41,"ax":15,"ay":37,"n":12,"kol":8,"hd":{"last":4,"hak":8}}
+  "w_zager": {"kop":29,"z":3,"b":30,"h":41,"ax":15,"ay":37,"n":12,"kol":8,"hd":{"last":4,"hak":8}},
+  "x_buit": {"z":3,"b":106,"h":96,"ax":53,"ay":67,"n":9,"kol":8}
 };

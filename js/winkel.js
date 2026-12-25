@@ -13,7 +13,7 @@ import { teken as tekenSoldaat } from './soldaten.js';
 import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpDoek } from './legereffect.js';
 import { voortgang } from './modus.js';
-import { stijlBeeld, losDoek } from './stijl.js';
+import { stijlBeeld, stijlLos, losDoek } from './stijl.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -183,7 +183,7 @@ function sluitKaart(kaart, knop, soort) {
   kaart.querySelector('.draai-voor').append(slot);
   knop.classList.add('dicht');
   knop.disabled = true;
-  knop.textContent = '🔒 Locked';
+  knop.replaceChildren(maak('span', 'slotje'), document.createTextNode('Locked'));
 }
 
 let scherm = null;
@@ -859,7 +859,7 @@ function tekenBanieren(inhoud) {
   }
   const P = profielMod;
   const kaart = maak('div', 'winkel-kaart klein');
-  const vak = maak('div', 'winkel-banier');
+  const vak = maak('div', 'winkel-banier winkel-beeld');
   vak.append(P.banierSvg(undefined, { maat: 120 }));
   kaart.append(vak, maak('strong', 'winkel-naam', 'Your banner'), maak('p', 'winkel-passief', 'Mix everything you own in the designer.'));
   const knop = maak('button', 'winkel-koop', 'Design banner');
@@ -878,7 +878,7 @@ function tekenBanieren(inhoud) {
       const heeft = schatkist.heeft(sl);
       const k = maak('div', 'winkel-kaart klein banier-deel');
       if (heeft) k.classList.add('bezit');
-      const v = maak('div', 'winkel-banier');
+      const v = maak('div', 'winkel-banier winkel-beeld');
       v.append(P.banierSvg({ ...nu, [deel.sleutel]: item.id }, { maat: 120 }));
       k.append(v, maak('strong', 'winkel-naam', item.naam), maak('small', 'winkel-bij', deel.kleur ? 'Colour' : deel.naam));
       const kn = maak('button', 'winkel-koop');
@@ -913,14 +913,19 @@ function tekenBinnenkort(inhoud, lijst) {
   }
 }
 
+// 0.235.0: elke aanbieding heeft een eigen 3D-beeld, van een handvol tot een volle kist (tools/stijl3d/schat.js).
+function buitBeeld(nummer, munten) {
+  const vak = maak('div', 'winkel-beeld buit-beeld' + (munten === 'diamant' ? ' diamant' : '')), v = stijlLos('x_buit', nummer);
+  if (v) { const c = losDoek(v.beeld); c.className = 'buit-doek'; vak.append(c); } else { const g = maak('div', 'winkel-stapel'); g.append(munt(munten)); vak.append(g); }
+  return vak;
+}
 function tekenSchatkamer(inhoud) {
   // 0.182.0: Crowns voor diamanten, dat werkt al wel.
   const st = schatkist.stand();
   for (const w of schatkist.WISSEL) {
     const sl = `wissel:${w.diamanten}`;
     const kaart = maak('div', 'winkel-kaart klein pakket wissel');
-    const groot = maak('div', 'winkel-stapel');
-    groot.append(munt('goud'));
+    const groot = buitBeeld(schatkist.WISSEL.indexOf(w), 'goud');
     kaart.append(groot, maak('strong', 'winkel-naam', `${getal(w.goud)} Crowns`));
     const bonus = w.goud - w.diamanten * schatkist.KROONKOERS;
     if (bonus > 0) kaart.append(maak('div', 'winkel-lint', `+${Math.round((bonus / (w.diamanten * schatkist.KROONKOERS)) * 100)}%`));
@@ -942,8 +947,7 @@ function tekenSchatkamer(inhoud) {
   }
   for (const p of SCHATKAMER) {
     const kaart = maak('div', 'winkel-kaart klein pakket');
-    const groot = maak('div', 'winkel-stapel');
-    groot.append(munt(p.goud ? 'goud' : 'diamant'));
+    const groot = buitBeeld(schatkist.WISSEL.length + SCHATKAMER.indexOf(p), p.goud ? 'goud' : 'diamant');
     kaart.append(groot, maak('strong', 'winkel-naam', p.naam));
     const hoeveel = maak('div', 'winkel-prijs');
     hoeveel.append(p.goud ? bedrag('goud', p.goud) : bedrag('diamant', p.diamanten));
