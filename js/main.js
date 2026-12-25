@@ -163,6 +163,9 @@ async function start() {
     roodKasteel['rood.banier_rood'] = { basis: 'kasteel.banier_rood', ...burchtVelden, ...(materiaal.middenVorm ? { vorm: materiaal.middenVorm } : {}), ...(materiaal.middenHoogte ? { hoogte: materiaal.middenHoogte } : {}) };
   }
 
+  // Ook zonder eigen materiaal heeft de burcht van rood rode daken (0.234.0); blauw houdt blauwe.
+  else for (const deel of ['burcht']) roodKasteel['rood.' + deel] = { basis: 'kasteel.' + deel };
+
   // De rode koning is in de campagne de heer zelf: zijn kleding en wapen.
   const heerKoning = (missie && missie.rood && missie.rood.koning) || tegenKoning;   // Standard: de koning ziet eruit als de gekozen tegenstander
   // Het landschap van dit level (versie 0.71.0): grondkleuren, bomen, rotsen, weer.

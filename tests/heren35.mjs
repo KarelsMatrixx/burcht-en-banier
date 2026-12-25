@@ -39,8 +39,11 @@ const res = await p.evaluate(async () => {
     const a = await laadAssets({ 'eenheid.koning_rood': kg.uiterlijk });
     const k = a.haal('eenheid.koning_rood');
     const alle = [...k.rechts, ...k.links, ...k.houdingen.sla.rechts, ...k.houdingen.sla.links];
-    const m0 = masker(k.rechts[0]);
-    maskers.push([l.portret, m0, k.rechts[0].width, k.rechts[0].height]);
+    await Promise.all(alle.map((c) => c.klaar));   // 3D-plaatjes (0.234.0) worden gevuld zodra ze binnen zijn
+    // Silhouet op een vast doek, voeten op dezelfde plek: de plaatjes verschillen in maat
+    const vast = document.createElement('canvas'); vast.width = 240; vast.height = 240;
+    vast.getContext('2d').drawImage(k.rechts[0], 120 - k.ax * k.rechts[0].width / k.b, 200 - k.ay * k.rechts[0].height / k.h);
+    maskers.push([l.portret, masker(vast)]);
     uit.heren.push({
       id: l.id, figuur: kg.uiterlijk.figuur, n: [k.rechts.length, k.links.length, k.houdingen.sla.rechts.length, k.houdingen.sla.links.length],
       b: k.b, h: k.h, ax: k.ax, ay: k.ay, px: [k.rechts[0].width, k.rechts[0].height],
@@ -73,8 +76,8 @@ check('tien heren', res.heren.length === 10, res.heren.length);
 for (const h of res.heren) {
   const t = `level ${h.id} ${h.figuur}`;
   check(t + ': 4 lopen en 2 slaan, rechts en links', h.n.join() === '4,4,2,2', h.n.join());
-  check(t + ': anker midden onder', h.ax === h.b / 2 && h.ay > 40 && h.ay < h.h, `${h.ax} ${h.ay} ${h.b} ${h.h}`);
-  check(t + ': doek op dubbele scherpte', h.px[0] === h.b * 2 && h.px[1] === h.h * 2, h.px.join());
+  check(t + ': anker midden onder', Math.abs(h.ax - h.b / 2) <= h.b * 0.2 && h.ay > h.h * 0.75 && h.ay < h.h, `${h.ax} ${h.ay} ${h.b} ${h.h}`);
+  check(t + ': doek minstens op dubbele scherpte', h.px[0] >= h.b * 2 && h.px[1] >= h.h * 2, h.px.join());
   check(t + ': geen leeg beeld', h.leeg === 0, h.leeg);
   check(t + ': niets afgesneden aan de rand', h.afgesneden === 0, h.afgesneden);
   check(t + ': rood te zien in elke houding (team)', h.rood >= 12, h.rood);
@@ -82,8 +85,8 @@ for (const h of res.heren) {
   check(t + ': de loopbeelden verschillen', h.loop >= 3, h.loop);
 }
 check('silhouetten verschillen onderling minstens 15%', res.minVerschil >= 0.15, `${res.minVerschil} ${res.paar}`);
-check('blauwe koning in de nieuwe stijl (stap 36): zelfde maat als de heren, 4 loop en 2 slag', res.blauw.n === 4 && res.blauw.b === 76 && res.blauw.h === 64 && res.blauw.ay === 56 && res.blauw.sla === 2, JSON.stringify(res.blauw));
-check('vrij spel: rode koning in dezelfde nieuwe stijl', res.vrijRood.b === 76 && res.vrijRood.n === 4, JSON.stringify(res.vrijRood));
+check('blauwe koning: 4 loop en 2 slag, voeten onder in beeld', res.blauw.n === 4 && res.blauw.ay > res.blauw.h * 0.75 && res.blauw.ay < res.blauw.h && res.blauw.sla === 2, JSON.stringify(res.blauw));
+check('vrij spel: rode koning zo groot als de blauwe', Math.abs(res.vrijRood.h - res.blauw.h) <= 2 && Math.abs(res.vrijRood.b - res.blauw.b) <= 2 && res.vrijRood.n === 4, JSON.stringify(res.vrijRood));
 
 // Echte levels: laden zonder fouten, rode koning staat er
 const missies = await (await fetch(url + 'data/campagne.json')).json();

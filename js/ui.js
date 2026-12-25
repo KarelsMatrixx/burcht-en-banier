@@ -4,6 +4,7 @@ import { CONFIG } from './config.js';
 import { geluid } from './geluid.js';
 import { maakVlaggen } from './vlaggen.js';
 import { naarSpel } from './scherm.js';
+import { losDoek } from './stijl.js';
 
 const komma = (getal) => getal.toFixed(1).replace('.', ',');
 
@@ -395,18 +396,11 @@ export function maakUi() {
   let heldWasWacht = false;   // de abilityknop: was hij aan het aftellen?
   const poppetjes = new Map();   // sleutel -> dataURL van het poppetje (een keer gemaakt)
   function poppetjeVan(k) {
-    if (poppetjes.has(k.sleutel)) return poppetjes.get(k.sleutel);
-    let url = '';
-    try {
-      if (k.figuur) {
-        const c = document.createElement('canvas');
-        c.width = k.figuur.width; c.height = k.figuur.height;
-        c.getContext('2d').drawImage(k.figuur, 0, 0);
-        url = c.toDataURL();
-      }
-    } catch (fout) { url = ''; }
-    poppetjes.set(k.sleutel, url);
-    return url;
+    if (!k.figuur && !poppetjes.has(k.sleutel)) return null;
+    const f = maak('img', 'held-figuur'); f.alt = '';
+    if (poppetjes.has(k.sleutel)) f.src = poppetjes.get(k.sleutel);
+    else losDoek(k.figuur, { naBeeld: (c) => { const url = c.toDataURL(); poppetjes.set(k.sleutel, url); f.src = url; } });   // het plaatje kan nog onderweg zijn
+    return f;
   }
   // Spooktik (0.127.0): de tik die het paneel opent, kan als klik op een kaartje of de koopknop belanden. Die negeren we even.
   let heldenSinds = 0;
@@ -441,7 +435,7 @@ export function maakUi() {
         const beelden = maak('div', 'held-beelden');
         if (k.portret) { const img = maak('img', 'held-portret'); img.src = k.portret; img.alt = ''; beelden.append(img); }
         const pop = poppetjeVan(k);
-        if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; beelden.append(f); }
+        if (pop) beelden.append(pop);
         const prijs = maak('small', 'held-prijs');
         kaart.append(maak('span', 'kaart-rol', k.rol || ''), maak('span', 'kaart-aantal'), beelden, maak('span', 'held-naam', k.naam), prijs);
         kaart.addEventListener('click', () => { if (spooktik()) return; keuzes[soort] = k.sleutel; toonKaarten(balk, lijst, held); });
@@ -452,7 +446,7 @@ export function maakUi() {
       const groot = maak('div', 'held-groot');
       if (kies.portret) { const img = maak('img', 'held-portret'); img.src = kies.portret; img.alt = ''; groot.append(img); }
       const pop = poppetjeVan(kies);
-      if (pop) { const f = maak('img', 'held-figuur'); f.src = pop; f.alt = ''; groot.append(f); }
+      if (pop) groot.append(pop);
       const naam = maak('div', 'held-kopnaam');
       naam.append(maak('div', 'held-naamregel', kies.naam), maak('div', 'held-rolregel', kies.rol || ''));
       kop.append(groot, naam);

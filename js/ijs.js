@@ -7,6 +7,7 @@
 // Tijden en straal zijn een schatting van Claude, af te stemmen in het spel.
 import { SOORT } from './eenheden.js';
 import { geluid } from './geluid.js';
+import { stijlLos } from './stijl.js';
 import { HALVE_BREEDTE as HB, HALVE_HOOGTE as HH } from './iso.js';
 
 const ZWAAR = new Set([SOORT.RAM, SOORT.KATAPULT, SOORT.TOREN, SOORT.TREBUCHET, SOORT.BALLISTA]);
@@ -32,6 +33,8 @@ const wx = (x, y) => (x - y) * HB;
 const wy = (x, y) => (x + y) * HH;
 
 export function maakIjs({ kaart, eenheden, opKaart }) {
+  const bewaard = {};   // de plaatjes van visser en zeehond, pas gemaakt als ze in beeld komen
+  const plaatje = (s, i, links) => { const k = s + i + links; return k in bewaard ? bewaard[k] : (bewaard[k] = stijlLos(s, i, links)); };
   const B = kaart.breedte;
   const H = kaart.hoogte;
   const ijsBegin = kaart.ijs ? kaart.ijs.slice() : null;   // voor Start over: het meer weer heel
@@ -118,10 +121,11 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
       if (sx < links - 40 || sx > rechts + 40 || sy < boven - 40 || sy > onder + 40) continue;
       ctx.save();
       ctx.globalAlpha = 1 - v.weg;
+      const p = plaatje('n_ijsvisser', Math.sin(t / 700 + v.fase) > 0.4 ? 1 : 0, v.kijk < 0);
       // Het wak
       ctx.fillStyle = '#25485e';
       ctx.beginPath();
-      ctx.ellipse(sx + v.kijk * 9, sy + 2, 5, 2.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx + v.kijk * (p ? 17 : 9), sy + (p ? 7 : 2), 5, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = 'rgba(240, 248, 252, 0.9)';
       ctx.lineWidth = 1;
@@ -133,6 +137,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
         ctx.ellipse(sx - v.kijk * (6 + k * 3), sy + 4 + (k % 2) * 2, 2.4, 0.9, 0.3 * v.kijk, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (p) { ctx.drawImage(p.beeld, sx - p.ax, sy - p.ay, p.b, p.h); ctx.restore(); continue; }
       // Krukje en de visser: bontmuts, bruine mantel, gebogen rug
       ctx.fillStyle = '#5a3d24';
       ctx.fillRect(sx - 2, sy - 3, 4, 3);
@@ -167,6 +172,8 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   }
 
   function tekenZeehond(ctx, ox, oy, z, t) {
+    const p = plaatje('n_zeehond', Math.sin(t / 1300 + z.fase) > 0.2 ? 1 : 0, z.kijk < 0);
+    if (p) { ctx.drawImage(p.beeld, ox - p.ax, oy - p.ay, p.b, p.h); return; }
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(1.6, 1.6);
@@ -229,6 +236,7 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
   function tekenMeer(ctx, links, boven, rechts, onder, t) {
     tekenWater(ctx, links, boven, rechts, onder, t);
     // Aangevroren ijs langs de oever: een witte, grillige zoom aan de landkant van het water.
+    const zoom = [];
     for (const o of oeverIjs) {
       const cx = wx(o.x + 0.5, o.y + 0.5);
       const cy = wy(o.x + 0.5, o.y + 0.5);
@@ -240,20 +248,26 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
       const ay = o.y + 0.5 + o.dy * 0.5;
       const zx = o.dy !== 0 ? 1 : 0;   // langs de rand
       const zy = o.dx !== 0 ? 1 : 0;
-      ctx.fillStyle = 'rgba(226, 238, 246, 0.92)';
-      ctx.beginPath();
-      ctx.moveTo(wx(ax - zx * 0.55, ay - zy * 0.55), wy(ax - zx * 0.55, ay - zy * 0.55));
+      const rand = new Path2D();
+      rand.moveTo(wx(ax - zx * 0.55, ay - zy * 0.55), wy(ax - zx * 0.55, ay - zy * 0.55));
       const n = 4;
       for (let k = 0; k <= n; k++) {
         const l = -0.5 + k / n;
         const d = diep * (0.6 + g() * 0.8);
         const px = ax + zx * l - o.dx * d;
         const py = ay + zy * l - o.dy * d;
-        ctx.lineTo(wx(px, py), wy(px, py));
+        rand.lineTo(wx(px, py), wy(px, py));
       }
-      ctx.lineTo(wx(ax + zx * 0.55, ay + zy * 0.55), wy(ax + zx * 0.55, ay + zy * 0.55));
-      ctx.closePath();
-      ctx.fill();
+      rand.lineTo(wx(ax + zx * 0.55, ay + zy * 0.55), wy(ax + zx * 0.55, ay + zy * 0.55));
+      rand.closePath();
+      zoom.push(rand);
+    }
+    // De zoom heeft dikte (0.235.0): eerst alle zijkanten, dan alle bovenkanten.
+    for (const [dy, kleur] of [[6.5, 'rgba(20, 60, 92, 0.3)'], [4, '#86b0cb'], [2, '#a9cbe0'], [0, '#e6eff6']]) {
+      ctx.fillStyle = kleur;
+      ctx.translate(0, dy);
+      for (const rand of zoom) ctx.fill(rand);
+      ctx.translate(0, -dy);
     }
     // Drijvende schotsen die langzaam rondtollen en deinen
     for (const s of meerSchotsen) {
@@ -274,15 +288,12 @@ export function maakIjs({ kaart, eenheden, opKaart }) {
         });
         ctx.closePath();
       };
-      ctx.fillStyle = 'rgba(70, 110, 135, 0.55)';   // de kant onder water
-      pad(1.6);
-      ctx.fill();
-      ctx.fillStyle = '#e9f2f8';
-      pad(0);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(160, 195, 215, 0.8)';
-      ctx.lineWidth = 0.6;
-      ctx.stroke();
+      // Schaduw in het water, de blauwe zijkant en de witte bovenkant
+      for (const [dy, kleur] of [[7, 'rgba(20, 60, 92, 0.3)'], [4.5, '#7fabc8'], [2.2, '#a3c8de'], [0, '#edf4f9']]) {
+        ctx.fillStyle = kleur;
+        pad(dy);
+        ctx.fill();
+      }
       if (s.zeehond) tekenZeehond(ctx, sx, sy + Math.sin(t / 800 + s.fase) * 0.5, s.zeehond, t);
     }
   }
