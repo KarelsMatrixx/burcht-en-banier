@@ -9,7 +9,9 @@
 //   - water wordt dieper naarmate het verder van de kust ligt, met schuim;
 //   - waar gras aan water grenst, ligt vanzelf een smal strand;
 //   - lichte en donkere graskleuren lopen vloeiend in elkaar;
-//   - kleine details (grassprieten, bloemen, steentjes, rimpels) komen
+//   - het land ligt hoger dan het water en het gras hoger dan het pad: langs de randen
+//     staat een wal met schaduw (0.235.0, licht van linksboven zoals op de 3D-modellen);
+//   - kleine details (pollen gras, bloemen, keien, riet) zijn 3D-plaatjes van tools/stijl3d. Ze komen
 //     van een vast toevalsraster, zodat ze op elke plek hetzelfde blijven.
 //
 // Het spel verandert hierdoor niet: wat water, zand of land is staat nog
@@ -23,6 +25,7 @@
 
 import { GROND } from './kaart.js';
 import { HALVE_BREEDTE as HB, HALVE_HOOGTE as HH } from './iso.js';
+import { stijlLos, aantalLos } from './stijl.js';
 
 const R = 8;                 // roosterpunten per tegel in het veld
 const CB = 256;              // breedte van een stuk in wereldpixels
@@ -41,7 +44,7 @@ const MARGE_STUKKEN = 12;    // ver uitgezoomd: zoveel boven wat in beeld is (0.
 function vrijgeven(s) {
   if (s && s.doek) { s.doek.width = 0; s.doek.height = 0; }
 }
-const TEX = 512;             // maat van de korreltextuur (herhaalt na 256 wereldpixels)
+const TEX = 512;             // maat van de vlektextuur (herhaalt na 256 wereldpixels)
 
 // Kleuren (r, g, b). Dit is het gewone groene landschap; een level kan via
 // data/landschappen.json een eigen profiel meegeven (versie 0.71.0).
@@ -58,7 +61,29 @@ const STANDAARD = {
   bloemKans: 0.045,
   steenKans: 0.025,
   riet: 0,
+  pollen: 1,
 };
+const WAL = 5;               // hoogte van de wal langs het water, in wereldpixels
+
+// De losse plaatjes van dit landschap (gras, bloemen, keien, riet), in de kleuren van het profiel.
+function maakDecor(P) {
+  const hex = (k) => '#' + k.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const uitTekst = (t) => (String(t).match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(Number);
+  const klaar = [];
+  const rij = (naam, kleuren) => kleuren.flatMap((k) => Array.from({ length: aantalLos('l_' + naam) }, (_, i) => { const v = stijlLos('l_' + naam, i, i % 2 === 1, hex(k)); klaar.push(v.beeld.klaar); return v; }));
+  const [licht, donker] = P.gras, maal = (k, f) => k.map((v) => v * f), paars = P.vlek && P.vlek.kleur[2] > P.vlek.kleur[1] + 6 && licht[1] > 110;
+  const D = {
+    gras: rij('gras', [maal(licht, 1.02), maal(donker, 1.02)]),
+    bloem: P.bloemen.length ? rij('bloem', P.bloemen.map(uitTekst)) : [],
+    kei: rij('kei', [P.rotsKleur ? uitTekst(String(P.rotsKleur).replace('#', '').match(/../g).map((x) => parseInt(x, 16)).join(',')) : [158, 154, 144]]),
+    varen: rij('varen', [maal(donker, 0.96)]),
+    riet: P.riet > 0 ? rij('riet', [[128, 148, 68]]) : [],
+    tak: rij('tak', [[107, 82, 54]]),
+    hei: paars ? rij('hei', [maal(P.vlek.kleur, 1.35)]) : [],
+  };
+  D.klaar = Promise.all(klaar);
+  return D;
+}
 
 // --- Ruis --------------------------------------------------------------------
 
@@ -104,19 +129,13 @@ function ruisHerhaal(x, y, periode, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-// Twee korreltexturen die naadloos herhalen: fijn (korrel) en vlek (zachte
-// vlekken van ca. 20 pixels). Waarden van -127 tot 127.
-let FIJN = null;
+// Een textuur met zachte vlekken van ca. 20 pixels die naadloos herhaalt. Waarden van -127 tot 127.
 let VLEK = null;
 function maakTexturen() {
-  if (FIJN) return;
-  FIJN = new Int8Array(TEX * TEX);
+  if (VLEK) return;
   VLEK = new Int8Array(TEX * TEX);
   for (let y = 0; y < TEX; y++) {
     for (let x = 0; x < TEX; x++) {
-      const korrel = hasj(x, y, 77) - 0.5;
-      const zacht = ruisHerhaal(x / 4, y / 4, TEX / 4, 5) - 0.5;
-      FIJN[y * TEX + x] = Math.round((korrel * 0.9 + zacht * 0.9) * 127);
       const g = ruisHerhaal(x / 64, y / 64, TEX / 64, 11) * 0.55 + ruisHerhaal(x / 32, y / 32, TEX / 32, 12) * 0.3 + ruisHerhaal(x / 16, y / 16, TEX / 16, 13) * 0.15 - 0.5;
       VLEK[y * TEX + x] = Math.round(Math.max(-1, Math.min(1, g * 2.4)) * 127);
     }
@@ -224,7 +243,14 @@ export function maakLandschap(kaart, profiel = null) {
   const VLEK_KLEUR = P.vlek ? P.vlek.kleur : null;
   // Drempel in het vlekkenveld: hoger aandeel = lagere drempel = meer vlekken.
   const VLEK_DREMPEL = P.vlek ? 1 - klem(P.vlek.aandeel, 0, 1) : 2;
+  // Afgeleide kleuren: helder ondiep water, de wal langs het water, de plaggenrand en het pad.
+  const meng = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const ONDIEP = P.rimpels ? meng(WATER_ONDIEP, [WATER_ONDIEP[0] * 1.05, Math.min(255, WATER_ONDIEP[1] * 1.22), Math.min(255, WATER_ONDIEP[2] * 1.16)], 0.8) : WATER_ONDIEP;
+  const WALKLEUR = meng(ZAND_NAT, AARDE, 0.6);
+  const PLAG = meng(AARDE, GRAS_DONKER, 0.35).map((v) => v * 0.62);
+  const PAD = AARDE.map((v) => Math.min(255, v * 1.1));
   const zaad = (kaart.zaad | 0) % 1000;
+  const DECOR = maakDecor(P);
   let veld = null;
   let handtekening = '';
   const stukken = new Map();   // scherpe stukken: sleutel -> { doek, gebruikt }
@@ -251,6 +277,8 @@ export function maakLandschap(kaart, profiel = null) {
     grof.clear();
   }
   herbouw();
+  // Zijn de losse plaatjes er pas na het eerste stuk, dan wordt dat stuk opnieuw getekend.
+  DECOR.klaar.then(() => { for (const s of stukken.values()) vrijgeven(s); stukken.clear(); });
 
   // Waarden van het veld op een wereldplek (voor de kleine details).
   function veldOp(wx, wy, uit) {
@@ -309,8 +337,15 @@ export function maakLandschap(kaart, profiel = null) {
     const vDonker = veld.donker;
     const vDiep = veld.diep;
     const vVlek = veld.vlek;
-    const W = 0.022;   // zachtheid van de kustlijn
-
+    const W = 0.016;   // zachtheid van de randen
+    // Een kanaal op een andere plek dan de pixel zelf (gx, gy in tegels), voor hoogte en schaduw langs randen.
+    const lees = (a, gx, gy) => {
+      const fx = klem(gx * R, 0, N * R), fy = klem(gy * R, 0, M * R), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * LB + i;
+      return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + LB] * (1 - u) + a[k + LB + 1] * u) * v;
+    };
+    // Verschuivingen op het scherm, omgerekend naar tegels.
+    const naarG = (dx, dy) => [(dx / HB + dy / HH) * 0.5, (dy / HH - dx / HB) * 0.5];
+    const [wal1, wal2] = naarG(0, -WAL), [sch1, sch2] = naarG(-3.2, -4.6), [ond1, ond2] = naarG(1, 2.6), [hel1, hel2] = naarG(13, 9);
     for (let py = 0; py < bh; py++) {
       const wy = y0 + (py + 0.5) / S;
       for (let pxl = 0; pxl < bw; pxl++) {
@@ -329,80 +364,95 @@ export function maakLandschap(kaart, profiel = null) {
         const w10 = u * (1 - v);
         const w01 = (1 - u) * v;
         const w11 = u * v;
-        const land = vLand[k] * w00 + vLand[k + 1] * w10 + vLand[k + LB] * w01 + vLand[k + LB + 1] * w11;
         const ti = (Math.floor(wy * 2) & (TEX - 1)) * TEX + (Math.floor(wx * 2) & (TEX - 1));
-        const fijn = FIJN[ti] / 127;
         const vlek = VLEK[ti] / 127;
-        const fl = land + fijn * 0.02 + vlek * 0.03;
+        const fl = vLand[k] * w00 + vLand[k + 1] * w10 + vLand[k + LB] * w01 + vLand[k + LB + 1] * w11 + vlek * 0.02;
 
-        let r;
-        let g;
-        let b;
+        let r = 0;
+        let g = 0;
+        let b = 0;
         if (fl < 0.5 + W) {
-          // Water: lichter en groenig dichtbij de kust, donkerder in het diepe.
+          // Boven dit punt land? Dan zien we hier de wal onder de waterkant, met daaronder het water.
+          const boven = lees(vLand, gx + wal1, gy + wal2) + vlek * 0.02;
+          const nat = Math.max(fl, boven);
           const diep = vDiep[k] * w00 + vDiep[k + 1] * w10 + vDiep[k + LB] * w01 + vDiep[k + LB + 1] * w11;
-          const kust = klem((0.5 - fl) / 0.3, 0, 1);
-          const t = klem(0.12 + diep * 0.6 + kust * 0.45, 0, 1);
-          const lum = 1 + vlek * 0.05 + fijn * 0.035;
-          r = (WATER_ONDIEP[0] + (WATER_DIEP[0] - WATER_ONDIEP[0]) * t) * lum;
-          g = (WATER_ONDIEP[1] + (WATER_DIEP[1] - WATER_ONDIEP[1]) * t) * lum;
-          b = (WATER_ONDIEP[2] + (WATER_DIEP[2] - WATER_ONDIEP[2]) * t) * lum;
-          // Schuim langs de kust
-          const schuim = stap(0.41, 0.5, fl) * (0.5 + 0.5 * vlek) * 0.5;
-          if (schuim > 0) {
-            r += (SCHUIM[0] - r) * schuim;
-            g += (SCHUIM[1] - g) * schuim;
-            b += (SCHUIM[2] - b) * schuim;
+          const kust = klem((0.5 - nat) / 0.34, 0, 1);
+          // Drie zachte trappen van ondiep naar diep, zoals geschilderd water.
+          const t = klem(0.55 * stap(0.1, 0.42, kust + vlek * 0.05) + 0.2 * stap(0.6, 0.95, kust + vlek * 0.08) + diep * 0.38, 0, 1);
+          const lum = 1 + vlek * 0.035;
+          r = (ONDIEP[0] + (WATER_DIEP[0] - ONDIEP[0]) * t) * lum;
+          g = (ONDIEP[1] + (WATER_DIEP[1] - ONDIEP[1]) * t) * lum;
+          b = (ONDIEP[2] + (WATER_DIEP[2] - ONDIEP[2]) * t) * lum;
+          // Schuim: een heldere rand tegen de kant en een dunne gebroken lijn verderop.
+          const d = 0.5 - nat;
+          const schuim = Math.max(stap(0.05 + vlek * 0.02, 0.028 + vlek * 0.02, d) * 0.8, stap(0.018, 0.006, Math.abs(d - 0.115 - vlek * 0.03)) * stap(-0.25, 0.2, vlek) * 0.36);
+          r += (SCHUIM[0] - r) * schuim;
+          g += (SCHUIM[1] - g) * schuim;
+          b += (SCHUIM[2] - b) * schuim;
+          if (boven > 0.5 - W) {
+            // De wal: boven licht, onder donker en nat.
+            const hoogte = klem((0.5 - fl) / Math.max(0.02, boven - fl), 0, 1), l = 0.98 - hoogte * 0.42, mw = stap(0.5 - W, 0.5 + W, boven);
+            r += (WALKLEUR[0] * l - r) * mw;
+            g += (WALKLEUR[1] * l - g) * mw;
+            b += (WALKLEUR[2] * l - b) * mw;
           }
         }
         if (fl > 0.5 - W) {
           // Land
-          const zand = vZand[k] * w00 + vZand[k + 1] * w10 + vZand[k + LB] * w01 + vZand[k + LB + 1] * w11;
-          const aarde = vAarde[k] * w00 + vAarde[k + 1] * w10 + vAarde[k + LB] * w01 + vAarde[k + LB + 1] * w11;
+          const zand = vZand[k] * w00 + vZand[k + 1] * w10 + vZand[k + LB] * w01 + vZand[k + LB + 1] * w11 + vlek * 0.03;
+          const aarde = vAarde[k] * w00 + vAarde[k + 1] * w10 + vAarde[k + LB] * w01 + vAarde[k + LB + 1] * w11 + vlek * 0.03;
           const donker = vDonker[k] * w00 + vDonker[k + 1] * w10 + vDonker[k + LB] * w01 + vDonker[k + LB + 1] * w11;
-          const sz = stap(0.5 - W, 0.5 + W, zand + fijn * 0.03 + vlek * 0.04);
-          const sa = stap(0.5 - W, 0.5 + W, aarde + fijn * 0.03 + vlek * 0.04);
-          // Strand: smalle strook zand langs het water, ook waar de kaart gras heeft
-          const strook = (1 - stap(0.52, 0.6 + vlek * 0.03, fl)) * 0.92;
-          // Nat zand donkerder vlak langs het water
-          const nat = (1 - stap(0.5, 0.58, fl)) * 0.75;
-          const lumG = 1 + vlek * 0.07 + fijn * 0.045;
-          const dk = donker * 0.9;
-          let lr = (GRAS_LICHT[0] + (GRAS_DONKER[0] - GRAS_LICHT[0]) * dk) * lumG;
+          // Zachte glooiing: verloopt het veld naar rechtsonder, dan ligt deze kant in het licht.
+          const helling = klem((donker - lees(vDonker, gx + hel1, gy + hel2)) * 0.5, -0.11, 0.13);
+          const sz = stap(0.5 - W, 0.5 + W, zand);
+          const sa = stap(0.5 - W, 0.5 + W, aarde);
+          const strook = 1 - stap(0.545, 0.57, fl + vlek * 0.02);   // smalle kale rand langs het water
+          // Gras in twee zachte tonen met losse lichtere en donkerdere toetsen.
+          const dk = klem(donker * 0.75 + 0.12, 0, 1);
+          const toets = 0.05 * stap(0.22, 0.42, vlek) - 0.05 * stap(-0.2, -0.45, vlek);
+          const lumG = 1.03 + helling + toets;
+          let lr = (GRAS_LICHT[0] + (GRAS_DONKER[0] - GRAS_LICHT[0]) * dk) * (lumG + toets * 0.4);
           let lg = (GRAS_LICHT[1] + (GRAS_DONKER[1] - GRAS_LICHT[1]) * dk) * lumG;
-          let lb = (GRAS_LICHT[2] + (GRAS_DONKER[2] - GRAS_LICHT[2]) * dk) * lumG;
+          let lb = (GRAS_LICHT[2] + (GRAS_DONKER[2] - GRAS_LICHT[2]) * dk) * (lumG - toets * 0.6);
           if (VLEK_KLEUR) {
             const vl = vVlek[k] * w00 + vVlek[k + 1] * w10 + vVlek[k + LB] * w01 + vVlek[k + LB + 1] * w11;
-            const mv = stap(VLEK_DREMPEL - 0.04, VLEK_DREMPEL + 0.04, vl + fijn * 0.025 + vlek * 0.03) * 0.92;
-            if (mv > 0) {
-              const lumV = 1 + vlek * 0.08 + fijn * 0.07;
-              lr += (VLEK_KLEUR[0] * lumV - lr) * mv;
-              lg += (VLEK_KLEUR[1] * lumV - lg) * mv;
-              lb += (VLEK_KLEUR[2] * lumV - lb) * mv;
+            const mv = stap(VLEK_DREMPEL - 0.05, VLEK_DREMPEL + 0.05, vl + vlek * 0.05) * 0.88;
+            lr += (VLEK_KLEUR[0] * lumG - lr) * mv;
+            lg += (VLEK_KLEUR[1] * lumG - lg) * mv;
+            lb += (VLEK_KLEUR[2] * lumG - lb) * mv;
+          }
+          // Hoeveel hier open grond is (pad, zand of oever); het gras ligt daar een plagge boven.
+          const kaal = Math.max(sa, sz, strook);
+          const dichtbij = Math.max(aarde, zand);
+          if (kaal < 1) {
+            if (dichtbij > 0.3 || fl < 0.66) {
+              // Onderrand van de plagge: donkere aarde, en net daarboven een lichte grasrand.
+              const onder = Math.max(lees(vAarde, gx + ond1, gy + ond2), lees(vZand, gx + ond1, gy + ond2)) + vlek * 0.03;
+              const rand = stap(0.485, 0.515, onder), licht = stap(0.4, 0.485, onder) * (1 - rand) * 0.1;
+              lr = lr * (1 + licht) * (1 - rand) + PLAG[0] * rand; lg = lg * (1 + licht) * (1 - rand) + PLAG[1] * rand; lb = lb * (1 + licht) * (1 - rand) + PLAG[2] * rand;
             }
           }
-          const lumA = 1 + vlek * 0.09 + fijn * 0.07;
-          const ma = sa * (1 - sz);
-          lr += (AARDE[0] * lumA - lr) * ma;
-          lg += (AARDE[1] * lumA - lg) * ma;
-          lb += (AARDE[2] * lumA - lb) * ma;
-          const mz = Math.max(sz, strook * (1 - sa));
-          const lumZ = (1 + vlek * 0.05 + fijn * 0.06) * (1 - nat * 0.0);
-          const zr = (ZAND[0] + (ZAND_NAT[0] - ZAND[0]) * nat) * lumZ;
-          const zg = (ZAND[1] + (ZAND_NAT[1] - ZAND[1]) * nat) * lumZ;
-          const zb = (ZAND[2] + (ZAND_NAT[2] - ZAND[2]) * nat) * lumZ;
-          lr += (zr - lr) * mz;
-          lg += (zg - lg) * mz;
-          lb += (zb - lb) * mz;
+          if (kaal > 0) {
+            // Schaduw van de plagge op het pad: alleen waar linksboven gras staat.
+            const hogerop = Math.max(lees(vAarde, gx + sch1, gy + sch2), lees(vZand, gx + sch1, gy + sch2)) + vlek * 0.03;
+            const schaduw = 1 - 0.3 * stap(0.53, 0.47, hogerop) * Math.max(sa, sz);
+            const lumA = (1 + 0.05 * stap(0.1, 0.4, vlek) - 0.045 * stap(-0.1, -0.4, vlek) + helling * 0.5 + stap(0.6, 0.95, aarde) * 0.05) * schaduw;
+            const ma = sa * (1 - sz);
+            lr += (PAD[0] * lumA - lr) * ma;
+            lg += (PAD[1] * lumA - lg) * ma;
+            lb += (PAD[2] * lumA - lb) * ma;
+            const mz = Math.max(sz, strook * (1 - sa));
+            const nat = (1 - stap(0.5, 0.58, fl)) * 0.7;
+            const lumZ = (1.02 + 0.04 * stap(0.1, 0.4, vlek) - 0.04 * stap(-0.1, -0.4, vlek) + helling * 0.4) * (sz > 0.5 ? schaduw : 1);
+            lr += ((ZAND[0] + (ZAND_NAT[0] - ZAND[0]) * nat) * lumZ - lr) * mz;
+            lg += ((ZAND[1] + (ZAND_NAT[1] - ZAND[1]) * nat) * lumZ - lg) * mz;
+            lb += ((ZAND[2] + (ZAND_NAT[2] - ZAND[2]) * nat) * lumZ - lb) * mz;
+          }
           // Kustlijn: van water naar land
           const a = stap(0.5 - W, 0.5 + W, fl);
-          if (fl >= 0.5 + W) {
-            r = lr; g = lg; b = lb;
-          } else {
-            r += (lr - r) * a;
-            g += (lg - g) * a;
-            b += (lb - b) * a;
-          }
+          r += (lr - r) * a;
+          g += (lg - g) * a;
+          b += (lb - b) * a;
         }
         px32[py * bw + pxl] = (255 << 24) | ((b > 255 ? 255 : b < 0 ? 0 : b) << 16) | ((g > 255 ? 255 : g < 0 ? 0 : g) << 8) | (r > 255 ? 255 : r < 0 ? 0 : r);
       }
@@ -414,11 +464,19 @@ export function maakLandschap(kaart, profiel = null) {
     // aangrenzende stukken dezelfde details tekenen.
     c.setTransform(S, 0, 0, S, -x0 * S, -y0 * S);
     c.lineCap = 'round';
+    c.imageSmoothingQuality = 'high';
     const CEL = 12;
-    const cMin = Math.floor((x0 - 6) / CEL);
-    const cMax = Math.floor((x0 + CB + OVERLAP + 6) / CEL);
-    const rMin = Math.floor((y0 - 6) / CEL);
-    const rMax = Math.floor((y0 + CH + OVERLAP + 6) / CEL);
+    const cMin = Math.floor((x0 - 26) / CEL);
+    const cMax = Math.floor((x0 + CB + OVERLAP + 26) / CEL);
+    const rMin = Math.floor((y0 - 8) / CEL);
+    const rMax = Math.floor((y0 + CH + OVERLAP + 30) / CEL);
+    // Eén plaatje met een zachte schaduw rechtsonder; w = keuze 0..1, s = schaal.
+    const plaats = (rij, w, x, y, s, breed = 0) => {
+      if (!rij || !rij.length) return;
+      const v = rij[Math.floor(w * rij.length) % rij.length];
+      if (breed) { c.fillStyle = 'rgba(18,28,14,0.2)'; c.beginPath(); c.ellipse(x + breed * 0.35 * s, y + 0.4, breed * s, breed * 0.42 * s, 0, 0, Math.PI * 2); c.fill(); }
+      c.drawImage(v.beeld, x - v.ax * s, y - v.ay * s, v.b * s, v.h * s);
+    };
     for (let ry = rMin; ry <= rMax; ry++) {
       for (let rx = cMin; rx <= cMax; rx++) {
         const h = (n) => hasj(rx, ry, zaad * 7 + n);
@@ -426,101 +484,29 @@ export function maakLandschap(kaart, profiel = null) {
         const y = (ry + h(2)) * CEL;
         const soort = soortOp(x, y);
         if (soort < 0) continue;
+        const { land, zand, aarde } = monster, z = h(60), w = h(61), s = 0.75 + h(62) * 0.5;
         if (soort === 3) {
-          // Gras: pluimpjes en hier en daar een bloem of steen
-          for (let n = 0; n < 5; n++) {
-            const sx = (rx + h(10 + n * 3)) * CEL;
-            const sy = (ry + h(11 + n * 3)) * CEL;
-            if (soortOp(sx, sy) !== 3) continue;
-            const hoogte = 1.6 + h(12 + n * 3) * 2.2;
-            const schuin = (h(30 + n) - 0.5) * 1.4;
-            c.strokeStyle = h(40 + n) < 0.55 ? P.spriet[0] : P.spriet[1];
-            c.lineWidth = 0.8;
-            c.beginPath();
-            c.moveTo(sx, sy);
-            c.lineTo(sx + schuin, sy - hoogte);
-            c.stroke();
-          }
-          const z = h(60);
-          // Riet langs de oever (moeras, meer, polder)
-          if (P.riet > 0 && h(80) < P.riet) {
-            veldOp(x, y, monster);
-            if (monster.land < 0.66) {
-              for (let n = 0; n < 6; n++) {
-                const rx2 = x + (h(81 + n) - 0.5) * 8;
-                const hoog = 4 + h(88 + n) * 5;
-                const sch = (h(95 + n) - 0.5) * 2.4;
-                c.strokeStyle = n % 3 === 0 ? 'rgba(170,150,80,0.9)' : n % 3 === 1 ? 'rgba(96,120,52,0.9)' : 'rgba(64,84,36,0.9)';
-                c.lineWidth = 0.9;
-                c.beginPath();
-                c.moveTo(rx2, y);
-                c.quadraticCurveTo(rx2 + sch * 0.3, y - hoog * 0.6, rx2 + sch, y - hoog);
-                c.stroke();
-                if (n === 2) {
-                  c.fillStyle = 'rgba(92,60,30,0.95)';
-                  c.beginPath();
-                  c.ellipse(rx2 + sch, y - hoog - 1, 0.8, 1.8, 0, 0, Math.PI * 2);
-                  c.fill();
-                }
-              }
-              continue;
-            }
-          }
-          if (z < P.bloemKans && P.bloemen.length) {
-            for (let n = 0; n < 4; n++) {
-              const bx = x + (h(61 + n) - 0.5) * 7;
-              const by = y + (h(65 + n) - 0.5) * 3.5;
-              c.fillStyle = P.bloemen[Math.floor(h(70) * P.bloemen.length) % P.bloemen.length];
-              c.beginPath();
-              c.arc(bx, by, 0.95, 0, Math.PI * 2);
-              c.fill();
-            }
-          } else if (z > 1 - P.steenKans) {
-            c.fillStyle = 'rgba(0,0,0,0.20)';
-            c.beginPath();
-            c.ellipse(x, y + 0.7, 2.1, 1.2, 0, 0, Math.PI * 2);
-            c.fill();
-            c.fillStyle = 'rgba(165,162,152,0.95)';
-            c.beginPath();
-            c.ellipse(x, y, 1.9, 1.15, 0, 0, Math.PI * 2);
-            c.fill();
-          }
+          // Gras staat in groepjes en langs de randen van paden en water; ertussen blijft het rustig.
+          const groep = ruis(x / 58, y / 34, zaad + 31), rand = Math.max(aarde, zand) > 0.36 || land < 0.68;
+          if (P.riet > 0 && land < 0.69 && h(80) < P.riet) plaats(DECOR.riet, w, x, y, s, 5);
+          else if (z < P.bloemKans * (groep > 0.55 ? 1.5 : 0.25)) plaats(DECOR.bloem, w, x, y, s, 3.5);
+          else if (z > 1 - P.steenKans * 0.8) plaats(DECOR.kei, w, x, y, s, 4.5);
+          else if (DECOR.hei.length && groep > 0.52 && z < 0.3) plaats(DECOR.hei, w, x, y, s, 5);
+          else if (z > 0.955 && groep > 0.5 && P.gras[0][1] > P.gras[0][0]) plaats(DECOR.varen, w, x, y, s, 6);
+          else if (z < P.pollen * (rand ? 0.5 : groep > 0.55 ? 0.62 : 0.1)) plaats(DECOR.gras, w, x, y, s, 4);
+          else if (z > 0.952 && z < 0.954) plaats(DECOR.tak, w, x, y, s, 4);
         } else if (soort === 1) {
-          // Zand: korreltjes, af en toe een steentje
-          for (let n = 0; n < 3; n++) {
-            const sx = (rx + h(10 + n * 2)) * CEL;
-            const sy = (ry + h(11 + n * 2)) * CEL;
-            if (soortOp(sx, sy) !== 1) continue;
-            c.fillStyle = h(20 + n) < 0.5 ? 'rgba(255,250,225,0.35)' : 'rgba(110,85,40,0.22)';
-            c.fillRect(sx, sy, 1.5, 0.8);
-          }
-          if (h(60) > 0.97) {
-            c.fillStyle = 'rgba(150,145,135,0.9)';
-            c.beginPath();
-            c.ellipse(x, y, 1.6, 1, 0, 0, Math.PI * 2);
-            c.fill();
-          }
+          if (z > 0.955) plaats(DECOR.kei, w, x, y, s * 0.8, 4);
+          else if (P.riet > 0 && land < 0.62 && h(80) < P.riet * 0.5) plaats(DECOR.riet, w, x, y, s, 5);
         } else if (soort === 2) {
-          for (let n = 0; n < 3; n++) {
-            const sx = (rx + h(10 + n * 2)) * CEL;
-            const sy = (ry + h(11 + n * 2)) * CEL;
-            if (soortOp(sx, sy) !== 2) continue;
-            c.fillStyle = h(20 + n) < 0.5 ? 'rgba(205,195,170,0.45)' : 'rgba(45,30,15,0.32)';
-            c.beginPath();
-            c.ellipse(sx, sy, 1 + h(25 + n), 0.7, 0, 0, Math.PI * 2);
-            c.fill();
-          }
-        } else if (soort === 0 && P.rimpels && h(3) < 0.4) {
-          // Water: kleine rimpels, alleen een stukje van de kust af
-          veldOp(x, y, monster);
-          if (monster.land < 0.36) {
-            const lang = 3 + h(4) * 6;
-            c.strokeStyle = h(5) < 0.7 ? 'rgba(255,255,255,0.26)' : 'rgba(10,30,60,0.22)';
-            c.lineWidth = 0.9;
-            c.beginPath();
-            c.moveTo(x, y);
-            c.quadraticCurveTo(x + lang / 2, y - 1.5, x + lang, y);
-            c.stroke();
+          if (z > 0.95) plaats(DECOR.kei, w, x, y, s * 0.62, 4);
+          else if (aarde < 0.6 && z < P.pollen * 0.2) plaats(DECOR.gras, w, x, y, s * 0.7, 3);
+        } else if (P.rimpels && land < 0.3 && h(3) < 0.13) {
+          // Water: een enkele lange rimpel, licht met een donkere onderkant
+          const lang = 6 + h(4) * 9;
+          for (const [dy, k] of [[0.9, 'rgba(10,40,70,0.14)'], [0, 'rgba(255,255,255,0.3)']]) {
+            c.strokeStyle = k; c.lineWidth = 1.1;
+            c.beginPath(); c.moveTo(x, y + dy); c.quadraticCurveTo(x + lang / 2, y + dy - 2, x + lang, y + dy); c.stroke();
           }
         }
       }

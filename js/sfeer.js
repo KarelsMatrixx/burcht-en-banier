@@ -7,10 +7,9 @@ import { geluid } from './geluid.js';
 import { HALVE_BREEDTE, HALVE_HOOGTE } from './iso.js';
 import { GROND } from './kaart.js';
 
-// De zon staat laag rechts (gouden uur). Per pixel hoogte schuift een
-// schaduw ZON_X naar links en ZON_Y omlaag over de grond: zo valt de schaduw
-// naar de kijker toe en verdwijnt hij niet achter het gebouw zelf.
-export const ZON_X = 0.95;
+// Het licht komt van linksboven, net als op de 3D-modellen (0.235.0). Iets op hoogte h heeft zijn schaduw
+// ZON_X * h naar rechts en een klein beetje omhoog (ZON_Y): naar rechtsachter over de grond.
+export const ZON_X = 0.62;
 export const ZON_Y = -0.16;
 
 // Een zwart silhouet van een plaatje, op gewone grootte (de schaduw is toch
@@ -38,8 +37,8 @@ export function silhouet(beeld, b, h) {
 export function tekenSchaduw(ctx, basis, beeld, b, h, links, boven, voetY) {
   const a = basis[0], bb = basis[1], c = basis[2], d = basis[3], e = basis[4], f = basis[5];
   // Eerst de schaduwschuiving (in wereldmaat), daarna de basis.
-  const sc = ZON_X;
-  const sd = ZON_Y;
+  const sc = -ZON_X;
+  const sd = 0.3;   // zo plat ligt het silhouet op de grond
   const se = -sc * voetY;
   const sf = voetY - sd * voetY;
   ctx.setTransform(a, bb, a * sc + c * sd, bb * sc + d * sd, a * se + c * sf + e, bb * se + d * sf + f);
@@ -108,7 +107,6 @@ export function maakSfeer(kaart, landschap, profiel = null) {
       const pad = paden[k] || (paden[k] = new Path2D());
       const lang = 3 + z * 4;
       pad.rect(x - lang / 2 + Math.sin(t * 0.7 + z * 9) * 2, y, lang, 0.9);
-      if (k === BAKJES - 1) pad.rect(x - 0.45, y - 1.2, 0.9, 3.3);   // even een sterretje
     }
     ctx.fillStyle = '#fffbe6';
     for (let k = 0; k < BAKJES; k++) {
@@ -230,7 +228,7 @@ export function maakSfeer(kaart, landschap, profiel = null) {
         // Schaduw op de grond
         ctx.strokeStyle = `rgba(20, 16, 10, ${0.22 * sterkte})`;
         ctx.lineWidth = 1.4;
-        vleugels(ctx, bx - ZON_X * h, by - ZON_Y * h, klap * 0.5);
+        vleugels(ctx, bx + ZON_X * h, by + ZON_Y * h, klap * 0.5);
         // De vogel zelf
         ctx.strokeStyle = `rgba(${kleur}, ${0.9 * sterkte})`;
         ctx.lineWidth = raaf ? 1.9 : meeuw ? 1.5 : 1.2;

@@ -49,8 +49,9 @@ for (const [n, stijl] of [['', null], ['_a', 'a']]) { tegel('k_burcht' + n, zest
 tegel('k_kampvloer', () => K.kampvloer(7)); tegel('k_kampburcht', () => K.commandotent(), { wijd: 3.4, hoog: 4 });
 for (const [n, hout] of [['wit', false], ['hout', true]]) { tegel('d_' + n, Array.from({ length: 9 }, (_, i) => () => K.dijkstuk(i, hout))); tegel('d_poort' + n, Array.from({ length: 8 }, (_, i) => () => K.dijkpoort(i, hout))); }
 for (const [n, maak] of Object.entries(K.OPBOUW)) tegel('v_' + n, maak, { hoog: 3.6, wijd: 3 });
-for (const [n, rij] of Object.entries(N.BOMEN)) tegel('n_' + n, rij, { hoog: 3 });
+for (const [n, rij] of Object.entries(N.BOMEN)) tegel('n_' + n, rij, { hoog: 3.4 });
 tegel('n_steen', [0, 1, 2].map((v) => () => N.rots({ v }))); tegel('n_steen_sneeuw', [0, 1, 2].map((v) => () => N.rots({ sneeuw: true, v }))); tegel('n_ijzer', () => N.rots({ erts: true }));
+for (const [n, rij] of Object.entries(N.KLEIN)) tegel('l_' + n, rij, { wijd: n === 'akker' ? 1.6 : 1.2, hoog: 1, straal: n === 'akker' ? 1.6 : 1 });   // klein spul op de grond
 tegel('n_graf', [0, 1, 2, 3].map((v) => () => N.graf(v)));
 
 // Gebouwen. kv = welk veld van assets.json de sleutelkleur K geeft, bv = dat voor B.

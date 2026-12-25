@@ -51,9 +51,9 @@ export function maakNabewerking(startStand = 'uit') {
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    // Gouden uur: warm licht van rechtsboven, koelere schaduw linksonder.
+    // Gouden uur: warm licht van linksboven, koelere schaduw rechtsonder.
     ctx.globalCompositeOperation = 'soft-light';
-    const licht = ctx.createLinearGradient(breedte, 0, 0, hoogte);
+    const licht = ctx.createLinearGradient(0, 0, breedte, hoogte);
     licht.addColorStop(0, 'rgba(255, 196, 110, 0.55)');
     licht.addColorStop(0.55, 'rgba(255, 214, 160, 0.12)');
     licht.addColorStop(1, 'rgba(70, 90, 170, 0.45)');

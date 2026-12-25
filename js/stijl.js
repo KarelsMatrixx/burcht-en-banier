@@ -28,14 +28,20 @@ function haalPlaatje(naam) {
 // Wacht tot alles wat tot nu toe gevraagd is, getekend staat (voor de schaduwen op de kaart).
 export async function stijlKlaar() { while (wachtrij.length) { const w = wachtrij; wachtrij = []; await Promise.all(w); } }
 
+// Bladtinten: iets lichter, donkerder, geler of blauwer dan de bladkleur van het landschap.
+const TINT = [[1, 1, 1], [1.16, 1.07, 0.9], [0.86, 0.94, 1.04], [1.06, 1.1, 0.94], [0.95, 0.88, 0.9]];
+const tint = (k, t) => '#' + rgb(k).map((v, i) => Math.min(255, Math.round(v * t[i])).toString(16).padStart(2, '0')).join('');
 const factor = (k) => { const c = rgb(k); return c.map((v) => Math.min(1, v / 255 * 1.2)); };
-function kleurIn(ctx, b, h, K, B) {
+function kleurIn(ctx, b, h, K, B, blad = false) {
   if (!K && !B) return;
   const beeld = ctx.getImageData(0, 0, b, h), d = beeld.data, k = K && factor(K), g2 = B && factor(B);
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     let r = d[i], g = d[i + 1], bl = d[i + 2];
-    if (k) { const m = Math.min(r, bl) - g; if (m > 0) { r += m * (k[0] - 1); g += m * k[1]; bl += m * (k[2] - 1); } }
+    if (k) { const m = Math.min(r, bl) - g; if (m > 0) {
+      // blad: in het licht warmer en geler, in de schaduw koeler en blauwer
+      const w = blad ? m / 255 - 0.42 : 0; r += m * (k[0] * (1 + w * 0.42) - 1); g += m * k[1] * (1 + w * 0.16); bl += m * (k[2] * (1 - w * 0.5) - 1);
+    } }
     if (g2) { const m = d[i + 1] - Math.max(d[i], d[i + 2]); if (m > 0) { r += m * g2[0]; g += m * (g2[1] - 1); bl += m * g2[2]; } }
     d[i] = r; d[i + 1] = g; d[i + 2] = bl;
   }
@@ -52,7 +58,7 @@ function doekVan(naam, beeld, o = {}) {
     const ctx = doek.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, sx, sy, W, H, 0, extra, W, H);
     // Een legendarisch leger houdt de sleutelkleur: het patroon komt er straks overheen.
-    kleurIn(ctx, W, H + extra, o.effect ? null : o.K, m.B ? o.B : null);
+    kleurIn(ctx, W, H + extra, o.effect ? null : o.K, m.B ? o.B : null, o.blad);
     if (o.na) o.na(ctx, z);
     if (o.effect) { const k = document.createElement('canvas'); k.width = W; k.height = H + extra; k.getContext('2d').drawImage(doek, 0, 0); const e = effectOpDoek(k, o.effect, beeld); ctx.clearRect(0, 0, W, H + extra); ctx.drawImage(e, 0, 0); }
     if (o.spiegel) { const c = document.createElement('canvas'); c.width = W; c.height = H + extra; c.getContext('2d').drawImage(doek, 0, 0); ctx.clearRect(0, 0, W, H + extra); ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0); ctx.restore(); }
@@ -142,6 +148,15 @@ function dijk() {
   } };
 }
 
+// De vorm van de schaduw: r = straal van de kroon, onder = waar de kroon begint, h = tot hoe hoog, punt = spits.
+function boomSchaduw(soort, m) {
+  const h = m.ay - 8, r = m.b / 2 - 4;
+  if (/^struik/.test(soort)) return { r: 13, h: 12 };
+  if (/den$|spar/.test(soort)) return { r, onder: 8, h, punt: true };
+  if (/dor|kaal|dood/.test(soort)) return { r: 5, onder: 0, h: h * 0.75 };
+  return { r: r * 0.86, onder: h * 0.5, h: h * 0.86 };
+}
+
 // Geeft het onderdeel in de nieuwe stijl, of null als er geen model van is (dan tekent kunst.js het, zoals de grond).
 export function stijlAsset(naam, def) {
   if (OUD || def.vorm === 'grond') return null;
@@ -158,9 +173,13 @@ export function stijlAsset(naam, def) {
   if (v === 'dijk') return dijk();
   if (v === 'boom') {
     const lijst = Array.isArray(def.stijl) && def.stijl.length ? def.stijl : ['loof', 'loof', 'loof', 'den', 'den', 'loof', 'struik'], teller = {};
-    return { kies: 'toeval', varianten: lijst.map((soort) => { const s = MATEN['n_' + soort] ? 'n_' + soort : 'n_loof', i = teller[s] = (teller[s] ?? -1) + 1; return tegel(s, i % MATEN[s].n, { K: def.kleur }); }) };
+    // Elke boom uit de lijst komt twee keer voor: gewoon en gespiegeld, met net een andere vorm en tint. Zo wordt een bos geen stempel.
+    return { kies: 'toeval', varianten: [...lijst, ...lijst].map((soort, q) => {
+      const s = MATEN['n_' + soort] ? 'n_' + soort : 'n_loof', i = teller[s] = (teller[s] ?? -1) + 1, om = q >= lijst.length;
+      const v = tegel(s, i % MATEN[s].n, { K: tint(def.kleur || '#3f7a36', TINT[(i * 3 + (om ? 1 : 0)) % TINT.length]), blad: true, spiegel: om }); v.schaduw = boomSchaduw(soort, MATEN[s]); if (om) v.ax = v.b - v.ax; return v;
+    }) };
   }
-  if (v === 'rots') return naam === 'object.ijzer' || def.accent ? tegel('n_ijzer', 0, o) : { kies: 'toeval', varianten: reeks(3, (i) => tegel(def.sneeuw ? 'n_steen_sneeuw' : 'n_steen', i, o)) };
+  if (v === 'rots') return naam === 'object.ijzer' || def.accent ? { ...tegel('n_ijzer', 0, o), schaduw: { r: 16, h: 24, punt: true } } : { kies: 'toeval', varianten: reeks(3, (i) => ({ ...tegel(def.sneeuw ? 'n_steen_sneeuw' : 'n_steen', i, o), schaduw: { r: 16, h: 24, punt: true } })) };
   if (v === 'schip' || v === 'visboot') {
     const s = v === 'visboot' ? 's_visboot' : def.draak ? 's_viking' : 's_schip', m = MATEN[s], K = def.zeil || def.kleur;
     return { varianten: reeks(m.n * 2, (i) => ({ beeld: doekVan(s, i >> 1, { K, spiegel: i % 2 === 1 }), b: m.b, h: m.h, ax: m.ax, ay: m.ay })) };
@@ -181,8 +200,9 @@ export function stijlBeeld(naam, def, { houding = 'lopen', beeld = 0, links = fa
   const a = stijlAsset(naam, { ...def, legerEffect: o.effect }); return a && (a.beeld || a.varianten[beeld].beeld);
 }
 
+export const aantalLos = (s) => (OUD || !MATEN[s] ? 0 : MATEN[s].n);
 // Eén plaatje uit de map met zijn maat en voetpunt, voor wat geen onderdeel in assets.json is (js/ijs.js). null in de oude stijl.
-export function stijlLos(s, beeld, links = false) { const m = MATEN[s]; return OUD || !m ? null : { beeld: doekVan(s, beeld, { spiegel: links }), b: m.b, h: m.h, ax: links ? m.b - m.ax : m.ax, ay: m.ay }; }
+export function stijlLos(s, beeld, links = false, K = null) { const m = MATEN[s]; return OUD || !m ? null : { beeld: doekVan(s, beeld, { spiegel: links, K }), b: m.b, h: m.h, ax: links ? m.b - m.ax : m.ax, ay: m.ay }; }
 
 // Een losse kopie voor een kaart of menu, strak bijgesneden. Is het plaatje nog onderweg, dan vult de kopie zich later.
 // max: hooguit zo hoog in doekpixels. naBeeld(kopie) wordt aangeroepen als de tekening erop staat.

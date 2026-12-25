@@ -4,7 +4,7 @@
   "Alleen het uiterlijk: het terrein heeft geen invloed op het spel. Water blijft water, bos blijft bos.",
   "gras: [licht, donker], zand: [droog, nat], aarde, water: [ondiep, diep] als [r, g, b]. schuim: kleur langs de kust. rimpels: false = geen golfjes (ijs).",
   "vlek: een tweede grondkleur in grote vlekken over het gras (heide, rots, sneeuw, as). aandeel 0 tot 1: hoeveel van het gras.",
-  "spriet: [licht, donker] kleur van de grassprieten. bloemen: kleuren van de bloemetjes, bloemKans per plekje (0.045 is normaal). steenKans: losse steentjes. riet: rietpollen langs het water.",
+  "spriet: [licht, donker] kleur van de grassprieten. bloemen: kleuren van de bloemetjes, bloemKans per plekje (0.045 is normaal). steenKans: losse steentjes. riet: rietpollen langs het water. pollen: hoeveel losse graspollen (1 is normaal).",
   "bomen: lijst van boomsoorten waaruit per tegel gekozen wordt (loof, den, struik, berk, dor, struikdor, windden, kaal, dood, wilg, els, eik, spar, knotwilg, sneeuwden, struiksneeuw). boomKleur: kleur van het blad. rotsKleur en rotsSneeuw: de rotsen.",
   "deeltjes: geen, stof, wind, as, mist, pluis, sneeuw of storm. vogels: vogels, meeuwen, raven of geen. waas: een lichte kleur over het hele beeld [r, g, b, sterkte]."
  ],
@@ -37,7 +37,7 @@
    "deeltjes": "wind", "vogels": "vogels", "waas": [180, 200, 230, 0.06]
   },
   "kool": {
-   "naam": "Coal hills",
+   "naam": "Coal hills", "pollen": 0.7,
    "gras": [[106, 114, 80], [80, 86, 62]], "zand": [[152, 138, 112], [118, 104, 84]], "aarde": [90, 78, 66],
    "water": [[132, 102, 70], [80, 58, 44]], "schuim": [190, 160, 120], "rimpels": true,
    "vlek": { "kleur": [66, 64, 64], "aandeel": 0.4 },
@@ -91,7 +91,7 @@
    "deeltjes": "geen", "vogels": "meeuwen", "waas": [190, 206, 222, 0.06]
   },
   "sneeuw": {
-   "naam": "Snowy mountains",
+   "naam": "Snowy mountains", "pollen": 0.3,
    "gras": [[226, 232, 238], [196, 206, 218]], "zand": [[204, 202, 196], [168, 166, 160]], "aarde": [146, 136, 128],
    "water": [[176, 206, 220], [112, 152, 180]], "schuim": [255, 255, 255], "rimpels": false,
    "vlek": { "kleur": [124, 122, 120], "aandeel": 0.22 },
@@ -100,7 +100,7 @@
    "deeltjes": "sneeuw", "vogels": "geen", "waas": [170, 190, 232, 0.10]
   },
   "vuur": {
-   "naam": "Ashen wastes",
+   "naam": "Ashen wastes", "pollen": 0.4,
    "gras": [[96, 84, 72], [70, 60, 52]], "zand": [[132, 108, 88], [102, 80, 64]], "aarde": [64, 50, 42],
    "water": [[170, 70, 30], [110, 36, 18]], "schuim": [255, 190, 110], "rimpels": true,
    "vlek": { "kleur": [44, 40, 40], "aandeel": 0.45 },
@@ -109,7 +109,7 @@
    "deeltjes": "as", "vogels": "raven", "waas": [200, 80, 30, 0.14]
   },
   "rouw": {
-   "naam": "Black crag",
+   "naam": "Black crag", "pollen": 0.6,
    "gras": [[88, 90, 76], [64, 64, 56]], "zand": [[124, 116, 104], [96, 88, 78]], "aarde": [72, 62, 58],
    "water": [[54, 58, 68], [24, 26, 36]], "schuim": [150, 150, 160], "rimpels": true,
    "vlek": { "kleur": [74, 68, 76], "aandeel": 0.36 },
@@ -117,6 +117,6 @@
    "bomen": ["dood", "dood", "dood", "kaal", "struikdor", "dood"], "boomKleur": "#3c4032", "rotsKleur": "#4a484c", "rotsSneeuw": false,
    "deeltjes": "storm", "vogels": "raven", "waas": [40, 30, 60, 0.16]
   },
-  "berg": {"naam": "Grey mountain", "gras": [[128, 130, 128], [104, 106, 106]], "zand": [[170, 168, 162], [134, 132, 128]], "aarde": [110, 106, 100], "water": [[112, 128, 136], [58, 74, 86]], "schuim": [226, 230, 232], "rimpels": true, "vlek": {"kleur": [148, 150, 148], "aandeel": 0.5}, "spriet": ["rgba(200,204,200,0.22)", "rgba(30,34,34,0.30)"], "bloemen": ["rgba(220,222,226,0.7)"], "bloemKans": 0.004, "steenKans": 0.12, "riet": 0, "bomen": ["kaal", "dood", "kaal", "struikdor"], "boomKleur": "#6e706c", "rotsKleur": "#8a8c88", "rotsSneeuw": false, "deeltjes": "mist", "vogels": "raven", "waas": [150, 153, 156, 0.16], "papier": true}
+  "berg": {"naam": "Grey mountain", "pollen": 0.45, "gras": [[128, 130, 128], [104, 106, 106]], "zand": [[170, 168, 162], [134, 132, 128]], "aarde": [110, 106, 100], "water": [[112, 128, 136], [58, 74, 86]], "schuim": [226, 230, 232], "rimpels": true, "vlek": {"kleur": [148, 150, 148], "aandeel": 0.5}, "spriet": ["rgba(200,204,200,0.22)", "rgba(30,34,34,0.30)"], "bloemen": ["rgba(220,222,226,0.7)"], "bloemKans": 0.004, "steenKans": 0.12, "riet": 0, "bomen": ["kaal", "dood", "kaal", "struikdor"], "boomKleur": "#6e706c", "rotsKleur": "#8a8c88", "rotsSneeuw": false, "deeltjes": "mist", "vogels": "raven", "waas": [150, 153, 156, 0.16], "papier": true}
  }
 }
