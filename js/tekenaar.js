@@ -14,8 +14,9 @@
 import { CONFIG } from './config.js';
 import { GROND_ASSET, OBJECT_ASSET, STIJL_ASSET, OBJECT, GROND, aansluiting, dijkSleutel } from './kaart.js';
 import { maakNabewerking } from './nabewerking.js';
-import { maakSfeer, tekenSchaduw } from './sfeer.js';
+import { maakSfeer, tekenSchaduw, ZON_X, ZON_Y } from './sfeer.js';
 import { maakLandschap } from './landschap.js';
+import { stijlLos, aantalLos } from './stijl.js';
 import { wereldNaarRaster, HALVE_BREEDTE, HALVE_HOOGTE, TEGEL_HOOGTE } from './iso.js';
 import { tekenLadderOp } from './kunst.js';
 import { SOORT } from './eenheden.js';
@@ -278,6 +279,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
   // De grond (gras, zand, water, aarde) komt uit het doorlopende landschap.
   // Alleen akkers blijven losse tegels (die zijn bewust rechthoekig).
   const landschap = maakLandschap(kaart, profiel);
+  const graan = Array.from({ length: aantalLos('l_akker') }, (_, i) => stijlLos('l_akker', i));
   // Sfeer (stap G-A/B): echte slagschaduwen, wind, rook, water, wolken en vogels.
   // Uit te zetten met CONFIG.beeld.sfeer = false, of ?sfeer=uit in de adresbalk.
   const sfeerAan = (new URLSearchParams(location.search).get('sfeer') || (CONFIG.beeld.sfeer === false ? 'uit' : 'aan')) !== 'uit';
@@ -408,21 +410,30 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
     sctx.fillStyle = '#140e04';
     sctx.fill(schaduwen);
     if (!sfeerAan) return;
-    // Echte slagschaduwen: het silhouet van elk plaatje, schuin over de grond
-    // gelegd. Alles in één doek, zodat overlappende schaduwen niet dubbel
-    // donker worden.
-    const sbasis = [SCHADUW_SCHAAL, 0, 0, SCHADUW_SCHAAL, -wereldLinks * SCHADUW_SCHAAL, 0];
+    // Echte slagschaduwen (0.235.0): het licht komt van linksboven, net als op de 3D-modellen, dus alles op hoogte h
+    // valt ZON_X * h naar rechts. Een boom geeft een ronde of spitse schaduw, een gebouw die van zijn voet en hoogte.
+    // Alles in één vorm, zodat overlappende schaduwen niet dubbel donker worden.
+    const vormen = new Path2D(), HH = HALVE_HOOGTE;
+    const ring = (mx, my, r, h) => Array.from({ length: 14 }, (_, k) => [mx + Math.cos(k * 0.449) * r + ZON_X * h, my + Math.sin(k * 0.449) * r * 0.5 + ZON_Y * h]);
+    const vlak = (punten) => { omhulsel(punten).forEach(([px, py], k) => (k ? vormen.lineTo(px, py) : vormen.moveTo(px, py))); vormen.closePath(); };
     for (let y = 0; y < kaart.hoogte; y++) {
       for (let x = 0; x < kaart.breedte; x++) {
-        const o = objectBeeld[y * kaart.breedte + x];
+        const i = y * kaart.breedte + x, o = objectBeeld[i];
         if (!o || !o.beeld || o.geenSchaduw) continue;
-        const wx = (x - y) * HALVE_BREEDTE;
-        const wy = (x + y) * HALVE_HOOGTE;
-        const dx = o.spreiding ? (tegelToeval(x, y, 1) - 0.5) * 2 * o.spreiding : 0;
-        const dy = o.spreiding ? (tegelToeval(x, y, 2) - 0.5) * o.spreiding : 0;
-        tekenSchaduw(sctx, sbasis, o.beeld, o.b, o.h, wx - o.ax + dx, wy + TEGEL_HOOGTE - o.ay + dy, wy + TEGEL_HOOGTE + dy);
+        const mx = (x - y) * HALVE_BREEDTE + (o.spreiding ? (tegelToeval(x, y, 1) - 0.5) * 2 * o.spreiding : 0);
+        const my = (x + y) * HH + HH + (o.spreiding ? (tegelToeval(x, y, 2) - 0.5) * o.spreiding : 0), s = o.schaduw;
+        if (s) {
+          if (s.onder) vlak([...ring(mx, my, 3, 0), ...ring(mx, my, 2.4, s.onder)]);
+          vlak([...ring(mx, my, s.r, s.onder || 0), ...ring(mx, my, s.punt ? 2 : s.r * 0.7, s.h)]);
+          continue;
+        }
+        const h = Math.min(o.ay - 24, (objectOp(i) && objectOp(i).hoogte) || o.ay - 30);
+        if (h <= 0) continue;
+        const muur = objectOp(i) && objectOp(i).kies === 'masker', br = HALVE_BREEDTE * (muur ? 1 : 0.84), voet = [[mx, my - br / 2], [mx + br, my], [mx, my + br / 2], [mx - br, my]];
+        vlak([...voet, ...voet.map(([px, py]) => [mx + (px - mx) * (muur ? 1 : 0.7) + ZON_X * h, my + (py - my) * (muur ? 1 : 0.7) + ZON_Y * h])]);
       }
     }
+    sctx.fill(vormen);
     sctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   kiesPlaatjes();
@@ -906,6 +917,11 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
             const r = randen[k];
             ctx.drawImage(r.beeld, wx - r.ax, wy + TEGEL_HOOGTE - r.ay, r.b, r.h);
           }
+        }
+        // Het graan zelf (0.235.0): rijen halmen als 3D-plaatje op de akker, behalve onder een gebouw.
+        if (graan.length && kaart.grond[i] === GROND.AKKER && !objectBeeld[i]) {
+          const h = graan[Math.floor(tegelToeval(x, y, 7) * graan.length)];
+          ctx.drawImage(h.beeld, wx - h.ax, wy + HALVE_HOOGTE - h.ay, h.b, h.h);
         }
         getekend++;
       }
@@ -1403,6 +1419,7 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         const e = eenheden[i];
         if (e.hoogte > 0 || (e.stormVerborgen && e.team !== 0) || e.onzichtbaar || e.onderGrond) continue;
         const s = e.vermomd ? soldaten[SOORT.RIDDER][1] : soldaten[e.soort][e.eigenaar === 3 ? 2 : e.team];   // Lysbet vermomd (0.159.0)
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(plekX[i] + 2, plekY[i] - 1, 7, 3.2, 0, 0, Math.PI * 2); ctx.fill();
         tekenSchaduw(ctx, basis, kiesBeeld(e, i, s), s.b, s.h, plekX[i] - s.ax, plekY[i] - s.ay, plekY[i]);
       }
       ctx.globalAlpha = 1;
@@ -1473,10 +1490,10 @@ export function maakTekenaar(canvas, kaart, camera, assets, profiel = null) {
         ctx.drawImage(plaatje, plekX[i] - s.ax + stoot, plekY[i] - s.ay - (stoot ? 1 : 0), s.b, s.h);
         ctx.globalAlpha = 1;
         // Wie geraakt is, heeft een balkje boven zijn hoofd.
-        if (e.levenMax && e.leven < e.levenMax) balk(plekX[i], plekY[i] - s.ay - 5, 14, e.leven / e.levenMax);
+        if (e.levenMax && e.leven < e.levenMax) balk(plekX[i], plekY[i] - (s.kop || s.ay) - 5, 14, e.leven / e.levenMax);
         // Lysbet vermomd: voor jou een klein grijs ruitje boven haar hoofd, zodat je haar terugvindt.
         if (e.vermomd && e.team === 0) {
-          const my = plekY[i] - s.ay + 2;
+          const my = plekY[i] - (s.kop || s.ay) + (s.kop ? -2 : 2);
           ctx.fillStyle = 'rgba(210,214,222,0.95)'; ctx.strokeStyle = '#2a2c30'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(plekX[i], my - 5); ctx.lineTo(plekX[i] + 3.5, my - 1.5); ctx.lineTo(plekX[i], my + 2); ctx.lineTo(plekX[i] - 3.5, my - 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
         }

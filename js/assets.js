@@ -19,6 +19,7 @@ import {
 import { SOLDATEN, teken as tekenNieuw } from './soldaten.js';
 import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpPakket } from './legereffect.js';
+import { stijlAsset, stijlKlaar, nieuweStijl } from './stijl.js';
 
 const VORMEN = {
   wonder: tekenWonder,
@@ -102,6 +103,16 @@ Object.assign(VORMEN, MACHINES);   // ram, katapult, belegeringstoren met omlijn
 // 0.173.1: ook de heren en helden ('koning'): vooraf tekenen kostte ruim 30 MB, een potje gebruikt er maar een paar.
 const LUI = new Set([...Object.keys(SOLDATEN), 'werker', 'koning', ...Object.keys(MACHINES)]);
 
+// 0.234.0: eerst het 3D-plaatje (js/stijl.js); bestaat dat niet, dan tekent kunst.js het onderdeel.
+function tekenOnderdeel(naam, def) {
+  let a = stijlAsset(naam, def);
+  if (a) a.stijl3d = true;
+  else { a = VORMEN[def.vorm](naam, def); if (def.legerEffect) effectOpPakket(a, def.legerEffect); }
+  a.spreiding = def.spreiding || 0;
+  a.hoogte = def.hoogte || 0;
+  return a;
+}
+
 async function laadSprite(pad) {
   const plaatje = new Image();
   plaatje.src = pad;
@@ -139,11 +150,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
     defs.set(naam, def);
     origineel.set(naam, basis.kleur);
     const bouw = () => {
-      const a = maak(naam, def);
-      if (def.legerEffect) effectOpPakket(a, def.legerEffect);
-      a.spreiding = def.spreiding || 0;
-      a.hoogte = def.hoogte || 0;
-      return a;
+      return tekenOnderdeel(naam, def);
     };
     // 0.138.2: poppetjes en machines pas tekenen als het spel ze voor het eerst nodig heeft.
     // Alles vooraf tekenen kostte ruim 150 MB canvasgeheugen; Safari op de iPhone kapt rond
@@ -153,7 +160,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
 
     // Een eigen plaatje vervangt de getekende versie. Dit werkt nu voor
     // onderdelen met één plaatje; varianten en loopbeelden volgen later.
-    if (def.sprite) {
+    if (def.sprite && !asset.stijl3d) {
       if (asset.varianten || asset.rechts) {
         meldingen.push(`${naam}: a custom image for this part is not supported yet.`);
       } else {
@@ -172,6 +179,8 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
     }
     tabel.set(naam, asset);
   }
+  // De 3D-plaatjes komen asynchroon binnen; de schaduwen op de kaart hebben ze klaar nodig.
+  if (nieuweStijl()) await stijlKlaar();
 
   return {
     meldingen,
@@ -194,11 +203,7 @@ export async function laadAssets(aanpassing = {}, extra = {}) {
       const def = { ...oud, ...velden };
       defs.set(naam, def);
       const bouw = () => {
-        const a = VORMEN[def.vorm](naam, def);
-        if (def.legerEffect) effectOpPakket(a, def.legerEffect);
-        a.spreiding = def.spreiding || 0;
-        a.hoogte = def.hoogte || 0;
-        return a;
+        return tekenOnderdeel(naam, def);
       };
       if (LUI.has(def.vorm)) { tabel.delete(naam); uitgesteld.set(naam, bouw); } else tabel.set(naam, bouw());
       return true;

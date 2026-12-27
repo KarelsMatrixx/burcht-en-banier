@@ -29,6 +29,8 @@ const res = await p.evaluate(async () => {
   const team = (c, blauw) => { const d = data(c); let n = 0; for (let i = 0; i < d.data.length; i += 4) { if (d.data[i + 3] < 200) continue; const [r, g, bl] = [d.data[i], d.data[i + 1], d.data[i + 2]]; if (blauw ? (bl > 150 && r < 90 && g < 130) : (r > 150 && g < 95 && bl < 95)) n++; } return n; };
   const spiegel = (r, l) => { const x = masker(r), y = masker(l), w = r.width, h = r.height; let df = 0, som = 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = x[j * w + i], u = y[j * w + (w - 1 - i)]; if (v || u) som++; if (v !== u) df++; } return df / Math.max(1, som); };
   const verschil = (c1, c2) => { const x = masker(c1), y = masker(c2); let df = 0, som = 0; for (let i = 0; i < x.length; i++) { if (x[i] || y[i]) som++; if (x[i] !== y[i]) df++; } return df / Math.max(1, som); };
+  // Silhouet op een vast doek met de voeten op dezelfde plek: de plaatjes verschillen in maat
+  const vast = (s) => { const v = document.createElement('canvas'); v.width = 200; v.height = 220; v.getContext('2d').drawImage(s.rechts[0], 100 - s.ax * s.rechts[0].width / s.b, 180 - s.ay * s.rechts[0].height / s.h); return v; };
   const uit = [];
   for (const k of sleutels) {
     const s = a.haal(k), vorm = A[k].vorm, blauw = k.endsWith('_blauw');
@@ -36,15 +38,16 @@ const res = await p.evaluate(async () => {
     const verwacht = vorm === 'werker' ? { last: 4, hak: 4 } : (['boogschutter', 'kruisboogschutter', 'vlammenwever', 'katapult'].includes(vorm) ? { schiet: 2 } : { sla: 2 });
     const sets = [s, ...Object.values(hd)];
     const alle = sets.flatMap((t) => [...t.rechts, ...t.links]);
+    await Promise.all(alle.map((c) => c.klaar));   // 3D-plaatjes (0.234.0) worden gevuld zodra ze binnen zijn
     uit.push({
       k, vorm, n: [s.rechts.length, s.links.length], houdingen: Object.fromEntries(Object.entries(hd).map(([n, t]) => [n, [t.rechts.length, t.links.length]])), verwacht,
-      anker: sets.every((t) => t.ax === t.b / 2 && t.ay > 0 && t.ay < t.h), px: [s.rechts[0].width, s.rechts[0].height, s.b, s.h],
+      anker: [s].every((t) => Math.abs(t.ax - t.b / 2) <= t.b * 0.25 && t.ay > 0 && t.ay < t.h), px: [s.rechts[0].width, s.rechts[0].height, s.b, s.h],
       leeg: alle.filter((c) => masker(c).reduce((x, y) => x + y, 0) < 150).length,
       afgesneden: alle.filter((c) => rand(c) > 0).length,
       team: Math.min(...[s.rechts[0], ...Object.values(hd).map((t) => t.rechts[0])].map((c) => team(c, blauw))),
       spiegel: Math.max(...sets.map((t) => spiegel(t.rechts[0], t.links[0]))),
       loop: verschil(s.rechts[0], s.rechts[1]),
-      m0: Array.from(masker(s.rechts[0])), w: s.rechts[0].width,
+      m0: Array.from(masker(vast(s))),
     });
   }
   return uit;

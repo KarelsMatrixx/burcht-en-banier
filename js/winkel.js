@@ -13,6 +13,7 @@ import { teken as tekenSoldaat } from './soldaten.js';
 import { MACHINES } from './machines.js';
 import { SLEUTEL, effectOpDoek } from './legereffect.js';
 import { voortgang } from './modus.js';
+import { stijlBeeld, stijlLos, losDoek } from './stijl.js';
 
 // De zes winkelhelden. Ze zijn nu te koop; in de Hall of Heroes komen ze in een volgende versie.
 // beeld: true zodra beelden/winkel/<naam>_kaart.webp er staat (Gemini, Karel).
@@ -182,7 +183,7 @@ function sluitKaart(kaart, knop, soort) {
   kaart.querySelector('.draai-voor').append(slot);
   knop.classList.add('dicht');
   knop.disabled = true;
-  knop.textContent = '🔒 Locked';
+  knop.replaceChildren(maak('span', 'slotje'), document.createTextNode('Locked'));
 }
 
 let scherm = null;
@@ -237,6 +238,18 @@ function tekenHelden(inhoud) {
   }
 }
 
+// Eén of twee figuren op een kaart, op dezelfde schaal en zonder dat hoofd of wapen buiten het vak valt.
+// verhouding = breedte van het vak gedeeld door de hoogte.
+function opKaart(vak, doeken, klasse, verhouding) {
+  const lijst = [];
+  const schaal = () => {   // pas als alle plaatjes binnen zijn
+    if (lijst.length < doeken.length || lijst.some((c) => c.width < 2)) return;
+    const f = Math.min(94 / Math.max(...lijst.map((c) => c.height)), (doeken.length > 1 ? 50 : 88) * verhouding / Math.max(...lijst.map((c) => c.width))); for (const c of lijst) { c.style.height = `${f * c.height}%`; c.style.bottom = '3%'; }
+  };
+  doeken.forEach((doek, i) => { const c = losDoek(doek, { naBeeld: schaal }); c.className = `${klasse} ${klasse}-${i}`; vak.append(c); lijst.push(c); });
+  schaal();
+}
+
 // De held zoals in het spel (js/heren.js): staand en in de slag, in blauw.
 const heldFiguren = new Map();
 function heldFiguur(sl, kleur) {
@@ -246,15 +259,10 @@ function heldFiguur(sl, kleur) {
     if (!heldFiguren.has(sl)) {
       const a = (spelData.assets[`eenheid.${sl}_blauw`] || {});
       const figuur = a.figuur || sl;
-      heldFiguren.set(sl, ['lopen', 'slag'].map((hd) => maakHeer(figuur, hd, 0, false, { kleur: a.kleur || '#2f5fc4', accent: a.accent || '#2f5fc4' }).doek));
+      const nieuw = ['lopen', 'sla'].map((houding) => stijlBeeld(`eenheid.${sl}_blauw`, { vorm: 'koning', figuur: sl, ...a, kleur: a.kleur || '#2f5fc4' }, { houding }));
+      heldFiguren.set(sl, nieuw[0] ? nieuw : ['lopen', 'slag'].map((hd) => maakHeer(figuur, hd, 0, false, { kleur: a.kleur || '#2f5fc4', accent: a.accent || '#2f5fc4' }).doek));
     }
-    heldFiguren.get(sl).forEach((doek, i) => {
-      const c = document.createElement('canvas');
-      c.width = doek.width; c.height = doek.height;
-      c.getContext('2d').drawImage(doek, 0, 0);
-      c.className = `troep-doek troep-doek-${i}`;
-      vak.append(c);
-    });
+    opKaart(vak, heldFiguren.get(sl), 'troep-doek', 1.66);
   } catch { /* geen figuur */ }
   return vak;
 }
@@ -309,7 +317,7 @@ function tekenWonderen(inhoud) {
     // achterkant: zo staat het in je dorp
     const spelBeeld = maak('div', 'winkel-beeld wonder-spel');
     spelBeeld.style.setProperty('--heldkleur', (def && def.kleur) || '#d4a83a');
-    try { if (def) { const t = tekenWonder(sleutel, def).beeld; t.className = 'winkel-wonder-beeld'; spelBeeld.append(t); } } catch { /* zonder plaatje */ }
+    try { if (def) { const t = losDoek(stijlBeeld(`wonder.${sleutel}`, def) || tekenWonder(sleutel, def).beeld); t.className = 'winkel-wonder-beeld'; spelBeeld.append(t); } } catch { /* zonder plaatje */ }
     const stats = maak('div', 'winkel-stats');
     stats.append(statRij('Effect', w.wonder.kort));
     stats.append(statRij('Reach', w.wonder.straal ? `${w.wonder.straal} tiles` : 'whole map'));
@@ -437,17 +445,14 @@ function troepFiguur(t, groot) {
   try {
     const sl = `${t.vorm}:${groot ? 'g' : 'k'}`;
     if (!troepBeelden.has(sl)) {
-      const p = MACHINES[t.vorm] ? MACHINES[t.vorm](t.vorm, { kleur: '#2f5fc4' }) : tekenSoldaat(t.vorm, { kleur: '#2f5fc4' });
-      const h = p.houdingen && (p.houdingen.schiet || p.houdingen.sla);
-      troepBeelden.set(sl, groot ? [p.rechts[0], h ? h.rechts[h.rechts.length - 1] : p.rechts[2]] : [p.rechts[0]]);
+      const def = { vorm: t.vorm, kleur: '#2f5fc4' }, n = `eenheid.${t.vorm}_blauw`, schiet = stijlBeeld(n, def, { houding: 'schiet' });
+      if (schiet) { troepBeelden.set(sl, groot ? [stijlBeeld(n, def), stijlBeeld(n, def, { houding: 'schiet', beeld: t.vorm === 'trebuchet' ? 9 : 1 })] : [stijlBeeld(n, def)]); } else {
+        const p = MACHINES[t.vorm] ? MACHINES[t.vorm](t.vorm, { kleur: '#2f5fc4' }) : tekenSoldaat(t.vorm, { kleur: '#2f5fc4' });
+        const h = p.houdingen && (p.houdingen.schiet || p.houdingen.sla);
+        troepBeelden.set(sl, groot ? [p.rechts[0], h ? h.rechts[h.rechts.length - 1] : p.rechts[2]] : [p.rechts[0]]);
+      }
     }
-    troepBeelden.get(sl).forEach((doek, i) => {
-      const c = document.createElement('canvas');
-      c.width = doek.width; c.height = doek.height;
-      c.getContext('2d').drawImage(doek, 0, 0);
-      c.className = `troep-doek troep-doek-${i}`;
-      vak.append(c);
-    });
+    opKaart(vak, troepBeelden.get(sl), 'troep-doek', groot ? 2.25 : 1.6);
   } catch { /* geen figuur */ }
   return vak;
 }
@@ -526,7 +531,7 @@ function bijsnijden(doek) {
 }
 function vestingBeeld(sleutel, def) {
   const vak = maak('div', 'winkel-beeld wonder-spel vesting-beeld');
-  try { if (def && VESTING_TEKEN[sleutel]) { let t = VESTING_TEKEN[sleutel](sleutel, def).beeld; if (OP_TEKEN.has(sleutel)) t = bijsnijden(t); t.className = 'winkel-wonder-beeld'; vak.append(t); } } catch { /* zonder plaatje */ }
+  try { const n = def && stijlBeeld(`vesting.${sleutel}`, def); if (n) { const t = losDoek(n); t.className = 'winkel-wonder-beeld'; vak.append(t); } else if (def && VESTING_TEKEN[sleutel]) { let t = VESTING_TEKEN[sleutel](sleutel, def).beeld; if (OP_TEKEN.has(sleutel)) t = bijsnijden(t); t.className = 'winkel-wonder-beeld'; vak.append(t); } } catch { /* zonder plaatje */ }
   return vak;
 }
 function tekenVesting(inhoud) {
@@ -586,9 +591,8 @@ function murenBeeld(w) {
   const vak = maak('div', 'winkel-beeld wonder-spel vesting-beeld');
   try {
     const def = spelData.assets[w.beeld];
-    const a = MUREN_TEKEN[w.object](w.beeld, def);
-    const v = a.varianten ? a.varianten[a.kies === 'masker' ? 5 : 0] : a;   // een muurstuk met twee buren
-    const c = v.beeld;
+    const oud = () => { const a = MUREN_TEKEN[w.object](w.beeld, def); return (a.varianten ? a.varianten[a.kies === 'masker' ? 5 : 0] : a).beeld; };   // een muurstuk met twee buren
+    const c = losDoek(stijlBeeld(w.beeld, def, { beeld: w.object === 'MUUR' ? 5 : 0 }) || oud());
     c.className = 'winkel-wonder-beeld';
     vak.append(c);
   } catch { /* zonder plaatje */ }
@@ -655,6 +659,8 @@ function koningVoorbeeld(naam) {
   const vak = maak('div', 'winkel-beeld koning-beeld');
   try {
     const stijl = legerStijl();
+    const nieuw = stijlBeeld('eenheid.koning_blauw', { vorm: 'koning', figuur: 'koning', kleur: (stijl && stijl.kleur) || '#2f5fc4', legerEffect: stijl && stijl.effect, uitrusting: naam || undefined });
+    if (nieuw) { const c = losDoek(nieuw); c.className = 'koning-doek'; c.style.height = '94%'; c.style.bottom = '3%'; vak.append(c); return vak; }
     const r = maakHeer('koning', 'hoog', 0, false, { kleur: (stijl && stijl.kleur) || '#2f5fc4', wapen: '#e3c04a', rouwband: true, uitrusting: naam || undefined });
     const c = stijl && stijl.effect ? effectOpDoek(r.doek, stijl.effect, 0) : r.doek;
     c.className = 'koning-doek';
@@ -702,15 +708,15 @@ function legerVoorbeeld(u) {
   try {
     if (!legerBeelden.has(sl)) {
       legerBeelden.set(sl, ['boogschutter', 'ridder', 'zwaardvechter'].map((vorm, i) => {
+        const nieuw = stijlBeeld(`eenheid.${vorm}_blauw`, { vorm, kleur: u.kleur || '#2f5fc4', legerEffect: u.effect }, { links: i === 0, beeld: i === 1 ? 1 : 0 });
+        if (nieuw) return nieuw;
         const p = tekenSoldaat(vorm, { kleur: u.effect ? SLEUTEL : u.kleur });
         const doek = (i === 0 ? p.links : p.rechts)[i === 1 ? 1 : 0];
         return u.effect ? effectOpDoek(doek, u.effect, i) : doek;
       }));
     }
     legerBeelden.get(sl).forEach((doek, i) => {
-      const c = document.createElement('canvas');
-      c.width = doek.width; c.height = doek.height;
-      c.getContext('2d').drawImage(doek, 0, 0);
+      const c = losDoek(doek);
       c.className = `leger-doek leger-doek-${i}`;
       vak.append(c);
     });
@@ -757,13 +763,14 @@ function burchtVoorbeeld(u) {
   try {
     if (!burchtBeelden.has(sl)) {
       const kl = u.effect ? SLEUTEL : u.kleur;
-      const stukken = [tekenToren('winkel.t1', { kleur: kl, hoogte: 78 }).beeld, tekenPoort('winkel.p', { kleur: kl, hoogte: 58 }).varianten[0].beeld, tekenToren('winkel.t2', { kleur: kl, hoogte: 78 }).beeld];
-      burchtBeelden.set(sl, stukken.map((d, i) => (u.effect ? effectOpDoek(d, u.effect, i) : d)));
+      const blok = (vorm, hoogte) => stijlBeeld('kasteel.' + vorm, { vorm, hoogte, kleur: u.kleur || kl, legerEffect: u.effect });
+      const nieuw = [blok('toren', 78), blok('poort', 58), blok('toren', 78)];
+      if (nieuw[0]) burchtBeelden.set(sl, nieuw);
+      const stukken = nieuw[0] ? [] : [tekenToren('winkel.t1', { kleur: kl, hoogte: 78 }).beeld, tekenPoort('winkel.p', { kleur: kl, hoogte: 58 }).varianten[0].beeld, tekenToren('winkel.t2', { kleur: kl, hoogte: 78 }).beeld];
+      if (!nieuw[0]) burchtBeelden.set(sl, stukken.map((d, i) => (u.effect ? effectOpDoek(d, u.effect, i) : d)));
     }
     burchtBeelden.get(sl).forEach((doek, i) => {
-      const c = document.createElement('canvas');
-      c.width = doek.width; c.height = doek.height;
-      c.getContext('2d').drawImage(doek, 0, 0);
+      const c = losDoek(doek);
       c.className = `burcht-doek burcht-doek-${i}`;
       vak.append(c);
     });
@@ -852,7 +859,7 @@ function tekenBanieren(inhoud) {
   }
   const P = profielMod;
   const kaart = maak('div', 'winkel-kaart klein');
-  const vak = maak('div', 'winkel-banier');
+  const vak = maak('div', 'winkel-banier winkel-beeld');
   vak.append(P.banierSvg(undefined, { maat: 120 }));
   kaart.append(vak, maak('strong', 'winkel-naam', 'Your banner'), maak('p', 'winkel-passief', 'Mix everything you own in the designer.'));
   const knop = maak('button', 'winkel-koop', 'Design banner');
@@ -871,7 +878,7 @@ function tekenBanieren(inhoud) {
       const heeft = schatkist.heeft(sl);
       const k = maak('div', 'winkel-kaart klein banier-deel');
       if (heeft) k.classList.add('bezit');
-      const v = maak('div', 'winkel-banier');
+      const v = maak('div', 'winkel-banier winkel-beeld');
       v.append(P.banierSvg({ ...nu, [deel.sleutel]: item.id }, { maat: 120 }));
       k.append(v, maak('strong', 'winkel-naam', item.naam), maak('small', 'winkel-bij', deel.kleur ? 'Colour' : deel.naam));
       const kn = maak('button', 'winkel-koop');
@@ -906,14 +913,19 @@ function tekenBinnenkort(inhoud, lijst) {
   }
 }
 
+// 0.235.0: elke aanbieding heeft een eigen 3D-beeld, van een handvol tot een volle kist (tools/stijl3d/schat.js).
+function buitBeeld(nummer, munten) {
+  const vak = maak('div', 'winkel-beeld buit-beeld' + (munten === 'diamant' ? ' diamant' : '')), v = stijlLos('x_buit', nummer);
+  if (v) { const c = losDoek(v.beeld); c.className = 'buit-doek'; vak.append(c); } else { const g = maak('div', 'winkel-stapel'); g.append(munt(munten)); vak.append(g); }
+  return vak;
+}
 function tekenSchatkamer(inhoud) {
   // 0.182.0: Crowns voor diamanten, dat werkt al wel.
   const st = schatkist.stand();
   for (const w of schatkist.WISSEL) {
     const sl = `wissel:${w.diamanten}`;
     const kaart = maak('div', 'winkel-kaart klein pakket wissel');
-    const groot = maak('div', 'winkel-stapel');
-    groot.append(munt('goud'));
+    const groot = buitBeeld(schatkist.WISSEL.indexOf(w), 'goud');
     kaart.append(groot, maak('strong', 'winkel-naam', `${getal(w.goud)} Crowns`));
     const bonus = w.goud - w.diamanten * schatkist.KROONKOERS;
     if (bonus > 0) kaart.append(maak('div', 'winkel-lint', `+${Math.round((bonus / (w.diamanten * schatkist.KROONKOERS)) * 100)}%`));
@@ -935,8 +947,7 @@ function tekenSchatkamer(inhoud) {
   }
   for (const p of SCHATKAMER) {
     const kaart = maak('div', 'winkel-kaart klein pakket');
-    const groot = maak('div', 'winkel-stapel');
-    groot.append(munt(p.goud ? 'goud' : 'diamant'));
+    const groot = buitBeeld(schatkist.WISSEL.length + SCHATKAMER.indexOf(p), p.goud ? 'goud' : 'diamant');
     kaart.append(groot, maak('strong', 'winkel-naam', p.naam));
     const hoeveel = maak('div', 'winkel-prijs');
     hoeveel.append(p.goud ? bedrag('goud', p.goud) : bedrag('diamant', p.diamanten));

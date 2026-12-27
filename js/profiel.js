@@ -10,6 +10,7 @@ import { geluid } from './geluid.js';
 import { maakTellers } from './winkel.js';
 import { profielBlok, haalScorebord, ingelogd, loginGoogle, inAppBrowser } from './account.js';
 import { mijnPunten, PUNTEN } from './punten.js';
+import { losDoek } from './stijl.js';
 import { tekenVrienden, wachtend as vriendenWachtend, opVerandering2 as opVriendenVerandering } from './vrienden.js';
 
 const SLEUTEL = 'burcht-banier.profiel';
@@ -360,10 +361,7 @@ function tekenInventaris(inhoud) {
       kaart.title = i.heeft ? i.naam : `${i.naam}: ${i.waarom || 'not yet yours'}`;
       const beeld = maak('div', 'inv-beeld');
       if (i.figuur) {
-        const c = document.createElement('canvas');
-        c.width = i.figuur.width; c.height = i.figuur.height;
-        try { c.getContext('2d').drawImage(i.figuur, 0, 0); } catch { /* geen figuur */ }
-        beeld.append(c);
+        try { beeld.append(losDoek(i.figuur)); } catch { /* geen figuur */ }
       } else if (i.svg) beeld.append(i.svg);
       else if (i.portret) { const img = maak('img'); img.src = i.portret; img.alt = ''; img.decoding = 'async'; beeld.append(img); }
       else if (i.staal) { const s = maak('i', 'ban-staal'); s.style.background = i.staal; beeld.append(s); }
