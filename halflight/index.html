@@ -23,6 +23,12 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WON
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .badge{--b:calc(env(safe-area-inset-bottom,0px) + 58px)}
 #herin{position:absolute;left:0;right:0;top:calc(var(--t,env(safe-area-inset-top)) + 72px);display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none;flex-wrap:wrap}#herin b{width:100%;text-align:center;font:700 13px Nunito,sans-serif;color:#fff;text-shadow:0 1px 6px #0d1240;margin-bottom:1px}#herin i{width:42px;height:42px;border-radius:50%;background:#10164a80;border:1.5px dashed #ffffff50;display:grid;place-items:center}#herin svg{width:26px;height:26px;opacity:.16;filter:grayscale(1) brightness(3)}#herin .vol{background:#232a72e0;border:1.5px solid #ffffffa0}#herin .vol svg{opacity:1;filter:none}#herin .nieuw{animation:hernw 1s cubic-bezier(.2,1.6,.4,1)}@keyframes hernw{from{transform:scale(0) rotate(-90deg)}}
+#hartje::after{content:"";position:absolute;inset:-6px;border-radius:99px;background:conic-gradient(from 180deg,var(--d),var(--n) calc(var(--r,0)*360deg),#ffffff30 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 4.5px),#000 calc(100% - 4px));pointer-events:none}#hartje.vol{background:linear-gradient(100deg,var(--d) 50%,var(--n) 50%)}#hartje.dicht{animation:klop .7s infinite}@keyframes klop{0%,100%{transform:scale(1)}40%{transform:scale(1.22)}}@media (prefers-reduced-motion:reduce){#hartje.dicht{animation:none;outline:3px solid #fff}}
+.harm{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.harm i{font-style:normal;font-weight:700;font-size:14px;line-height:1;padding:7px 11px;border-radius:99px;background:#ffffff1c;color:#e4e8ff}.harm .ja{background:linear-gradient(100deg,#ffcf7a,#9fe6ff);color:#1b2160}.best{display:block;font-size:15px;font-weight:700;opacity:.9}#lkkop span{line-height:1.25;white-space:pre-wrap}
+#klokje{position:absolute;left:calc(var(--l) + 84px);top:calc(var(--t) + 21px);font:800 17px Nunito,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #101446}#klokje[hidden]{display:none}
+@media (orientation:landscape) and (max-height:560px){#lk .voet{width:min(50vw,420px)!important;gap:6px!important}#lkw{grid-template-columns:repeat(6,auto)!important;gap:1px!important;padding:3px!important}#lkw button{font-size:12px!important;min-height:36px!important;padding:0!important;line-height:1.05!important}#lk .top{justify-content:flex-start!important;gap:16px!important}#lkkop{text-align:left!important}#lkkop br{display:none!important}#herin{left:calc(var(--l) + 16px)!important;right:auto!important;width:150px!important;top:calc(var(--t) + 74px)!important;justify-content:flex-start!important}#herin b{text-align:left!important}#herin i{width:36px!important;height:36px!important}.harm{flex-wrap:nowrap!important;gap:4px!important;margin:2px 0!important}.harm i{font-size:12px!important;padding:6px 8px!important;white-space:nowrap!important}.best{font-size:13px!important}.lkk{gap:5px!important;padding:8px 12px!important}.lkk h2{font-size:21px!important}#eind{padding-bottom:calc(var(--b) + 8px)!important}#eind .blad{width:min(560px,92vw)!important;padding:12px 18px!important;grid-template-columns:1fr 1fr!important;gap:8px!important;max-height:calc(100dvh - 16px)!important}#uitslag{grid-column:1/-1!important;margin:0!important}#eind h2{font-size:30px!important}#eind p{margin:3px 0!important}#eind strong{font-size:19px!important}#eind dl{margin:5px 0 3px!important}#eind dd{font-size:22px!important}#eind .knop{min-height:46px!important;font-size:17px!important}#volgende[hidden]+#opnieuw{grid-column:1/-1!important}#pz .blad{width:min(560px,92vw)!important;grid-template-columns:1fr 1fr!important;gap:8px!important}#pz h2,#pz .tegels,#pz #verder,#pz #meerknop,#pz #meer{grid-column:1/-1!important}#pz h2{font-size:28px!important}#pz .knop{min-height:46px!important}}
+@media (orientation:landscape) and (max-height:400px){.lkk p{display:none}}
+body[data-praat="1"] #chip{top:calc(var(--t) + 74px + var(--ph,60px))}
 </style>
 </head>
 <body data-stand="menu">
@@ -159,11 +165,11 @@ body[data-dood="1"] #pop,body[data-dood="1"] #kaart,body[data-dood="1"] #les{opa
   <div class="boven"><div class="telt" id="teller" aria-label="Sparks">0</div><div class="rk"><button id="vraagknop" aria-label="Show a hint">?</button><button id="pauze" aria-label="Pause"></button></div></div>
   <div id="baas" hidden><i></i><i></i><i></i><i></i></div>
   <div id="hint" class="leeg" role="status"></div><div id="zeg" hidden></div><div id="pijl" hidden></div>
-  <div id="pop" role="status"></div><div id="les" role="status"></div><div id="opslag" aria-hidden="true"></div><div id="chip" role="status"><i></i><span id="chipt"></span></div><div id="emowiel" hidden><button data-e="zwaai">Wave</button><button data-e="lach">Laugh</button><button data-e="wijs">Point</button><button data-e="dans">Dance</button></div><div id="dood" role="status" hidden></div><div id="stand" hidden></div><div id="harten" hidden></div><div id="praat" role="status" hidden></div><div id="knuppel"><div id="dop"></div></div>
+  <div id="klokje" hidden></div><div id="pop" role="status"></div><div id="les" role="status"></div><div id="opslag" aria-hidden="true"></div><div id="chip" role="status"><i></i><span id="chipt"></span></div><div id="emowiel" hidden><button data-e="zwaai">Wave</button><button data-e="lach">Laugh</button><button data-e="wijs">Point</button><button data-e="dans">Dance</button></div><div id="dood" role="status" hidden></div><div id="stand" hidden></div><div id="harten" hidden></div><div id="praat" role="status" hidden></div><div id="knuppel"><div id="dop"></div></div>
   <div class="duim"><button id="hartje" aria-label="Send a heart"><svg viewBox="0 0 100 100"><path fill="#fff" d="M50 90C6 58 6 32 22 20C36 11 48 22 50 33C52 22 64 11 78 20C94 32 94 58 50 90Z"/></svg></button><button id="kracht" aria-label="Power" hidden></button><button id="spring">Jump</button></div>
   <div id="reeks" hidden></div><div id="klokken" hidden></div><div id="weg" hidden></div>
 </div>
-<div id="pz" hidden><div class="blad"><h2>Paused</h2><button class="knop" id="verder">Keep playing</button><div class="tegels"><button class="tegel" id="geluid"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4ZM15.500 9c1.500 1.700 1.500 4.300 0 6M18 6.500c3 3 3 8 0 11"/></svg><span>Sound on</span></button><button class="tegel" id="hintknop"><svg viewBox="0 0 24 24"><path d="M9 17h6M10 20h4M8 14c-5-4-2-11 4-11s9 7 4 11v1H8v-1Z"/></svg><span>Hints</span></button><button class="tegel" id="fotoknop"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4V8ZM12 13m-3.200 0a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0-6.400 0"/></svg><span>Photo</span></button><button class="tegel" id="vol2"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button></div><button class="knop zacht" id="reset">Stuck? Put me back</button><button class="knop zacht" id="terug">Main menu</button><button class="tekstknop" id="meerknop">More</button><div id="meer" hidden><button class="knop zacht" id="filmknop">Watch the opening</button><button class="knop zacht" id="tijdknop">Chapter times</button><div id="tijden" hidden></div><button class="knop zacht" id="fpsknop">Show speed meter</button></div></div></div>
+<div id="pz" hidden><div class="blad"><h2>Paused</h2><button class="knop" id="verder">Keep playing</button><div class="tegels"><button class="tegel" id="geluid"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4ZM15.500 9c1.500 1.700 1.500 4.300 0 6M18 6.500c3 3 3 8 0 11"/></svg><span>Sound on</span></button><button class="tegel" id="hintknop"><svg viewBox="0 0 24 24"><path d="M9 17h6M10 20h4M8 14c-5-4-2-11 4-11s9 7 4 11v1H8v-1Z"/></svg><span>Hints</span></button><button class="tegel" id="fotoknop"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4V8ZM12 13m-3.200 0a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0-6.400 0"/></svg><span>Photo</span></button><button class="tegel" id="vol2"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button></div><button class="knop zacht" id="reset">Stuck? Put me back</button><button class="knop zacht" id="terug">Main menu</button><button class="tekstknop" id="meerknop">More</button><div id="meer" hidden><button class="knop zacht" id="filmknop">Watch the opening</button><button class="knop zacht" id="tijdknop">Chapter times</button><div id="tijden" hidden></div><button class="knop zacht" id="klokknop">Race the clock: off</button><button class="knop zacht" id="fpsknop">Show speed meter</button></div></div></div>
 <div id="fps" hidden></div>
 <div id="brief" hidden><div class="blad" role="dialog" aria-labelledby="bkop"><h2 id="bkop">A secret letter</h2><p id="btekst"></p><textarea id="bveld" rows="4" maxlength="160" aria-label="Your letter"></textarea><button class="knop" id="bklaar">Seal the letter</button><button class="knop zacht" id="blater">Maybe later</button></div></div>
 <div id="briefuit" hidden><div class="blad" role="dialog"><h2>The letters</h2><div id="buit"></div><button class="knop" id="bdicht">Close</button></div></div>
@@ -174,33 +180,34 @@ body[data-dood="1"] #pop,body[data-dood="1"] #kaart,body[data-dood="1"] #les{opa
 <div id="eind" hidden><div class="blad"><div id="uitslag"></div><button class="knop" id="volgende">Continue</button><button class="knop zacht" id="opnieuw">Main menu</button></div></div>
 
 <script>window.PEER_SRC="peerjs.min.js";window.MQTT_SRC="mqtt.min.js"</script>
-<script src="three.min.js?v=1798846162"></script>
+<script src="three.min.js?v=1798847364"></script>
 <script>
 if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('laad').textContent='This browser has no 3D support. Open the link in Safari or Chrome';
 // Netlify kan rechtsonder een badge tonen: zet de knoppen daar ruim boven
 new MutationObserver(()=>{const b=[...document.body.children].some(e=>e.tagName==='IFRAME'||e.shadowRoot||e.querySelector?.(':scope > iframe'));document.body.classList.toggle('badge',b)}).observe(document.body,{childList:true,subtree:true});
 </script>
-<script src="gfx.js?v=1798846162"></script>
-<script src="geluid.js?v=1798846162"></script>
-<script src="audio.js?v=1798846162"></script>
-<script src="models.js?v=1798846162"></script>
-<script src="blend.js?v=1798846162"></script>
-<script src="net.js?v=1798846162"></script>
-<script src="world.js?v=1798846162"></script>
-<script src="chapters.js?v=1798846162"></script>
-<script src="chapters2.js?v=1798846162"></script>
-<script src="kern.js?v=1798846162"></script>
-<script src="hs3.js?v=1798846162"></script>
-<script src="hs4.js?v=1798846162"></script>
-<script src="hs5.js?v=1798846162"></script>
-<script src="hs6.js?v=1798846162"></script><script src="hs7.js?v=1798846162"></script>
-<script src="decor.js?v=1798846162"></script>
-<script src="orde.js?v=1798846162"></script>
-<script src="verhaal.js?v=1798846162"></script>
-<script src="kaart.js?v=1798846162"></script>
-<script src="gevoel.js?v=1798846162"></script>
-<script src="polijst.js?v=1798846162"></script>
-<script src="scenes.js?v=1798846162"></script>
-<script src="main.js?v=1798846162"></script>
+<script src="gfx.js?v=1798847364"></script>
+<script src="geluid.js?v=1798847364"></script>
+<script src="audio.js?v=1798847364"></script>
+<script src="models.js?v=1798847364"></script>
+<script src="blend.js?v=1798847364"></script>
+<script src="net.js?v=1798847364"></script>
+<script src="world.js?v=1798847364"></script>
+<script src="chapters.js?v=1798847364"></script>
+<script src="chapters2.js?v=1798847364"></script>
+<script src="kern.js?v=1798847364"></script>
+<script src="hs3.js?v=1798847364"></script>
+<script src="hs4.js?v=1798847364"></script>
+<script src="hs5.js?v=1798847364"></script>
+<script src="hs6.js?v=1798847364"></script><script src="hs7.js?v=1798847364"></script>
+<script src="decor.js?v=1798847364"></script>
+<script src="orde.js?v=1798847364"></script>
+<script src="verhaal.js?v=1798847364"></script>
+<script src="kaart.js?v=1798847364"></script>
+<script src="gevoel.js?v=1798847364"></script>
+<script src="polijst.js?v=1798847364"></script>
+<script src="scenes.js?v=1798847364"></script>
+<script src="samen.js?v=1798847364"></script>
+<script src="main.js?v=1798847364"></script>
 </body>
 </html>

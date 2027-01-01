@@ -24,7 +24,7 @@ function autoEcht(dt) { const c = CH[ch], p = c.plan(me.role) || {}, I = stuurNa
 const mijn = () => solo ? ['d', 'n'] : [me.role], dood = r => (r === me.role ? me.dead : pal.dead) > 0, PLR = r => r === me.role ? me : pal;
 const doelPunt = r => ({ x: W.goal.x + (r === 'd' ? -.7 : .7), z: W.goal.z + .6 });
 // geraakt worden, ook voor de bot
-function raak(r, dx, dz, up = 5) { const p = PLR(r); if (p.inv > 0 || p.dead > 0) return; if (r === me.role) return ouch(dx, dz, up); if (!solo) return; const s = p.s, l = Math.hypot(dx, dz) || 1; p.inv = 1.4; p.stun = .6; s.vx = dx / l * 8; s.vz = dz / l * 8; s.vy = up; s.gr = false; p.plat = null; }
+function raak(r, dx, dz, up = 5) { if (Reso.t > 0) return; const p = PLR(r); if (p.inv > 0 || p.dead > 0) return; if (r === me.role) return ouch(dx, dz, up); if (!solo) return; const s = p.s, l = Math.hypot(dx, dz) || 1; p.inv = 1.4; p.stun = .6; s.vx = dx / l * 8; s.vz = dz / l * 8; s.vy = up; s.gr = false; p.plat = null; }
 const invTik = dt => { for (const r of mijn()) { const p = PLR(r); p.inv = Math.max(0, (p.inv || 0) - dt); } };
 // drukken op de knop: geeft voor elke speler die hier bestuurd wordt door dat hij net tikte
 function tikken(c, f) { c._fl ||= {}; for (const r of mijn()) { const v = RS(r).fl | 0; if (c._fl[r] === undefined || v < c._fl[r]) c._fl[r] = v; if (v !== c._fl[r]) { c._fl[r] = v; f(r); } } }
