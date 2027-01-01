@@ -120,7 +120,7 @@ CH[.4] = { id: 'film', film: 1, nr: .4, name: 'Halflight', sub: '', world: 1, en
     this.lm.forEach((l, i) => { const a = i * 2.4 + .7, op = S === 0, f = Math.abs(Math.sin(t * (T > 13.3 && T < 15.5 ? 15 : 5) + i * 1.9)); if (op) l.g.position.set(w.position.x + (i - 3) * .62 + 1, w.position.y + 2.28 + f * .14, -13 + .9 + (i % 2) * .4); else l.g.position.set((i % 2 ? 1 : -1) * (3.4 + (i % 3) * .9), Y + f * .35, -1.2 + Math.sin(a) * 2.6); l.g.scale.setScalar(op ? .8 : 1.1); l.g.rotation.y = op ? Math.PI : Math.PI + Math.sin(a) * .7; l.g.visible = !op || i < 5; });
     if (TR > this.T && !this.uit) this.klaar();
   },
-  klaar() { if (this.uit || trans) return; this.uit = 1; this.l1 = 0; store.set('film2', 1); $('film').hidden = true; $('film').classList.remove('titel'); begin(1, seed, solo); },
+  klaar() { if (this.uit || trans) return; this.uit = 1; this.l1 = 0; store.set('film3', 1); $('film').hidden = true; $('film').classList.remove('titel'); begin(1, seed, solo); },
   beeld() { if (this.tv() < 14.9) return 0; const q = Post.mix.sl; q.value = 0; Post.render(THEMES.day, THEMES.night, 1, .5); q.value = 1; return 1; },
   cam() {
     const T = this.tv(), P = PORT(), Y = this.Y, g = (a, b, k) => a.map((q, i) => lerp(q, b[i], smooth(k))), z = P ? 1 : .72;
