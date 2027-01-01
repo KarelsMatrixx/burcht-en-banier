@@ -190,14 +190,17 @@ const FX = (() => {
 
 // ---------- renderer en nabewerking ----------
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: false, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const camera = new THREE.PerspectiveCamera(60, 1, .1, 900);
+// beeldtrappen: van mooi naar licht. Het spel kiest zelf de hoogste trap die op deze telefoon soepel loopt
+const TRAP = [[1, 4, 1536, 1], [.86, 4, 1536, 1], [.78, 2, 1024, 2], [.68, 2, 1024, 2], [.58, 2, 768, 2], [.5, 0, 768, 3]], Trap = { i: 1, get q() { return TRAP[this.i][0]; }, get ms() { return TRAP[this.i][1]; }, get sk() { return TRAP[this.i][3]; },
+  zet(i) { this.i = Math.max(0, Math.min(TRAP.length - 1, i | 0)); const s = TRAP[this.i][2], S = sun.shadow; if (S.mapSize.x !== s) { S.mapSize.set(s, s); S.map?.dispose(); S.map = null; } } };
 const Post = (() => {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad);
   const vs = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const sm = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: 'varying vec2 v;float hl(float x){return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u?0.:clamp(x,0.,12.);}vec3 heel(vec3 c){return vec3(hl(c.r),hl(c.g),hl(c.b));}' + f, depthTest: false, depthWrite: false });
   const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
-  let A, B, M, dn = [], W = 1, H = 1;
+  let A, B, M, dn = [], W = 1, H = 1, sc_ = 0;
   const mix = sm({ a: { value: null }, b: { value: null }, mode: { value: 0 }, k: { value: .5 }, t: U.uTime, asp: { value: 1 }, sl: { value: 1 } }, `uniform sampler2D a,b;uniform float mode,k,t,asp,sl;void main(){float m,e;if(mode<1.5){float q=v.x-(k+sl*((v.y-.5)*-.16+sin(v.y*7.+t*.9)*.012+sin(v.y*19.-t*1.7)*.004));m=smoothstep(-.002,.002,q);e=exp(-abs(q)*90.);}else{vec2 p=(v-.5)*vec2(asp,1.);float q=k+sin(atan(p.y,p.x)*7.+t*2.)*.012-length(p);m=smoothstep(-.003,.003,q);e=exp(-abs(q)*60.);}
     gl_FragColor=vec4(mix(heel(texture2D(a,v).rgb),heel(texture2D(b,v).rgb),m)+vec3(1.6,1.25,1.1)*e,1.);}`);
   const down = sm({ s: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } }, `uniform sampler2D s;uniform vec2 px;uniform float th;void main(){vec3 c=heel(texture2D(s,v+px*vec2(-1,-1)).rgb)+heel(texture2D(s,v+px*vec2(1,-1)).rgb)+heel(texture2D(s,v+px*vec2(-1,1)).rgb)+heel(texture2D(s,v+px).rgb);c*=.25;c=min(c,vec3(8.));if(th>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(th,th+.7,l);}gl_FragColor=vec4(c,1.);}`);
@@ -209,19 +212,18 @@ const Post = (() => {
     float r=length(p*vec2(asp,1.));c*=smoothstep(iris,iris-.02,r);gl_FragColor=vec4(c,1.);}`);
   const pass = (m, t, clear) => { quad.material = m; renderer.setRenderTarget(t); if (clear !== false) renderer.clear(); renderer.render(qs, qc); };
   return { fin: fin.uniforms, mix: mix.uniforms,
-    size(w, h) { W = w; H = h; for (const r of [A, B, M, ...dn]) r?.dispose(); A = rt(w, h, { depthBuffer: true, samples: 4 }); B = null; M = null; dn = []; let a = w >> 1, b = h >> 1; for (let i = 0; i < 5; i++) { dn.push(rt(Math.max(2, a), Math.max(2, b))); a >>= 1; b >>= 1; } fin.uniforms.asp.value = mix.uniforms.asp.value = w / h; },
+    size(w, h) { W = w; H = h; for (const r of [A, B, M, ...dn]) r?.dispose(); A = rt(w, h, { depthBuffer: true, samples: Trap.ms }); B = null; M = null; dn = []; let a = w >> 1, b = h >> 1; for (let i = 0; i < 5; i++) { dn.push(rt(Math.max(2, a), Math.max(2, b))); a >>= 1; b >>= 1; } fin.uniforms.asp.value = mix.uniforms.asp.value = w / h; },
     render(themeA, themeB, mode, k) {
       const draw = (t, th) => { applyTheme(th); renderer.setRenderTarget(t); renderer.clear(); renderer.render(scene, camera); };
-      let src = A; draw(A, themeA);
-      if (mode) { B ||= rt(W, H, { depthBuffer: true, samples: 4 }); M ||= rt(W, H); renderer.shadowMap.autoUpdate = false; draw(B, themeB); renderer.shadowMap.autoUpdate = true; mix.uniforms.a.value = A.texture; mix.uniforms.b.value = B.texture; mix.uniforms.mode.value = mode; mix.uniforms.k.value = k; pass(mix, M); src = M; }
+      let src = A; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = ++sc_ % Trap.sk === 0; draw(A, themeA);
+      if (mode) { B ||= rt(W, H, { depthBuffer: true, samples: Trap.ms > 2 ? 2 : Trap.ms }); M ||= rt(W, H); renderer.shadowMap.autoUpdate = false; draw(B, themeB); mix.uniforms.a.value = A.texture; mix.uniforms.b.value = B.texture; mix.uniforms.mode.value = mode; mix.uniforms.k.value = k; pass(mix, M); src = M; }
       let s = src; dn.forEach((d, i) => { down.uniforms.s.value = s.texture; down.uniforms.px.value.set(.5 / s.width * 1.5, .5 / s.height * 1.5); down.uniforms.th.value = i ? 0 : .95; pass(down, d); s = d; });
       for (let i = dn.length - 1; i > 0; i--) { up.uniforms.s.value = dn[i].texture; up.uniforms.px.value.set(1 / dn[i].width, 1 / dn[i].height); pass(up, dn[i - 1], false); }
       fin.uniforms.s.value = src.texture; fin.uniforms.b.value = dn[0].texture; pass(fin, null);
     } };
 })();
-let quality = 1;
 function resize() {
-  const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2) * quality;
+  const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2) * Trap.q;
   renderer.setPixelRatio(1); renderer.setSize(Math.round(w * d), Math.round(h * d), false); Post.size(Math.round(w * d), Math.round(h * d));
   camera.aspect = w / h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); motes.material.uniforms.uPx.value = FX.uPx.value = h * d / 800;
 }

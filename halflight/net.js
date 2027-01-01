@@ -20,8 +20,8 @@ const Net = {
     else if (!s && this.pal) { this.pal = null; this.onchange(); }
   },
   // de klokken van twee telefoons lopen nooit precies gelijk: Dew rekent het verschil eruit
-  scheef: 0, dl: null, klok(c) {
-    if (!(c.kt > 0)) return; const d = Date.now() / 1000 - c.kt; this.dl = this.dl === null || d > this.dl + 5 ? d : Math.min(this.dl + .001, d); if (c.kd === undefined || c.r === role) return;
+  scheef: 0, dl: null, raar: 0, klok(c) {
+    if (!(c.kt > 0)) return; const d = Date.now() / 1000 - c.kt; if (this.dl !== null && d > this.dl + 3) { if (++this.raar < 40) return; this.dl = d; } this.raar = 0; this.dl = this.dl === null ? d : Math.min(this.dl + .001, d); if (c.kd === undefined || c.r === role) return;
     const o = role === 'n' ? (this.dl - c.kd) / 2 : 0, e = o - this.scheef; if (Math.abs(e) > .25) this.scheef = o; else if (Math.abs(e) > .03) this.scheef += e * .05;
   },
   send(s) {

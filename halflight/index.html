@@ -22,6 +22,7 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WON
 #laad{position:fixed;inset:0;display:grid;place-content:center;font-size:20px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .badge{--b:calc(env(safe-area-inset-bottom,0px) + 58px)}
+#herin{position:absolute;left:0;right:0;top:calc(var(--t,env(safe-area-inset-top)) + 72px);display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none;flex-wrap:wrap}#herin b{width:100%;text-align:center;font:700 13px Nunito,sans-serif;color:#fff;text-shadow:0 1px 6px #0d1240;margin-bottom:1px}#herin i{width:42px;height:42px;border-radius:50%;background:#10164a80;border:1.5px dashed #ffffff50;display:grid;place-items:center}#herin svg{width:26px;height:26px;opacity:.16;filter:grayscale(1) brightness(3)}#herin .vol{background:#232a72e0;border:1.5px solid #ffffffa0}#herin .vol svg{opacity:1;filter:none}#herin .nieuw{animation:hernw 1s cubic-bezier(.2,1.6,.4,1)}@keyframes hernw{from{transform:scale(0) rotate(-90deg)}}
 </style>
 </head>
 <body data-stand="menu">
@@ -64,7 +65,7 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WON
       <div class="balk"><button id="kaartknop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 9.5C8 12 16 12 20.5 9.5M3.5 14.5C8 17 16 17 20.5 14.5M12 3v18"/></svg><span>Map</span></button><button id="duelknop"><svg viewBox="0 0 24 24"><path d="M5 4l11 11M14 17l4-4M16 15l4 4M19 4L8 15M10 17l-4-4M8 15l-4 4"/></svg><span>Extra</span></button><button id="soloknop"><svg viewBox="0 0 24 24"><path d="M12 8m-3.800 0a3.800 3.800 0 1 0 7.600 0a3.800 3.800 0 1 0-7.600 0M5 20c.5-4.500 3.500-6.500 7-6.500s6.500 2 7 6.500"/></svg><span id="alleen">Solo</span></button></div>
     </div>
   </section>
-  <section id="lk"><div id="sleep"></div>
+  <section id="lk"><div id="sleep"></div><div id="herin" aria-label="Memories"></div>
     <div class="top"><button id="lkterug" class="rond"><svg viewBox="0 0 24 24"><path d="M14 5L7 12l7 7"/></svg>Back</button><div id="lkkop"></div></div>
     <div class="voet"><div id="lkw"></div><div class="lkk"><div id="lknaam"></div><div class="stuur"><button class="knop zacht" id="vorig" aria-label="Previous chapter">‹</button><button class="knop" id="speel">Play</button><button class="knop zacht" id="volg" aria-label="Next chapter">›</button></div><button id="overnieuw" hidden>Restart this chapter</button></div></div>
   </section>
@@ -173,32 +174,33 @@ body[data-dood="1"] #pop,body[data-dood="1"] #kaart,body[data-dood="1"] #les{opa
 <div id="eind" hidden><div class="blad"><div id="uitslag"></div><button class="knop" id="volgende">Continue</button><button class="knop zacht" id="opnieuw">Main menu</button></div></div>
 
 <script>window.PEER_SRC="peerjs.min.js";window.MQTT_SRC="mqtt.min.js"</script>
-<script src="three.min.js?v=1798844545"></script>
+<script src="three.min.js?v=1798846052"></script>
 <script>
 if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('laad').textContent='This browser has no 3D support. Open the link in Safari or Chrome';
 // Netlify kan rechtsonder een badge tonen: zet de knoppen daar ruim boven
 new MutationObserver(()=>{const b=[...document.body.children].some(e=>e.tagName==='IFRAME'||e.shadowRoot||e.querySelector?.(':scope > iframe'));document.body.classList.toggle('badge',b)}).observe(document.body,{childList:true,subtree:true});
 </script>
-<script src="gfx.js?v=1798844545"></script>
-<script src="geluid.js?v=1798844545"></script>
-<script src="audio.js?v=1798844545"></script>
-<script src="models.js?v=1798844545"></script>
-<script src="blend.js?v=1798844545"></script>
-<script src="net.js?v=1798844545"></script>
-<script src="world.js?v=1798844545"></script>
-<script src="chapters.js?v=1798844545"></script>
-<script src="chapters2.js?v=1798844545"></script>
-<script src="kern.js?v=1798844545"></script>
-<script src="hs3.js?v=1798844545"></script>
-<script src="hs4.js?v=1798844545"></script>
-<script src="hs5.js?v=1798844545"></script>
-<script src="hs6.js?v=1798844545"></script><script src="hs7.js?v=1798844545"></script>
-<script src="decor.js?v=1798844545"></script>
-<script src="orde.js?v=1798844545"></script>
-<script src="verhaal.js?v=1798844545"></script>
-<script src="kaart.js?v=1798844545"></script>
-<script src="gevoel.js?v=1798844545"></script>
-<script src="polijst.js?v=1798844545"></script>
-<script src="main.js?v=1798844545"></script>
+<script src="gfx.js?v=1798846052"></script>
+<script src="geluid.js?v=1798846052"></script>
+<script src="audio.js?v=1798846052"></script>
+<script src="models.js?v=1798846052"></script>
+<script src="blend.js?v=1798846052"></script>
+<script src="net.js?v=1798846052"></script>
+<script src="world.js?v=1798846052"></script>
+<script src="chapters.js?v=1798846052"></script>
+<script src="chapters2.js?v=1798846052"></script>
+<script src="kern.js?v=1798846052"></script>
+<script src="hs3.js?v=1798846052"></script>
+<script src="hs4.js?v=1798846052"></script>
+<script src="hs5.js?v=1798846052"></script>
+<script src="hs6.js?v=1798846052"></script><script src="hs7.js?v=1798846052"></script>
+<script src="decor.js?v=1798846052"></script>
+<script src="orde.js?v=1798846052"></script>
+<script src="verhaal.js?v=1798846052"></script>
+<script src="kaart.js?v=1798846052"></script>
+<script src="gevoel.js?v=1798846052"></script>
+<script src="polijst.js?v=1798846052"></script>
+<script src="scenes.js?v=1798846052"></script>
+<script src="main.js?v=1798846052"></script>
 </body>
 </html>
