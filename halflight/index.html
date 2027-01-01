@@ -97,6 +97,14 @@ body[data-vlieg=d] #kracht,body[data-vlieg=n] #kracht{left:auto;right:8px;bottom
 #hud .gem{position:absolute;left:-13px;top:-17px;width:26px;height:34px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(115deg,#fff 0 28%,#ffd36b 29% 60%,#ff9d1e 61%);pointer-events:none;z-index:5}#hud .gem.n{background:linear-gradient(115deg,#fff 0 28%,#8fe9ff 29% 60%,#3aa9f0 61%)}
 #teller.hop{animation:hop .42s cubic-bezier(.3,1.6,.5,1)}@keyframes hop{0%{transform:scale(1)}35%{transform:scale(1.5);filter:brightness(1.5)}100%{transform:scale(1)}}#teller{transform-origin:left center}
 #duel{position:fixed;inset:0;z-index:6;display:grid;place-content:center;padding:20px;background:#101446c0}#duel[hidden],#stand[hidden]{display:none}#duel .blad{width:min(370px,90vw);padding:20px;border-radius:24px}#duel h2{font-size:30px;font-weight:800;margin:0}#duel p{margin:4px 0 14px;color:#ffd79a;font-weight:700}#duellijst{display:grid;gap:8px;margin-bottom:10px}#duellijst button{border:0;border-radius:16px;padding:12px 16px;text-align:left;background:#2b3580;color:#fff;font:inherit;cursor:pointer}#duellijst b{display:block;font:700 21px/1.2 Fraunces,serif}#duellijst span{font-size:15px;opacity:.9}#stand{position:absolute;left:50%;top:calc(var(--t) + 8px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#1b2160d9;border-radius:20px;padding:7px 14px;font-size:15px;white-space:nowrap}#stand i{font:700 22px/1 Fraunces,serif;font-style:normal}#stand i+i::before{content:"";display:inline-block;width:2px;height:16px;background:#fff6;margin-right:8px;vertical-align:-1px}
+.rk{display:flex;gap:8px}#vraagknop{width:44px;height:44px;border-radius:44px;background:#1b2160b8;font:800 22px/1 Fraunces,serif;color:#fff}
+#chip{position:absolute;right:calc(var(--r) + 14px);top:calc(var(--t) + 62px);display:flex;align-items:center;gap:7px;background:#1b2160d9;border-radius:20px;padding:7px 14px 7px 10px;font-size:15px;font-weight:800;opacity:0}#chip i{width:14px;height:14px;border-radius:14px;background:linear-gradient(90deg,var(--d) 50%,var(--n) 50%)}#chip.aan{animation:chip 2.2s}@keyframes chip{0%{opacity:0;transform:translateX(30px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
+#emowiel{position:absolute;right:calc(var(--r) + 84px);bottom:calc(var(--b) + 128px);display:grid;grid-template-columns:1fr 1fr;gap:8px}#emowiel[hidden]{display:none}#emowiel button{min-width:78px;min-height:48px;border-radius:24px;background:#fffaf0;color:#1b2160;font-weight:800;font-size:16px;touch-action:none}
+#praat s{text-decoration:none;opacity:0;animation:letter .01s forwards}@keyframes letter{to{opacity:1}}
+body.film #hud::before,body.film #hud::after,#film::before,#film::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#0b0e2a;animation:balk .6s}body.film #hud::before,#film::before{top:0}body.film #hud::after,#film::after{bottom:0}@keyframes balk{from{height:0}}body.film .boven,body.film .duim,body.film #harten,body.film #baas,body.film #pijl{opacity:0}.boven,.duim{transition:opacity .4s}
+#film{position:fixed;inset:0;pointer-events:none;z-index:3}#film[hidden],#kast[hidden]{display:none}#filmt{position:absolute;left:24px;right:24px;bottom:calc(9vh + 26px);margin:0 auto;max-width:22em;text-align:center;font:600 23px/1.35 Fraunces,serif;text-shadow:0 2px 14px #0b0e2a,0 0 3px #0b0e2a;animation:filmt 1s}@keyframes filmt{from{opacity:0;transform:translateY(8px)}}#filmweg{position:absolute;right:calc(var(--r) + 16px);bottom:calc(var(--b) + 8px);min-height:44px;padding:0 18px;border-radius:22px;background:#1b2160cc;pointer-events:auto;font-weight:800;z-index:1}
+#kaart.groot h2{font-size:clamp(50px,15vw,88px)}#kaart.groot small{letter-spacing:.02em}
+#kast{position:fixed;inset:0;z-index:6;display:grid;place-content:center;padding:16px;background:#101446c0}#kast .blad{width:min(400px,92vw);max-height:86dvh;padding:18px;border-radius:24px}#kast h2{font-size:30px;font-weight:800}#kast h3{margin:12px 0 7px;font:700 20px/1 Fraunces,serif}#kastin{overflow-y:auto;min-height:0}#kastin p{margin:0;color:#ffd79a;font-weight:800}.rij{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:none}.rij button{flex:none;min-width:92px;min-height:64px;border-radius:16px;background:#2b3580;padding:9px 12px;display:grid;gap:3px;justify-items:center;align-content:center;font-size:15px}.rij button i{width:44px;height:12px;border-radius:12px}.rij button span{font-size:13px;opacity:.9}.rij button[aria-pressed=true]{outline:3px solid #ffd27a}.rij button:disabled{opacity:.5}#pz .blad{max-height:88dvh;overflow-y:auto}
 #harten{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--t) + 27px);display:flex;gap:5px}#harten[hidden]{display:none}#harten i{width:24px;height:22px;background:#1b216099;clip-path:path("M12 22C2 14 0 8 1.5 4.5C4 -1 10 .5 12 5C14 .5 20 -1 22.5 4.5C24 8 22 14 12 22Z")}#harten i.vol{background:#ff6a88}
 #praat{position:absolute;left:50%;top:calc(var(--t) + 60px);transform:translateX(-50%);width:min(90vw,430px);display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:#fffaf0;color:#1b2160;border-radius:20px;padding:8px 14px 8px 8px;box-shadow:0 6px 24px #10144655;animation:praat .35s cubic-bezier(.3,1.5,.5,1);pointer-events:none}#praat[hidden]{display:none}@keyframes praat{from{opacity:0;transform:translate(-50%,-14px) scale(.94)}}#praat .kop{width:52px;height:52px;border-radius:52px;overflow:hidden;background:#dfe6ff}#praat .kop svg{width:100%;height:100%;display:block}#praat b{font-size:14px;display:block;opacity:.75}#praat p{margin:0;font-size:16.5px;line-height:1.28;font-weight:700}
 body[data-praat="1"] #hint{top:calc(var(--t) + 72px + var(--ph,80px))}body[data-praat="1"] #dood.ander{top:calc(var(--t) + 200px)}body[data-praat="1"] #baas{opacity:.25}
@@ -112,44 +120,47 @@ body[data-praat="1"] #hint{top:calc(var(--t) + 72px + var(--ph,80px))}body[data-
 </style>
 <div id="hud" hidden>
   <div id="veld"></div><div id="kaart" role="status"></div>
-  <div class="boven"><div class="telt" id="teller" aria-label="Sparks">0</div><button id="pauze" aria-label="Pause"></button></div>
+  <div class="boven"><div class="telt" id="teller" aria-label="Sparks">0</div><div class="rk"><button id="vraagknop" aria-label="Show a hint">?</button><button id="pauze" aria-label="Pause"></button></div></div>
   <div id="baas" hidden><i></i><i></i><i></i><i></i></div>
   <div id="hint" class="leeg" role="status"></div><div id="zeg" hidden></div><div id="pijl" hidden></div>
-  <div id="pop" role="status"></div><div id="dood" role="status" hidden></div><div id="stand" hidden></div><div id="harten" hidden></div><div id="praat" role="status" hidden></div><div id="knuppel"><div id="dop"></div></div>
+  <div id="pop" role="status"></div><div id="chip" role="status"><i></i><span id="chipt"></span></div><div id="emowiel" hidden><button data-e="zwaai">Wave</button><button data-e="lach">Laugh</button><button data-e="wijs">Point</button><button data-e="dans">Dance</button></div><div id="dood" role="status" hidden></div><div id="stand" hidden></div><div id="harten" hidden></div><div id="praat" role="status" hidden></div><div id="knuppel"><div id="dop"></div></div>
   <div class="duim"><button id="hartje" aria-label="Send a heart"><svg viewBox="0 0 100 100"><path fill="#fff" d="M50 90C6 58 6 32 22 20C36 11 48 22 50 33C52 22 64 11 78 20C94 32 94 58 50 90Z"/></svg></button><button id="kracht" aria-label="Power" hidden></button><button id="spring">Jump</button></div>
   <div id="reeks" hidden></div><div id="klokken" hidden></div><div id="weg" hidden></div>
 </div>
-<div id="pz" hidden><div class="blad"><button class="knop" id="verder">Keep playing</button><button class="knop zacht" id="vol2">Full screen</button><button class="knop zacht" id="reset">Put me back on solid ground</button><button class="knop zacht" id="geluid">Sound on</button><button class="knop zacht" id="tijdknop">Chapter times</button><div id="tijden" hidden></div><button class="knop zacht" id="fpsknop">Show speed meter</button><button class="knop zacht" id="terug">Main menu</button></div></div>
+<div id="pz" hidden><div class="blad"><button class="knop" id="verder">Keep playing</button><button class="knop zacht" id="vol2">Full screen</button><button class="knop zacht" id="reset">Put me back on solid ground</button><button class="knop zacht" id="hintknop"></button><button class="knop zacht" id="fotoknop">Take a photo</button><button class="knop zacht" id="filmknop">Watch the opening</button><button class="knop zacht" id="geluid">Sound on</button><button class="knop zacht" id="tijdknop">Chapter times</button><div id="tijden" hidden></div><button class="knop zacht" id="fpsknop">Show speed meter</button><button class="knop zacht" id="terug">Main menu</button></div></div>
 <div id="fps" hidden></div>
 <div id="brief" hidden><div class="blad" role="dialog" aria-labelledby="bkop"><h2 id="bkop">A secret letter</h2><p id="btekst"></p><textarea id="bveld" rows="4" maxlength="160" aria-label="Your letter"></textarea><button class="knop" id="bklaar">Seal the letter</button><button class="knop zacht" id="blater">Maybe later</button></div></div>
 <div id="briefuit" hidden><div class="blad" role="dialog"><h2>The letters</h2><div id="buit"></div><button class="knop" id="bdicht">Close</button></div></div>
 <div id="uitleg" hidden><div class="blad" role="dialog" aria-labelledby="ukop"><div class="uk"><img src="logo.svg" alt="" width="60" height="60"><h2 id="ukop">Play full screen</h2></div><p id="utekst"></p><ol id="ustap"></ol><button class="knop" id="nuvol" hidden>Go full screen now</button><button class="knop zacht" id="dicht">Got it</button></div></div>
 <div id="duel" hidden><div class="blad" role="dialog" aria-labelledby="dkop"><h2 id="dkop">Duels</h2><p id="duelstand"></p><div id="duellijst"></div><button class="knop zacht" id="duelweg">Back</button></div></div>
+<div id="film" hidden><p id="filmt" role="status"></p><button id="filmweg">Skip</button></div>
+<div id="kast" hidden><div class="blad" role="dialog" aria-label="Wardrobe"><h2>Wardrobe</h2><div id="kastin"></div><button class="knop" id="kastdicht">Done</button></div></div>
 <div id="eind" hidden><div class="blad"><div id="uitslag"></div><button class="knop" id="volgende">Continue</button><button class="knop zacht" id="opnieuw">Main menu</button></div></div>
 
 <script>window.PEER_SRC="peerjs.min.js";window.MQTT_SRC="mqtt.min.js"</script>
-<script src="three.min.js?v=1798828741"></script>
+<script src="three.min.js?v=1798830348"></script>
 <script>
 if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('laad').textContent='This browser has no 3D support. Open the link in Safari or Chrome';
 // Netlify kan rechtsonder een badge tonen: zet de knoppen daar ruim boven
 new MutationObserver(()=>{const b=[...document.body.children].some(e=>e.tagName==='IFRAME'||e.shadowRoot||e.querySelector?.(':scope > iframe'));document.body.classList.toggle('badge',b)}).observe(document.body,{childList:true,subtree:true});
 </script>
-<script src="gfx.js?v=1798828741"></script>
-<script src="audio.js?v=1798828741"></script>
-<script src="models.js?v=1798828741"></script>
-<script src="blend.js?v=1798828741"></script>
-<script src="net.js?v=1798828741"></script>
-<script src="world.js?v=1798828741"></script>
-<script src="chapters.js?v=1798828741"></script>
-<script src="chapters2.js?v=1798828741"></script>
-<script src="kern.js?v=1798828741"></script>
-<script src="hs3.js?v=1798828741"></script>
-<script src="hs4.js?v=1798828741"></script>
-<script src="hs5.js?v=1798828741"></script>
-<script src="hs6.js?v=1798828741"></script><script src="hs7.js?v=1798828741"></script>
-<script src="orde.js?v=1798828741"></script>
-<script src="verhaal.js?v=1798828741"></script>
-<script src="kaart.js?v=1798828741"></script>
-<script src="main.js?v=1798828741"></script>
+<script src="gfx.js?v=1798830348"></script>
+<script src="audio.js?v=1798830348"></script>
+<script src="models.js?v=1798830348"></script>
+<script src="blend.js?v=1798830348"></script>
+<script src="net.js?v=1798830348"></script>
+<script src="world.js?v=1798830348"></script>
+<script src="chapters.js?v=1798830348"></script>
+<script src="chapters2.js?v=1798830348"></script>
+<script src="kern.js?v=1798830348"></script>
+<script src="hs3.js?v=1798830348"></script>
+<script src="hs4.js?v=1798830348"></script>
+<script src="hs5.js?v=1798830348"></script>
+<script src="hs6.js?v=1798830348"></script><script src="hs7.js?v=1798830348"></script>
+<script src="orde.js?v=1798830348"></script>
+<script src="verhaal.js?v=1798830348"></script>
+<script src="kaart.js?v=1798830348"></script>
+<script src="gevoel.js?v=1798830348"></script>
+<script src="main.js?v=1798830348"></script>
 </body>
 </html>

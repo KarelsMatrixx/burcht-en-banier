@@ -52,7 +52,7 @@ class Sporen {
   }
   aan(r) { return (RS(other(r)).a3 || 0) > 0; }
   tick(t, dt) {
-    tikken(this.c, r => { if (dood(r)) return; const s = RS(r), o = RS(other(r)), g = this.voor(other(r), o); if ((s.a3 || 0) > .12) { s.a3 = 0; if (r === me.role) Snd.play('wrong'); } else { s.a3 = (g || this).T; Snd.play('ping'); FX.burst(s.x, s.y + 1, s.z, HERO[r].glow, 26, 7, .3, .7, 1); } });
+    tikken(this.c, r => { if (dood(r)) return; const s = RS(r), o = RS(other(r)), g = this.voor(other(r), o); if ((s.a3 || 0) > .12) { s.a3 = 0; if (r === me.role) Snd.play('wrong'); } else { s.a3 = (g || this).T * (1 + (W.hulp || 0) * .18); Snd.play('ping'); FX.burst(s.x, s.y + 1, s.z, HERO[r].glow, 26, 7, .3, .7, 1); } });
     for (const r of mijn()) { const s = RS(r); s.a3 = Math.max(0, (s.a3 || 0) - dt); }
     const over = RS(me.role).a3 || 0, g0 = this.voor(pal.role, pal.s); $('kracht').style.setProperty('--e', over > 0 ? over / (g0 || this).T : 1); $('kracht').classList.toggle('leeg', over > .12);
     for (const r of ['d', 'n']) { const a = this.aan(r); this.na[r] = a ? .22 : Math.max(0, this.na[r] - dt); const s = RS(r), rest = RS(other(r)).a3 || 0; for (const g of this.groep) { const d = g.z0 - s.z, ver = d < -34 || d > 26; for (const p of g.st[r]) { p.q = damp(p.q, a ? 1 : 0, a ? 14 - p.i : 16, dt); p.mesh.visible = !ver && p.q > .03; p.gh.visible = !ver && !a; if (p.mv) p.x = p.x0 + Math.sin(t * 1.1 + p.ph) * p.mv; const k = Math.max(.02, p.q), w = a && rest < .8 ? Math.sin(t * 40) * .05 : 0; this.vorm(r, p, k, t, w); p.gh.position.x = p.x; } } }
