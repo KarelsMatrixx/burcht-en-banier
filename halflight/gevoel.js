@@ -8,7 +8,7 @@ const Hulp = { n: 0, b: 0, k: -1, tik() { const f = me.falls + (solo ? pal.falls
 const Hint = { m: store.get('hintm', 0), v: 0, t: 0, k: '', uit: 0,
   vraag() { this.v = 8; Snd.init(); Snd.play('tap'); },
   filter(x, dt) { this.v -= dt; const c = CH[ch], k = `${ch}|${pkN}|${Math.floor(me.s.z / 5)}|${Math.floor(pal.s.z / 5)}|${Math.floor((c.prog?.() || 0) * 2)}|${me.s.f}|${me.s.b}|${pal.s.f}|${pal.s.b}`; if (k !== this.k) { this.k = k; this.t = 0; if (this.uit > 0 && this.v <= 0) this.uit = Math.min(this.uit, 1.2); } this.t += dt; if (this.t > 15 && x) this.uit = 5; this.uit -= dt; if (this.m === 2) return this.v > 0 ? x : ''; if (this.m === 1) return document.body.dataset.praat && this.v <= 0 ? '' : x; if (this.v > 0) return x; return this.uit > 0 && !document.body.dataset.praat ? x : ''; } };
-const HINTN = ['when stuck', 'always', 'only on ?'];
+const HINTN = ['when stuck', 'always', 'only on tap'];
 // ---------- emoties ----------
 const EMO = ['', 'blij', 'schrik', 'verdriet', 'lach', 'boos', 'wijs', 'zwaai', 'dans'];
 const voel = (r, e, t = 1.6) => { const s = RS(r); if (s) { s.emo = e; s.et = t; } };
@@ -78,7 +78,7 @@ const Duo = { o: null,
 };
 // ---------- aankomst: de camera laat eerst zien waar je heen moet ----------
 const Aankomst = { t: 0, T: 0, start(n, rs, nieuw) { const c = CH[n]; this.t = 0; document.body.classList.remove('film'); if (window.AUTO || window.GEENAANKOMST || losse(c) || c.fly || c.ride || (rs && rs.ct > 3)) return; this.T = this.t = nieuw ? 5.4 : 3.6; const g = W.goal, s = me.s; const z = g ? Math.max(g.z, s.z - 46) : s.z - 8; this.p = { x: g ? g.x : 0, z, y: s.y }; document.body.classList.add('film'); },
-  over() { if (this.t > .7) this.t = .7; },
+  over() { if (this.t > .7) this.t = .7; if (cardT > .9) cardT = .9; },
   cam(v) { if (this.t <= 0) return v; const k = smooth(1 - this.t / this.T), p = this.p, H = W.SH, y = H ? H * .5 : p.y + 10, a = (1 - k) * 1.5, A = H ? [p.x + Math.sin(a) * 3, y, p.z + 15, p.x, y - .5, p.z - 6] : [p.x + Math.sin(a) * 13, y + 2, p.z + 8 + Math.cos(a) * 9, p.x, p.y + 1.2, p.z - 2]; return v.map((q, i) => lerp(A[i], q, k)); },
   tik(dt) { if (this.t > 0) { this.t -= dt; if (this.t <= 0) document.body.classList.remove('film'); } } };
 // ---------- de opening ----------

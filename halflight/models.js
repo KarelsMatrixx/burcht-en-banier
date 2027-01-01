@@ -64,7 +64,7 @@ const G = (() => {
   const shroomStem = () => once('sstem', () => merge([[cyl(.09, .13, .45, 8), 0xffffff, M(0, .22, 0)]]));
   const pebble = () => once('peb', () => blob(.3, 2, .3, .75, 1.05, 1));
   function slab(w, h, d, r = .28) {
-    return once(`slab${w},${h},${d},${r}`, () => { const s = new THREE.Shape(), a = w / 2 - .06, b = d / 2 - .06; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); const g = new THREE.ExtrudeGeometry(s, { depth: h - .12, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2, curveSegments: 4 }); g.rotateX(Math.PI / 2); g.translate(0, -.06, 0); return g; });
+    return once(`slab${w},${h},${d},${r}`, () => { const s = new THREE.Shape(), a = w / 2 - .06, b = d / 2 - .06; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); const g = new THREE.ExtrudeGeometry(s, { depth: h - .12, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2, curveSegments: 4 }); g.rotateX(Math.PI / 2); g.translate(0, -.06, 0); if (Math.min(w, d) > .7 && w * d > 1.5) { const n = g.attributes.position.count, q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { q[i * 3] = w / 2; q[i * 3 + 1] = h; q[i * 3 + 2] = d / 2; } g.setAttribute('aSl', new THREE.BufferAttribute(q, 3)); } return g; });
   }
   return { coral, pine, fish, merge, M, blob, island, tree, bush, cloud, blade, flower, shroomCap, shroomStem, pebble, slab, cyl, once };
 })();
@@ -89,7 +89,7 @@ const SYM = (() => {
 const HERO = { d: { name: 'Ember', c: 0xff8a3c, belly: 0xfff0d6, dark: 0xb34a22, glow: 0xffb53d, scarf: 0x2fa7a0 }, n: { name: 'Dew', c: 0x5b7bff, belly: 0xe2ecff, dark: 0x3340a8, glow: 0x63e6ff, scarf: 0xff6fa3 } };
 function makeHero(role) {
   const H = HERO[role], root = new THREE.Group(), body = new THREE.Group(), day = role === 'd'; root.add(body);
-  const mc = lam(H.c, { em: .3, rim: .8 }), mb = lam(H.belly, { em: .2, rim: .3 }), md = lam(H.dark, { em: .16 }), mk = new THREE.MeshBasicMaterial({ color: 0x17102a }), mw = new THREE.MeshBasicMaterial({ color: 0xffffff }), mg = glowMat(H.glow, 2);
+  const mc = lam(H.c, { em: .3, rim: .8 }), mb = lam(H.belly, { em: .2, rim: .3 }), md = lam(H.dark, { em: .16 }), mk = new THREE.MeshBasicMaterial({ color: 0x17102a }), mw = new THREE.MeshBasicMaterial({ color: 0xffffff }), mg = glowMat(H.glow, role === 'd' ? 1.15 : 1.6);
   const add = (g, m, x, y, z, sx = 1, sy = sx, sz = sx, p = body) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = m !== mg; p.add(o); return o; };
   const sph = G.once('sph', () => new THREE.SphereGeometry(1, 24, 18));
   const B = !window.OUD, mv = lam(0xffffff, { em: .27, vc: 1, ev: 1, rim: .7 }), bg = k => blendGeo(role, k);

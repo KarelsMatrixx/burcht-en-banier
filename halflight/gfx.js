@@ -18,23 +18,23 @@ const THEMES = {
   day: { planet: 0xffffff, zee: 0x3fc4e4, top: 0x2f8fd8, mid: 0x9fd8ee, bot: 0xffe3ad, fog: 0xf6dcb8, sunCol: 0xfff0c0, light: 0xffe2b0, lightI: 3.3, hemiA: 0xbfe6ff, hemiB: 0xe8a070, hemiI: 2.1, rim: 0xffd28a,
     gA: 0x3f9a4a, gB: 0xd9ec6a, turf: 0x74b84a, rock: 0xd39a72, leaf: 0xff9db4, leaf2: 0xffc65c, trunk: 0x8a5a44, cloud: 0xfff6e6, seaA: 0xffc9a0, seaB: 0xfffaf0, stone: 0xf2dcc0, flower: 0xffffff, cap: 0xff6f59, sun: 1, moon: 0, star: 0, aurora: 0, glow: .25, mote: 0xfff3b8 },
   night: { planet: 0x8ea2f4, zee: 0x2f5fd0, top: 0x070b2e, mid: 0x1b3f86, bot: 0x4fb5c0, fog: 0x24508c, sunCol: 0xdfeaff, light: 0xc4dcff, lightI: 2.5, hemiA: 0x8fa8ff, hemiB: 0x5a4a9c, hemiI: 2.1, rim: 0x6fe9ff,
-    gA: 0x1a6a62, gB: 0x6ff0b4, turf: 0x2c8a74, rock: 0x5b5fa8, leaf: 0x7a6cf0, leaf2: 0x35b9d6, trunk: 0x3c3563, cloud: 0x6f8fe0, seaA: 0x1b2f78, seaB: 0x6f9fe8, stone: 0x8a97d8, flower: 0x9df5ff, cap: 0x58f0e0, sun: 0, moon: 1, star: 1, aurora: 1, glow: 1.5, mote: 0xb8ffe6 },
-  reef: { planet: 0xf4fffc, zee: 0x35c8d8, top: 0x1a86c4, mid: 0x46c8d8, bot: 0xc4f7dc, fog: 0x86e0dc, sunCol: 0xfff8d8, light: 0xfff3cf, lightI: 3.1, hemiA: 0xb4f4ff, hemiB: 0xf0b890, hemiI: 2.2, rim: 0xfff0b0,
-    gA: 0x1f8f7a, gB: 0xa4f27a, turf: 0xf2d79c, rock: 0xe08f86, leaf: 0xff6488, leaf2: 0xffa03c, trunk: 0xd45a7c, cloud: 0xd8fcf6, seaA: 0x1d8fa8, seaB: 0x5cdccb, stone: 0xe4c89c, flower: 0xffffff, cap: 0xff7f50, sun: .55, moon: 0, star: 0, aurora: 0, glow: .5, mote: 0xf0fff8 },
+    gA: 0x1a6a62, gB: 0x6ff0b4, turf: 0x2c8a74, rock: 0x5b5fa8, leaf: 0x7a6cf0, leaf2: 0x35b9d6, trunk: 0x3c3563, cloud: 0x6f8fe0, seaA: 0x1b2f78, seaB: 0x6f9fe8, stone: 0x96a4dc, flower: 0x9df5ff, cap: 0x58f0e0, sun: 0, moon: 1, star: 1, aurora: 1, glow: 1.5, mote: 0xb8ffe6 },
+  reef: { planet: 0xf4fffc, zee: 0x35c8d8, top: 0x1a86c4, mid: 0x46c8d8, bot: 0xc4f7dc, fog: 0x86e0dc, sunCol: 0xfff8d8, light: 0xfff3cf, lightI: 3.1, hemiA: 0xb4f4ff, hemiB: 0xf0b890, hemiI: 2.2, rim: 0xe4fff2,
+    gA: 0x1f8f7a, gB: 0xa4f27a, turf: 0xe6cfa4, rock: 0xc98a8c, leaf: 0xff6488, leaf2: 0xffa03c, trunk: 0xd45a7c, cloud: 0xd8fcf6, seaA: 0x1d8fa8, seaB: 0x5cdccb, stone: 0xe8d6b4, flower: 0xffffff, cap: 0xff7f50, sun: .55, moon: 0, star: 0, aurora: 0, glow: .5, mote: 0xf0fff8 },
   abyss: { planet: 0x6f92ea, zee: 0x1f58b8, top: 0x02051a, mid: 0x08275a, bot: 0x12608a, fog: 0x0d3a68, sunCol: 0x9fe8ff, light: 0xa8dcff, lightI: 1.9, hemiA: 0x6a9cf0, hemiB: 0x7a38a0, hemiI: 1.9, rim: 0x5affe0,
     gA: 0x0f5a6a, gB: 0x3affc8, turf: 0x35609a, rock: 0x4a4aa0, leaf: 0xc650ff, leaf2: 0x2fe0c8, trunk: 0x5a389a, cloud: 0x2f5fae, seaA: 0x041238, seaB: 0x0f4a80, stone: 0x86a0e8, flower: 0x8dfff0, cap: 0xff5ac8, sun: 0, moon: 0, star: .5, aurora: .7, glow: 1.8, mote: 0x8affe8 },
   tide: { planet: 0xffe0e8, zee: 0x8a7ae0, top: 0x2a2a8a, mid: 0x9a5ac8, bot: 0xffb8a0, fog: 0xb088d0, sunCol: 0xffe0b8, light: 0xffd0b0, lightI: 2.9, hemiA: 0xc0b8ff, hemiB: 0xd080a8, hemiI: 2.2, rim: 0xffd0a8,
     gA: 0x3a8a90, gB: 0xc8ffa8, turf: 0xe8b8b0, rock: 0xb068a8, leaf: 0xff5a90, leaf2: 0xffb050, trunk: 0xa84a90, cloud: 0xffd0d8, seaA: 0x4a3a9a, seaB: 0xc07ac8, stone: 0xffe0d8, flower: 0xfff0d0, cap: 0xff7a90, sun: .7, moon: .8, star: .5, aurora: .5, glow: 1.4, mote: 0xffe8c0 },
-  snow: { planet: 0xffffff, zee: 0x7fc4f0, top: 0x3f8fe8, mid: 0xb4dcff, bot: 0xffe4e4, fog: 0xe4ecfa, sunCol: 0xfff4d8, light: 0xfff0dc, lightI: 2.7, hemiA: 0xc8e2ff, hemiB: 0xe8b8d0, hemiI: 1.8, rim: 0xffffff,
-    gA: 0x8fb8dc, gB: 0xffffff, turf: 0xeef6ff, rock: 0x90a8d4, leaf: 0x2c9a84, leaf2: 0x4fb494, trunk: 0x8a5a4a, cloud: 0xffffff, seaA: 0xa8c8f0, seaB: 0xffffff, stone: 0xd8e6ff, flower: 0xff8fb0, cap: 0xf04860, sun: 1, moon: 0, star: 0, aurora: 0, glow: .3, mote: 0xffffff },
+  snow: { planet: 0xffffff, zee: 0x7fc4f0, top: 0x2f7fdc, mid: 0xa4d2fa, bot: 0xffe4e4, fog: 0xe4ecfa, sunCol: 0xfff4d8, light: 0xfff0dc, lightI: 2.9, hemiA: 0xb4d4ff, hemiB: 0xe8b8d0, hemiI: 1.6, rim: 0xf4faff,
+    gA: 0x8fb8dc, gB: 0xffffff, turf: 0xe6f0fc, rock: 0x90a8d4, leaf: 0x2c9a84, leaf2: 0x4fb494, trunk: 0x8a5a4a, cloud: 0xffffff, seaA: 0xa8c8f0, seaB: 0xffffff, stone: 0xc8dcfa, flower: 0xff8fb0, cap: 0xf04860, sun: 1, moon: 0, star: 0, aurora: 0, glow: .3, mote: 0xffffff },
   polar: { planet: 0xa8acff, zee: 0x5058d0, top: 0x0a0530, mid: 0x30207a, bot: 0x9060d0, fog: 0x4a3a98, sunCol: 0xdfeaff, light: 0xc0d0ff, lightI: 2.3, hemiA: 0x8f98ff, hemiB: 0x40b8b0, hemiI: 1.7, rim: 0x7affd8,
-    gA: 0x5a6ac8, gB: 0xc0e8ff, turf: 0x98a8f0, rock: 0x5648a8, leaf: 0x2a86a8, leaf2: 0x5a5ad8, trunk: 0x3c3070, cloud: 0x8080e0, seaA: 0x2a2078, seaB: 0x7a70d8, stone: 0x9ab0ff, flower: 0x9df5ff, cap: 0x58f0e0, sun: 0, moon: 1, star: 1, aurora: 1.9, glow: 1.6, mote: 0xd8f0ff },
+    gA: 0x5a6ac8, gB: 0xd0ecff, turf: 0xb4c0f2, rock: 0x5648a8, leaf: 0x2a86a8, leaf2: 0x5a5ad8, trunk: 0x3c3070, cloud: 0x8080e0, seaA: 0x2a2078, seaB: 0x7a70d8, stone: 0xb8c6f6, flower: 0x9df5ff, cap: 0x58f0e0, sun: 0, moon: 1, star: 1, aurora: 1.9, glow: 1.6, mote: 0xd8f0ff },
   dawn: { planet: 0xffe8e8, zee: 0xc090e0, top: 0x4a4ab0, mid: 0xf08ab0, bot: 0xffd890, fog: 0xf0b0c0, sunCol: 0xffc890, light: 0xffd0a0, lightI: 3.0, hemiA: 0xd0c0ff, hemiB: 0xf090a0, hemiI: 2.0, rim: 0xffe0b0,
     gA: 0xb090c8, gB: 0xfff0e0, turf: 0xffe4e4, rock: 0xa880b8, leaf: 0x3a9a90, leaf2: 0xff9ab0, trunk: 0x7a4a60, cloud: 0xffe0d8, seaA: 0xc080c0, seaB: 0xffd8d0, stone: 0xffe0e0, flower: 0xffffff, cap: 0xff6a80, sun: .6, moon: 1, star: .5, aurora: 1.2, glow: 1.2, mote: 0xfff4e0 },
-  noon: { planet: 0xfff6e0, zee: 0xf0b860, top: 0x3a9ac0, mid: 0xf6dca4, bot: 0xffc07a, fog: 0xf4d4a0, sunCol: 0xfff0b8, light: 0xffe0a0, lightI: 3.2, hemiA: 0xffe8c0, hemiB: 0xc88050, hemiI: 1.9, rim: 0xffe090,
-    gA: 0xb08a3c, gB: 0xffe28a, turf: 0xe0b860, rock: 0xb0704a, leaf: 0xe89a3c, leaf2: 0xc8643c, trunk: 0x7a4a32, cloud: 0xfff0d0, seaA: 0xe8b070, seaB: 0xffe8c0, stone: 0xf0dcb0, flower: 0xfff4d0, cap: 0xd8543c, sun: 1, moon: 0, star: 0, aurora: 0, glow: .4, mote: 0xffe8a0 },
-  jade: { planet: 0x8ad8c8, zee: 0x1f7a70, top: 0x03121c, mid: 0x0c4048, bot: 0x3aa888, fog: 0x14504e, sunCol: 0xd0fff0, light: 0xb8ffe8, lightI: 2.2, hemiA: 0x70e0d0, hemiB: 0x6a4a80, hemiI: 1.9, rim: 0x80ffd8,
-    gA: 0x145a50, gB: 0x80f0b0, turf: 0x2f7a68, rock: 0x3a5a70, leaf: 0xd0a040, leaf2: 0x40b8a0, trunk: 0x2c3c50, cloud: 0x3a9088, seaA: 0x06282c, seaB: 0x1a6a68, stone: 0x7ab8b0, flower: 0xb0ffe0, cap: 0xffc050, sun: 0, moon: 1, star: 1, aurora: .8, glow: 1.6, mote: 0xb0ffd8 },
+  noon: { planet: 0xfff6e0, zee: 0xf0b860, top: 0x2b7f9c, mid: 0x9fd2cc, bot: 0xffe0a8, fog: 0xdcd8b4, sunCol: 0xfff0b8, light: 0xffe8bc, lightI: 3.0, hemiA: 0xd8f0e8, hemiB: 0xb08060, hemiI: 1.9, rim: 0xffe9b8,
+    gA: 0x6a8a48, gB: 0xdcd87c, turf: 0xb9a866, rock: 0x9c6a58, leaf: 0xd98a3a, leaf2: 0xc8643c, trunk: 0x7a4a32, cloud: 0xfff6e2, seaA: 0x8fbcb4, seaB: 0xfff2d8, stone: 0xe6d6b4, flower: 0xfff4d0, cap: 0xd8543c, sun: 1, moon: 0, star: 0, aurora: 0, glow: .4, mote: 0xffe8a0 },
+  jade: { planet: 0x8ad8c8, zee: 0x1f7a70, top: 0x050c26, mid: 0x183a62, bot: 0x5a9aa4, fog: 0x254a68, sunCol: 0xd0fff0, light: 0xb8ffe8, lightI: 2.2, hemiA: 0x80c8e0, hemiB: 0x6a4a80, hemiI: 1.9, rim: 0x80ffd8,
+    gA: 0x145a50, gB: 0x80f0b0, turf: 0x3c7474, rock: 0x46486e, leaf: 0xd0a040, leaf2: 0x52a8b4, trunk: 0x2c3c50, cloud: 0x4a86a0, seaA: 0x0a1a38, seaB: 0x2c5c80, stone: 0x8cb0bc, flower: 0xb0ffe0, cap: 0xffc050, sun: 0, moon: 1, star: 1, aurora: .8, glow: 1.6, mote: 0xb0ffd8 },
   gild: { planet: 0xffe8c8, zee: 0xc08860, top: 0x1f3a6a, mid: 0xb0708a, bot: 0xffcf80, fog: 0xd09a80, sunCol: 0xffe0a0, light: 0xffd090, lightI: 3.0, hemiA: 0xd0d8ff, hemiB: 0xc07060, hemiI: 2.1, rim: 0xffd890,
     gA: 0x8a7a50, gB: 0xffe8a0, turf: 0xc8a070, rock: 0x8a5a68, leaf: 0xffb040, leaf2: 0xe07060, trunk: 0x5a3c40, cloud: 0xffd8b0, seaA: 0x8a5070, seaB: 0xffc090, stone: 0xf8d8b0, flower: 0xfff0c0, cap: 0xff8050, sun: 1, moon: 1, star: .7, aurora: .5, glow: 1.2, mote: 0xffe0a0 },
   blossom: { planet: 0xfff0f8, zee: 0xf0a8d0, top: 0x6a9cf0, mid: 0xe0c8ff, bot: 0xffd0d8, fog: 0xf0d4ec, sunCol: 0xfff0e8, light: 0xffeee0, lightI: 2.9, hemiA: 0xe8e0ff, hemiB: 0xffb0b8, hemiI: 2.1, rim: 0xffffff,
@@ -52,10 +52,23 @@ for (const t of Object.values(THEMES)) for (const k in t) if (!isNum(k)) t[k] = 
 
 const C = () => ({ value: new THREE.Color() });
 const U = { uTime: { value: 0 }, uWater: { value: 0 }, uFall: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uRim: C(), uGA: C(), uGB: C(), uP: { value: new V3(0, -99, 0) }, uQ: { value: new V3(0, -99, 0) }, uGlow: { value: 1 },
-  uTop: C(), uMid: C(), uBot: C(), uSunCol: C(), uSun: { value: 1 }, uMoon: { value: 0 }, uStar: { value: 0 }, uAur: { value: 0 }, uSeaA: C(), uSeaB: C(), uFogC: C(), uMote: C(), uCloud: C(), uHid: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  uTop: C(), uMid: C(), uBot: C(), uSunCol: C(), uSun: { value: 1 }, uMoon: { value: 0 }, uStar: { value: 0 }, uAur: { value: 0 }, uSeaA: C(), uSeaB: C(), uFogC: C(), uMote: C(), uCloud: C(), uHid: { value: new THREE.Vector4(0, 0, 0, 0) }, uKind: { value: 1 } };
 const themed = [];                       // [materiaal, sleutel, vermenigvuldiging, emissief]
 
 const RIM = `vec3 vd=normalize(vViewPosition);float rm=pow(clamp(1.-dot(normal,vd),0.,1.),3.);outgoingLight+=uRim*rm*RIMK;if(uWater>0.){vec3 wq=(uCam*vec4(-vViewPosition,1.)).xyz;vec2 q=wq.xz*.55+wq.y*.2;float tt=uTime*.9;for(int i=0;i<3;i++)q+=vec2(sin(q.y*1.7+tt),cos(q.x*1.5-tt*1.1))*.55;float ca=pow(max(0.,1.-abs(sin(q.x)*.5+sin(q.y)*.5)),7.);outgoingLight+=diffuseColor.rgb*uRim*ca*uWater;}`;
+// vloeren en blokken: elke wereld zijn eigen steen, met voegen, slijtage en een lichte rand
+const VLOER = `varying vec3 vSl,vSp,vSn;uniform float uKind;
+float sh2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float sn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh2(i),sh2(i+vec2(1,0)),f.x),mix(sh2(i+vec2(0,1)),sh2(i+vec2(1,1)),f.x),f.y);}
+vec3 vloer(vec3 c){vec3 p=vSp,h=vSl;vec2 q=p.xz+h.xz*3.1;if(vSn.y<.6){float d=clamp(-p.y/1.1,0.,1.);float s=sn2(vec2((p.x+p.z)*1.4,p.y*5.5));c*=mix(1.02,.66,d)*(.9+.2*s);return c;}
+ float e=min(h.x-abs(p.x),h.z-abs(p.z)),v=sn2(q*1.7)*.6+sn2(q*6.)*.4,k=.9+.17*v;
+ if(uKind<1.5||uKind>5.5){vec2 g=q/1.25;g.x+=mod(floor(g.y),2.)*.5;vec2 f=abs(fract(g)-.5);float m=max(f.x,f.y);k*=mix(.8,1.,smoothstep(.49,.455,m))*(.94+.12*sh2(floor(g)+7.));c=mix(c,c*vec3(.62,.95,.55),.5*smoothstep(.55,.8,sn2(q*.9+4.))*smoothstep(1.,.1,e));}
+ else if(uKind<2.5){k*=.95+.06*sin(q.y*8.+sin(q.x*1.5)*1.4+v*5.);vec2 g=floor(q*1.1),f=fract(q*1.1)-.5-(vec2(sh2(g),sh2(g+3.))-.5)*.5;float a=atan(f.y,f.x),r=length(f);k*=1.+step(.72,sh2(g+9.))*smoothstep(.1,.08,r)*(.16+.1*sin(a*9.));}
+ else if(uKind<3.5){float r1=abs(sn2(q*.8)-.5);k*=mix(.84,1.,smoothstep(.0,.022,r1));k*=.97+.05*sn2(q*vec2(.6,5.));c=mix(c,vec3(1.)*max(c.r,max(c.g,c.b)),.55*smoothstep(.42+.25*sn2(q*2.),.1,e));}
+ else if(uKind<4.5){vec2 g=q/1.9,f=abs(fract(g)-.5);float m=max(f.x,f.y);k*=mix(.74,1.,smoothstep(.497,.475,m));float rv=length(f-.415);k*=1.+.35*smoothstep(.034,.02,rv)-.3*smoothstep(.05,.036,rv)*smoothstep(.03,.038,rv);k*=.96+.07*sn2(q*vec2(22.,1.3));}
+ else{vec2 g=q/.72;g.x+=mod(floor(g.y),2.)*.5;vec2 f=abs(fract(g)-.5);k*=mix(.86,1.,smoothstep(.49,.44,max(f.x,f.y)))*(.95+.1*sh2(floor(g)));}
+ k*=mix(1.2,1.,smoothstep(.05,.13,e));k*=mix(.84,1.,smoothstep(.0,.028,abs(e-.22)));return c*k;}
+`;
 function lam(key, o = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: !!o.vc, flatShading: !!o.flat, transparent: !!o.alpha, opacity: o.alpha || 1, side: o.side || THREE.FrontSide });
   if (typeof key === 'string') themed.push([m, key, o.em || 0]); else { m.color.set(key); if (o.em) { m.emissive.set(key).multiplyScalar(o.em); } }
@@ -76,6 +89,7 @@ function lam(key, o = {}) {
       vec3 d2=wp-uQ;float k2=(1.-smoothstep(.2,1.25,length(d2.xz)))*step(abs(d2.y),1.6);off+=vec3(normalize(d2.xz+.001).x,-.55,normalize(d2.xz+.001).y)*k2*.8;
       mat3 gI=mat3(instanceMatrix);transformed+=(off*b)*gI/dot(gI[0],gI[0]);`;
     s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + w);
+    if (!kind && !o.alpha) { s.vertexShader = 'attribute vec3 aSl;varying vec3 vSl,vSp,vSn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSl=aSl;vSp=position;vSn=normal;'); s.fragmentShader = VLOER + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vSl.x>.3)diffuseColor.rgb=vloer(diffuseColor.rgb);'); }
     if (o.licht) { Object.assign(s.uniforms, o.licht); s.vertexShader = 'varying vec3 vWd;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 wd=vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -90,7 +104,7 @@ function lam(key, o = {}) {
     s.fragmentShader = 'uniform vec3 uRim,uGA,uGB;uniform float uWater,uTime;uniform mat4 uCam;varying float vH;\n' + s.fragmentShader.replace('#include <opaque_fragment>', RIM.replace('RIMK', kind === 'grass' ? '0.' : (o.rim ?? .55).toFixed(2)) + '\n#include <opaque_fragment>');
     if (kind === 'grass') s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(uGA,uGB,smoothstep(0.,1.05,vH));').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   };
-  m.customProgramCacheKey = () => kind + (o.rim ?? .55) + (o.ev ? 'e' : '') + (o.licht ? 'l' : '') + (o.hid ? 'h' : '');
+  m.customProgramCacheKey = () => kind + (o.rim ?? .55) + (o.ev ? 'e' : '') + (o.licht ? 'l' : '') + (o.hid ? 'h' : '') + (o.alpha ? 'a' : '');
   return m;
 }
 const glowMat = (c, k = 2, o = {}) => { const m = new THREE.MeshBasicMaterial({ transparent: !!o.alpha, opacity: o.alpha || 1, depthWrite: !o.alpha, side: o.side || THREE.FrontSide, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false }); m.color.set(c).multiplyScalar(k); return m; };
@@ -135,7 +149,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 24), new THREE.Shad
    c=mix(c,vec3(.86,.92,1.)*(1.02-cr*.34),disc*uMoon);c+=vec3(.45,.65,1.)*uMoon*(pow(max(m,0.),70.)*.38*(1.-disc)+pow(max(m,0.),9.)*.2);
    vec2 sp=vec2(atan(d.x,-d.z)*34.,h*46.);vec2 id=floor(sp);float r=h2(id);vec2 o=vec2(h2(id+3.),h2(id+9.))*.7+.15;
    float st=smoothstep(.10*(.4+r),0.,length(fract(sp)-o))*step(.72,r)*(.55+.45*sin(uTime*2.+r*60.));c+=st*uStar*smoothstep(.05,.4,h)*(1.-disc)*1.6;
-   float x=atan(d.x,-d.z);float a=fbm(vec2(x*2.4+uTime*.03,uTime*.05));float band=smoothstep(.0,.12,h-.2-a*.28)*smoothstep(.55,.05,h-.2-a*.28);
+   float x=atan(d.x,max(abs(d.z),.001));float a=fbm(vec2(x*2.4+uTime*.03,uTime*.05));float band=smoothstep(.0,.12,h-.2-a*.28)*smoothstep(.55,.05,h-.2-a*.28);
    float ray=.45+.55*n2(vec2(x*26.+uTime*.35,uTime*.2));c+=mix(vec3(.1,.95,.65),vec3(.55,.3,1.),smoothstep(.25,.7,h))*band*ray*uAur*.5;
    float cl=fbm(vec2(x*2.6+uTime*.006,h*9.-uTime*.004));cl=smoothstep(.5,.85,cl)*smoothstep(.02,.18,h)*smoothstep(.75,.3,h);c=mix(c,mix(uBot,vec3(1.),.45),cl*.5*(1.-uStar*.75));
    gl_FragColor=vec4(c,1.);}` }));
@@ -190,7 +204,7 @@ const Post = (() => {
   const up = sm({ s: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D s;uniform vec2 px;void main(){vec3 c=texture2D(s,v).rgb*4.;c+=(texture2D(s,v+px*vec2(1,0)).rgb+texture2D(s,v-px*vec2(1,0)).rgb+texture2D(s,v+px*vec2(0,1)).rgb+texture2D(s,v-px*vec2(0,1)).rgb)*2.;c+=texture2D(s,v+px).rgb+texture2D(s,v-px).rgb+texture2D(s,v+px*vec2(1,-1)).rgb+texture2D(s,v+px*vec2(-1,1)).rgb;gl_FragColor=vec4(c/16.,1.);}`);
   up.blending = THREE.AdditiveBlending; up.transparent = true;
   const fin = sm({ s: { value: null }, b: { value: null }, t: U.uTime, fl: { value: 0 }, iris: { value: 2 }, asp: { value: 1 } }, `uniform sampler2D s,b;uniform float t,fl,iris,asp;void main(){vec3 c=heel(texture2D(s,v).rgb)+heel(texture2D(b,v).rgb)*.17;vec2 p=v-.5;c*=1.-dot(p,p)*.55;
-    float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.12);c+=fl;vec3 h=.62+.38*(1.-exp(-(max(c,.62)-.62)/.38));c=mix(max(c,0.),h,step(.62,c));
+    float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.05);c+=fl;vec3 h=.62+.38*(1.-exp(-(max(c,.62)-.62)/.38));c=mix(max(c,0.),h,step(.62,c));
     c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(v*913.+t,vec2(12.9898,78.233)))*43758.5)-.5)*.016;
     float r=length(p*vec2(asp,1.));c*=smoothstep(iris,iris-.02,r);gl_FragColor=vec4(c,1.);}`);
   const pass = (m, t, clear) => { quad.material = m; renderer.setRenderTarget(t); if (clear !== false) renderer.clear(); renderer.render(qs, qc); };
