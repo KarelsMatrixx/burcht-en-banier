@@ -1,5 +1,5 @@
 // Halflicht: de zes hoofdstukken
-const now = () => Date.now() / 1000;
+const now = () => Date.now() / 1000 - Net.scheef;
 const other = r => r === 'd' ? 'n' : 'd', nm = r => HERO[r].name;
 let me = null, pal = null, solo = false, ch = 0, shake = 0;
 const NUL = { x: 0, y: -99, z: 999, vx: 0, vy: 0, vz: 0, f: 0, b: 0, fl: 0, pw: 0, done: 0, gr: 0 };
@@ -27,7 +27,7 @@ const Bot = { from: null, to: null, t: 0, i: 0, w: 0,
 
 const goalNode = () => ({ x: W.goal.x + (pal.role === 'd' ? -.7 : .7), y: W.goal.y, z: W.goal.z + .6 });
 function sparksOn(x, y, z, r, n = 3) { for (const ro of ['d', 'n']) for (let i = 0; i < n; i++) { const a = W.r() * TAU, q = r * (.35 + W.r() * .45); W.spark(x + Math.cos(a) * q, y + .8, z + Math.sin(a) * q, ro); } }
-function farWhale(z) { const w = makeWhale(); W.add(w.g); w.g.scale.setScalar(1.5); W.ticks.push(t => { const a = t * .035; w.g.position.set(Math.sin(a) * 42, 13 + Math.sin(t * .3) * 2, z - 62 + Math.cos(a) * 14); w.g.rotation.y = -a - Math.PI / 2 + (Math.cos(a) > 0 ? 0 : 0); w.anim(t); }); }
+function farWhale(z) { const w = makeWhale(); W.add(w.g); w.g.scale.setScalar(1.5); W.ticks.push(t => { const a = t * .035; const b = me ? me.s : { y: 0, z: 0 }; w.g.position.set(Math.sin(a) * 46, b.y + 15 + Math.sin(t * .3) * 2, b.z - 78 + Math.cos(a) * 14); w.g.rotation.y = -a - Math.PI / 2 + (Math.cos(a) > 0 ? 0 : 0); w.anim(t); }); }
 const glassM = lam(0xeafcff, { alpha: .5, rim: 1, em: .12 }), goldM = lam(0xffd98a, { em: .55, rim: .6 });
 
 const CH = [null,

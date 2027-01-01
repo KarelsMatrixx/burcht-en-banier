@@ -114,7 +114,7 @@ const MAT = {
   trunk: lam('trunk', { rim: .4, hid: 1 }), cloud: lam('cloud', { rim: .4, em: .35 }), stone: lam('stone', { rim: .35 }), grass: lam(0xffffff, { wind: 'grass', side: THREE.DoubleSide }),
   flower: lam('flower', { em: .5, side: THREE.DoubleSide }), cap: lam('cap', { em: -1, rim: .6, hid: 1 }), stem: lam(0xfff1dd, { rim: .3, hid: 1 }),
   sand: lam('turf', { rim: .2 }), ice: lam('stone', { rim: .9, em: .12 }), shade: lam('rock', { rim: .5 }),
-  gold: glowMat(0xffb02e, 2.2), silver: glowMat(0x6fdcff, 2.2), goud: lam(0xe9a63a, { em: .14, rim: 1.1 }), zilver: lam(0xa9c6de, { em: .1, rim: 1.1 }), muur: lam(0xa8683c, { em: .08, rim: .8 })
+  gold: glowMat(0xffb02e, 2.2), silver: glowMat(0x6fdcff, 2.2), goud: lam(0xe9a63a, { em: .14, rim: 1.1, hid: 1 }), zilver: lam(0xa9c6de, { em: .1, rim: 1.1, hid: 1 }), muur: lam(0xa8683c, { em: .08, rim: .8, hid: 1 })
 };
 
 const scene = new THREE.Scene();

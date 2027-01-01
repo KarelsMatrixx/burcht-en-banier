@@ -16,11 +16,16 @@ const Net = {
     } else { this.mode = 'code'; this.onchange(); this.openLink(); }
   },
   take(s) {
-    if (s && typeof s === 'object') { const had = !!this.pal; const c = {}; for (const k in s) { const v = s[k]; if (typeof v === 'number' && isFinite(v)) c[k] = v; else if (typeof v === 'string' && v.length < 700) c[k] = v; } if (c.r !== 'd' && c.r !== 'n') c.r = ''; this.pal = c; this.palAt = performance.now(); if (!had) this.onchange(); }
+    if (s && typeof s === 'object') { const had = !!this.pal; const c = {}; for (const k in s) { const v = s[k]; if (typeof v === 'number' && isFinite(v)) c[k] = v; else if (typeof v === 'string' && v.length < 700) c[k] = v; } if (c.r !== 'd' && c.r !== 'n') c.r = ''; this.pal = c; this.klok(c); this.palAt = performance.now(); if (!had) this.onchange(); }
     else if (!s && this.pal) { this.pal = null; this.onchange(); }
   },
+  // de klokken van twee telefoons lopen nooit precies gelijk: Dew rekent het verschil eruit
+  scheef: 0, dl: null, klok(c) {
+    if (!(c.kt > 0)) return; const d = Date.now() / 1000 - c.kt; this.dl = this.dl === null || d > this.dl + 5 ? d : Math.min(this.dl + .001, d); if (c.kd === undefined || c.r === role) return;
+    const o = role === 'n' ? (this.dl - c.kd) / 2 : 0, e = o - this.scheef; if (Math.abs(e) > .25) this.scheef = o; else if (Math.abs(e) > .03) this.scheef += e * .05;
+  },
   send(s) {
-    this.me = s;
+    s.kt = Date.now() / 1000; if (this.dl !== null) s.kd = this.dl; this.me = s;
     if (this.room) this.room.presence({ s }).catch(() => { });
     else { if (this.conn?.open) try { this.conn.send(s); } catch { } this.relaySend(s); }
   },

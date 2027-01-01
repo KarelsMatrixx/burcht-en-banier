@@ -1,6 +1,6 @@
 Sound in Halflight
 Music: composed for Halflight, rendered with MuseScore_General (MS Basic) and GeneralUser GS 1.471 by S. Christian Collins.
-Voices: Kokoro-82M by hexgrad, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Synthetic voices.
+Voices: little creature sounds made for Halflight.
 Effects and ambience: made for Halflight.
 
 === MuseScore_General licence ===

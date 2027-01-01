@@ -26,7 +26,7 @@ const Regie = { k: '', vrij() { return !(cardT > 0) && !(Aankomst.t > 0) && !(Gr
 // ---------- camera: jouw figuur blijft uit de buurt van de knoppen en de randen ----------
 const Kader = { x: 0, y: 0, P: new V3(), R: new V3(), O: new V3(), M: new THREE.Matrix4(), Q: new THREE.Quaternion(),
   duw(dt) {
-    const c = CH[ch]; if (stage !== 'spel' || !me || !c || c.fly || c.ride || c.film || c.lens || c.duel || me.dead > 0 || Aankomst.t > 0) { this.x = damp(this.x, 0, 4, dt); this.y = damp(this.y, 0, 4, dt); } else {
+    const c = CH[ch]; if (stage !== 'spel' || !me || !c || c.fly || c.ride || c.film || c.lens || c.duel || c.fin || c.out || dusk > 0 || me.dead > 0 || Aankomst.t > 0) { this.x = damp(this.x, 0, 4, dt); this.y = damp(this.y, 0, 4, dt); } else {
       camera.updateMatrixWorld(); const d = this.P.set(me.s.x, me.s.y + .75, me.s.z).distanceTo(camera.position), h = Math.tan(camera.fov * Math.PI / 360), w = h * camera.aspect; this.P.project(camera); if (this.P.z > 1) return;
       const nx = this.P.x, ny = this.P.y, por = innerWidth < innerHeight, ox = por ? .62 : .8, oy = por ? (nx > .05 ? -.34 : -.52) : -.6, tx = clamp(nx, -ox, por && ny < -.3 ? .3 : ox), ty = clamp(ny, oy, .5);
       this.x = damp(this.x, (nx - tx) * d * w, 5, dt); this.y = damp(this.y, (ny - ty) * d * h, 5, dt);

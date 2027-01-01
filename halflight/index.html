@@ -148,6 +148,8 @@ body[data-regie=titel] #praat,body[data-regie=titel] #hint,body[data-regie=titel
 @media (max-height:740px) and (orientation:portrait){.voet{gap:10px}#thuis .rol button{min-height:46px}.balk button{min-height:48px}}
 #les{position:absolute;left:0;right:0;bottom:calc(var(--b) + 232px);display:grid;justify-items:center;gap:14px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;pointer-events:none}#les.aan{opacity:1;transform:none}#les b{background:#141a52d0;border-radius:99px;padding:10px 20px;font-size:18px;font-weight:800}#les[data-k=loop]{bottom:calc(var(--b) + 120px);left:0;right:38%}.duimpje{width:92px;height:92px;border-radius:99px;border:3px solid #ffffff90;position:relative}.duimpje::before{content:"";position:absolute;inset:24px;border-radius:99px;background:#fffaf0;animation:sleep 2.4s infinite cubic-bezier(.5,0,.3,1)}@keyframes sleep{0%,100%{transform:none}25%,40%{transform:translate(0,-26px)}65%,80%{transform:translate(24px,-10px)}}
 .duim .wijs::before{animation:golf 1.1s ease-out infinite}.duim .wijs::after{opacity:1}.duim .wijs{animation:wijs 1.1s infinite}@keyframes wijs{50%{scale:1.07}}
+#film::before,#film::after{height:34vh!important;background:linear-gradient(#0d124000,#0d1240d0)!important;animation:none!important}#film::before{height:16vh!important;background:linear-gradient(#0d124080,#0d124000)!important}#filmt,#filmweg,#filmkop{z-index:2}#filmt{text-wrap:balance;bottom:calc(var(--b) + 84px);font-size:25px;line-height:1.25;max-width:15em}#filmweg{background:#ffffff26;border:1px solid #ffffff40}
+#filmkop{position:absolute;left:0;right:0;top:15vh;margin:0;text-align:center;font:800 clamp(58px,19.5vw,112px)/1 Fraunces,serif;letter-spacing:-.035em;background:linear-gradient(90deg,#fff6dc 50%,#d5ebff 50%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px #10144690);opacity:0;transform:scale(.86)}#film.titel #filmkop{opacity:1;transform:none;transition:opacity .7s,transform .9s cubic-bezier(.2,1.5,.4,1)}#film.titel #filmweg{opacity:0}
 body[data-dood="1"] #pop,body[data-dood="1"] #kaart,body[data-dood="1"] #les{opacity:0!important;animation:none}#dood.ik{top:22%}#dood.ik b{font-size:84px}
 #duellijst{max-height:58dvh;overflow-y:auto;scrollbar-width:none}#duellijst h3{margin:8px 0 0;font:700 20px/1.2 Fraunces,serif;color:#ffd79a}
 </style>
@@ -166,37 +168,37 @@ body[data-dood="1"] #pop,body[data-dood="1"] #kaart,body[data-dood="1"] #les{opa
 <div id="briefuit" hidden><div class="blad" role="dialog"><h2>The letters</h2><div id="buit"></div><button class="knop" id="bdicht">Close</button></div></div>
 <div id="uitleg" hidden><div class="blad" role="dialog" aria-labelledby="ukop"><div class="uk"><img src="logo.svg" alt="" width="60" height="60"><h2 id="ukop">Play full screen</h2></div><p id="utekst"></p><ol id="ustap"></ol><button class="knop" id="nuvol" hidden>Go full screen now</button><button class="knop zacht" id="dicht">Got it</button></div></div>
 <div id="duel" hidden><div class="blad" role="dialog" aria-labelledby="dkop"><h2 id="dkop">Extra</h2><p id="duelstand"></p><div id="duellijst"></div><button class="knop zacht" id="duelweg">Back</button></div></div>
-<div id="film" hidden><p id="filmt" role="status"></p><button id="filmweg">Skip</button></div>
+<div id="film" hidden><p id="filmt" role="status"></p><h1 id="filmkop">Halflight</h1><button id="filmweg">Skip</button></div>
 <div id="kast" hidden><div class="blad" role="dialog" aria-label="Wardrobe"><h2>Wardrobe</h2><div id="kastin"></div><button class="knop" id="kastdicht">Done</button></div></div>
 <div id="eind" hidden><div class="blad"><div id="uitslag"></div><button class="knop" id="volgende">Continue</button><button class="knop zacht" id="opnieuw">Main menu</button></div></div>
 
 <script>window.PEER_SRC="peerjs.min.js";window.MQTT_SRC="mqtt.min.js"</script>
-<script src="three.min.js?v=1798838870"></script>
+<script src="three.min.js?v=1798844545"></script>
 <script>
 if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('laad').textContent='This browser has no 3D support. Open the link in Safari or Chrome';
 // Netlify kan rechtsonder een badge tonen: zet de knoppen daar ruim boven
 new MutationObserver(()=>{const b=[...document.body.children].some(e=>e.tagName==='IFRAME'||e.shadowRoot||e.querySelector?.(':scope > iframe'));document.body.classList.toggle('badge',b)}).observe(document.body,{childList:true,subtree:true});
 </script>
-<script src="gfx.js?v=1798838870"></script>
-<script src="geluid.js?v=1798838870"></script>
-<script src="audio.js?v=1798838870"></script>
-<script src="models.js?v=1798838870"></script>
-<script src="blend.js?v=1798838870"></script>
-<script src="net.js?v=1798838870"></script>
-<script src="world.js?v=1798838870"></script>
-<script src="chapters.js?v=1798838870"></script>
-<script src="chapters2.js?v=1798838870"></script>
-<script src="kern.js?v=1798838870"></script>
-<script src="hs3.js?v=1798838870"></script>
-<script src="hs4.js?v=1798838870"></script>
-<script src="hs5.js?v=1798838870"></script>
-<script src="hs6.js?v=1798838870"></script><script src="hs7.js?v=1798838870"></script>
-<script src="decor.js?v=1798838870"></script>
-<script src="orde.js?v=1798838870"></script>
-<script src="verhaal.js?v=1798838870"></script>
-<script src="kaart.js?v=1798838870"></script>
-<script src="gevoel.js?v=1798838870"></script>
-<script src="polijst.js?v=1798838870"></script>
-<script src="main.js?v=1798838870"></script>
+<script src="gfx.js?v=1798844545"></script>
+<script src="geluid.js?v=1798844545"></script>
+<script src="audio.js?v=1798844545"></script>
+<script src="models.js?v=1798844545"></script>
+<script src="blend.js?v=1798844545"></script>
+<script src="net.js?v=1798844545"></script>
+<script src="world.js?v=1798844545"></script>
+<script src="chapters.js?v=1798844545"></script>
+<script src="chapters2.js?v=1798844545"></script>
+<script src="kern.js?v=1798844545"></script>
+<script src="hs3.js?v=1798844545"></script>
+<script src="hs4.js?v=1798844545"></script>
+<script src="hs5.js?v=1798844545"></script>
+<script src="hs6.js?v=1798844545"></script><script src="hs7.js?v=1798844545"></script>
+<script src="decor.js?v=1798844545"></script>
+<script src="orde.js?v=1798844545"></script>
+<script src="verhaal.js?v=1798844545"></script>
+<script src="kaart.js?v=1798844545"></script>
+<script src="gevoel.js?v=1798844545"></script>
+<script src="polijst.js?v=1798844545"></script>
+<script src="main.js?v=1798844545"></script>
 </body>
 </html>
