@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Halflight</title>
+<meta name="description" content="One world, two phones. One sees day, the other sees night.">
+<meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:title" content="Halflight"><meta property="og:description" content="One world, two phones. One sees day, the other sees night. Come and play."><meta property="og:url" content="https://karelsmatrixx.github.io/burcht-en-banier/halflight/"><meta property="og:image" content="https://karelsmatrixx.github.io/burcht-en-banier/halflight/deel.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icoon.png"><link rel="apple-touch-icon" href="icoon.png"><meta name="apple-mobile-web-app-title" content="Halflight">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1b2a63">
+
+<style>
+@font-face{font-family:Fraunces;src:url(fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{color-scheme:dark;--d:#ffb64d;--n:#74dcff;--ink:#fffaf0;--nacht:#1a1f52;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#1a1f52;color:var(--ink);font:700 16px/1.4 Nunito,ui-rounded,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit;border:0;touch-action:manipulation}button{cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1,h2{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;margin:0;line-height:1}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#laad{position:fixed;inset:0;display:grid;place-content:center;font-size:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.badge{--b:calc(env(safe-area-inset-bottom,0px) + 58px)}
+</style>
+</head>
+<body data-stand="menu">
+<canvas id="gl" aria-label="Halflight game"></canvas>
+<div id="laad">Waking up the planet…</div>
+
+<style>
+.knop{min-height:54px;border-radius:20px;font-weight:800;font-size:17px;background:#fffaf0;color:#1b2160}.knop:disabled{opacity:.6}.knop.zacht{background:#2b3280;color:#fff}
+.blad{width:100%;max-width:460px;margin:0 auto;background:#1b2160e8;border-radius:28px;padding:14px;display:grid;gap:10px}
+.rond{min-height:44px;border-radius:44px;background:#1b2160d0;display:flex;align-items:center;gap:8px;padding:0 15px 0 12px;font-size:15px;font-weight:800}.rond svg,.deelicoon{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#menu{position:fixed;inset:0;touch-action:none}#thuis,#lk{position:absolute;inset:0;padding:calc(var(--t) + 10px) calc(var(--r) + 16px) calc(var(--b) + 16px) calc(var(--l) + 16px);display:flex;flex-direction:column;pointer-events:none;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1),visibility .45s}#thuis button,#lk button{pointer-events:auto}
+#lk{opacity:0;visibility:hidden;transform:translateY(40px)}[data-kaart="1"] #lk{opacity:1;visibility:visible;transform:none}[data-kaart="1"] #thuis{opacity:0;visibility:hidden;transform:scale(1.12)}
+#sleep{position:absolute;inset:0;touch-action:none}
+.top{display:flex;justify-content:space-between;gap:10px}
+#hoed span{font-weight:700;opacity:.92;font-size:14px}#hoed i{width:12px;height:17px;background:linear-gradient(90deg,var(--d) 50%,var(--n) 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.merk{text-align:center;margin-top:clamp(8px,2.6vh,30px)}.merk h1{display:inline-block;font-size:clamp(58px,19.5vw,112px);font-weight:800;letter-spacing:-.035em;line-height:.95;padding:0 .06em .12em;background:linear-gradient(97deg,#fff6dc 0 48.6%,#fff 48.7% 50%,#d5ebff 50.1%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #1b216066) drop-shadow(0 8px 22px #10144699)}
+.merk p{margin:0 auto;max-width:20em;font-size:17px;line-height:1.3;text-shadow:0 1px 10px #101446}
+.voet{margin-top:auto;width:100%;max-width:440px;align-self:center;display:grid;gap:10px}
+.rol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rol button{border-radius:99px;min-height:56px;padding:5px 14px 5px 6px;text-align:left;background:#1b2160d0;line-height:1.1;display:grid;grid-template-columns:44px 1fr;column-gap:9px;align-items:center}.rol svg{width:44px;height:44px;border-radius:44px;grid-row:1/3}.rol b{font:700 20px/1 Fraunces,serif;align-self:end}.rol small{font-size:13.5px;align-self:start;white-space:nowrap}
+#kies-d[aria-pressed=true]{background:var(--d);color:#40200a}#kies-n[aria-pressed=true]{background:var(--n);color:#0b2348}.rol .bezet{box-shadow:inset 0 0 0 2px #fff}
+#status{text-align:center;font-size:15px;margin:0;text-shadow:0 1px 8px #101446,0 0 3px #101446}#status::before{content:"";display:inline-block;width:10px;height:10px;border-radius:10px;background:#ffd27a;margin-right:8px;animation:adem 1.6s infinite}#status[data-aan="1"]::before{background:#8df0a4;animation:none}@keyframes adem{50%{opacity:.25}}
+#hoofd{min-height:68px;border-radius:26px;background:linear-gradient(97deg,#ffc05e 0 49.4%,#fff 49.5% 50.3%,#86e2ff 50.4%);color:#1b2160;font:800 23px/1.05 Fraunces,serif;box-shadow:0 5px 0 #1b2160,0 12px 30px #10144688;transition:transform .1s,box-shadow .1s}#hoofd:active{transform:translateY(4px);box-shadow:0 1px 0 #1b2160}#hoofd small{display:block;font:800 14px/1.2 Nunito,sans-serif;margin-top:3px}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:10px}#menu .twee:has(#duelknop){grid-template-columns:1.35fr .9fr 1.05fr;gap:8px}.twee:has(#duelknop) .knop{padding-left:8px;padding-right:8px}.twee .knop{display:flex;align-items:center;justify-content:center;gap:8px;background:#1b2160e0;color:#fff;min-height:52px}.twee svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#lkkop{text-align:right;line-height:1.15;text-shadow:0 1px 10px #101446}#lkkop b{display:block;font:800 25px/1 Fraunces,serif}#lkkop span{font-size:15px;color:#ffe2a0}
+#lkw{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#12174ae0;border-radius:16px;padding:4px}#lkw button{min-height:42px;border-radius:13px;background:none;font-size:15px}#lkw [aria-pressed=true]{background:#fffaf0;color:#1b2160}
+.lkk{background:#1b2160f0;border-radius:28px;padding:16px;display:grid;gap:12px;text-align:center}.lkk h2{font-size:30px;font-weight:800;margin:3px 0 5px}.lkk p{margin:0;font-size:16px;line-height:1.3;min-height:2.6em}.lkk small{font-size:14px;color:#c9d0ff}.lkk em{display:block;font:normal 25px/1 Fraunces,serif;color:#ffd257;letter-spacing:5px;margin-top:8px}
+.stuur{display:grid;grid-template-columns:54px 1fr 54px;gap:8px}.stuur button:disabled{opacity:.35}.stuur .knop{padding:0}#vorig,#volg{font-size:30px;line-height:1}#speel{background:linear-gradient(97deg,#ffc05e 0 49.3%,#fff 49.4% 50.4%,#86e2ff 50.5%);font:800 20px/1 Fraunces,serif}#overnieuw{background:none;min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:4px;margin:-6px 0 -10px}
+#reis{position:fixed;inset:0;text-align:center;padding-top:calc(var(--t) + 13vh);text-shadow:0 2px 22px #101446,0 1px 4px #101446aa}#reis em{display:block;font:normal 46px/1 Fraunces,serif;color:#ffd257;letter-spacing:8px;animation:ster .7s both cubic-bezier(.2,1.8,.4,1)}#reis p{font-size:19px;margin:16px 0 4px;animation:op .6s 1s both}#reis h2{font-size:clamp(40px,12vw,64px);font-weight:800;padding:0 20px;animation:op .6s 1.2s both}@keyframes ster{0%{transform:scale(.2);opacity:0}}@keyframes op{0%{opacity:0;transform:translateY(14px)}}
+@media (max-height:740px) and (orientation:portrait){.merk{margin-top:2px}.merk h1{font-size:clamp(54px,17vw,72px)}.merk p{display:none}.voet{gap:8px}.rol button{min-height:50px}.rol svg{width:38px;height:38px}#hoofd{min-height:60px;font-size:21px}.twee .knop{min-height:48px}.lkk{padding:12px 14px;gap:9px}.lkk h2{font-size:26px}}
+@media (orientation:landscape) and (max-height:560px){.merk{text-align:left;margin-top:4px}.merk h1{font-size:58px}.merk p{margin:0;font-size:15px}.voet{position:absolute;right:calc(var(--r) + 16px);bottom:calc(var(--b) + 12px);width:min(46vw,380px);gap:7px}.rol button{min-height:46px}.rol svg{width:36px;height:36px}#hoofd{min-height:56px;font-size:20px}.twee .knop{min-height:46px}.lkk{padding:10px 14px;gap:8px}.lkk p{font-size:14px;min-height:0}.lkk h2{font-size:23px}#thuis .top{padding-right:0}#reis{padding-top:calc(var(--t) + 5vh)}}
+</style>
+<main id="menu">
+  <section id="thuis">
+    <div class="top"><button id="hoed" class="rond" aria-label="Sparks and hats. Tap to change hat"></button><button id="vol" class="rond"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="volt">Full screen</span></button></div>
+    <header class="merk"><h1>Halflight</h1><p>One world, two phones. Only together can you see it all.</p></header>
+    <div class="voet">
+      <div class="rol"><button id="kies-d"><svg viewBox="40 60 260 330"><path fill="#ffb64d" d="M0 0H512V512H0Z"/><path fill="#b34a22" d="M72 210C62 130 76 84 104 60C142 82 176 124 188 172Z"/><path fill="#b34a22" d="M268 210C278 130 264 84 236 60C198 82 164 124 152 172Z"/><ellipse cx="170" cy="250" rx="126" ry="108" fill="#ff8a3c"/><ellipse cx="170" cy="300" rx="80" ry="54" fill="#fff0d6"/><g fill="#17102a"><ellipse cx="118" cy="238" rx="20" ry="28"/><ellipse cx="222" cy="238" rx="20" ry="28"/><ellipse cx="170" cy="278" rx="16" ry="11"/></g><g fill="#fff"><circle cx="111" cy="228" r="8"/><circle cx="215" cy="228" r="8"/></g></svg><b>Ember</b><small>sees the day</small></button><button id="kies-n"><svg viewBox="40 60 260 330"><path fill="#1d2f86" d="M0 0H512V512H0Z"/><path fill="#5b7bff" d="M88 220C64 130 78 66 108 66C142 66 150 140 146 210Z"/><path fill="#5b7bff" d="M252 220C276 130 262 66 232 66C198 66 190 140 194 210Z"/><path fill="#ffa8cf" d="M104 190C92 130 98 92 110 92C126 92 130 140 128 190ZM236 190C248 130 242 92 230 92C214 92 210 140 212 190Z"/><ellipse cx="170" cy="268" rx="122" ry="100" fill="#5b7bff"/><ellipse cx="170" cy="314" rx="78" ry="50" fill="#e2ecff"/><g fill="#17102a"><ellipse cx="120" cy="254" rx="20" ry="28"/><ellipse cx="220" cy="254" rx="20" ry="28"/><ellipse cx="170" cy="292" rx="15" ry="10"/></g><g fill="#fff"><circle cx="113" cy="244" r="8"/><circle cx="213" cy="244" r="8"/></g></svg><b>Dew</b><small>sees the night</small></button></div>
+      <p id="status" role="status">Connecting…</p>
+      <button id="hoofd"></button>
+      <div class="twee"><button class="knop" id="kaartknop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 9.5C8 12 16 12 20.5 9.5M3.5 14.5C8 17 16 17 20.5 14.5M12 3v18"/></svg>World map</button><button class="knop" id="duelknop">Duels</button><button class="knop" id="alleen">Play solo</button></div>
+    </div>
+  </section>
+  <section id="lk"><div id="sleep"></div>
+    <div class="top"><button id="lkterug" class="rond"><svg viewBox="0 0 24 24"><path d="M14 5L7 12l7 7"/></svg>Back</button><div id="lkkop"></div></div>
+    <div class="voet"><div id="lkw"></div><div class="lkk"><div id="lknaam"></div><div class="stuur"><button class="knop zacht" id="vorig" aria-label="Previous chapter">‹</button><button class="knop" id="speel">Play</button><button class="knop zacht" id="volg" aria-label="Next chapter">›</button></div><button id="overnieuw" hidden>Restart this chapter</button></div></div>
+  </section>
+</main>
+<div id="reis" hidden></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#veld{position:absolute;inset:0;pointer-events:auto;touch-action:none}
+.boven{position:absolute;top:calc(var(--t) + 10px);left:calc(var(--l) + 14px);right:calc(var(--r) + 14px);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.telt{display:flex;align-items:center;gap:7px;font-size:20px;font-weight:800;text-shadow:0 1px 6px #101446;min-height:44px}.telt::before{content:"";width:15px;height:20px;background:linear-gradient(90deg,var(--d) 50%,var(--n) 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#pauze{width:44px;height:44px;border-radius:44px;background:#1b2160b8;display:grid;place-content:center}#pauze::before{content:"";width:14px;height:16px;border:solid #fff;border-width:0 5px}
+#hint{position:absolute;left:50%;top:calc(var(--t) + 62px);transform:translateX(-50%);width:max-content;max-width:min(86vw,440px);text-align:center;background:#1b2160d9;padding:9px 17px;border-radius:20px;font-size:16px;line-height:1.3;transition:opacity .3s}#hint.leeg{opacity:0}
+#zeg{position:absolute;left:50%;top:calc(var(--t) + 132px);transform:translateX(-50%);background:#fffaf0;color:#1b2160;border-radius:22px;padding:7px 9px 7px 17px;display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800;white-space:nowrap}#zeg svg{width:40px;height:40px;background:#1b2160;border-radius:14px;padding:7px}
+#baas{position:absolute;left:50%;top:calc(var(--t) + 8px);transform:translateX(-50%);display:flex;gap:6px}#baas i{width:38px;height:12px;border-radius:12px;background:linear-gradient(90deg,var(--d),var(--n)) 0/calc(var(--v,0)*100%) 100% no-repeat #1b2160c8}
+#knuppel{position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:99px;border:3px solid #ffffff70;background:#1b216038;opacity:0;transition:opacity .15s}#knuppel.aan{opacity:1}#dop{position:absolute;inset:29px;border-radius:99px;background:#fffaf0d9}
+.duim{position:absolute;right:calc(var(--r) + 18px);bottom:calc(var(--b) + 26px);width:190px;height:180px}
+.duim button{position:absolute;border-radius:99px;display:grid;place-content:center;touch-action:none;color:#1b2160;transition:scale .08s}.duim button:active,.duim .in{scale:.91}
+#spring{right:0;bottom:0;width:96px;height:96px;background:#fffaf0ed;font-weight:800;font-size:17px}
+#kracht{left:0;bottom:8px;width:82px;height:82px;font-weight:800;font-size:15px;background:radial-gradient(closest-side,var(--k) 80%,transparent 82%),conic-gradient(#fff calc(var(--e,1)*360deg),#1b216099 0)}#kracht[data-kleur=d]{--k:var(--d)}#kracht[data-kleur=n]{--k:var(--n)}#kracht.leeg{opacity:.5}#kracht::after{content:attr(data-naam)}
+body[data-vlieg=d] #kracht,body[data-vlieg=n] #kracht{left:auto;right:8px;bottom:14px;width:104px;height:104px;font-size:18px}body[data-vlieg=d] #hartje,body[data-vlieg=n] #hartje{bottom:132px}
+#kracht::after{max-width:60px;line-height:1.05;text-align:center}
+#hartje{right:22px;bottom:112px;width:52px;height:52px;background:#ff7d9cf0}#hartje svg{width:26px;height:26px;margin-top:2px}
+#pijl{position:absolute;left:-14px;top:-14px;width:28px;height:28px;background:var(--n);clip-path:polygon(100% 50%,20% 100%,38% 50%,20% 0)}body[data-rol=n] #pijl{background:var(--d)}
+#kaart{position:absolute;left:0;right:0;top:27%;text-align:center;padding:0 28px;opacity:0;transform:translateY(14px);transition:.6s;text-shadow:0 2px 22px #101446,0 1px 4px #10144699}#kaart.aan{opacity:1;transform:none}#kaart h2{font-size:clamp(40px,12vw,66px);font-weight:800;margin:5px 0 10px}#kaart p{margin:0 auto;font-size:19px;max-width:21em;line-height:1.35}#kaart small{font-size:17px}
+#klokken{position:absolute;left:0;right:0;bottom:calc(var(--b) + 26px);display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px;margin:0 auto;padding:0 14px}#klokken button{aspect-ratio:1;border-radius:24px;background:#1b2160ee;padding:17%;touch-action:none;box-shadow:inset 0 0 0 3px #ffffff30}#klokken svg{width:100%;display:block}
+#klokken .tik{animation:tik .3s}@keyframes tik{30%{scale:.86;background:#fffaf0}}#klokken.goed{animation:goed .5s}@keyframes goed{40%{transform:translateY(-14px)}}#klokken.fout{animation:fout .4s}@keyframes fout{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+#reeks{position:absolute;left:0;right:0;bottom:calc(var(--b) + 144px);display:flex;gap:9px;justify-content:center}#reeks i{width:17px;height:17px;border-radius:17px;background:#1b2160cc;box-shadow:0 0 0 2px #fff8}#reeks .aan{background:#ffe08a}
+#dood{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:min(80vw,360px)}#dood b{display:block;font:800 104px/1 Fraunces,serif;text-shadow:0 4px 26px #101446}#dood p{margin:6px 0 0;font-size:18px;font-weight:800;line-height:1.3;text-shadow:0 2px 12px #101446}#dood.ik{top:30%}#dood.ander{top:calc(var(--t) + 118px)}#dood.ander b{font-size:54px}
+#hud .gem{position:absolute;left:-13px;top:-17px;width:26px;height:34px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(115deg,#fff 0 28%,#ffd36b 29% 60%,#ff9d1e 61%);pointer-events:none;z-index:5}#hud .gem.n{background:linear-gradient(115deg,#fff 0 28%,#8fe9ff 29% 60%,#3aa9f0 61%)}
+#teller.hop{animation:hop .42s cubic-bezier(.3,1.6,.5,1)}@keyframes hop{0%{transform:scale(1)}35%{transform:scale(1.5);filter:brightness(1.5)}100%{transform:scale(1)}}#teller{transform-origin:left center}
+#duel{position:fixed;inset:0;z-index:6;display:grid;place-content:center;padding:20px;background:#101446c0}#duel[hidden],#stand[hidden]{display:none}#duel .blad{width:min(370px,90vw);padding:20px;border-radius:24px}#duel h2{font-size:30px;font-weight:800;margin:0}#duel p{margin:4px 0 14px;color:#ffd79a;font-weight:700}#duellijst{display:grid;gap:8px;margin-bottom:10px}#duellijst button{border:0;border-radius:16px;padding:12px 16px;text-align:left;background:#2b3580;color:#fff;font:inherit;cursor:pointer}#duellijst b{display:block;font:700 21px/1.2 Fraunces,serif}#duellijst span{font-size:15px;opacity:.9}#stand{position:absolute;left:50%;top:calc(var(--t) + 8px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#1b2160d9;border-radius:20px;padding:7px 14px;font-size:15px;white-space:nowrap}#stand i{font:700 22px/1 Fraunces,serif;font-style:normal}#stand i+i::before{content:"";display:inline-block;width:2px;height:16px;background:#fff6;margin-right:8px;vertical-align:-1px}
+#harten{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--t) + 27px);display:flex;gap:5px}#harten[hidden]{display:none}#harten i{width:24px;height:22px;background:#1b216099;clip-path:path("M12 22C2 14 0 8 1.5 4.5C4 -1 10 .5 12 5C14 .5 20 -1 22.5 4.5C24 8 22 14 12 22Z")}#harten i.vol{background:#ff6a88}
+#praat{position:absolute;left:50%;top:calc(var(--t) + 60px);transform:translateX(-50%);width:min(90vw,430px);display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:#fffaf0;color:#1b2160;border-radius:20px;padding:8px 14px 8px 8px;box-shadow:0 6px 24px #10144655;animation:praat .35s cubic-bezier(.3,1.5,.5,1);pointer-events:none}#praat[hidden]{display:none}@keyframes praat{from{opacity:0;transform:translate(-50%,-14px) scale(.94)}}#praat .kop{width:52px;height:52px;border-radius:52px;overflow:hidden;background:#dfe6ff}#praat .kop svg{width:100%;height:100%;display:block}#praat b{font-size:14px;display:block;opacity:.75}#praat p{margin:0;font-size:16.5px;line-height:1.28;font-weight:700}
+body[data-praat="1"] #hint{top:calc(var(--t) + 72px + var(--ph,80px))}body[data-praat="1"] #dood.ander{top:calc(var(--t) + 200px)}body[data-praat="1"] #baas{opacity:.25}
+#fps{position:fixed;left:10px;bottom:calc(var(--b) + 4px);font-size:12px;opacity:.85;z-index:4;text-shadow:0 1px 4px #000}#tijden{max-height:34vh;overflow:auto;font-size:15px;padding:4px 6px}#tijden div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+#brief,#briefuit{position:fixed;inset:0;z-index:6;display:grid;place-content:center;padding:20px;background:#101446c0}#brief[hidden],#briefuit[hidden]{display:none}#brief .blad,#briefuit .blad{width:min(370px,90vw);padding:20px;background:#fffaf0;color:#1b2160;border-radius:24px}#brief h2,#briefuit h2{font-size:28px;font-weight:800;margin:0 0 8px}#brief p{margin:0 0 12px;line-height:1.35}#brief textarea{width:100%;box-sizing:border-box;border:2px solid #c3c8e4;border-radius:14px;padding:12px;font:700 17px/1.35 Nunito,sans-serif;color:#1b2160;background:#fff;resize:none;user-select:text;-webkit-user-select:text}#briefuit blockquote{margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#f1ecff;font:700 21px/1.35 Fraunces,serif}#briefuit small{display:block;margin-bottom:4px;font-size:14px}
+#pop{position:absolute;left:0;right:0;top:44%;text-align:center;font:800 40px/1 Fraunces,serif;opacity:0;text-shadow:0 2px 16px #101446}#pop.aan{animation:pop .9s}@keyframes pop{15%{opacity:1;transform:scale(1.12)}60%{opacity:1;transform:none}}
+#kaart em,#uitslag em{display:block;font:normal 34px/1 Fraunces,serif;color:#ffd27a;letter-spacing:6px;margin:4px 0 12px}
+.speelt .duim{display:none}
+#weg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:max-content;max-width:80vw;background:#fffaf0;color:#1b2160;border-radius:20px;padding:14px 20px;text-align:center}
+#uitleg{position:fixed;inset:0;z-index:5;display:grid;place-content:center;padding:20px;background:#101446b0}#uitleg .blad{max-height:calc(100dvh - 24px);overflow-y:auto;width:min(360px,90vw);padding:18px;background:#1b2160}.uk{display:flex;gap:12px;align-items:center}.uk img{border-radius:15px}.uk h2{font-size:28px;font-weight:800}#uitleg p{margin:0}#ustap{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:9px}#ustap li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;line-height:1.3}#ustap li::before{content:counter(s);width:32px;height:32px;border-radius:32px;background:#ffd79a;color:#40200a;display:grid;place-content:center;font-weight:800}.deelicoon{width:19px;height:19px;vertical-align:-3px;margin:0 2px}
+#pz,#eind{position:fixed;inset:0;display:grid;place-content:center;padding:20px}#pz{background:#10144699}#pz .blad{width:min(300px,84vw)}
+#eind{place-content:end center;padding-bottom:calc(var(--b) + 22px)}#eind .blad{text-align:center;padding:22px 20px 16px;width:min(400px,90vw)}#eind h2{font-size:46px;font-weight:800}#eind p{margin:8px 0 12px}#eind strong{font:700 24px/1.15 Fraunces,serif;color:#ffd79a}#eind small{font-size:14px}#eind dl{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 10px}#eind dt{font-size:14px;opacity:.85}#eind dd{margin:0;font:700 30px/1.1 Fraunces,serif}#uitslag{margin-bottom:6px}#eind .blad{max-height:calc(100dvh - 44px);overflow-y:auto}
+</style>
+<div id="hud" hidden>
+  <div id="veld"></div><div id="kaart" role="status"></div>
+  <div class="boven"><div class="telt" id="teller" aria-label="Sparks">0</div><button id="pauze" aria-label="Pause"></button></div>
+  <div id="baas" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="hint" class="leeg" role="status"></div><div id="zeg" hidden></div><div id="pijl" hidden></div>
+  <div id="pop" role="status"></div><div id="dood" role="status" hidden></div><div id="stand" hidden></div><div id="harten" hidden></div><div id="praat" role="status" hidden></div><div id="knuppel"><div id="dop"></div></div>
+  <div class="duim"><button id="hartje" aria-label="Send a heart"><svg viewBox="0 0 100 100"><path fill="#fff" d="M50 90C6 58 6 32 22 20C36 11 48 22 50 33C52 22 64 11 78 20C94 32 94 58 50 90Z"/></svg></button><button id="kracht" aria-label="Power" hidden></button><button id="spring">Jump</button></div>
+  <div id="reeks" hidden></div><div id="klokken" hidden></div><div id="weg" hidden></div>
+</div>
+<div id="pz" hidden><div class="blad"><button class="knop" id="verder">Keep playing</button><button class="knop zacht" id="vol2">Full screen</button><button class="knop zacht" id="reset">Put me back on solid ground</button><button class="knop zacht" id="geluid">Sound on</button><button class="knop zacht" id="tijdknop">Chapter times</button><div id="tijden" hidden></div><button class="knop zacht" id="fpsknop">Show speed meter</button><button class="knop zacht" id="terug">Main menu</button></div></div>
+<div id="fps" hidden></div>
+<div id="brief" hidden><div class="blad" role="dialog" aria-labelledby="bkop"><h2 id="bkop">A secret letter</h2><p id="btekst"></p><textarea id="bveld" rows="4" maxlength="160" aria-label="Your letter"></textarea><button class="knop" id="bklaar">Seal the letter</button><button class="knop zacht" id="blater">Maybe later</button></div></div>
+<div id="briefuit" hidden><div class="blad" role="dialog"><h2>The letters</h2><div id="buit"></div><button class="knop" id="bdicht">Close</button></div></div>
+<div id="uitleg" hidden><div class="blad" role="dialog" aria-labelledby="ukop"><div class="uk"><img src="logo.svg" alt="" width="60" height="60"><h2 id="ukop">Play full screen</h2></div><p id="utekst"></p><ol id="ustap"></ol><button class="knop" id="nuvol" hidden>Go full screen now</button><button class="knop zacht" id="dicht">Got it</button></div></div>
+<div id="duel" hidden><div class="blad" role="dialog" aria-labelledby="dkop"><h2 id="dkop">Duels</h2><p id="duelstand"></p><div id="duellijst"></div><button class="knop zacht" id="duelweg">Back</button></div></div>
+<div id="eind" hidden><div class="blad"><div id="uitslag"></div><button class="knop" id="volgende">Continue</button><button class="knop zacht" id="opnieuw">Main menu</button></div></div>
+
+<script>window.PEER_SRC="peerjs.min.js";window.MQTT_SRC="mqtt.min.js"</script>
+<script src="three.min.js?v=1798828741"></script>
+<script>
+if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('laad').textContent='This browser has no 3D support. Open the link in Safari or Chrome';
+// Netlify kan rechtsonder een badge tonen: zet de knoppen daar ruim boven
+new MutationObserver(()=>{const b=[...document.body.children].some(e=>e.tagName==='IFRAME'||e.shadowRoot||e.querySelector?.(':scope > iframe'));document.body.classList.toggle('badge',b)}).observe(document.body,{childList:true,subtree:true});
+</script>
+<script src="gfx.js?v=1798828741"></script>
+<script src="audio.js?v=1798828741"></script>
+<script src="models.js?v=1798828741"></script>
+<script src="blend.js?v=1798828741"></script>
+<script src="net.js?v=1798828741"></script>
+<script src="world.js?v=1798828741"></script>
+<script src="chapters.js?v=1798828741"></script>
+<script src="chapters2.js?v=1798828741"></script>
+<script src="kern.js?v=1798828741"></script>
+<script src="hs3.js?v=1798828741"></script>
+<script src="hs4.js?v=1798828741"></script>
+<script src="hs5.js?v=1798828741"></script>
+<script src="hs6.js?v=1798828741"></script><script src="hs7.js?v=1798828741"></script>
+<script src="orde.js?v=1798828741"></script>
+<script src="verhaal.js?v=1798828741"></script>
+<script src="kaart.js?v=1798828741"></script>
+<script src="main.js?v=1798828741"></script>
+</body>
+</html>
