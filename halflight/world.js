@@ -43,21 +43,24 @@ class World {
   dispose() { scene.remove(this.g); const keep = new Set(Object.values(MAT)); this.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.material && !keep.has(o.material) && !Array.isArray(o.material)) o.material.dispose(); }); }
 }
 
-const topAt = (x, z, y, role) => { let b = null, by = 0; for (const p of W.plats) { if (p.solid && !p.solid(role)) continue; const dx = x - p.x, dz = z - p.z; const m = .16 + (W.hulp || 0) * .07; if (p.r ? dx * dx + dz * dz < (p.r + m) * (p.r + m) : Math.abs(dx) < p.hw + m && Math.abs(dz) < p.hd + m) { const h = p.hgt ? p.hgt(x, z) : p.y; if (h <= y && (!b || h > by)) { b = p; by = h; } } } if (b) b.cy = by; return b; };
+const topAt = (x, z, y, role) => { let b = null, by = 0; for (const p of W.plats) { if (p.solid && !p.solid(role)) continue; const dx = x - p.x, dz = z - p.z; const m = .24 + (W.hulp || 0) * .07; if (p.r ? dx * dx + dz * dz < (p.r + m) * (p.r + m) : Math.abs(dx) < p.hw + m && Math.abs(dz) < p.hd + m) { const h = p.hgt ? p.hgt(x, z) : p.y; if (h <= y && (!b || h > by)) { b = p; by = h; } } } if (b) b.cy = by; return b; };
 
+// wie achterop raakt, komt terug op het laatste eiland dat de partner al heeft bereikt
+const SAMEN = ['beurt', 'nu', 'rif', 'lied', 'gisteren', 'seconde', 'toren', 'straat', 'daken', 'naad'];
+function bijPartner(p) { if (!SAMEN.includes(CH[ch].id)) return; const o = p === me ? pal : me; if (!palHere() || o.dead > 0) return; let b = null; for (const q of W.plats) if (q.ck && q.isl && (!q.solid || q.solid(p.role)) && q.z < p.ck[2] - 6 && o.s.z <= q.z + 2 && (!b || q.z < b.z)) b = q; if (!b) return; p.ck = [b.x + (p.role === 'd' ? -1 : 1), b.y, b.z + (b.r ? 1 : 0)]; if (p === me) UI.pop(`Back with ${nm(o.role)}`); }
 const DOOD = 5; // seconden wachten na een val
 class Player {
   sterf() { this.falls++; this.dead = DOOD; Snd.play('fall'); }
   constructor(role) { this.hero = makeHero(role); this.role = role; this.s = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, gr: true, gy: 0, pw: 0, spin: 0 }; this.in = { x: 0, z: 0, jump: 0, pw: 0 }; this.ck = [0, 0, 0]; this.coy = 0; this.buf = 0; this.dj = 0; this.falls = 0; this.sp = 0; this.stun = 0; this.dead = 0; this.held = false; this.en = 1; }
   place(x, y, z) { Object.assign(this.s, { x, y, z, vx: 0, vy: 0, vz: 0, gr: true }); this.ck = [x, y, z]; this.plat = null; }
   physics(dt) {
-    const s = this.s, I = this.in; if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { this.dead = 0; s.x = this.ck[0]; s.y = this.ck[1] + 1.6; this.stun = .45; s.z = this.ck[2]; s.vx = s.vz = s.vy = 0; Snd.play('back'); FX.burst(s.x, s.y, s.z, HERO[this.role].glow, 26, 4); } return; }
+    const s = this.s, I = this.in; if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { this.dead = 0; bijPartner(this); s.x = this.ck[0]; s.y = this.ck[1] + 1.6; this.stun = .45; s.z = this.ck[2]; s.vx = s.vz = s.vy = 0; Snd.play('back'); FX.burst(s.x, s.y, s.z, HERO[this.role].glow, 26, 4); } return; }
     if (this.shot) { s.vy -= this.shot.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.gr = false; s.gy = -99; s.spin = (s.spin + dt * 1.6) % 1 || .01; s.yaw = Math.atan2(-s.vx, -s.vz); FX.emit(s.x, s.y + .5, s.z, 0, 0, 0, HERO[this.role].glow, .35, .7); this.shot.f(this); if (this.shot && s.y < this.ck[1] - 12) { this.shot = null; this.sterf(); } return; }
     if (this.stun > 0) this.stun -= dt; const ctl = this.stun > 0 ? 0 : 1, sp = (W.swim ? 5.6 : 6.6) * (this.slow || 1);
     const p0 = this.plat; if (p0 && p0.px !== undefined && s.gr) { s.x += p0.x - p0.px; s.z += p0.z - p0.pz; s.y += p0.y - p0.py; }
     let ix = I.x * ctl, iz = I.z * ctl; const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; } const acc = (s.gr ? 11 : 6) * (this.stun > 0 ? .25 : 1);
     s.vx = damp(s.vx, ix * sp, acc, dt); s.vz = damp(s.vz, iz * sp, acc, dt); if (l > .12 && ctl) { const ty = Math.atan2(-ix, -iz); let d = ((ty - s.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; s.yaw += d * (1 - Math.exp(-14 * dt)); }
-    this.buf -= dt; this.coy -= dt; if (I.jump) { this.buf = .13; I.jump = 0; } if (s.gr) { this.coy = .11 + (W.hulp || 0) * .05; this.dj = 1; } else if (I.hold === 0 && s.vy > 3.2 && !W.swim) s.vy -= 16 * dt;
+    this.buf -= dt; this.coy -= dt; if (I.jump) { this.buf = .18; I.jump = 0; } if (s.gr) { this.coy = .15 + (W.hulp || 0) * .05; this.dj = 1; } else if (I.hold === 0 && s.vy > 3.2 && !W.swim) s.vy -= 8 * dt;
     if (I.jump === 0 && W.noJump?.(s)) this.buf = 0; if (this.buf > 0 && ctl && W.swim) { this.buf = 0; s.vy = 5.2; s.gr = false; this.plat = null; Snd.play('swim'); for (let i = 0; i < 7; i++) FX.emit(s.x + (Math.random() - .5) * .5, s.y + .2, s.z + (Math.random() - .5) * .5, (Math.random() - .5) * 2, -1 + Math.random() * 2, (Math.random() - .5) * 2, 0xd8fbff, .22, .8, -3); }
     if (this.buf > 0 && ctl && !W.swim) { if (this.coy > 0) { s.vy = 10.2; s.gr = false; this.coy = 0; this.buf = 0; this.plat = null; Snd.play('jump'); Zwaar.ring(s.x, s.y, s.z, .55); FX.burst(s.x, s.y + .1, s.z, 0xffffff, 8, 2, .16, .4, 2); } else if (this.dj) { this.dj = 0; s.vy = 9; this.buf = 0; s.spin = .001; Snd.play('jump2'); Zwaar.ring(s.x, s.y - .05, s.z, .9, HERO[this.role].glow); FX.burst(s.x, s.y, s.z, HERO[this.role].glow, 14, 2.4, .2, .5, 3); } }
     if (s.spin > 0) { s.spin += dt * 2.5; if (s.spin >= 1) s.spin = 0; }
