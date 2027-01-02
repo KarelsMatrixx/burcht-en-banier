@@ -52,7 +52,14 @@ for (const t of Object.values(THEMES)) for (const k in t) if (!isNum(k)) t[k] = 
 
 const C = () => ({ value: new THREE.Color() });
 const U = { uTime: { value: 0 }, uWater: { value: 0 }, uFall: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uRim: C(), uGA: C(), uGB: C(), uP: { value: new V3(0, -99, 0) }, uQ: { value: new V3(0, -99, 0) }, uGlow: { value: 1 },
-  uTop: C(), uMid: C(), uBot: C(), uSunCol: C(), uSun: { value: 1 }, uMoon: { value: 0 }, uStar: { value: 0 }, uAur: { value: 0 }, uSeaA: C(), uSeaB: C(), uFogC: C(), uMote: C(), uCloud: C(), uHid: { value: new THREE.Vector4(0, 0, 0, 0) }, uKind: { value: 1 } };
+  uTop: C(), uMid: C(), uBot: C(), uSunCol: C(), uSun: { value: 1 }, uMoon: { value: 0 }, uStar: { value: 0 }, uAur: { value: 0 }, uSeaA: C(), uSeaB: C(), uFogC: C(), uMote: C(), uCloud: C(), uHid: { value: new THREE.Vector4(0, 0, 0, 0) }, uHidB: { value: new THREE.Vector4(0, 0, 0, 0) }, uHidC: { value: new THREE.Vector4(0, 0, 0, 0) }, uHidT: { value: 1e9 }, uKind: { value: 1 } };
+// vrij zicht: alles wat boven de grond uitsteekt en tussen de camera, de spelers en het pad vooruit staat, lost op.
+// uHid: speler op het scherm (x, y, straal, diepte). uHidB: punt vooruit (x, y), voethoogte, grens voor wat pal voor de lens hangt. uHidC: partner
+const ZICHT0 = 'uniform vec4 uHid,uHidB,uHidC;uniform float uHidT;', ZICHT = `if(uHid.z>0.){float vz=vViewPosition.z;if(vz<uHid.w-.3||vz<uHidC.w-.3){float wy=(uCam*vec4(-vViewPosition,1.)).y;if(wy>uHidB.z){float a=1.;
+  if(vz<uHid.w-.3){vec2 pa=gl_FragCoord.xy-uHid.xy,ba=uHidB.xy-uHid.xy;float h=clamp(dot(pa,ba)/max(dot(ba,ba),1.),0.,1.);a=length(pa-ba*h)/uHid.z;}
+  if(vz<uHidC.w-.3)a=min(a,length(gl_FragCoord.xy-uHidC.xy)/uHidC.z);
+  a=smoothstep(.76,1.,a);if(wy<uHidT)a=min(a,smoothstep(0.,.08,vz/uHid.w-uHidB.w));
+  if(a<.995&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>=a)discard;}}}`;
 const themed = [];                       // [materiaal, sleutel, vermenigvuldiging, emissief]
 
 const RIM = `vec3 vd=normalize(vViewPosition);float rm=pow(clamp(1.-dot(normal,vd),0.,1.),3.);outgoingLight+=uRim*rm*RIMK;if(uWater>0.){vec3 wq=(uCam*vec4(-vViewPosition,1.)).xyz;vec2 q=wq.xz*.55+wq.y*.2;float tt=uTime*.9;for(int i=0;i<3;i++)q+=vec2(sin(q.y*1.7+tt),cos(q.x*1.5-tt*1.1))*.55;float ca=pow(max(0.,1.-abs(sin(q.x)*.5+sin(q.y)*.5)),7.);outgoingLight+=diffuseColor.rgb*uRim*ca*uWater;}`;
@@ -98,20 +105,20 @@ function lam(key, o = {}) {
       vWd=(modelMatrix*wd).xyz;`); s.fragmentShader = 'varying vec3 vWd;uniform float uDo;uniform vec3 uP,uL;\n' + s.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
       float zi=max(1.-smoothstep(2.5,4.7,distance(vWd.xz,uP.xz)),1.-smoothstep(1.7,3.6,distance(vWd.xz,uL.xz)));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.004,.007,.022),(1.-zi)*uDo);`); }
     if (kind === 'grass') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
-    if (kind === 'tree' || o.hid) s.fragmentShader = 'uniform vec4 uHid;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if(uHid.z>0.&&vViewPosition.z<uHid.w-1.3){float hd=length((gl_FragCoord.xy-uHid.xy)/uHid.z);if(hd<1.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>.14+smoothstep(.5,1.,hd))discard;}`);
+    const zicht = !o.vast && kind !== 'grass' && !m.userData.vrij; if (zicht) s.fragmentShader = ZICHT0 + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + ZICHT);
     if (o.ev) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor.rgb;');
     s.fragmentShader = 'uniform vec3 uRim,uGA,uGB;uniform float uWater,uTime;uniform mat4 uCam;varying float vH;\n' + s.fragmentShader.replace('#include <opaque_fragment>', RIM.replace('RIMK', kind === 'grass' ? '0.' : (o.rim ?? .55).toFixed(2)) + '\n#include <opaque_fragment>');
     if (kind === 'grass') s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(uGA,uGB,smoothstep(0.,1.05,vH));').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   };
-  m.customProgramCacheKey = () => kind + (o.rim ?? .55) + (o.ev ? 'e' : '') + (o.licht ? 'l' : '') + (o.hid ? 'h' : '') + (o.alpha ? 'a' : '');
+  m.customProgramCacheKey = () => kind + (o.rim ?? .55) + (o.ev ? 'e' : '') + (o.licht ? 'l' : '') + (o.vast ? 'g' : '') + (m.userData.vrij ? 'v' : '') + (o.alpha ? 'a' : '');
   return m;
 }
-const glowMat = (c, k = 2, o = {}) => { const m = new THREE.MeshBasicMaterial({ transparent: !!o.alpha, opacity: o.alpha || 1, depthWrite: !o.alpha, side: o.side || THREE.FrontSide, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false }); m.color.set(c).multiplyScalar(k); return m; };
+const glowMat = (c, k = 2, o = {}) => { const m = new THREE.MeshBasicMaterial({ transparent: !!o.alpha, opacity: o.alpha || 1, depthWrite: !o.alpha, side: o.side || THREE.FrontSide, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false }); m.color.set(c).multiplyScalar(k);
+  m.onBeforeCompile = s => { if (m.userData.vrij) return; Object.assign(s.uniforms, { uHid: U.uHid, uHidB: U.uHidB, uHidC: U.uHidC, uHidT: U.uHidT, uCam: U.uCam }); s.vertexShader = 'varying vec3 vViewPosition;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvViewPosition=-mvPosition.xyz;'); s.fragmentShader = ZICHT0 + 'uniform mat4 uCam;varying vec3 vViewPosition;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + ZICHT); }; m.customProgramCacheKey = () => 'gl' + (m.userData.vrij ? 'v' : ''); return m; };
 
 const MAT = {
-  turf: lam('turf', { vc: 1, rim: .15 }), rock: lam('rock', { vc: 1, flat: 1, rim: .5 }), leaf: lam('leaf', { vc: 1, wind: 'tree', rim: .7 }), leaf2: lam('leaf2', { vc: 1, wind: 'tree', rim: .7 }),
-  trunk: lam('trunk', { rim: .4, hid: 1 }), cloud: lam('cloud', { rim: .4, em: .35 }), stone: lam('stone', { rim: .35 }), grass: lam(0xffffff, { wind: 'grass', side: THREE.DoubleSide }),
+  turf: lam('turf', { vc: 1, rim: .15, vast: 1 }), rock: lam('rock', { vc: 1, flat: 1, rim: .5, vast: 1 }), top: lam('turf', { vc: 1, rim: .15 }), leaf: lam('leaf', { vc: 1, wind: 'tree', rim: .7 }), leaf2: lam('leaf2', { vc: 1, wind: 'tree', rim: .7 }),
+  trunk: lam('trunk', { rim: .4, hid: 1 }), cloud: lam('cloud', { rim: .4, em: .35, vast: 1 }), stone: lam('stone', { rim: .35 }), grass: lam(0xffffff, { wind: 'grass', side: THREE.DoubleSide }),
   flower: lam('flower', { em: .5, side: THREE.DoubleSide }), cap: lam('cap', { em: -1, rim: .6, hid: 1 }), stem: lam(0xfff1dd, { rim: .3, hid: 1 }),
   sand: lam('turf', { rim: .2 }), ice: lam('stone', { rim: .9, em: .12 }), shade: lam('rock', { rim: .5 }),
   gold: glowMat(0xffb02e, 2.2), silver: glowMat(0x6fdcff, 2.2), goud: lam(0xe9a63a, { em: .14, rim: 1.1, hid: 1 }), zilver: lam(0xa9c6de, { em: .1, rim: 1.1, hid: 1 }), muur: lam(0xa8683c, { em: .08, rim: .8, hid: 1 })

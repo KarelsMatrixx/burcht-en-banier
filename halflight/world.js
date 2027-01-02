@@ -15,7 +15,7 @@ class World {
     place(o.trees ?? Math.round(r * .55), .5, (X, Z) => { const v = R() * 3 | 0, s = .85 + R() * .45; trees[v].push([X, y - .05, Z, R() * TAU, s]); this.cols.push({ x: X, z: Z, y, r: .42 }); });
     place(o.bush ?? Math.round(r * .5), .5, (X, Z) => { bushes.push([X, y - .05, Z, R() * TAU, .8 + R() * .7]); });
     place(o.fl ?? Math.round(r * 5), .1, (X, Z) => fl.push([X, y, Z, R() * TAU, .7 + R() * .7])); place(o.sh ?? Math.round(r * .8), .2, (X, Z) => sh.push([X, y - .03, Z, R() * TAU, .6 + R() * 1.1])); place(Math.round(r * .6), .2, (X, Z) => pb.push([X, y, Z, R() * TAU, .5 + R()]));
-    trees.forEach((l, v) => { const q = this.tree(v); this.inst(q[0], MAT.trunk, l); this.inst(q[1], (v + (x | 0)) % 2 ? MAT.leaf2 : MAT.leaf, l); if (q[2]) this.inst(q[2], MAT.turf, l, false); }); this.inst(G.bush(), MAT.leaf2, bushes); this.inst(G.flower(), MAT.flower, fl, false); this.inst(G.shroomCap(), MAT.cap, sh); this.inst(G.shroomStem(), MAT.stem, sh, false); this.inst(G.pebble(), MAT.stone, pb); p.kids = this.g.children.slice(n0);
+    trees.forEach((l, v) => { const q = this.tree(v); this.inst(q[0], MAT.trunk, l); this.inst(q[1], (v + (x | 0)) % 2 ? MAT.leaf2 : MAT.leaf, l); if (q[2]) this.inst(q[2], MAT.top, l, false); }); this.inst(G.bush(), MAT.leaf2, bushes); this.inst(G.flower(), MAT.flower, fl, false); this.inst(G.shroomCap(), MAT.cap, sh); this.inst(G.shroomStem(), MAT.stem, sh, false); this.inst(G.pebble(), MAT.stone, pb); p.kids = this.g.children.slice(n0);
     return p;
   }
   box(x, y, z, w, d, mat, o = {}) { const m = new THREE.Mesh(G.slab(w, o.h || .45, d, o.rad), mat || MAT.stone); m.castShadow = m.receiveShadow = true; this.add(m, x, y, z); const p = { x, y, z, hw: w / 2, hd: d / 2, mesh: m, ...o }; this.plats.push(p); return p; }
@@ -51,7 +51,7 @@ function bijPartner(p) { if (!SAMEN.includes(CH[ch].id)) return; const o = p ===
 const DOOD = 5; // seconden wachten na een val
 class Player {
   sterf() { this.falls++; this.dead = DOOD; Snd.play('fall'); }
-  constructor(role) { this.hero = makeHero(role); this.role = role; this.s = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, gr: true, gy: 0, pw: 0, spin: 0 }; this.in = { x: 0, z: 0, jump: 0, pw: 0 }; this.ck = [0, 0, 0]; this.coy = 0; this.buf = 0; this.dj = 0; this.falls = 0; this.sp = 0; this.stun = 0; this.dead = 0; this.held = false; this.en = 1; }
+  constructor(role) { this.hero = makeHero(role); { const H = this.hero, vrij = () => H.all.traverse(o => { if (o.material && !Object.values(MAT).includes(o.material)) o.material.userData.vrij = 1; }), z = H.setHat; vrij(); H.setHat = (...a) => { const r = z.apply(H, a); vrij(); return r; }; const j = H.setSjaal; if (j) H.setSjaal = (...a) => { const r = j.apply(H, a); vrij(); return r; }; } this.role = role; this.s = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, gr: true, gy: 0, pw: 0, spin: 0 }; this.in = { x: 0, z: 0, jump: 0, pw: 0 }; this.ck = [0, 0, 0]; this.coy = 0; this.buf = 0; this.dj = 0; this.falls = 0; this.sp = 0; this.stun = 0; this.dead = 0; this.held = false; this.en = 1; }
   place(x, y, z) { Object.assign(this.s, { x, y, z, vx: 0, vy: 0, vz: 0, gr: true }); this.ck = [x, y, z]; this.plat = null; }
   physics(dt) {
     const s = this.s, I = this.in; if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { this.dead = 0; bijPartner(this); s.x = this.ck[0]; s.y = this.ck[1] + 1.6; this.stun = .45; s.z = this.ck[2]; s.vx = s.vz = s.vy = 0; Snd.play('back'); FX.burst(s.x, s.y, s.z, HERO[this.role].glow, 26, 4); } return; }
